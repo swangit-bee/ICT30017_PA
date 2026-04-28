@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M Café | Staff & Admin Login</title>
+  <link rel="stylesheet" href="login.css" />
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="nav-container">
+      <div class="logo">M Café</div>
+
+      <nav class="nav-links">
+        <a href="#">Home</a>
+        <a href="#">Menu</a>
+        <a href="#">Visit Us</a>
+        <a href="#" class="order-btn">Order Now</a>
+        <a href="#" class="cart-link">Cart</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="login-section">
+    <section class="login-wrapper">
+
+      <div class="login-image-box">
+        <img src="photo1.jpg" alt="M Café staff management system" />
+
+        <div class="image-overlay">
+          <span class="tag">Internal System</span>
+          <h2>Manage Orders Faster</h2>
+          <p>
+            Staff and admin access for daily café operations, order updates, and internal controls.
+          </p>
+        </div>
+      </div>
+
+      <div class="login-card">
+        <div class="card-brand">M Café</div>
+
+        <span class="tag">Staff & Admin Only</span>
+
+        <h1>Internal Staff Login</h1>
+
+        <p class="subtitle">
+          Sign in to access the M Café management system.
+        </p>
+
+        <form id="loginForm">
+
+          <div class="form-group">
+            <label for="role">Login Role</label>
+            <select id="role">
+              <option value="">Select your role</option>
+              <option value="staff">Staff</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="username">Email / Username</label>
+            <input 
+              type="text" 
+              id="username" 
+              placeholder="Enter your email or username"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+
+            <div class="password-wrapper">
+              <input 
+                type="password" 
+                id="password" 
+                placeholder="Enter your password"
+              />
+
+              <button type="button" id="togglePassword" class="toggle-password">
+                View
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="login-btn">Login to Dashboard</button>
+
+          <p id="message"></p>
+        </form>
+
+        <div class="system-note">
+          <strong>Secure internal access</strong>
+          <span>Authorised users only. Customer ordering is handled separately.</span>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script src="login.js"></script>
+</body>
+</html>
