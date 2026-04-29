@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Dashboard — Cafe Wireframe</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">Cafe Admin</div>
+      <nav>
+        <a class="nav-item active">Dashboard</a>
+        <a class="nav-item">Reports</a>
+        <a class="nav-item">Admin Approval</a>
+        <a class="nav-item">Orders</a>
+        <a class="nav-item">Menu</a>
+        <a class="nav-item">Staff</a>
+        <a class="nav-item">Customers</a>
+        <a class="nav-item">Settings</a>
+        <a class="nav-item">Logout</a>
+      </nav>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="left-controls">
+          <input type="date" id="date" />
+        </div>
+        <div class="right-controls">
+          <div class="profile">Admin Name</div>
+        </div>
+      </header>
+
+      <main class="content">
+        <section class="kpi-row">
+          <div class="card kpi">
+            <div class="kpi-title">Total Revenue</div>
+            <div class="kpi-value">$12,480</div>
+            <div class="kpi-sub">Last 30 days</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-title">Average Waiting Time</div>
+            <div class="kpi-value">6m 25s</div>
+            <div class="kpi-sub">Peak: 12m</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-title">Total Orders</div>
+            <div class="kpi-value">1,342</div>
+            <div class="kpi-sub">Completed</div>
+          </div>
+          <div class="card kpi donut-card">
+            <div class="kpi-title">ASAP vs Scheduled</div>
+            <svg class="donut" viewBox="0 0 42 42">
+              <circle class="donut-ring" cx="21" cy="21" r="15.91549431"/>
+              <circle class="donut-seg" cx="21" cy="21" r="15.91549431" stroke-dasharray="66 34"/>
+              <text x="21" y="22" text-anchor="middle" class="donut-text">66% ASAP</text>
+            </svg>
+            <div class="kpi-sub">Today</div>
+          </div>
+        </section>
+
+        <section class="charts-row">
+          <div class="card chart">
+            <div class="card-title">Revenue by Day</div>
+            <svg class="line-chart" viewBox="0 0 600 140" preserveAspectRatio="none">
+              <polyline points="0,110 80,90 160,60 240,70 320,40 400,60 480,30 560,20" fill="none" stroke="#333" stroke-width="2"/>
+            </svg>
+            <div class="placeholder-note">Placeholder data — revenue (last 7 days)</div>
+          </div>
+
+          <div class="card chart">
+            <div class="card-title">Revenue by Hour (Today)</div>
+            <svg class="bar-chart" viewBox="0 0 600 140" preserveAspectRatio="none">
+              <rect x="10" y="90" width="20" height="40" />
+              <rect x="40" y="70" width="20" height="60" />
+              <rect x="70" y="50" width="20" height="80" />
+              <rect x="100" y="60" width="20" height="70" />
+              <rect x="130" y="30" width="20" height="100" />
+            </svg>
+            <div class="placeholder-note">Hourly revenue (today)</div>
+          </div>
+        </section>
+
+        <section class="side-row">
+          <div class="card list">
+            <div class="card-title">Popular Items</div>
+            <ol class="popular">
+              <li>Latte <span class="qty">120</span></li>
+              <li>Blueberry Muffin <span class="qty">86</span></li>
+              <li>Flat White <span class="qty">74</span></li>
+              <li>Croissant <span class="qty">63</span></li>
+            </ol>
+          </div>
+
+          <div class="card orders-overview">
+            <div class="card-title">Orders Overview</div>
+            <div class="overview-row">
+              <div>ASAP: <strong>66%</strong></div>
+              <div>Scheduled: <strong>34%</strong></div>
+            </div>
+            <div class="real-time">
+              <div class="rt-title">Real-time Orders</div>
+              <ul id="rt-list" class="rt-list">
+                <li>Order #1023 — Latte — ASAP</li>
+                <li>Order #1024 — Croissant — Scheduled</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+    </div>
+  </div>
+
+<script src="js/main.js"></script>
+</body>
+</html>

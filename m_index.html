@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>M Cafe — Admin Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Poppins:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/mstyle.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">M Cafe</div>
+      <nav>
+        <a class="nav-item active" href="m_index.html">Dashboard</a>
+        <a class="nav-item" href="m_reports.html">Reports</a>
+        <a class="nav-item" href="m_approvals.html">Admin Approval</a>
+        <a class="nav-item" href="#">Orders</a>
+        <a class="nav-item" href="#">Menu</a>
+        <a class="nav-item" href="#">Staff</a>
+        <a class="nav-item" href="#">Customers</a>
+        <a class="nav-item" href="#">Settings</a>
+        <a class="nav-item" href="#">Logout</a>
+      </nav>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="left-controls">
+          <input type="date" id="date" aria-label="Select date" />
+        </div>
+        <div class="right-controls">
+          <div class="profile" title="Admin profile">Emma Brown</div>
+        </div>
+      </header>
+
+      <main class="content">
+        <section class="kpi-row">
+          <div class="card kpi">
+            <div class="kpi-title">Total Revenue</div>
+            <div class="kpi-value">$18,762</div>
+            <div class="kpi-sub">Last 30 days</div>
+            <div class="trend positive" title="+8.2% vs previous">▲ 8.2%</div>
+          </div>
+
+          <div class="card kpi">
+            <div class="kpi-title">Average Waiting Time</div>
+            <div class="kpi-value">5m 12s</div>
+            <div class="kpi-sub">Current day</div>
+            <div class="trend warning" title="Slight increase">▲ 1.1%</div>
+          </div>
+
+          <div class="card kpi">
+            <div class="kpi-title">Total Orders</div>
+            <div class="kpi-value">1,874</div>
+            <div class="kpi-sub">Completed</div>
+            <div class="trend positive" title="Stable">●</div>
+          </div>
+
+          <div class="card kpi donut-card">
+            <div class="kpi-title">ASAP vs Scheduled</div>
+            <svg class="donut" viewBox="0 0 42 42">
+              <circle class="donut-ring" cx="21" cy="21" r="15.91549431"/>
+              <circle class="donut-seg" cx="21" cy="21" r="15.91549431" stroke-dasharray="62 38"/>
+              <text x="21" y="22" text-anchor="middle" class="donut-text">62% ASAP</text>
+            </svg>
+            <div class="kpi-sub">Today</div>
+          </div>
+        </section>
+
+        <section class="charts-row">
+          <div class="card chart">
+            <div class="card-title">Revenue by Day</div>
+            <svg class="line-chart" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
+              <polyline points="0,130 80,110 160,90 240,70 320,60 400,80 480,40 560,30" fill="none" stroke="var(--brown-dark)" stroke-width="3"/>
+            </svg>
+            <div class="chart-legend">
+              <span class="legend positive">▲ Revenue up</span>
+              <span class="legend muted">7 days</span>
+            </div>
+          </div>
+
+          <div class="card chart">
+            <div class="card-title">Revenue by Hour (Today)</div>
+            <div class="bar-wrap">
+              <div class="bar" style="--w:72%"><span class="bar-label">08:00</span></div>
+              <div class="bar" style="--w:88%"><span class="bar-label">09:00</span></div>
+              <div class="bar" style="--w:100%"><span class="bar-label">10:00</span></div>
+              <div class="bar" style="--w:56%"><span class="bar-label">11:00</span></div>
+              <div class="bar" style="--w:40%"><span class="bar-label">12:00</span></div>
+            </div>
+            <div class="placeholder-note">Hourly breakdown; darker bars = higher sales</div>
+          </div>
+        </section>
+
+        <section class="side-row">
+          <div class="card popular">
+            <div class="card-title">Popular Items</div>
+            <ol class="popular-list">
+              <li><span class="name">Caffe Latte</span><span class="qty">210</span><div class="hbar" style="--pct:92%"></div></li>
+              <li><span class="name">Caramel Croissant</span><span class="qty">134</span><div class="hbar" style="--pct:58%"></div></li>
+              <li><span class="name">Flat White</span><span class="qty">120</span><div class="hbar" style="--pct:52%"></div></li>
+              <li><span class="name">Blueberry Muffin</span><span class="qty">96</span><div class="hbar" style="--pct:42%"></div></li>
+            </ol>
+          </div>
+
+          <div class="card orders-overview">
+            <div class="card-title">Orders Overview</div>
+            <div class="ov-grid">
+              <div class="ov-card">
+                <div class="ov-title">ASAP</div>
+                <div class="ov-value">1,162</div>
+                <div class="ov-percent">62%</div>
+              </div>
+              <div class="ov-card muted">
+                <div class="ov-title">Scheduled</div>
+                <div class="ov-value">712</div>
+                <div class="ov-percent">38%</div>
+              </div>
+            </div>
+
+            <div class="real-time">
+              <div class="rt-title">Live Orders</div>
+              <ul id="live-list" class="rt-list" aria-live="polite"></ul>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+    </div>
+  </div>
+
+<script src="js/mmain.js"></script>
+</body>
+</html>
