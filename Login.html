@@ -3,99 +3,140 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>M Café | Staff & Admin Login</title>
+  <title>M Café Internal System | Login</title>
   <link rel="stylesheet" href="login.css" />
 </head>
 <body>
 
-  <header class="navbar">
-    <div class="nav-container">
-      <div class="logo">M Café</div>
+  <!-- HEADER -->
+  <header class="internal-header">
+    <div class="header-container">
 
-      <nav class="nav-links">
-        <a href="#">Home</a>
-        <a href="#">Menu</a>
-        <a href="#">Visit Us</a>
-        <a href="#" class="order-btn">Order Now</a>
-        <a href="#" class="cart-link">Cart</a>
-      </nav>
+      <div class="brand-group">
+        <div class="brand">M Café</div>
+        <span class="divider"></span>
+        <div class="system-name">Internal System</div>
+      </div>
+
+      <div class="secure-badge">
+        <strong>Secure Internal Access</strong>
+        <span>Authorised users only</span>
+      </div>
+
     </div>
   </header>
 
+  <!-- MAIN -->
   <main class="login-section">
-    <section class="login-wrapper">
 
-      <div class="login-image-box">
-        <img src="photo1.jpg" alt="M Café staff management system" />
+    <section class="main-layout">
 
-        <div class="image-overlay">
-          <span class="tag">Internal System</span>
-          <h2>Manage Orders Faster</h2>
-          <p>
-            Staff and admin access for daily café operations, order updates, and internal controls.
-          </p>
+      <!-- LEFT LARGE IMAGE -->
+      <div class="left-panel">
+        <div class="image-card">
+
+          <img src="photo1.jpg" alt="M Café Internal Staff System" />
+
+          <div class="image-overlay">
+            <span class="tag">Internal System</span>
+
+            <h2>Manage Orders Better, Together</h2>
+
+            <p>
+              Staff and admin access for daily café operations,
+              order updates, and internal controls.
+            </p>
+          </div>
+
         </div>
       </div>
 
-      <div class="login-card">
-        <div class="card-brand">M Café</div>
+      <!-- CENTER LOGIN -->
+      <div class="center-panel">
+        <div class="login-card">
 
-        <span class="tag">Staff & Admin Only</span>
+          <div class="login-logo">M Café</div>
 
-        <h1>Internal Staff Login</h1>
+          <span class="tag center-tag">Staff & Admin Only</span>
 
-        <p class="subtitle">
-          Sign in to access the M Café management system.
-        </p>
+          <h1>Internal Staff Login</h1>
 
-        <form id="loginForm">
+          <p class="subtitle">
+            Sign in to access the M Café management system.
+          </p>
 
-          <div class="form-group">
-            <label for="role">Login Role</label>
-            <select id="role">
-              <option value="">Select your role</option>
-              <option value="staff">Staff</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
+          <form id="loginForm">
 
-          <div class="form-group">
-            <label for="username">Email / Username</label>
-            <input 
-              type="text" 
-              id="username" 
-              placeholder="Enter your email or username"
-            />
-          </div>
-
-          <div class="form-group">
-            <label for="password">Password</label>
-
-            <div class="password-wrapper">
-              <input 
-                type="password" 
-                id="password" 
-                placeholder="Enter your password"
+            <div class="form-group">
+              <label for="email">Email / Username</label>
+              <input
+                type="text"
+                id="email"
+                placeholder="Enter your email or username"
               />
-
-              <button type="button" id="togglePassword" class="toggle-password">
-                View
-              </button>
             </div>
+
+            <div class="form-group">
+              <label for="password">Password</label>
+
+              <div class="password-wrapper">
+                <input
+                  type="password"
+                  id="password"
+                  placeholder="Enter your password"
+                />
+
+                <button
+                  type="button"
+                  id="togglePassword"
+                  class="toggle-password"
+                >
+                  Show
+                </button>
+              </div>
+            </div>
+
+            <div class="forgot-container">
+              <a href="#" class="forgot-link">Forgot Password?</a>
+            </div>
+
+            <button
+              type="submit"
+              class="login-btn"
+              id="loginBtn"
+            >
+              Login
+            </button>
+
+            <p id="message"></p>
+
+          </form>
+
+          <div class="separator">
+            <span>or</span>
           </div>
 
-          <button type="submit" class="login-btn">Login to Dashboard</button>
+          <div class="contact-admin">
+            <strong>Contact Administrator</strong>
+            <p>Need help? Contact the system administrator.</p>
+          </div>
 
-          <p id="message"></p>
-        </form>
+          <div class="system-note">
+            <strong>Secure internal access</strong>
+            <span>
+              Authorised users only. Customer ordering is handled separately.
+            </span>
+          </div>
 
-        <div class="system-note">
-          <strong>Secure internal access</strong>
-          <span>Authorised users only. Customer ordering is handled separately.</span>
         </div>
       </div>
 
     </section>
+
+    <footer class="footer">
+      © 2025 M Café. All rights reserved.
+    </footer>
+
   </main>
 
   <script src="login.js"></script>
