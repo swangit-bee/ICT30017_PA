@@ -33,6 +33,12 @@
                     <span>Menu Management</span>
                 </a>
             </div>
+            <div class="nav-item-container">
+                <a href="scheduleditem.html" class="nav-item">
+                    <span class="icon"></span>
+                    <span>Scheduled Items</span>
+                </a>
+            </div>
         </div>
     </div>
 
@@ -47,26 +53,6 @@
 
         <div class="content-area">
             <div class="menu-grid" id="menuGrid"></div>
-            <br><br><br>
-            <div class="scheduled-section">
-                <h3>📅 Scheduled Item Changes</h3>
-                <p>Set date and time for menu items to auto-appear or disappear</p>
-                <div style="margin-top: 16px;">
-                    <select id="scheduleItem" style="padding: 8px; border-radius: 8px; border: 1px solid #7FA37F;">
-                        <option>Select item</option>
-                        <option>Pumpkin Spice Latte</option>
-                        <option>Peppermint Mocha</option>
-                        <option>Christmas Blend</option>
-                    </select>
-                    <input type="datetime-local" id="scheduleTime" style="padding: 8px; border-radius: 8px; border: 1px solid #7FA37F; margin-left: 8px;">
-                    <select id="scheduleAction" style="padding: 8px; border-radius: 8px; border: 1px solid #7FA37F; margin-left: 8px;">
-                        <option>Make Available</option>
-                        <option>Make Unavailable</option>
-                    </select>
-                    <button onclick="addScheduledChange()" style="background-color: #5E8C61; color: white; border: none; padding: 8px 16px; border-radius: 8px; margin-left: 8px; cursor: pointer;">Schedule</button>
-                </div>
-                <div id="scheduledList" style="margin-top: 16px;"></div>
-            </div>
         </div>
     </div>
 
@@ -137,35 +123,7 @@
             });
         }
         
-        let scheduledChanges = [];
-        
-        function addScheduledChange() {
-            const item = document.getElementById('scheduleItem').value;
-            const time = document.getElementById('scheduleTime').value;
-            const action = document.getElementById('scheduleAction').value;
-            
-            if (item !== 'Select item' && time) {
-                scheduledChanges.push({ item, time, action });
-                renderScheduledChanges();
-                alert(`📅 Scheduled: ${item} will ${action === 'Make Available' ? 'appear' : 'disappear'} on ${new Date(time).toLocaleString()}`);
-            }
-        }
-        
-        function renderScheduledChanges() {
-            const container = document.getElementById('scheduledList');
-            if (scheduledChanges.length === 0) {
-                container.innerHTML = '<p style="color: #888;">No scheduled changes yet.</p>';
-                return;
-            }
-            container.innerHTML = scheduledChanges.map(change => 
-                `<div style="padding: 8px; background-color: #F5F5F2; margin-bottom: 8px; border-radius: 8px;">
-                    ${change.item} → ${change.action} on ${new Date(change.time).toLocaleString()}
-                </div>`
-            ).join('');
-        }
-        
         renderMenu();
-        renderScheduledChanges();
     </script>
 </body>
 </html>
