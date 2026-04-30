@@ -108,6 +108,21 @@ body {
     gap: 12px;
 }
 
+.nav-item-container {
+    width: 100%;
+    padding: 4px;
+    border-radius: calc(var(--border-radius-md) + 4px);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    transition: all var(--transition-fast);
+}
+
+.nav-item-container:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
 .nav-item {
     display: flex;
     align-items: center;
@@ -120,6 +135,7 @@ body {
     text-decoration: none;
     font-weight: 500;
     font-size: 17px;
+    width: 100%;
 }
 
 .nav-item:hover {
@@ -820,6 +836,10 @@ body {
     .nav-item {
         justify-content: center;
         padding: 12px;
+    }
+
+    .nav-item-container {
+        padding: 2px;
     }
     
     .content-area {
