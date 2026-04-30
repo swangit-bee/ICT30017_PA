@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart M Coffee - Menu Management</title>
+    <link rel="stylesheet" href="staff.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="sidebar">
+        <div class="logo">
+            <span>☕</span>
+            SMART M 
+            COFFEE
+        </div>
+        <div class="nav-menu">
+            <a href="ordermanagement.html" class="nav-item">
+                <span class="icon"></span>
+                <span>Order Management</span>
+            </a>
+            <a href="queuemanagement.html" class="nav-item">
+                <span class="icon"></span>
+                <span>Queue Overview</span>
+            </a>
+            <a href="menu.html" class="nav-item active">
+                <span class="icon"></span>
+                <span>Menu Management</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="top-header">
+            <div class="page-title">Menu & Item Availability</div>
+            <div class="header-right">
+                <div class="clock" id="clock"></div>
+                <div class="notification-icon"></div>
+            </div>
+        </div>
+
+        <div class="content-area">
+            <div class="menu-grid" id="menuGrid"></div>
+
+            <div class="scheduled-section">
+                <h3>📅 Scheduled Item Changes</h3>
+                <p>Set date and time for menu items to auto-appear or disappear</p>
+                <div style="margin-top: 16px;">
+                    <select id="scheduleItem" style="padding: 8px; border-radius: 8px; border: 1px solid #7FA37F;">
+                        <option>Select item</option>
+                        <option>Pumpkin Spice Latte</option>
+                        <option>Peppermint Mocha</option>
+                        <option>Christmas Blend</option>
+                    </select>
+                    <input type="datetime-local" id="scheduleTime" style="padding: 8px; border-radius: 8px; border: 1px solid #7FA37F; margin-left: 8px;">
+                    <select id="scheduleAction" style="padding: 8px; border-radius: 8px; border: 1px solid #7FA37F; margin-left: 8px;">
+                        <option>Make Available</option>
+                        <option>Make Unavailable</option>
+                    </select>
+                    <button onclick="addScheduledChange()" style="background-color: #5E8C61; color: white; border: none; padding: 8px 16px; border-radius: 8px; margin-left: 8px; cursor: pointer;">Schedule</button>
+                </div>
+                <div id="scheduledList" style="margin-top: 16px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function updateClock() {
+            document.getElementById('clock').innerText = new Date().toLocaleTimeString();
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+        
+        let menuItems = [
+            { name: "Latte", price: "$4.50", desc: "Smooth espresso with steamed milk", inStock: true },
+            { name: "Americano", price: "$3.50", desc: "Espresso with hot water", inStock: true },
+            { name: "Espresso", price: "$3.00", desc: "Strong and bold single shot", inStock: true },
+            { name: "Matcha Latte", price: "$5.00", desc: "Ceremonial grade matcha", inStock: false },
+            { name: "Caramel Macchiato", price: "$5.50", desc: "Vanilla, caramel, espresso", inStock: true },
+            { name: "Croissant", price: "$3.00", desc: "Butter and flaky", inStock: true }
+        ];
+        
+        function renderMenu() {
+            const container = document.getElementById('menuGrid');
+            container.innerHTML = '';
+            
+            menuItems.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = `menu-card ${!item.inStock ? 'out-of-stock' : ''}`;
+                card.innerHTML = `
+                    <div class="menu-header">
+                        <span class="menu-name">${item.name}</span>
+                        <span class="menu-price">${item.price}</span>
+                    </div>
+                    <div class="menu-desc">${item.desc}</div>
+                    <div class="toggle-group">
+                        <span>${item.inStock ? '✅ In Stock' : '❌ Out of Stock'}</span>
+                        <div class="stock-toggle ${item.inStock ? 'in-stock' : ''}" data-index="${index}">
+                            <div class="knob"></div>
+                        </div>
+                    </div>
+                    <button class="quick-edit" data-index="${index}">✏️ Quick Edit</button>
+                `;
+                container.appendChild(card);
+            });
+            
+            document.querySelectorAll('.stock-toggle').forEach(toggle => {
+                toggle.addEventListener('click', function() {
+                    const index = this.dataset.index;
+                    menuItems[index].inStock = !menuItems[index].inStock;
+                    renderMenu();
+                    alert(`🔄 ${menuItems[index].name} is now ${menuItems[index].inStock ? 'IN STOCK' : 'OUT OF STOCK'}\n\nChanges synced immediately to customer menu.`);
+                });
+            });
+            
+            document.querySelectorAll('.quick-edit').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const index = this.dataset.index;
+                    const item = menuItems[index];
+                    const newPrice = prompt(`Edit price for ${item.name}:`, item.price);
+                    if (newPrice) {
+                        item.price = newPrice;
+                        renderMenu();
+                        alert(`🔄 Price for ${item.name} updated to ${newPrice}\n\nChanges synced immediately to customer menu.`);
+                    }
+                });
+            });
+        }
+        
+        let scheduledChanges = [];
+        
+        function addScheduledChange() {
+            const item = document.getElementById('scheduleItem').value;
+            const time = document.getElementById('scheduleTime').value;
+            const action = document.getElementById('scheduleAction').value;
+            
+            if (item !== 'Select item' && time) {
+                scheduledChanges.push({ item, time, action });
+                renderScheduledChanges();
+                alert(`📅 Scheduled: ${item} will ${action === 'Make Available' ? 'appear' : 'disappear'} on ${new Date(time).toLocaleString()}`);
+            }
+        }
+        
+        function renderScheduledChanges() {
+            const container = document.getElementById('scheduledList');
+            if (scheduledChanges.length === 0) {
+                container.innerHTML = '<p style="color: #888;">No scheduled changes yet.</p>';
+                return;
+            }
+            container.innerHTML = scheduledChanges.map(change => 
+                `<div style="padding: 8px; background-color: #F5F5F2; margin-bottom: 8px; border-radius: 8px;">
+                    ${change.item} → ${change.action} on ${new Date(change.time).toLocaleString()}
+                </div>`
+            ).join('');
+        }
+        
+        renderMenu();
+        renderScheduledChanges();
+    </script>
+</body>
+</html>

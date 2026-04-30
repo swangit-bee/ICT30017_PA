@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart M Coffee - Queue Management</title>
+    <link rel="stylesheet" href="staff.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="sidebar">
+        <div class="logo">
+            <span>☕</span>
+            SMART M
+            COFFEE
+        </div>
+        <div class="nav-menu">
+            <a href="ordermanagement.html" class="nav-item">
+                <span class="icon"></span>
+                <span>Order Management</span>
+            </a>
+            <a href="queuemanagement.html" class="nav-item active">
+                <span class="icon"></span>
+                <span>Queue Overview</span>
+            </a>
+            <a href="menu.html" class="nav-item">
+                <span class="icon"></span>
+                <span>Menu Management</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="top-header">
+            <div class="page-title"> Queue Management</div>
+            <div class="header-right">
+                <div class="clock" id="clock"></div>
+                <div class="notification-icon"></div>
+            </div>
+        </div>
+
+        <div class="content-area">
+            <div class="stats-card">
+                <div class="stat-item">
+                    <div class="stat-value" id="totalOrders">0</div>
+                    <div class="stat-label">Total Active Orders</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="avgWaitTime">0</div>
+                    <div class="stat-label">Avg Wait Time (mins)</div>
+                </div>
+                <div class="stat-item busy-mode">
+                    <div class="stat-label">Busy Mode</div>
+                    <div class="toggle-switch" id="busyToggle">
+                        <div class="toggle-knob"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="queue-table">
+                <table>
+                    <thead>
+                        <tr><th>Order ID</th><th>Items</th><th>Time in Queue</th><th>Status</th></tr>
+                    </thead>
+                    <tbody id="queueTableBody"></tbody>
+                </table>
+            </div>
+
+            <div class="prep-time-section">
+                <h3>⏱ Preparation Time Management</h3>
+                <div id="prepTimeList"></div>
+                <small class="synced-icon">🔄 Changes sync immediately to customer view</small>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function updateClock() {
+            document.getElementById('clock').innerText = new Date().toLocaleTimeString();
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+        
+        // Load orders from localStorage (shared with Order Management page)
+        function loadOrdersFromStorage() {
+            return JSON.parse(localStorage.getItem('coffeeOrders')) || [];
+        }
+        
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'toast-notification';
+            toast.innerHTML = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+        
+        function renderQueueTable() {
+            const orders = loadOrdersFromStorage();
+            const tbody = document.getElementById('queueTableBody');
+            tbody.innerHTML = '';
+            
+            // Filter only active orders (not completed)
+            const activeOrders = orders.filter(o => o.status !== 'completed');
+            
+            // Update stats
+            document.getElementById('totalOrders').innerText = activeOrders.length;
+            
+            // Calculate average wait time (simulated)
+            let avgWait = 0;
+            if (activeOrders.length > 0) {
+                // Simulate wait times based on status
+                const waitMap = { 'accept': 2, 'pending': 4, 'preparing': 6, 'ready': 1 };
+                let totalWait = 0;
+                activeOrders.forEach(o => {
+                    totalWait += waitMap[o.status] || 3;
+                });
+                avgWait = (totalWait / activeOrders.length).toFixed(1);
+            }
+            document.getElementById('avgWaitTime').innerText = avgWait || 0;
+            
+            if (activeOrders.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 40px;">🎉 No active orders! All orders completed.</td></tr>';
+                return;
+            }
+            
+            activeOrders.forEach(order => {
+                let statusStyle = '';
+                let statusText = '';
+                
+                switch(order.status) {
+                    case 'accept':
+                        statusStyle = 'background-color: #5E8C61; color: white;';
+                        statusText = 'Accepted';
+                        break;
+                    case 'pending':
+                        statusStyle = 'background-color: #7FA37F; color: white;';
+                        statusText = 'Pending';
+                        break;
+                    case 'preparing':
+                        statusStyle = 'background-color: #3F6F4A; color: white;';
+                        statusText = 'Preparing';
+                        break;
+                    case 'ready':
+                        statusStyle = 'background-color: #5E8C61; color: white;';
+                        statusText = 'Ready for Pickup';
+                        break;
+                    default:
+                        statusStyle = 'background-color: #A0A0A0; color: white;';
+                        statusText = order.status;
+                }
+                
+                // Format items for display
+                const itemsText = order.items.map(i => `${i.name} x${i.qty}`).join(', ');
+                
+                // Simulate time in queue based on status
+                let timeInQueue = '2 mins';
+                if (order.status === 'pending') timeInQueue = '5 mins';
+                if (order.status === 'preparing') timeInQueue = '8 mins';
+                if (order.status === 'accept') timeInQueue = '1 min';
+                if (order.status === 'ready') timeInQueue = '0 min';
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${order.id}</strong></td>
+                    <td>${itemsText}</td>
+                    <td>${timeInQueue}</td>
+                    <td><span class="status-badge-small" style="${statusStyle}">${statusText}</span></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        // Prep time management
+        let prepTimes = [
+            { item: "Latte", time: 3 },
+            { item: "Americano", time: 2 },
+            { item: "Espresso", time: 2 },
+            { item: "Matcha Latte", time: 4 },
+            { item: "Caramel Macchiato", time: 4 },
+            { item: "Croissant", time: 1 },
+            { item: "Muffin", time: 1 }
+        ];
+        
+        function renderPrepTimes() {
+            const container = document.getElementById('prepTimeList');
+            container.innerHTML = '';
+            
+            prepTimes.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'prep-item';
+                div.innerHTML = `
+                    <span>☕ ${item.item}</span>
+                    <div>
+                        <input type="number" value="${item.time}" min="1" max="15" step="0.5" data-item="${item.item}">
+                        <span> mins</span>
+                        <span class="synced-icon">🔄 synced</span>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+            
+            document.querySelectorAll('.prep-item input').forEach(input => {
+                input.addEventListener('change', function() {
+                    showToast(`⚡ Prep time for ${this.dataset.item} updated to ${this.value} mins`);
+                });
+            });
+        }
+        
+        // Busy mode toggle
+        const busyToggle = document.getElementById('busyToggle');
+        busyToggle.addEventListener('click', function() {
+            this.classList.toggle('active');
+            if (this.classList.contains('active')) {
+                showToast("🟡 Busy Mode ACTIVATED. Prep time buffer increased by 2 minutes.");
+            } else {
+                showToast("🟢 Busy Mode DEACTIVATED. Normal prep times restored.");
+            }
+        });
+        
+        // Initial render
+        renderQueueTable();
+        renderPrepTimes();
+        
+        // Auto-refresh every 3 seconds to show updates from Order Management
+        setInterval(() => {
+            renderQueueTable();
+        }, 3000);
+    </script>
+</body>
+</html>
