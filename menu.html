@@ -41,7 +41,7 @@
 
         <div class="content-area">
             <div class="menu-grid" id="menuGrid"></div>
-
+            <br><br><br>
             <div class="scheduled-section">
                 <h3>📅 Scheduled Item Changes</h3>
                 <p>Set date and time for menu items to auto-appear or disappear</p>
@@ -99,7 +99,10 @@
                             <div class="knob"></div>
                         </div>
                     </div>
-                    <button class="quick-edit" data-index="${index}">✏️ Quick Edit</button>
+                    <div class="quick-edit-container">
+                        <button class="quick-edit" data-index="${index}">✏️ Quick Edit</button>
+                    </div>
+                    
                 `;
                 container.appendChild(card);
             });
@@ -112,6 +115,7 @@
                     alert(`🔄 ${menuItems[index].name} is now ${menuItems[index].inStock ? 'IN STOCK' : 'OUT OF STOCK'}\n\nChanges synced immediately to customer menu.`);
                 });
             });
+            
             
             document.querySelectorAll('.quick-edit').forEach(btn => {
                 btn.addEventListener('click', function() {

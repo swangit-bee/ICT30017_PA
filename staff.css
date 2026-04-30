@@ -3,7 +3,7 @@
 
 :root {
     --primary-sage: #5E8C61;
-    --primary-dark: #14300df5;
+    --primary-dark: #1e3f16;
     --primary-light: #ffffff;
     --sage-soft: #A8BFA8;
     --sage-mist: #D4E0D1;
@@ -752,6 +752,31 @@ body {
     margin-bottom: 8px;
     font-size: 13px;
     border-left: 3px solid var(--primary-sage);
+}
+
+/* Quick Edit Container */
+.quick-edit-container {
+    margin-top: 12px;
+    width: 100%;
+}
+
+.quick-edit {
+    background: transparent;
+    border: 1.5px solid var(--primary-light);
+    color: var(--primary-dark);
+    padding: 10px 0;
+    border-radius: 40px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    width: 100%;
+    transition: all var(--transition-fast);
+}
+
+.quick-edit:hover {
+    background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary-sage) 100%);
+    color: white;
+    transform: translateY(-2px);
 }
 
 /* ========== TOAST NOTIFICATION ========== */
