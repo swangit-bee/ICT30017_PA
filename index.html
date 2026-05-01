@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>M Café - Swinburne</title>
+  <link rel="stylesheet" href="customer_css/index.css">
+  <link rel="stylesheet" href="customer_css/components.css">
+  <!-- Phosphor Icons for modern, clean icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body>
+
+  <!-- Header Component Placeholder. The markup inside is a fallback for file:// viewing. -->
+  <div id="header-placeholder">
+    <nav class="navbar">
+      <div class="container">
+        <a href="index.html" class="nav-brand">
+          <i class="ph ph-coffee"></i> M Café
+        </a>
+
+        <div class="nav-links">
+          <a href="index.html" class="nav-link active" data-page="index.html">Home</a>
+          <a href="menu.html" class="nav-link" data-page="menu.html">Menu</a>
+          <a href="visit_us.html" class="nav-link" data-page="visit_us.html">Visit Us</a>
+        </div>
+
+        <div class="navbar-mobile-actions">
+          <a href="cart.html" class="cart-icon">
+            <i class="ph ph-shopping-cart cart-icon-md"></i>
+            <span class="cart-badge" id="global-cart-count">0</span>
+          </a>
+        </div>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Main Content -->
+  <main>
+    <!-- Hero Section -->
+    <section class="hero-section">
+      <div class="container">
+        <div class="hero-content">
+          <span class="hero-tagline"><i class="ph ph-sparkle"></i> Your Daily Coffee Companion</span>
+          <h1 class="hero-title">Skip the Queue,<br>Order Ahead</h1>
+          <p class="hero-description">Fast, simple, and convenient coffee ordering. Get your favorite brew ready when you arrive at Swinburne.</p>
+          <div class="hero-buttons">
+            <a href="menu.html" class="btn btn-primary"><i class="ph ph-coffee"></i> Order Now</a>
+            <a href="visit_us.html" class="btn btn-outline btn-outline-white"><i class="ph ph-map-pin"></i> Visit Us</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <div class="container">
+      <div class="why-choose">
+        <h2 class="why-title">Why Choose M Café?</h2>
+        <p class="why-subtitle">Experience the perfect blend of convenience and quality</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card">
+          <i class="ph ph-clock feature-icon"></i>
+          <h4>Quick Pickup</h4>
+          <p class="feature-desc">Order ahead. Your coffee will be ready in 5-10 minutes.</p>
+        </div>
+        <div class="feature-card">
+          <i class="ph ph-coffee-bean feature-icon"></i>
+          <h4>Fresh Brew</h4>
+          <p class="feature-desc">Made to order with premium ingredients.</p>
+        </div>
+        <div class="feature-card">
+          <i class="ph ph-map-pin feature-icon"></i>
+          <h4>Convenient</h4>
+          <p class="feature-desc">Located at Swinburne Borneo Atrium.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Popular Drinks Section -->
+    <section class="popular-drinks container">
+      <div class="drinks-header">
+        <div>
+          <h2>Popular Drinks</h2>
+          <p class="mb-0">Customer favorites you'll love</p>
+        </div>
+        <a href="menu.html" class="btn btn-secondary">View Full Menu <i class="ph ph-arrow-right"></i></a>
+      </div>
+
+      <div class="drinks-grid">
+        <!-- Drink 1: Iced Matcha Latte -->
+        <div class="drink-card">
+          <div class="drink-image-container img-matcha">
+            <span class="drink-badge">Popular</span>
+            <i class="ph ph-cup"></i>
+          </div>
+          <div class="drink-info">
+            <span class="drink-category">Non-Coffee</span>
+            <h3 class="drink-name">Iced Matcha Latte</h3>
+            <div class="drink-footer">
+              <span class="drink-price">RM 12.90</span>
+              <button class="btn-icon" aria-label="Add to cart" onclick="openDrinkModal(event)">
+                <i class="ph ph-plus"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drink 2: Iced Latte -->
+        <div class="drink-card">
+          <div class="drink-image-container img-latte">
+            <span class="drink-badge">Popular</span>
+            <i class="ph ph-coffee"></i>
+          </div>
+          <div class="drink-info">
+            <span class="drink-category">Coffee</span>
+            <h3 class="drink-name">Iced Latte</h3>
+            <div class="drink-footer">
+              <span class="drink-price">RM 11.90</span>
+              <button class="btn-icon" aria-label="Add to cart" onclick="openDrinkModal(event)">
+                <i class="ph ph-plus"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drink 3: Americano -->
+        <div class="drink-card">
+          <div class="drink-image-container img-americano">
+            <span class="drink-badge">Popular</span>
+            <i class="ph ph-coffee"></i>
+          </div>
+          <div class="drink-info">
+            <span class="drink-category">Coffee</span>
+            <h3 class="drink-name">Americano</h3>
+            <div class="drink-footer">
+              <span class="drink-price">RM 9.90</span>
+              <button class="btn-icon" aria-label="Add to cart" onclick="openDrinkModal(event)">
+                <i class="ph ph-plus"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Call to Action Section -->
+    <section class="section cta-section">
+      <div class="container">
+        <h2 class="cta-title">Ready to Experience M Café?</h2>
+        <p class="cta-desc">Join hundreds of satisfied customers who enjoy fresh coffee every day at Swinburne.</p>
+        <div class="hero-buttons">
+          <a href="menu.html" class="btn btn-white"><i class="ph ph-coffee"></i> Start Ordering</a>
+          <a href="visit_us.html" class="btn btn-outline btn-outline-white"><i class="ph ph-map-pin"></i> Find Our Location</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer Component Placeholder. The markup inside is a fallback for file:// viewing. -->
+  <div id="footer-placeholder">
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <h4><i class="ph ph-coffee"></i> M Café</h4>
+            <p class="footer-brand-desc">Your daily coffee companion at Swinburne University. Fresh brews, quick service, great vibes.</p>
+          </div>
+
+          <div class="footer-links">
+            <h4>Quick Links</h4>
+            <ul>
+              <li><a href="index.html">Home</a></li>
+              <li><a href="menu.html">Menu</a></li>
+              <li><a href="visit_us.html">Visit Us</a></li>
+              <li><a href="tracking.html">Track Order</a></li>
+            </ul>
+          </div>
+
+          <div class="footer-contact">
+            <h4>Contact Us</h4>
+            <p><i class="ph ph-map-pin"></i> Borneo Atrium, Swinburne University</p>
+            <p><i class="ph ph-phone"></i> +60 12-345 6789</p>
+            <p><i class="ph ph-envelope"></i> mcafe@swinburne.edu.my</p>
+          </div>
+
+          <div class="footer-qr">
+            <h4>Quick Order</h4>
+            <div class="qr-placeholder" style="width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; background: var(--accent-color); border-radius: var(--border-radius);">
+              <i class="ph ph-qr-code" style="font-size: 2rem; color: var(--dark-green);"></i>
+            </div>
+            <p style="font-size: 0.85rem; margin-top: 0.5rem; color: #777;">Scan to order now</p>
+          </div>
+        </div>
+
+        <div class="footer-bottom" style="text-align: center; padding-top: 1.5rem; border-top: 1px solid var(--accent-color); font-size: 0.875rem; color: #777; margin-top: 1.5rem;">
+          &copy; 2026 M Café. All rights reserved.
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Customization Modal (copied from menu.html) -->
+  <div id="drink-modal" class="modal-overlay">
+    <div class="modal-container">
+      <button class="modal-close" onclick="closeDrinkModal()"><i class="ph ph-x"></i></button>
+
+      <div class="modal-image-container">
+        <!-- Image placeholder -->
+        <i class="ph ph-image" style="font-size: 4rem; color: rgba(36, 54, 38, 0.2);"></i>
+      </div>
+
+      <div class="modal-body">
+        <h2 id="modal-drink-name" style="margin-bottom: 1.5rem; color: var(--dark-green);">Drink Name</h2>
+
+        <!-- Temperature -->
+        <div class="option-section">
+          <label class="option-label">TEMPERATURE</label>
+          <div class="option-grid">
+            <button class="option-btn active" onclick="selectOption(this, 'temp')">HOT</button>
+            <button class="option-btn" onclick="selectOption(this, 'temp')">COLD</button>
+          </div>
+        </div>
+
+        <!-- Milk Options -->
+        <div class="option-section">
+          <label class="option-label">MILK</label>
+          <div class="option-grid">
+            <button class="option-btn active" onclick="selectOption(this, 'milk', 0)">Fresh Milk (Free)</button>
+            <button class="option-btn" onclick="selectOption(this, 'milk', 2.00)">Oatmilk (+RM 2.00)</button>
+            <button class="option-btn" onclick="selectOption(this, 'milk', 2.00)">Coconut Milk (+RM 2.00)</button>
+          </div>
+        </div>
+
+        <!-- Add Ons -->
+        <div class="option-section">
+          <label class="option-label">ADD-ONS</label>
+          <div class="option-grid">
+            <button class="option-btn toggle-btn" onclick="toggleAddon(this, 2.00)">Choco chip (+RM 2.00)</button>
+          </div>
+          <div class="addon-list" style="margin-top:0.75rem; display:flex; flex-direction:column; gap:0.6rem;">
+            <button class="option-btn toggle-btn" onclick="toggleAddon(this, 2.00)">Sauce / syrup (+RM 2.00)</button>
+            <button class="option-btn toggle-btn" onclick="toggleAddon(this, 2.50)">Coffee shot (+RM 2.50)</button>
+            <button class="option-btn toggle-btn" onclick="toggleAddon(this, 2.50)">Whipping Cream (+RM 2.50)</button>
+          </div>
+        </div>
+
+        <!-- Special Instructions -->
+        <div class="option-section">
+          <label class="option-label">SPECIAL INSTRUCTIONS (OPTIONAL)</label>
+          <textarea id="modal-notes" class="form-control" placeholder="Add notes (e.g., extra hot)" rows="3"></textarea>
+        </div>
+      </div>
+
+      <!-- Footer Sticky Add to Cart -->
+      <div class="modal-footer">
+        <div class="qty-control" style="background-color: var(--bg-gradient-start);">
+          <button class="qty-btn" onclick="changeModalQty(-1)"><i class="ph ph-minus"></i></button>
+          <span id="modal-qty" class="qty-val">1</span>
+          <button class="qty-btn" onclick="changeModalQty(1)"><i class="ph ph-plus"></i></button>
+        </div>
+        <button class="btn-block add-to-cart-btn" onclick="confirmAddToCart()"
+          style="margin-top: 0; padding: 0.8rem 1.5rem; border-radius: 50px; background-color: var(--secondary-color); color: white; border: none; flex-grow: 1; font-weight: 600; font-size: 1.1rem; cursor: pointer;">
+          Add to Cart • <span id="modal-total-price">RM 0.00</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification (Hidden by default, used by main.js) -->
+  <div id="cart-toast" class="toast">
+    <i class="ph ph-check-circle toast-icon"></i>
+    Item added to cart!
+  </div>
+
+  <script src="customer_js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cart & Checkout - M Café</title>
+  <link rel="stylesheet" href="customer_css/index.css">
+  <link rel="stylesheet" href="customer_css/components.css">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body class="cart-body">
+
+  <!-- Header Component Placeholder -->
+  <div id="header-placeholder"></div>
+
+  <main class="container">
+    <div class="cart-container">
+      
+      <!-- Left Column: Cart Items & Details -->
+      <div class="cart-left">
+        
+        <!-- Cart Items -->
+        <div class="cart-box mb-4">
+          <h2 class="section-title"><i class="ph ph-shopping-cart"></i> Your Order</h2>
+          
+          <div class="cart-item">
+            <div class="cart-item-img"><i class="ph ph-cup"></i></div>
+            <div class="cart-item-info">
+              <div class="cart-item-name">Iced Matcha Latte</div>
+              <div class="cart-item-price">RM 12.90</div>
+            </div>
+            <div class="qty-control">
+              <button class="qty-btn"><i class="ph ph-minus"></i></button>
+              <span class="qty-val">1</span>
+              <button class="qty-btn"><i class="ph ph-plus"></i></button>
+            </div>
+          </div>
+
+          <div class="cart-item">
+            <div class="cart-item-img"><i class="ph ph-coffee"></i></div>
+            <div class="cart-item-info">
+              <div class="cart-item-name">Americano</div>
+              <div class="cart-item-price">RM 9.90</div>
+            </div>
+            <div class="qty-control">
+              <button class="qty-btn"><i class="ph ph-minus"></i></button>
+              <span class="qty-val">1</span>
+              <button class="qty-btn"><i class="ph ph-plus"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Customer Info -->
+        <div class="cart-box mb-4">
+          <h2 class="section-title"><i class="ph ph-user"></i> Customer Details</h2>
+          <p class="cart-subtitle">Required for order notification & receipt.</p>
+          
+          <div class="form-group">
+            <label class="form-label">Name *</label>
+            <input type="text" class="form-control" placeholder="e.g. John Doe" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Phone Number *</label>
+            <input type="tel" class="form-control" placeholder="e.g. 0123456789" required>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">Email Address *</label>
+            <input type="email" class="form-control" placeholder="For email receipt & tracking" required>
+          </div>
+        </div>
+
+        <!-- Payment Method -->
+        <div class="cart-box">
+          <h2 class="section-title"><i class="ph ph-credit-card"></i> Payment Method</h2>
+          <p class="cart-subtitle">We only accept cashless payments.</p>
+          
+          <div class="payment-options">
+            <div class="payment-card selected" onclick="selectPayment(this)">
+              <i class="ph ph-qr-code"></i>
+              <div class="payment-label">DuitNow QR</div>
+            </div>
+            <div class="payment-card" onclick="selectPayment(this)">
+              <i class="ph ph-credit-card"></i>
+              <div class="payment-label">Card / E-Wallet</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Order Summary -->
+      <div class="cart-right">
+        <div class="cart-box cart-sticky">
+          <h2 class="section-title">Order Summary</h2>
+          
+          <div class="summary-row">
+            <span>Subtotal (2 items)</span>
+            <span>RM 22.80</span>
+          </div>
+          <div class="summary-row">
+            <span>SST (6%)</span>
+            <span>RM 1.37</span>
+          </div>
+          
+          <div class="summary-total">
+            <span>Total</span>
+            <span>RM 24.17</span>
+          </div>
+
+          <a href="tracking.html" class="btn btn-primary btn-block">Confirm Order</a>
+          <p class="cart-terms">By confirming, you agree to our terms of service.</p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Footer Component Placeholder -->
+  <div id="footer-placeholder"></div>
+
+  <script src="customer_js/main.js"></script>
+  <script>
+    function selectPayment(element) {
+      document.querySelectorAll('.payment-card').forEach(card => card.classList.remove('selected'));
+      element.classList.add('selected');
+    }
+  </script>
+</body>
+</html>

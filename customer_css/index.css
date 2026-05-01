@@ -1,0 +1,171 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+:root {
+  /* Design System Variables */
+  --font-size: 16px;
+  --font-family: 'Poppins', sans-serif;
+  
+  /* Core Colors */
+  --primary-color: #9CAF88;       /* Main sage */
+  --secondary-color: #5F7A55;     /* Deeper sage for buttons/accents */
+  --dark-green: #263A2A;          /* Deep green for high contrast text */
+  --text-muted: #5E6F58;          /* Muted sage text */
+  --coffee-accent: #7B5E45;       /* Warm cafe accent */
+  
+  /* Thematic Colors */
+  --sage-light: #D7E4C9;          /* Light sage for navbar/footer */
+  --sage-mid: #BFD3AE;            /* Soft section depth */
+  --sage-deep-soft: #A9C196;      /* Rich but gentle sage for bands */
+  --bg-gradient-start: #F1F5EC;   /* Warm sage background start */
+  --bg-gradient-end: #DCE7D2;     /* Warm sage background end */
+  
+  /* Surface Colors */
+  --bg-card: rgba(255, 255, 250, 0.92); /* Warm off-white card background */
+  --accent-color: rgba(156, 175, 136, 0.24); /* Soft sage accent for borders/hovers */
+  
+  /* Geometry */
+  --border-radius: 0.75rem;
+  --border-radius-lg: 1.25rem;
+  
+  /* Elevation & Shadows */
+  --shadow-sm: 0 4px 15px rgba(38, 58, 42, 0.06);
+  --shadow-md: 0 10px 30px rgba(38, 58, 42, 0.1);
+  --shadow-lg: 0 20px 40px rgba(38, 58, 42, 0.14);
+  
+  /* Layout */
+  --max-width: 1200px;
+}
+
+/* =========================================
+   Base Resets & Global Styles
+   ========================================= */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  font-size: var(--font-size);
+  scroll-behavior: smooth;
+  scroll-padding-top: 160px; /* Fixes anchor links being hidden behind the sticky header */
+}
+
+body {
+  font-family: var(--font-family);
+  /* Ombre Gradient Background */
+  background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+  background-attachment: fixed; /* Keeps gradient stationary while scrolling */
+  color: var(--dark-green);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Typography Scale */
+h1, h2, h3, h4, h5, h6 {
+  color: var(--dark-green);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+h1 { font-size: 2.5rem; margin-bottom: 1rem; letter-spacing: 0; }
+h2 { font-size: 2rem; margin-bottom: 1rem; letter-spacing: 0; }
+h3 { font-size: 1.5rem; margin-bottom: 0.75rem; }
+h4 { font-size: 1.125rem; margin-bottom: 0.5rem; font-weight: 500; }
+
+p { 
+  margin-bottom: 1rem; 
+  color: var(--text-muted); 
+  font-weight: 400;
+}
+
+a { 
+  text-decoration: none; 
+  color: inherit; 
+  transition: all 0.3s ease;
+}
+
+button {
+  cursor: pointer;
+  font-family: inherit;
+  border: none;
+  outline: none;
+}
+
+img { 
+  max-width: 100%; 
+  height: auto; 
+  display: block; 
+}
+
+/* Utilities */
+.container {
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+.section {
+  padding: 4rem 0;
+}
+
+/* Base Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.5rem;
+  border-radius: 50px;
+  font-weight: 500;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  text-align: center;
+  gap: 0.5rem;
+  letter-spacing: 0;
+}
+
+.btn-primary {
+  background-color: var(--secondary-color);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(95, 122, 85, 0.3);
+}
+
+.btn-primary:hover {
+  background-color: var(--dark-green);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 15px rgba(38, 58, 42, 0.4);
+}
+
+.btn-secondary {
+  background-color: var(--accent-color);
+  color: var(--dark-green);
+}
+
+.btn-secondary:hover {
+  background-color: var(--primary-color);
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+.btn-outline {
+  background-color: transparent;
+  border: 2px solid var(--secondary-color);
+  color: var(--secondary-color);
+}
+
+.btn-outline:hover {
+  background-color: var(--secondary-color);
+  color: #fff;
+}
+
+/* Helper Utilities */
+.text-center { text-align: center; }
+.mb-1 { margin-bottom: 0.5rem; }
+.mb-2 { margin-bottom: 1rem; }
+.mb-3 { margin-bottom: 1.5rem; }
+.mb-4 { margin-bottom: 2rem; }
+.mt-4 { margin-top: 2rem; }

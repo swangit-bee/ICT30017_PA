@@ -1,0 +1,158 @@
+MENU
+OPEN MONDAY-FRIDAY    |
+COFFEE Hot         Iced
+Buttermelt Latte
+Coconut Latte
+Banana Latte
+Pear-cano
+Americano
+Cappuccino
+Caramello Cappuccino
+Hazelnut Cappuccino
+Salted Caramello Cappuccino
+Caffe Latte
+Caramello Latte
+Hazelnut Latte
+Salted Caramello Latte
+Caffe Mochaccino
+White Mochaccino
+Mochaccino
+Vanilla Latte
+Caffe Matcha LatteRM11.00
+RM11.00
+RM11.00
+RM11.00
+RM9.90
+RM9.90
+RM11.00
+RM11.00
+RM11.00
+RM9.90
+RM11.00
+RM11.00
+RM11.00
+RM11.00
+RM11.00
+RM11.00
+RM11.00
+RM10.500830- 1630
+RM11.90
+RM11.90
+RM11.90
+RM11.90
+RM10.90
+RM10.90
+RM11.90
+RM11.90
+RM11.90
+RM10.90
+RM11.90
+RM11.90
+RM11.90
+RM11.90
+RM11.90
+RM11.90
+RM11.90
+RM12.50
+MENU
+OPEN MONDAY-FRIDAY    |
+NON-COFFEE Hot         Iced
+Chocolate
+Vanilla
+Caramello Vanilla
+Vanilla Chocolate
+Caramello Chocolate
+Hazelnut Chocolate
+Salted Caramello ChocolateRM9.90
+RM9.90
+RM11.00
+RM11.00
+RM11.00
+RM11.00
+RM11.000830- 1630
+RM10.90
+RM11.90
+RM11.90
+RM11.90
+RM11.90
+RM11.90
+RM11.90
+TEA Hot         Iced
+Matcha Latte
+Teh Tarik Kaww
+Fresh Lemon Tea
+Fresh Apple TeaRM10.00
+RM8.90
+RM8.00
+RM8.00RM11.90
+RM10.90
+RM9.90
+RM9.90
+MENU
+OPEN MONDAY-FRIDAY    |
+ICE BLENDED
+Teh Tarik Kaww
+Banana Chocolate Chip
+Cappuccino
+Mochaccino
+White Mochaccino
+Hazelnut Cappuccino
+Caramello Cappuccino
+Salted Caramello Cappuccino
+Vanilla
+Caramello Vanilla
+Chocolate
+Double Chocolate Chip
+Caramello Chocolate
+Hazelnut Chocolate
+Salted Caramello Chocolate
+Matcha Latte
+Hazelnut Matcha
+Matcha Chop Chip
+Fresh Apple Tea
+Fresh Lemon TeaRM11.90
+RM12.50
+RM11.90
+RM12.50
+RM12.50
+RM12.50
+RM12.50
+RM12.50
+RM11.90
+RM12.50
+RM11.90
+RM12.50
+RM12.50
+RM12.50
+RM12.50
+RM11.90
+RM12.50
+RM12.50
+RM10.50
+RM10.500830- 1630
+MENU
+OPEN MONDAY-FRIDAY    |
+SMOOTHIES
+Kiwi
+Mango
+Strawberry
+Lemonade
+OrangeRM7.90
+RM7.90
+RM7.90
+RM7.90
+RM7.900830- 1630
+ADD ON
+Fresh Milk
+Oatmilk
+Coconut Milk
+Choco chip
+Sauce/ syrup
+Coffee shot
+Whipping CreamRM2.00
+RM2.00
+RM2.00
+RM2.00
+RM2.00
+RM2.50
+RM2.50

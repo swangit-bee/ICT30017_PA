@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menu - M Café</title>
+  <link rel="stylesheet" href="customer_css/index.css">
+  <link rel="stylesheet" href="customer_css/components.css">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+
+<body>
+
+  <!-- Header Component Placeholder -->
+  <div id="header-placeholder"></div>
+
+  <!-- Header -->
+  <header class="menu-header">
+    <div class="container">
+      <h1>Our Menu</h1>
+      <p class="menu-header-subtitle">Freshly crafted for you.</p>
+    </div>
+  </header>
+
+  <!-- Search Bar -->
+  <div class="search-container" style="padding: 2rem 1.5rem 0.5rem; max-width: var(--max-width); margin: 0 auto;">
+    <div class="search-input-wrapper" style="position: relative;">
+      <i class="ph ph-magnifying-glass"
+        style="position: absolute; left: 1.25rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 1.5rem;"></i>
+      <input type="text" id="menu-search" placeholder="Search your favorite drinks..."
+        style="width: 100%; padding: 0.8rem 1rem 0.8rem 3rem; border-radius: 50px; border: 1px solid rgba(0,0,0,0.1); font-family: var(--font-family); font-size: 0.90em; outline: none; transition: border-color 0.3s; background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.02);">
+    </div>
+  </div>
+
+  <!-- Categories -->
+  <div class="category-nav">
+    <div class="category-list">
+      <a href="#all" class="category-btn active">All</a>
+      <a href="#new-drinks" class="category-btn">New Drinks</a>
+      <a href="#coffee" class="category-btn">Coffee</a>
+      <a href="#non-coffee" class="category-btn">Non-Coffee</a>
+      <a href="#tea" class="category-btn">Tea</a>
+      <a href="#ice-blended" class="category-btn">Ice Blended</a>
+      <a href="#smoothies" class="category-btn">Smoothies</a>
+    </div>
+  </div>
+
+  <!-- Menu Content -->
+  <main class="container menu-content-wrapper">
+    <h2 id="new-drinks" style="margin-top: 3rem;">New Drinks</h2>
+    <div class="drinks-grid mb-4">
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">New Drinks</span>
+          <h3 class="drink-name">Iced Mango Matcha</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 13.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">New Drinks</span>
+          <h3 class="drink-name">Iced Strawberry Matcha</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 13.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">New Drinks</span>
+          <h3 class="drink-name">Iced Pear Latte</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 11.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">New Drinks</span>
+          <h3 class="drink-name">Iced Banana Teh Tarik</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 11.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">New Drinks</span>
+          <h3 class="drink-name">Iced Banana Chocolate</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 11.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <h2 id="coffee" style="margin-top: 3rem;">Coffee</h2>
+    <div class="drinks-grid mb-4">
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Coffee</span>
+          <h3 class="drink-name">Buttermelt Latte</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Coffee</span>
+          <h3 class="drink-name">Coconut Latte</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Coffee</span>
+          <h3 class="drink-name">Banana Latte</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Coffee</span>
+          <h3 class="drink-name">Pear-cano</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Coffee</span>
+          <h3 class="drink-name">Americano</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 9.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Coffee</span>
+          <h3 class="drink-name">Cappuccino</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 9.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Coffee</span>
+          <h3 class="drink-name">Caramello Cappuccino</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Coffee</span>
+          <h3 class="drink-name">Hazelnut Cappuccino</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Coffee</span>
+          <h3 class="drink-name">Salted Caramello Cappuccino</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Coffee</span>
+          <h3 class="drink-name">Caffe Latte</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 9.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Coffee</span>
+          <h3 class="drink-name">Caramello Latte</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Coffee</span>
+          <h3 class="drink-name">Hazelnut Latte</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Coffee</span>
+          <h3 class="drink-name">Salted Caramello Latte</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Coffee</span>
+          <h3 class="drink-name">Caffe Mochaccino</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Coffee</span>
+          <h3 class="drink-name">White Mochaccino</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Coffee</span>
+          <h3 class="drink-name">Mochaccino</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Coffee</span>
+          <h3 class="drink-name">Vanilla Latte</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Coffee</span>
+          <h3 class="drink-name">Caffe Matcha Latte</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 10.50</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <h2 id="non-coffee" style="margin-top: 3rem;">Non-Coffee</h2>
+    <div class="drinks-grid mb-4">
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Non-Coffee</span>
+          <h3 class="drink-name">Chocolate</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 9.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Non-Coffee</span>
+          <h3 class="drink-name">Vanilla</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 9.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Non-Coffee</span>
+          <h3 class="drink-name">Caramello Vanilla</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Non-Coffee</span>
+          <h3 class="drink-name">Vanilla Chocolate</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Non-Coffee</span>
+          <h3 class="drink-name">Caramello Chocolate</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Non-Coffee</span>
+          <h3 class="drink-name">Hazelnut Chocolate</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Non-Coffee</span>
+          <h3 class="drink-name">Salted Caramello Chocolate</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 11.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <h2 id="tea" style="margin-top: 3rem;">Tea</h2>
+    <div class="drinks-grid mb-4">
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Tea</span>
+          <h3 class="drink-name">Matcha Latte</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 10.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Tea</span>
+          <h3 class="drink-name">Teh Tarik Kaww</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 8.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Tea</span>
+          <h3 class="drink-name">Fresh Lemon Tea</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 8.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Tea</span>
+          <h3 class="drink-name">Fresh Apple Tea</h3>
+          <div class="drink-footer">
+            <span class="drink-price">From RM 8.00</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <h2 id="ice-blended" style="margin-top: 3rem;">Ice Blended</h2>
+    <div class="drinks-grid mb-4">
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Teh Tarik Kaww</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 11.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Banana Chocolate Chip</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 12.50</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Cappuccino</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 11.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Mochaccino</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 12.50</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">White Mochaccino</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 12.50</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Hazelnut Cappuccino</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 12.50</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Caramello Cappuccino</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 12.50</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Salted Caramello Cappuccino</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 12.50</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Vanilla</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 11.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Caramello Vanilla</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 12.50</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Chocolate</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 11.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Double Chocolate Chip</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 12.50</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Caramello Chocolate</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 12.50</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Hazelnut Chocolate</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 12.50</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Salted Caramello Chocolate</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 12.50</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Matcha Latte</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 11.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Hazelnut Matcha</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 12.50</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Matcha Chop Chip</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 12.50</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Fresh Apple Tea</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 10.50</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Ice Blended</span>
+          <h3 class="drink-name">Fresh Lemon Tea</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 10.50</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <h2 id="smoothies" style="margin-top: 3rem;">Smoothies</h2>
+    <div class="drinks-grid mb-4">
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Smoothies</span>
+          <h3 class="drink-name">Kiwi</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 7.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Smoothies</span>
+          <h3 class="drink-name">Mango</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 7.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Smoothies</span>
+          <h3 class="drink-name">Strawberry</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 7.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Smoothies</span>
+          <h3 class="drink-name">Lemonade</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 7.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="drink-card">
+        <div class="drink-image-container"
+          style="background-color: #EFEFEF; display: flex; align-items: center; justify-content: center; height: 200px;">
+          <!-- Picture link goes here later -->
+          <i class="ph ph-image" style="font-size: 3rem; color: rgba(36, 54, 38, 0.2);"></i>
+        </div>
+        <div class="drink-info">
+          <span class="drink-category">Smoothies</span>
+          <h3 class="drink-name">Orange</h3>
+          <div class="drink-footer">
+            <span class="drink-price">RM 7.90</span>
+            <button class="btn-icon" onclick="openDrinkModal(event)"><i class="ph ph-plus"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Customization Modal -->
+  <div id="drink-modal" class="modal-overlay">
+    <div class="modal-container">
+      <button class="modal-close" onclick="closeDrinkModal()"><i class="ph ph-x"></i></button>
+
+      <div class="modal-image-container">
+        <!-- Image placeholder -->
+        <i class="ph ph-image" style="font-size: 4rem; color: rgba(36, 54, 38, 0.2);"></i>
+      </div>
+
+      <div class="modal-body">
+        <h2 id="modal-drink-name" style="margin-bottom: 1.5rem; color: var(--dark-green);">Drink Name</h2>
+
+        <!-- Temperature -->
+        <div class="option-section">
+          <label class="option-label">TEMPERATURE</label>
+          <div class="option-grid">
+            <button class="option-btn active" onclick="selectOption(this, 'temp')">HOT</button>
+            <button class="option-btn" onclick="selectOption(this, 'temp')">COLD</button>
+          </div>
+        </div>
+
+        <!-- Milk Options -->
+        <div class="option-section">
+          <label class="option-label">MILK</label>
+          <div class="option-grid">
+            <button class="option-btn active" onclick="selectOption(this, 'milk', 0)">Fresh Milk (Free)</button>
+            <button class="option-btn" onclick="selectOption(this, 'milk', 2.00)">Oatmilk (+RM 2.00)</button>
+            <button class="option-btn" onclick="selectOption(this, 'milk', 2.00)">Coconut Milk (+RM 2.00)</button>
+          </div>
+        </div>
+
+        <!-- Add Ons -->
+        <div class="option-section">
+          <label class="option-label">ADD-ONS</label>
+          <div class="option-grid">
+            <button class="option-btn toggle-btn" onclick="toggleAddon(this, 2.00)">Choco chip (+RM 2.00)</button>
+          </div>
+          <div class="addon-list" style="margin-top:0.75rem; display:flex; flex-direction:column; gap:0.6rem;">
+            <button class="option-btn toggle-btn" onclick="toggleAddon(this, 2.00)">Sauce / syrup (+RM 2.00)</button>
+            <button class="option-btn toggle-btn" onclick="toggleAddon(this, 2.50)">Coffee shot (+RM 2.50)</button>
+            <button class="option-btn toggle-btn" onclick="toggleAddon(this, 2.50)">Whipping Cream (+RM 2.50)</button>
+          </div>
+        </div>
+
+        <!-- Special Instructions -->
+        <div class="option-section">
+          <label class="option-label">SPECIAL INSTRUCTIONS (OPTIONAL)</label>
+          <textarea id="modal-notes" class="form-control" placeholder="Add notes (e.g., extra hot)" rows="3"></textarea>
+        </div>
+      </div>
+
+      <!-- Footer Sticky Add to Cart -->
+      <div class="modal-footer">
+        <div class="qty-control" style="background-color: var(--bg-gradient-start);">
+          <button class="qty-btn" onclick="changeModalQty(-1)"><i class="ph ph-minus"></i></button>
+          <span id="modal-qty" class="qty-val">1</span>
+          <button class="qty-btn" onclick="changeModalQty(1)"><i class="ph ph-plus"></i></button>
+        </div>
+        <button class="btn-block add-to-cart-btn" onclick="confirmAddToCart()"
+          style="margin-top: 0; padding: 0.8rem 1.5rem; border-radius: 50px; background-color: var(--secondary-color); color: white; border: none; flex-grow: 1; font-weight: 600; font-size: 1.1rem; cursor: pointer;">
+          Add to Cart • <span id="modal-total-price">RM 0.00</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="cart-toast" class="toast">
+    <i class="ph ph-check-circle toast-icon"></i>
+    Item added to cart!
+  </div>
+
+  <!-- Footer Component Placeholder -->
+  <div id="footer-placeholder"></div>
+
+  <script src="customer_js/main.js"></script>
+</body>
+
+</html>
