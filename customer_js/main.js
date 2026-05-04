@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
     <nav class="navbar">
       <div class="container">
         <a href="index.html" class="nav-brand">
-          <i class="ph ph-coffee"></i> M Café
+          <img src="assets/images/Mcafe_logo.png" alt="M Cafe" class="nav-logo">
         </a>
 
         <div class="nav-links">
@@ -250,87 +250,245 @@ window.addToCart = function() {
   }
 }
 
-/* =========================================================
-   CUSTOMIZATION MODAL LOGIC
-   ========================================================= */
-let modalBasePrice = 0;
+document.addEventListener("DOMContentLoaded", () => {
+
+  const updateGlobalCartCount = () => {
+    const countSpan = document.getElementById('global-cart-count');
+    if (countSpan) {
+      const storedCount = localStorage.getItem('cartCount') || 0;
+      countSpan.innerText = storedCount;
+    }
+  };
+
+  updateGlobalCartCount();
+
+  /* CLICK IMAGE TO OPEN MODAL */
+  document.querySelectorAll('.drink-image-container').forEach(container => {
+    container.style.cursor = 'pointer';
+    container.addEventListener('click', (e) => {
+      window.openDrinkModal(e);
+    });
+  });
+
+});
+
+
+// ================= CART =================
+window.addToCart = function() {
+  let count = parseInt(localStorage.getItem('cartCount') || 0);
+  count++;
+  localStorage.setItem('cartCount', count);
+
+  const countSpan = document.getElementById('global-cart-count');
+  if (countSpan) countSpan.innerText = count;
+
+  const toast = document.getElementById('cart-toast');
+  if (toast) {
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+};
+
+
+// ================= MODAL =================
+
+let modalHotPrice = 0;
+let modalColdPrice = 0;
+let selectedTemp = "hot";
+
 let modalMilkPrice = 0;
 let modalAddonPrice = 0;
 let modalQty = 1;
 
-window.openDrinkModal = function(event) {
-  const card = event.currentTarget.closest('.drink-card');
-  const name = card.querySelector('.drink-name').innerText;
-  const priceText = card.querySelector('.drink-price').innerText;
+
+// ================= IMAGE FILE MAPPING =================
+function getImageFileName(drinkName) {
+  const imageMap = {
+    'Matcha Latte': 'ice-matcha-latte.png',
+    'Latte': 'ice-latte.png'
+  };
   
-  // Extract number from "From RM 11.00" or "RM 9.90"
-  modalBasePrice = parseFloat(priceText.replace(/[^\d.]/g, ''));
+  if (imageMap[drinkName]) {
+    return imageMap[drinkName];
+  }
+  
+  // Default fallback: lowercase and replace spaces with hyphens
+  return drinkName.toLowerCase().replace(/\s+/g, '-') + '.png';
+}
+
+// OPEN MODAL
+window.openDrinkModal = function(event) {
+  const card = event.target.closest('.drink-card');
+  if (!card) return;
+
+  const btn = card.querySelector('.btn-icon');
+  const name = card.querySelector('.drink-name').innerText;
+
+  modalHotPrice = parseFloat(btn.dataset.hot) || 0;
+  modalColdPrice = parseFloat(btn.dataset.cold) || 0;
+
+  selectedTemp = "hot";
   modalMilkPrice = 0;
   modalAddonPrice = 0;
   modalQty = 1;
-  
+
   document.getElementById('modal-drink-name').innerText = name;
   document.getElementById('modal-qty').innerText = modalQty;
-  document.getElementById('modal-notes').value = '';
-  
-  // Reset active states for all option buttons
-  document.querySelectorAll('#drink-modal .option-btn').forEach(btn => {
-    btn.classList.remove('active');
-  });
-  
-  // Set default active buttons (first item in non-toggle groups)
-  document.querySelectorAll('#drink-modal .option-section').forEach(section => {
-    const firstBtn = section.querySelector('.option-btn:not(.toggle-btn)');
-    if (firstBtn) firstBtn.classList.add('active');
-  });
-  
+
+  // 🔥 SET IMAGE INTO MODAL
+  const imageContainer = card.querySelector('.drink-image-container');
+  const modalImageContainer = document.querySelector('.modal-image-container');
+  const modalImg = document.getElementById('modal-image');
+
+  // Prefer an <img> inside the card; otherwise build a fallback filename
+  const cardImg = imageContainer ? imageContainer.querySelector('img') : null;
+  let imageUrl = '';
+
+  if (cardImg && cardImg.src) {
+    imageUrl = cardImg.src;
+  } else {
+    const imageName = getImageFileName(name);
+    imageUrl = `assets/images/${imageName}`;
+  }
+
+  if (modalImg) {
+    modalImg.src = imageUrl;
+    modalImg.alt = name;
+  } else if (modalImageContainer) {
+    // fallback if modal markup doesn't include an <img>
+    modalImageContainer.style.backgroundImage = `url(${imageUrl})`;
+    modalImageContainer.style.backgroundSize = 'cover';
+    modalImageContainer.style.backgroundPosition = 'center';
+  }
+
+  // Hide temperature selector for iced categories (New Drinks, Ice Blended, Smoothies)
+  const tempSection = document.getElementById('modal-temp-section');
+  const cardCategory = (card.querySelector('.drink-category') && card.querySelector('.drink-category').innerText || '').trim().toLowerCase();
+  if (tempSection) {
+    const hideTempFor = ['new drinks', 'ice blended', 'smoothies'];
+    const shouldHideTemp = hideTempFor.includes(cardCategory) || cardCategory.includes('new');
+
+    if (shouldHideTemp) {
+      tempSection.style.display = 'none';
+      // force cold pricing for iced drinks
+      selectedTemp = 'cold';
+      // update temp button states to cold if present
+      tempSection.querySelectorAll('.option-btn').forEach(b => b.classList.remove('active'));
+      const coldBtn = Array.from(tempSection.querySelectorAll('.option-btn')).find(b => b.innerText.trim().toLowerCase() === 'cold');
+      if (coldBtn) coldBtn.classList.add('active');
+    } else {
+      tempSection.style.display = '';
+      // ensure hot is default active
+      tempSection.querySelectorAll('.option-btn').forEach(b => b.classList.remove('active'));
+      const hotBtn = Array.from(tempSection.querySelectorAll('.option-btn')).find(b => b.innerText.trim().toLowerCase() === 'hot');
+      if (hotBtn) hotBtn.classList.add('active');
+      // restore default selection
+      selectedTemp = 'hot';
+    }
+  }
+
   updateModalPrice();
   document.getElementById('drink-modal').classList.add('show');
-}
+};
 
-window.closeDrinkModal = function() {
-  document.getElementById('drink-modal').classList.remove('show');
-}
 
-window.selectOption = function(btn, group, extraPrice) {
-  // Remove active from all buttons in the same group
-  const siblings = btn.parentElement.querySelectorAll('.option-btn');
-  siblings.forEach(b => b.classList.remove('active'));
-  
-  // Set current as active
+// TEMPERATURE
+window.selectTemp = function(btn, type) {
+  selectedTemp = type;
+
+  btn.parentElement.querySelectorAll('.option-btn')
+    .forEach(b => b.classList.remove('active'));
+
   btn.classList.add('active');
-  
+
+  updateModalPrice();
+};
+
+
+// MILK
+window.selectOption = function(btn, group, extraPrice) {
+  btn.parentElement.querySelectorAll('.option-btn')
+    .forEach(b => b.classList.remove('active'));
+
+  btn.classList.add('active');
+
   if (group === 'milk') {
     modalMilkPrice = extraPrice || 0;
     updateModalPrice();
   }
-}
+};
 
-window.toggleAddon = function(btn, extraPrice) {
+
+// ADDONS
+window.toggleAddon = function(btn, price) {
   btn.classList.toggle('active');
-  
-  if (btn.classList.contains('active')) {
-    modalAddonPrice += extraPrice;
-  } else {
-    modalAddonPrice -= extraPrice;
-  }
-  updateModalPrice();
-}
 
+  modalAddonPrice += btn.classList.contains('active') ? price : -price;
+
+  updateModalPrice();
+};
+
+
+// QUANTITY
 window.changeModalQty = function(change) {
-  modalQty += change;
-  if (modalQty < 1) modalQty = 1;
+  modalQty = Math.max(1, modalQty + change);
+
   document.getElementById('modal-qty').innerText = modalQty;
   updateModalPrice();
+};
+
+
+// PRICE
+function updateModalPrice() {
+  const base = selectedTemp === "hot" ? modalHotPrice : modalColdPrice;
+  const total = (base + modalMilkPrice + modalAddonPrice) * modalQty;
+
+  document.getElementById('modal-total-price').innerText =
+    "RM " + total.toFixed(2);
 }
 
-window.updateModalPrice = function() {
-  const total = (modalBasePrice + modalMilkPrice + modalAddonPrice) * modalQty;
-  document.getElementById('modal-total-price').innerText = 'RM ' + total.toFixed(2);
-}
 
+// CLOSE MODAL
+window.closeDrinkModal = function() {
+  document.getElementById('drink-modal').classList.remove('show');
+};
+
+
+// ================= LIGHTBOX =================
+
+// OPEN FULL IMAGE
+window.openImageLightbox = function(event) {
+  event.stopPropagation();
+  const container = event.currentTarget;
+  if (!container) return;
+
+  // Prefer an <img> inside the modal container
+  const modalImg = container.querySelector && container.querySelector('img');
+  let imageUrl = '';
+
+  if (modalImg && modalImg.src) {
+    imageUrl = modalImg.src;
+  } else {
+    const bg = window.getComputedStyle(container).backgroundImage;
+    if (!bg || bg === 'none') return;
+    imageUrl = bg.replace(/^url\(["']?/, '').replace(/["']?\)$/, '');
+  }
+
+  document.getElementById('lightbox-image').src = imageUrl;
+  document.getElementById('image-lightbox').classList.add('show');
+};
+
+
+// CLOSE LIGHTBOX
+window.closeImageLightbox = function(event) {
+  if (event && event.target.id !== 'image-lightbox') return;
+
+  document.getElementById('image-lightbox').classList.remove('show');
+};
+
+
+// ADD TO CART (UNCHANGED)
 window.confirmAddToCart = function() {
   closeDrinkModal();
-  // Trigger original addToCart flow (update badge + show toast)
   addToCart();
-}
+};
