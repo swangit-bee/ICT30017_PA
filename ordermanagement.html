@@ -10,73 +10,141 @@
 <body>
     <div class="sidebar">
         <div class="logo">
-            <span>☕</span>
-            SMART M
-            COFFEE
+            <span class="logo-icon">☕</span>
+            <div class="logo-text">SMART M COFFEE</div>
+            <div class="logo-sub">Staff Dashboard</div>
         </div>
         <div class="nav-menu">
             <div class="nav-item-container">
                 <a href="ordermanagement.html" class="nav-item active">
-                    <span class="icon"></span>
+                    <span class="icon">📋</span>
                     <span>Order Management</span>
                 </a>
             </div>
             <div class="nav-item-container">
-                <a href="queuemanagement.html" class="nav-item">
-                    <span class="icon"></span>
-                    <span>Queue Overview</span>
-                </a>
-            </div>
-            <div class="nav-item-container">
                 <a href="menu.html" class="nav-item">
-                    <span class="icon"></span>
+                    <span class="icon">🍔</span>
                     <span>Menu Management</span>
                 </a>
             </div>
             <div class="nav-item-container">
                 <a href="scheduleditem.html" class="nav-item">
-                    <span class="icon"></span>
+                    <span class="icon">📅</span>
                     <span>Scheduled Items</span>
                 </a>
+            </div>
+        </div>
+        
+        <!-- Staff Profile Section -->
+        <div class="sidebar-footer">
+            <div class="staff-profile">
+                <div class="staff-avatar" id="staffAvatar">👩‍🍳</div>
+                <div class="staff-info">
+                    <div class="staff-name" id="staffName">Sarah Johnson</div>
+                    <div class="staff-role" id="staffRole">Barista</div>
+                </div>
             </div>
         </div>
     </div>
 
     <div class="main-content">
         <div class="top-header">
-            <div class="page-title">Order Management</div>
+            <div class="page-title">📋 Order Management</div>
             <div class="header-right">
                 <div class="clock" id="clock"></div>
-                <div class="notification-icon"></div>
+                <div class="notification-icon">🔔</div>
             </div>
         </div>
 
         <div class="content-area">
+            <!-- Queue Table with Time Controls -->
+            <div class="section-header">
+                <h2>Queue Overview</h2>
+                <span style="font-size: 13px; color: #7A8A7A;">Active orders in queue</span>
+            </div>
+            <div class="queue-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Items</th>
+                            <th>Time in Queue</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="queueTableBody"></tbody>
+                </table>
+            </div>
+
+            <!-- Order Cards -->
+            <div class="section-header">
+                <h2>Active Orders</h2>
+                <span style="font-size: 13px; color: #7A8A7A;">FIFO · Oldest first</span>
+            </div>
             <div class="orders-grid" id="ordersGrid"></div>
         </div>
     </div>
 
+    <!-- Modal Popup -->
+    <div id="orderModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>📋 Order Details</h3>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Order details will be inserted here -->
+            </div>
+            <div class="modal-footer">
+                <button class="modal-ready-btn" id="modalReadyBtn">✅ Ready</button>
+            </div>
+        </div>
+    </div>
+
     <script>
-        // Display current time
+        // ========== CLOCK FUNCTION ==========
         function updateClock() {
             const now = new Date();
-            document.getElementById('clock').innerText = now.toLocaleTimeString();
+            document.getElementById('clock').innerText = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         }
         setInterval(updateClock, 1000);
         updateClock();
 
-        // Load orders from localStorage or use default
+        // ========== STAFF INFO FUNCTIONS ==========
+        function loadStaffInfo() {
+            const staffName = localStorage.getItem('staffName') || 'Sarah Johnson';
+            const staffRole = localStorage.getItem('staffRole') || 'Barista';
+            const staffAvatar = localStorage.getItem('staffAvatar') || '👩‍🍳';
+            
+            const nameElement = document.getElementById('staffName');
+            const roleElement = document.getElementById('staffRole');
+            const avatarElement = document.getElementById('staffAvatar');
+            
+            if (nameElement) nameElement.innerText = staffName;
+            if (roleElement) roleElement.innerText = staffRole;
+            if (avatarElement) avatarElement.innerText = staffAvatar;
+        }
+
+        // ========== ORDER DATA ==========
         let orders = JSON.parse(localStorage.getItem('coffeeOrders'));
         if (!orders || orders.length === 0) {
             orders = [
-                { id: "#1001", time: "15 mins ago", items: [{ name: "Latte", qty: 2, modifier: "extra shot" }, { name: "Croissant", qty: 1, modifier: "" }], status: "preparing" },
-                { id: "#1002", time: "8 mins ago", items: [{ name: "Americano", qty: 1, modifier: "less sugar" }, { name: "Caramel Macchiato", qty: 1, modifier: "extra hot" }], status: "pending" },
-                { id: "#1003", time: "20 mins ago", items: [{ name: "Espresso", qty: 2, modifier: "double shot" }], status: "accept" },
-                { id: "#1004", time: "3 mins ago", items: [{ name: "Matcha Latte", qty: 1, modifier: "oat milk" }, { name: "Blueberry Muffin", qty: 1, modifier: "" }], status: "preparing" }
+                { id: "#1001", time: "15 mins ago", queueTime: 15, items: [{ name: "Latte", qty: 2, modifier: "extra shot" }, { name: "Croissant", qty: 1, modifier: "" }], status: "preparing" },
+                { id: "#1002", time: "8 mins ago", queueTime: 8, items: [{ name: "Americano", qty: 1, modifier: "less sugar" }, { name: "Caramel Macchiato", qty: 1, modifier: "extra hot" }], status: "pending" },
+                { id: "#1003", time: "20 mins ago", queueTime: 20, items: [{ name: "Espresso", qty: 2, modifier: "double shot" }], status: "accept" },
+                { id: "#1004", time: "3 mins ago", queueTime: 3, items: [{ name: "Matcha Latte", qty: 1, modifier: "oat milk" }, { name: "Blueberry Muffin", qty: 1, modifier: "" }], status: "preparing" }
             ];
             localStorage.setItem('coffeeOrders', JSON.stringify(orders));
         }
 
+        // ========== MODAL VARIABLES ==========
+        let currentOrderId = null;
+        const modal = document.getElementById('orderModal');
+        const modalBody = document.getElementById('modalBody');
+        const modalClose = document.getElementById('modalClose');
+        const modalReadyBtn = document.getElementById('modalReadyBtn');
+
+        // ========== TOAST NOTIFICATION ==========
         function showToast(message) {
             const toast = document.createElement('div');
             toast.className = 'toast-notification';
@@ -85,28 +153,159 @@
             setTimeout(() => toast.remove(), 3000);
         }
 
-        function saveAndNotify(orderId, newStatus, message) {
-            // Update the order status
+        // ========== OPEN MODAL WITH ORDER DETAILS ==========
+        function openOrderModal(orderId) {
             const order = orders.find(o => o.id === orderId);
-            if (order) {
-                order.status = newStatus;
+            if (!order) return;
+            
+            currentOrderId = orderId;
+            
+            let itemsHtml = '';
+            order.items.forEach(item => {
+                itemsHtml += `
+                    <div class="order-detail-item">
+                        <div>
+                            <div class="order-detail-name">${item.name}</div>
+                            ${item.modifier ? `<div class="order-detail-modifier">📝 ${item.modifier}</div>` : ''}
+                        </div>
+                        <div class="order-detail-qty">x${item.qty}</div>
+                    </div>
+                `;
+            });
+            
+            modalBody.innerHTML = `
+                <div class="order-detail-section">
+                    <div class="order-detail-id">Order ID: ${order.id}</div>
+                </div>
+                ${itemsHtml}
+                <div class="order-detail-time">
+                    ⏱ Time in queue: ${order.queueTime || 0} mins
+                </div>
+            `;
+            
+            modal.classList.add('active');
+        }
+        
+        // ========== CLOSE MODAL ==========
+        function closeModal() {
+            modal.classList.remove('active');
+            currentOrderId = null;
+        }
+        
+        // ========== MARK ORDER AS READY FROM MODAL ==========
+        function markOrderAsReadyFromModal() {
+            if (!currentOrderId) return;
+            
+            const order = orders.find(o => o.id === currentOrderId);
+            if (order && order.status !== 'ready' && order.status !== 'completed') {
+                order.status = 'ready';
                 localStorage.setItem('coffeeOrders', JSON.stringify(orders));
                 renderOrders();
-                showToast(message);
-                
-                // If status is ready, also update queue stats in localStorage
-                if (newStatus === 'ready') {
-                    let queueStats = JSON.parse(localStorage.getItem('queueStats')) || { totalOrders: 4, avgWaitTime: 4.2 };
-                    localStorage.setItem('queueStats', JSON.stringify(queueStats));
-                }
+                renderQueueTable();
+                closeModal();
+                showToast(`🎉 Order ${currentOrderId} is READY for pickup! Customer has been notified.`);
+            } else if (order && order.status === 'ready') {
+                showToast(`✅ Order ${currentOrderId} is already marked as READY.`);
+                closeModal();
+            } else if (order && order.status === 'completed') {
+                showToast(`❌ Order ${currentOrderId} is already COMPLETED.`);
+                closeModal();
             }
         }
 
+        // ========== TIME ADJUSTMENT FUNCTION ==========
+        function adjustQueueTime(orderId, delta) {
+            const order = orders.find(o => o.id === orderId);
+            if (order && order.status !== 'completed' && order.status !== 'ready') {
+                let newTime = (order.queueTime || 0) + delta;
+                if (newTime < 0) newTime = 0;
+                order.queueTime = newTime;
+                
+                if (newTime === 0) order.time = "just now";
+                else if (newTime === 1) order.time = "1 min ago";
+                else order.time = `${newTime} mins ago`;
+                
+                localStorage.setItem('coffeeOrders', JSON.stringify(orders));
+                renderQueueTable();
+                renderOrders();
+                showToast(`⏱ Order ${orderId} wait time ${delta > 0 ? 'increased' : 'decreased'} to ${newTime} min${newTime !== 1 ? 's' : ''}`);
+            }
+        }
+
+        // ========== STATUS UPDATE FUNCTION ==========
+        function updateOrderStatus(orderId, newStatus, message) {
+            const order = orders.find(o => o.id === orderId);
+            if (order && order.status !== newStatus) {
+                order.status = newStatus;
+                localStorage.setItem('coffeeOrders', JSON.stringify(orders));
+                renderOrders();
+                renderQueueTable();
+                showToast(message);
+            }
+        }
+
+        // ========== RENDER QUEUE TABLE ==========
+        function renderQueueTable() {
+            const tbody = document.getElementById('queueTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            
+            const activeOrders = orders.filter(o => o.status !== 'completed');
+            
+            if (activeOrders.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 48px; color: #7A8A7A;">🎉 No active orders! All orders completed. </td></tr>';
+                return;
+            }
+            
+            activeOrders.forEach(order => {
+                let statusStyle = '', statusText = '';
+                switch(order.status) {
+                    case 'accept': statusStyle = 'background: #5E8C61; color: white;'; statusText = 'Accepted'; break;
+                    case 'pending': statusStyle = 'background: #7FA37F; color: white;'; statusText = 'Pending'; break;
+                    case 'preparing': statusStyle = 'background: #3F6F4A; color: white;'; statusText = 'Preparing'; break;
+                    case 'ready': statusStyle = 'background: #5E8C61; color: white;'; statusText = 'Ready'; break;
+                    default: statusStyle = 'background: #A0A0A0; color: white;'; statusText = order.status;
+                }
+                
+                const itemsText = order.items.map(i => `${i.name} x${i.qty}`).join(', ');
+                const queueTimeValue = order.queueTime || 0;
+                const timeDisplay = queueTimeValue === 0 ? '0 min' : queueTimeValue === 1 ? '1 min' : `${queueTimeValue} mins`;
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td style="font-weight: 600;">${order.id}</td>
+                    <td>${itemsText}</td>
+                    <td>
+                        <div class="queue-time-display">
+                            <span>${timeDisplay}</span>
+                            <div class="time-control">
+                                <button class="time-up" data-id="${order.id}" data-delta="1">▲</button>
+                                <button class="time-down" data-id="${order.id}" data-delta="-1">▼</button>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="status-badge-small" style="${statusStyle}">${statusText}</span></td>
+                `;
+                tbody.appendChild(row);
+            });
+            
+            document.querySelectorAll('.time-up, .time-down').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    adjustQueueTime(btn.dataset.id, parseInt(btn.dataset.delta));
+                });
+            });
+        }
+
+        // ========== RENDER ORDER CARDS ==========
         function renderOrders() {
             const container = document.getElementById('ordersGrid');
+            if (!container) return;
             container.innerHTML = '';
             
-            orders.forEach(order => {
+            const sortedOrders = [...orders].sort((a, b) => (b.queueTime || 0) - (a.queueTime || 0));
+            
+            sortedOrders.forEach(order => {
                 const card = document.createElement('div');
                 card.className = `order-card ${order.status === 'ready' ? 'ready-glow' : ''}`;
                 
@@ -127,9 +326,7 @@
                         <span class="order-id">${order.id}</span>
                         <span class="order-time">⏱ ${order.time}</span>
                     </div>
-                    <div class="order-items">
-                        ${itemsHtml}
-                    </div>
+                    <div class="order-items">${itemsHtml}</div>
                     ${statusBadge}
                     <div class="order-actions">
                         <button class="status-btn accept" data-id="${order.id}" data-status="accept">Accept</button>
@@ -142,36 +339,42 @@
                 
                 const btns = card.querySelectorAll('.status-btn');
                 btns.forEach(btn => {
-                    if (btn.dataset.status === order.status) {
-                        btn.classList.add('active');
-                    }
-                });
-                
-                container.appendChild(card);
-            });
-            
-            // Add event listeners
-            document.querySelectorAll('.status-btn').forEach(btn => {
-                btn.addEventListener('click', function() {
-                    const orderId = this.dataset.id;
-                    const newStatus = this.dataset.status;
-                    const order = orders.find(o => o.id === orderId);
+                    if (btn.dataset.status === order.status) btn.classList.add('active');
                     
-                    if (order && order.status !== newStatus) {
-                        let message = '';
-                        if (newStatus === 'accept') message = `✅ Order ${orderId} has been ACCEPTED.`;
-                        else if (newStatus === 'pending') message = `⏳ Order ${orderId} is now PENDING.`;
-                        else if (newStatus === 'preparing') message = `🔨 Order ${orderId} is being PREPARED.`;
-                        else if (newStatus === 'ready') message = `🎉 Order ${orderId} is READY for pickup! Customer has been notified.`;
-                        else if (newStatus === 'completed') message = `✅ Order ${orderId} is COMPLETED.`;
+                    btn.addEventListener('click', function() {
+                        const orderId = this.dataset.id;
+                        const newStatus = this.dataset.status;
+                        const order = orders.find(o => o.id === orderId);
                         
-                        saveAndNotify(orderId, newStatus, message);
-                    }
+                        if (order && order.status !== newStatus) {
+                            if (newStatus === 'preparing') {
+                                openOrderModal(orderId);
+                            } else if (newStatus === 'accept') {
+                                updateOrderStatus(orderId, 'accept', `✅ Order ${orderId} has been ACCEPTED.`);
+                            } else if (newStatus === 'pending') {
+                                updateOrderStatus(orderId, 'pending', `⏳ Order ${orderId} is now PENDING.`);
+                            } else if (newStatus === 'completed') {
+                                updateOrderStatus(orderId, 'completed', `✅ Order ${orderId} is COMPLETED.`);
+                            }
+                        }
+                    });
                 });
+                container.appendChild(card);
             });
         }
         
-        renderOrders();
+        // ========== INITIALIZE PAGE ==========
+        function init() {
+            loadStaffInfo();
+            renderOrders();
+            renderQueueTable();
+            
+            modalClose.addEventListener('click', closeModal);
+            modalReadyBtn.addEventListener('click', markOrderAsReadyFromModal);
+            modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+        }
+        
+        init();
     </script>
 </body>
 </html>

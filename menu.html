@@ -5,60 +5,70 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smart M Coffee - Menu Management</title>
     <link rel="stylesheet" href="staff.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
     <div class="sidebar">
         <div class="logo">
-            <span>☕</span>
-            SMART M 
-            COFFEE
+            <span class="logo-icon">☕</span>
+            <div class="logo-text">SMART M COFFEE</div>
+            <div class="logo-sub">Staff Dashboard</div>
         </div>
         <div class="nav-menu">
             <div class="nav-item-container">
                 <a href="ordermanagement.html" class="nav-item">
-                    <span class="icon"></span>
+                    <span class="icon">📋</span>
                     <span>Order Management</span>
                 </a>
             </div>
             <div class="nav-item-container">
-                <a href="queuemanagement.html" class="nav-item">
-                    <span class="icon"></span>
-                    <span>Queue Overview</span>
-                </a>
-            </div>
-            <div class="nav-item-container">
                 <a href="menu.html" class="nav-item active">
-                    <span class="icon"></span>
+                    <span class="icon">🍔</span>
                     <span>Menu Management</span>
                 </a>
             </div>
             <div class="nav-item-container">
                 <a href="scheduleditem.html" class="nav-item">
-                    <span class="icon"></span>
+                    <span class="icon">📅</span>
                     <span>Scheduled Items</span>
                 </a>
             </div>
         </div>
+    <!-- Staff Profile Section  -->
+        <div class="sidebar-footer">
+            <div class="staff-profile">
+                <div class="staff-avatar" id="staffAvatar">👩‍🍳</div>
+                <div class="staff-info">
+                    <div class="staff-name" id="staffName">Sarah Johnson</div>
+                    <div class="staff-role" id="staffRole">Barista</div>
+                </div>
+            </div>
+        </div>
     </div>
+
 
     <div class="main-content">
         <div class="top-header">
-            <div class="page-title">Menu & Item Availability</div>
+            <div class="page-title">🍔 Menu & Item Availability</div>
             <div class="header-right">
                 <div class="clock" id="clock"></div>
-                <div class="notification-icon"></div>
+                <div class="notification-icon">🔔</div>
             </div>
         </div>
 
         <div class="content-area">
+            <div class="section-header">
+                <h2>Menu Items</h2>
+                <span style="font-size: 13px; color: #7A8A7A;">Toggle stock or edit prices</span>
+            </div>
             <div class="menu-grid" id="menuGrid"></div>
         </div>
     </div>
 
     <script>
         function updateClock() {
-            document.getElementById('clock').innerText = new Date().toLocaleTimeString();
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         }
         setInterval(updateClock, 1000);
         updateClock();
@@ -72,8 +82,17 @@
             { name: "Croissant", price: "$3.00", desc: "Butter and flaky", inStock: true }
         ];
         
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'toast-notification';
+            toast.innerHTML = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+        
         function renderMenu() {
             const container = document.getElementById('menuGrid');
+            if (!container) return;
             container.innerHTML = '';
             
             menuItems.forEach((item, index) => {
@@ -85,7 +104,7 @@
                         <span class="menu-price">${item.price}</span>
                     </div>
                     <div class="menu-desc">${item.desc}</div>
-                    <div class="toggle-group">
+                    <div class="menu-stock">
                         <span>${item.inStock ? '✅ In Stock' : '❌ Out of Stock'}</span>
                         <div class="stock-toggle ${item.inStock ? 'in-stock' : ''}" data-index="${index}">
                             <div class="knob"></div>
@@ -94,30 +113,29 @@
                     <div class="quick-edit-container">
                         <button class="quick-edit" data-index="${index}">✏️ Quick Edit</button>
                     </div>
-                    
                 `;
                 container.appendChild(card);
             });
             
             document.querySelectorAll('.stock-toggle').forEach(toggle => {
                 toggle.addEventListener('click', function() {
-                    const index = this.dataset.index;
+                    const index = parseInt(this.dataset.index);
                     menuItems[index].inStock = !menuItems[index].inStock;
                     renderMenu();
-                    alert(`🔄 ${menuItems[index].name} is now ${menuItems[index].inStock ? 'IN STOCK' : 'OUT OF STOCK'}\n\nChanges synced immediately to customer menu.`);
+                    showToast(`🔄 ${menuItems[index].name} is now ${menuItems[index].inStock ? 'IN STOCK' : 'OUT OF STOCK'} - Synced to customer menu`);
                 });
             });
             
-            
             document.querySelectorAll('.quick-edit').forEach(btn => {
                 btn.addEventListener('click', function() {
-                    const index = this.dataset.index;
+                    const index = parseInt(this.dataset.index);
                     const item = menuItems[index];
+                    
                     const newPrice = prompt(`Edit price for ${item.name}:`, item.price);
-                    if (newPrice) {
+                    if (newPrice && newPrice !== item.price) {
                         item.price = newPrice;
                         renderMenu();
-                        alert(`🔄 Price for ${item.name} updated to ${newPrice}\n\nChanges synced immediately to customer menu.`);
+                        showToast(`🔄 Price for ${item.name} updated to ${newPrice} - Synced to customer menu`);
                     }
                 });
             });
