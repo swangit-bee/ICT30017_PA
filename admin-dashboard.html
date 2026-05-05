@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — M Coffee Admin</title>
+  <meta name="description" content="M Coffee admin dashboard — analytics, revenue and order insights." />
+  <link rel="stylesheet" href="admin-css/global-admin.css" />
+  <link rel="stylesheet" href="admin-css/sidebar-admin.css" />
+  <link rel="stylesheet" href="admin-css/component-admin.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .kpi-grid { margin-bottom: 24px; }
+    .bottom-grid { display: grid; grid-template-columns: 1fr 1.6fr; gap: 16px; }
+    .order-type-wrap { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 16px; }
+    .legend-row { display: flex; gap: 20px; }
+    .legend-item { display: flex; align-items: center; gap: 7px; font-size: 0.8rem; color: var(--text-secondary); }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .recent-order-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+    .recent-order-row:last-child { border-bottom: none; }
+    .order-icon { width: 34px; height: 34px; border-radius: var(--radius-sm); background: var(--green-pale); display: flex; align-items: center; justify-content: center; font-size: 0.85rem; color: var(--green-accent); flex-shrink: 0; }
+    .order-meta { flex: 1; min-width: 0; }
+    .order-name { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
+    .order-items-text { font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .order-amount { font-size: 0.88rem; font-weight: 700; color: var(--green-accent); white-space: nowrap; }
+    .chart-toggle { display: flex; gap: 4px; }
+    .chart-toggle-btn { padding: 4px 12px; border-radius: var(--radius-sm); font-size: 0.75rem; font-weight: 600; color: var(--text-muted); transition: var(--transition); border: 1px solid var(--border); background: var(--surface-2); }
+    .chart-toggle-btn.active { background: var(--green-accent); color: #fff; border-color: var(--green-accent); }
+    .quick-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebar-container"></div>
+  <main class="main-content">
+    <header class="page-header">
+      <div class="page-header-left">
+        <h2>Analytics Dashboard</h2>
+        <span class="page-subtitle">M Coffee — Performance Overview</span>
+      </div>
+      <div class="page-header-right">
+        <span class="header-date" id="header-date"></span>
+        <div class="header-user">
+          <div class="header-avatar">AD</div>
+          Admin
+        </div>
+      </div>
+    </header>
+    <div class="page-body">
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid fade-in-1">
+        <div class="kpi-card green">
+          <div class="kpi-icon"><i class="fas fa-wallet"></i></div>
+          <div class="kpi-value" id="kpi-revenue">RM 800.50</div>
+          <div class="kpi-label">Revenue Today</div>
+          <div class="kpi-change up"><i class="fas fa-arrow-up"></i> 12.4% vs yesterday</div>
+        </div>
+        <div class="kpi-card gold">
+          <div class="kpi-icon"><i class="fas fa-receipt"></i></div>
+          <div class="kpi-value" id="kpi-orders">47</div>
+          <div class="kpi-label">Orders Today</div>
+          <div class="kpi-change up"><i class="fas fa-arrow-up"></i> 8.2% vs yesterday</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-icon"><i class="fas fa-clock"></i></div>
+          <div class="kpi-value" id="kpi-wait">12 min</div>
+          <div class="kpi-label">Avg. Wait Time</div>
+          <div class="kpi-change down"><i class="fas fa-arrow-down"></i> 2 min faster</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-icon"><i class="fas fa-hourglass-half"></i></div>
+          <div class="kpi-value" id="kpi-pending">4</div>
+          <div class="kpi-label">Pending Approvals</div>
+          <div class="kpi-change down"><i class="fas fa-circle-exclamation"></i> Needs attention</div>
+        </div>
+      </div>
+
+      <!-- Revenue Goal Tracker -->
+      <div class="card fade-in-2" style="margin-bottom:24px;" id="goal-tracker-card">
+        <div class="card-header">
+          <div>
+            <div class="card-title"><i class="fas fa-bullseye" style="color:var(--green-accent);margin-right:7px;"></i>Daily Revenue Goal</div>
+            <div class="card-subtitle" id="goal-subtitle">Tracking today's performance</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:0.78rem;color:var(--text-muted);">Goal:</span>
+            <div style="position:relative;display:flex;align-items:center;">
+              <span style="position:absolute;left:10px;font-size:0.8rem;color:var(--text-muted);">RM</span>
+              <input type="number" id="goal-input" value="1500" min="100" step="100"
+                style="background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px 6px 34px;color:var(--text-primary);font-size:0.85rem;font-weight:700;width:110px;outline:none;"
+                onchange="updateGoal(this.value)" />
+            </div>
+          </div>
+        </div>
+        <div style="padding:0 0 4px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span style="font-size:0.82rem;color:var(--text-muted);">Current: <strong style="color:var(--text-primary);" id="goal-current">RM 800.50</strong></span>
+            <span style="font-size:0.82rem;font-weight:700;" id="goal-pct-label">53.4%</span>
+          </div>
+          <div style="height:10px;background:var(--surface-3);border-radius:var(--radius-full);overflow:hidden;">
+            <div id="goal-bar" style="height:100%;border-radius:var(--radius-full);transition:width 0.8s cubic-bezier(0.4,0,0.2,1);background:linear-gradient(90deg,var(--green-primary),var(--green-accent));width:53.4%;"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:0.72rem;color:var(--text-muted);">
+            <span>RM 0</span>
+            <span id="goal-remaining"></span>
+            <span id="goal-target-label">Goal: RM 1,500</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Revenue + Popular Items -->
+      <div class="charts-grid fade-in-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Revenue Overview</div>
+              <div class="card-subtitle">Total earnings over time</div>
+            </div>
+            <div class="chart-toggle">
+              <button class="chart-toggle-btn active" id="btn-daily" onclick="switchRevChart('daily')">Daily</button>
+              <button class="chart-toggle-btn" id="btn-hourly" onclick="switchRevChart('hourly')">By Hour</button>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="revenueChart"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Popular Items</div>
+              <div class="card-subtitle">Top 5 most ordered</div>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="popularChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Order Types + Recent Orders -->
+      <div class="bottom-grid fade-in-3">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Order Types</div>
+              <div class="card-subtitle">Scheduled vs. ASAP</div>
+            </div>
+          </div>
+          <div class="order-type-wrap">
+            <div class="chart-container" style="height:180px; width:180px;">
+              <canvas id="orderTypeChart"></canvas>
+            </div>
+            <div class="legend-row">
+              <div class="legend-item">
+                <div class="legend-dot" style="background:#52B788"></div> Scheduled (38%)
+              </div>
+              <div class="legend-item">
+                <div class="legend-dot" style="background:#F4A261"></div> ASAP (62%)
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Recent Orders</div>
+              <div class="card-subtitle">Latest 5 orders</div>
+            </div>
+            <a href="admin-orders.html" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-right"></i> View All</a>
+          </div>
+          <div id="recent-orders-list"></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+<script src="admin-js/mock-data.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="admin-js/firebase-config.js"></script>
+<script src="admin-js/firebase-client.js"></script>
+<script src="admin-js/firebase-loader.js"></script>
+<script src="admin-js/firebase-seed.js"></script>
+<script src="admin-js/sidebar.js"></script>
+<script src="admin-js/dashboard-admin.js"></script>
+</body>
+</html>

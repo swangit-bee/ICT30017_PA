@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reports — M Coffee Admin</title>
+  <meta name="description" content="Generate daily, weekly, and monthly M Coffee sales reports with CSV and PDF export." />
+  <link rel="stylesheet" href="admin-css/global-admin.css" />
+  <link rel="stylesheet" href="admin-css/sidebar-admin.css" />
+  <link rel="stylesheet" href="admin-css/component-admin.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    .report-header-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+    .export-btns { display: flex; gap: 8px; }
+    .revenue-summary { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+    .report-charts { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-bottom: 24px; }
+    .peak-hour-bars { display: flex; align-items: flex-end; gap: 5px; height: 100px; padding: 0 4px; }
+    .peak-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .peak-bar { width: 100%; background: var(--green-primary); border-radius: 3px 3px 0 0; transition: var(--transition); min-height: 4px; }
+    .peak-bar:hover { background: var(--green-accent); }
+    .peak-label { font-size: 0.62rem; color: var(--text-muted); }
+    .best-tag { font-size: 0.6rem; background: var(--success-pale); color: var(--success); padding: 1px 5px; border-radius: 3px; font-weight: 700; }
+    #report-period-label { font-family: var(--font-heading); font-size: 0.85rem; font-weight: 700; color: var(--green-accent); }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebar-container"></div>
+  <main class="main-content">
+    <header class="page-header">
+      <div class="page-header-left">
+        <h2>Reports</h2>
+        <span class="page-subtitle">Sales analytics and business performance reports</span>
+      </div>
+      <div class="page-header-right">
+        <span class="header-date" id="header-date"></span>
+        <div class="header-user"><div class="header-avatar">AD</div> Admin</div>
+      </div>
+    </header>
+    <div class="page-body">
+
+      <!-- Report Controls -->
+      <div class="report-header-row fade-in-1">
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+          <div class="tab-nav">
+            <button class="tab-btn active" onclick="setPeriod('daily')">Daily</button>
+            <button class="tab-btn" onclick="setPeriod('weekly')">Weekly</button>
+            <button class="tab-btn" onclick="setPeriod('monthly')">Monthly</button>
+          </div>
+          <span id="report-period-label"></span>
+        </div>
+        <div class="export-btns">
+          <button class="btn btn-ghost" onclick="exportCSV()"><i class="fas fa-file-csv"></i> Export CSV</button>
+          <button class="btn btn-primary" onclick="exportPDF()"><i class="fas fa-file-pdf"></i> Export PDF</button>
+        </div>
+      </div>
+
+      <!-- Revenue Summary KPIs -->
+      <div class="revenue-summary fade-in-2">
+        <div class="kpi-card green" style="padding:16px;">
+          <div class="kpi-icon"><i class="fas fa-wallet"></i></div>
+          <div class="kpi-value" id="rpt-total-revenue">—</div>
+          <div class="kpi-label">Total Revenue</div>
+        </div>
+        <div class="kpi-card gold" style="padding:16px;">
+          <div class="kpi-icon"><i class="fas fa-receipt"></i></div>
+          <div class="kpi-value" id="rpt-total-orders">—</div>
+          <div class="kpi-label">Total Orders</div>
+        </div>
+        <div class="kpi-card blue" style="padding:16px;">
+          <div class="kpi-icon"><i class="fas fa-divide"></i></div>
+          <div class="kpi-value" id="rpt-avg-order">—</div>
+          <div class="kpi-label">Avg. Order Value</div>
+        </div>
+        <div class="kpi-card red" style="padding:16px;">
+          <div class="kpi-icon"><i class="fas fa-fire"></i></div>
+          <div class="kpi-value" id="rpt-top-item">—</div>
+          <div class="kpi-label">Top-Selling Item</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="report-charts fade-in-3">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Revenue Trend</div>
+          </div>
+          <div class="chart-container" style="height:200px;">
+            <canvas id="rpt-revenue-chart"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Peak Hours</div>
+            <div class="card-subtitle">Orders by hour of day</div>
+          </div>
+          <div class="peak-hour-bars" id="peak-bars"></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 4px 0;font-size:0.62rem;color:var(--text-muted);">
+            <span>8am</span><span>11am</span><span>2pm</span><span>5pm</span><span>6pm</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Monthly Comparison Chart -->
+      <div class="card fade-in-5" style="margin-bottom:24px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title"><i class="fas fa-calendar-alt" style="color:var(--green-accent);margin-right:7px;"></i>Monthly Comparison</div>
+            <div class="card-subtitle">This month vs last month — revenue by week</div>
+          </div>
+        </div>
+        <div class="chart-container" style="height:220px;">
+          <canvas id="monthly-compare-chart"></canvas>
+        </div>
+      </div>
+
+
+      <div class="card fade-in-4" style="margin-bottom:24px;">
+        <div class="card-header">
+          <div class="card-title">Sales by Item</div>
+        </div>
+        <div class="table-wrapper" style="border:none;">
+          <table class="data-table" id="sales-by-item-table">
+            <thead><tr><th>#</th><th>Item</th><th>Category</th><th>Qty Sold</th><th>Revenue</th><th>Share</th></tr></thead>
+            <tbody id="sales-by-item-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Order History -->
+      <div class="card fade-in-5">
+        <div class="card-header">
+          <div class="card-title">Order History</div>
+          <span id="order-history-count" style="font-size:0.78rem;color:var(--text-muted);"></span>
+        </div>
+        <div class="table-wrapper" style="border:none;">
+          <table class="data-table" id="order-history-table">
+            <thead><tr><th>Order ID</th><th>Customer</th><th>Phone</th><th>Items</th><th>Type</th><th>Total</th><th>Date</th><th>Status</th></tr></thead>
+            <tbody id="order-history-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+<script src="admin-js/mock-data.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="admin-js/firebase-config.js"></script>
+<script src="admin-js/firebase-client.js"></script>
+<script src="admin-js/firebase-loader.js"></script>
+<script src="admin-js/firebase-seed.js"></script>
+<script src="admin-js/sidebar.js"></script>
+<script src="admin-js/reports.js"></script>
+</body>
+</html>
