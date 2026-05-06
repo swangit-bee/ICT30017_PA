@@ -311,7 +311,7 @@
    QUANTITY
 ========================================================= */
 
-.qty-control {
+.modal-qty-control {
 
   display: flex;
 
@@ -328,7 +328,7 @@
 }
 
 
-.qty-btn {
+.modal-qty-btn {
 
   width: 38px;
 
@@ -359,8 +359,8 @@
 }
 
 
-.qty-val {
 
+.modal-qty-val {
   min-width: 20px;
 
   text-align: center;
@@ -865,3 +865,179 @@
 
   color: #D32F2F;
 }
+/* ==================
+   CART PAGE STYLES
+   ================== */
+.cart-body { background-color: transparent; } /* Handled by global body ombre */
+
+.cart-container {
+  max-width: 900px;
+  margin: 4rem auto;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2.5rem;
+}
+
+@media (min-width: 860px) {
+  .cart-container {
+    grid-template-columns: 1.4fr 0.8fr;
+    align-items: start;
+  }
+}
+
+.cart-box {
+  background-color: var(--bg-card);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(74, 93, 63, 0.12);
+  border-radius: var(--border-radius-lg);
+  padding: 2.5rem;
+  box-shadow: var(--shadow-md);
+}
+
+.section-title {
+  font-size: 1.35rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.section-title i { color: var(--secondary-color); }
+
+.cart-subtitle { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.5rem; }
+
+.cart-item {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.25rem 0;
+  border-bottom: 1px dashed rgba(0,0,0,0.1);
+}
+
+.cart-item:last-child { border-bottom: none; }
+
+.cart-item-img {
+  width: 70px;
+  height: 70px;
+  background-color: var(--accent-color);
+  border-radius: var(--border-radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--coffee-accent);
+  font-size: 1.8rem;
+}
+
+.cart-item-info { flex-grow: 1; }
+
+.cart-item-name {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+  font-size: 1.1rem;
+}
+
+.cart-item-price { font-size: 0.95rem; color: var(--text-muted); }
+
+.qty-control {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background-color: rgba(122, 142, 111, 0.16);
+  padding: 0.35rem;
+  border-radius: 50px;
+}
+
+.qty-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 250, 0.95);
+  border: 1px solid rgba(74, 93, 63, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dark-green);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+}
+
+.qty-btn:hover { background-color: var(--sage-light); }
+
+.qty-val { font-weight: 600; min-width: 20px; text-align: center; }
+
+.form-group { margin-bottom: 1.5rem; }
+
+.form-label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+  font-size: 0.95rem;
+}
+
+.form-control {
+  width: 100%;
+  padding: 0.85rem 1.25rem;
+  border: 1px solid rgba(74, 93, 63, 0.18);
+  border-radius: var(--border-radius);
+  background-color: rgba(255,255,250,0.72);
+  transition: all 0.3s ease;
+}
+
+.form-control:focus {
+  border-color: var(--secondary-color);
+  background-color: white;
+  box-shadow: 0 0 0 3px rgba(74, 93, 63, 0.12);
+}
+
+.payment-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.payment-card {
+  border: 2px solid rgba(74, 93, 63, 0.12);
+  background: rgba(255, 255, 250, 0.92);
+  border-radius: var(--border-radius);
+  padding: 1.5rem 1rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.payment-card.selected {
+  border-color: var(--secondary-color);
+  background-color: var(--accent-color);
+}
+
+.payment-card i {
+  font-size: 2.2rem;
+  color: var(--secondary-color);
+  margin-bottom: 0.75rem;
+}
+
+.payment-label { font-weight: 500; }
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  font-size: 1rem;
+  color: var(--text-muted);
+}
+
+.summary-total {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 2px solid rgba(0,0,0,0.05);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--dark-green);
+}
+
+.btn-block { width: 100%; margin-top: 2rem; padding: 1.1rem; font-size: 1.15rem; }
+
+.cart-sticky { position: sticky; top: 100px; }

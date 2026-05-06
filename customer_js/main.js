@@ -218,3 +218,82 @@ window.closeImageLightbox = function(event) {
     }
   }
 };
+/* =========================================================
+   MENU SEARCH
+========================================================= */
+
+document.addEventListener("DOMContentLoaded", () => {
+
+  const searchInput =
+    document.getElementById("menu-search");
+
+  if (!searchInput) return;
+
+  searchInput.addEventListener("input", () => {
+
+    const searchValue =
+      searchInput.value
+        .toLowerCase()
+        .trim();
+
+    const drinkCards =
+      document.querySelectorAll(".drink-card");
+
+    drinkCards.forEach(card => {
+
+      const drinkName =
+        card.querySelector(".drink-name")
+          ?.innerText
+          .toLowerCase();
+
+      const drinkCategory =
+        card.querySelector(".drink-category")
+          ?.innerText
+          .toLowerCase();
+
+      const matches =
+        drinkName.includes(searchValue)
+        ||
+        drinkCategory.includes(searchValue);
+
+      card.style.display =
+        matches
+          ? "flex"
+          : "none";
+    });
+
+    // OPTIONAL:
+    // HIDE EMPTY SECTIONS
+
+    const sections =
+      document.querySelectorAll(
+        ".menu-content-wrapper"
+      );
+
+    sections.forEach(section => {
+
+      const visibleCards =
+        section.querySelectorAll(
+          '.drink-card[style="display: flex;"], .drink-card:not([style*="display: none"])'
+        );
+
+      const title =
+        section.querySelector("h2");
+
+      if (visibleCards.length === 0) {
+
+        if (title) {
+          title.style.display = "none";
+        }
+
+      } else {
+
+        if (title) {
+          title.style.display = "";
+        }
+      }
+    });
+
+  });
+
+});
