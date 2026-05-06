@@ -139,3 +139,82 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
 });
+/* =========================================================
+   IMAGE LIGHTBOX
+========================================================= */
+
+window.openImageLightbox = function(event) {
+
+  event.stopPropagation();
+
+  const modalImage =
+    document.getElementById(
+      'modal-image'
+    );
+
+  const lightbox =
+    document.getElementById(
+      'image-lightbox'
+    );
+
+  const lightboxImage =
+    document.getElementById(
+      'lightbox-image'
+    );
+
+  if (
+    modalImage &&
+    lightbox &&
+    lightboxImage
+  ) {
+
+    lightboxImage.src =
+      modalImage.src;
+
+    lightboxImage.alt =
+      modalImage.alt;
+
+    lightbox.classList.add(
+      'show'
+    );
+
+    document.body.style.overflow =
+      'hidden';
+  }
+};
+
+
+/* =========================================================
+   CLOSE LIGHTBOX
+========================================================= */
+
+window.closeImageLightbox = function(event) {
+
+  // CLOSE ONLY IF:
+  // click background OR close button
+
+  if (
+    !event ||
+    event.target.id ===
+      'image-lightbox' ||
+    event.target.closest(
+      '.lightbox-close'
+    )
+  ) {
+
+    const lightbox =
+      document.getElementById(
+        'image-lightbox'
+      );
+
+    if (lightbox) {
+
+      lightbox.classList.remove(
+        'show'
+      );
+
+      document.body.style.overflow =
+        '';
+    }
+  }
+};

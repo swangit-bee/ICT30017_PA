@@ -1558,3 +1558,251 @@
   border-color: rgba(255, 255, 255, 0.5);
   transform: scale(1.1);
 }
+/* ========================================
+   FLOATING CART BUTTON
+======================================== */
+
+.floating-cart-btn {
+  position: fixed;
+
+  bottom: 20px;
+  right: 20px;
+
+  display: none;
+
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 1rem;
+
+  min-width: 240px;
+
+  padding: 1rem 1.2rem;
+
+  border-radius: 999px;
+
+  background-color: var(--secondary-color);
+
+  color: white;
+
+  text-decoration: none;
+
+  box-shadow:
+    0 8px 25px rgba(0,0,0,0.18);
+
+  z-index: 999;
+
+  transition: all 0.25s ease;
+}
+
+
+/* SHOW */
+
+.floating-cart-btn.show {
+  display: flex;
+}
+
+
+/* HOVER */
+
+.floating-cart-btn:hover {
+
+  transform: translateY(-2px);
+
+  background-color: var(--dark-green);
+}
+
+
+/* LEFT */
+
+.floating-cart-left {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+
+  font-weight: 600;
+}
+
+
+/* ICON */
+
+.floating-cart-btn i {
+  font-size: 1.2rem;
+}
+
+
+/* TOTAL */
+
+#floating-cart-total {
+  font-weight: 700;
+}
+
+
+/* MOBILE */
+
+@media (max-width: 768px) {
+
+  .floating-cart-btn {
+
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+
+    min-width: auto;
+  }
+}
+/* =========================================================
+   TOP PICKS SECTION
+========================================================= */
+
+.top-picks-section {
+
+  margin: 2rem 0 3rem;
+}
+
+
+.top-picks-header {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  margin-bottom: 1.5rem;
+}
+
+
+.top-picks-header h2 {
+
+  font-size: 2rem;
+
+  font-weight: 700;
+
+  color: var(--dark-green);
+
+  margin-bottom: 0.3rem;
+}
+
+
+.top-picks-header p {
+
+  color: var(--text-light);
+
+  font-size: 1rem;
+}
+
+
+.top-picks-header a {
+
+  color: var(--secondary-color);
+
+  font-weight: 600;
+
+  text-decoration: none;
+}
+
+
+/* =========================================================
+   GRID
+========================================================= */
+
+.top-picks-grid {
+
+  display: grid;
+
+  grid-template-columns:
+    repeat(auto-fit, minmax(280px, 1fr));
+
+  gap: 1.5rem;
+}
+
+
+/* =========================================================
+   CARD
+========================================================= */
+
+.top-pick-card {
+
+  background: white;
+
+  border-radius: 24px;
+
+  overflow: hidden;
+
+  cursor: pointer;
+
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+
+  box-shadow:
+    0 10px 25px rgba(0,0,0,0.08);
+}
+
+
+.top-pick-card:hover {
+
+  transform: translateY(-6px);
+
+  box-shadow:
+    0 18px 35px rgba(0,0,0,0.12);
+}
+
+
+/* =========================================================
+   IMAGE
+========================================================= */
+
+.top-pick-image {
+
+  position: relative;
+
+  height: 220px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+}
+
+
+.top-pick-image img {
+
+  width: 100%;
+
+  height: 100%;
+
+  object-fit: cover;
+}
+
+
+/* =========================================================
+   BADGE
+========================================================= */
+
+.promo-badge {
+
+  position: absolute;
+
+  top: 16px;
+
+  right: 16px;
+
+  background: #588157;
+
+  color: white;
+
+  font-size: 0.8rem;
+
+  font-weight: 700;
+
+  padding: 0.45rem 0.9rem;
+
+  border-radius: 999px;
+
+  z-index: 2;
+}
+
+

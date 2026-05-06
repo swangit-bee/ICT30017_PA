@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Menu - M Café</title>
+  <title>Menu - M Coffee-Swinburne University</title>
   <link rel="stylesheet" href="customer_css/index.css">
   <link rel="stylesheet" href="customer_css/components.css">
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
@@ -1176,94 +1176,355 @@ style="padding-top:0;">
           
   </main>
 
-  <!-- Customization Modal -->
-  <div id="drink-modal" class="modal-overlay">
-    <div class="modal-container">
-      <button class="modal-close" onclick="closeDrinkModal()"><i class="ph ph-x"></i></button>
+ <!-- =========================================
+     CUSTOMIZATION MODAL
+========================================= -->
 
-      <div class="modal-image-container" onclick="openImageLightbox(event)" style="cursor: pointer;">
-        <img id="modal-image" src="" alt="Product Image" />
+<div id="drink-modal" class="modal-overlay">
+
+  <div class="modal-container">
+
+    <!-- CLOSE -->
+    <button
+      class="modal-close"
+      onclick="closeDrinkModal()"
+    >
+      <i class="ph ph-x"></i>
+    </button>
+
+    <!-- IMAGE -->
+    <div
+      class="modal-image-container"
+      onclick="openImageLightbox(event)"
+      style="cursor:pointer;"
+    >
+
+      <img
+        id="modal-image"
+        src=""
+        alt="Product Image"
+      >
+
+    </div>
+
+    <!-- PRODUCT INFO -->
+    <div class="modal-product-info">
+
+      <h2
+        id="modal-drink-name"
+        style="
+          margin-bottom:0.5rem;
+          color:var(--dark-green);
+          font-size:1.5rem;
+        "
+      >
+        Drink Name
+      </h2>
+
+    </div>
+
+    <!-- BODY -->
+    <div class="modal-body">
+
+      <!-- =========================
+           TEMPERATURE
+      ========================== -->
+
+      <div
+        id="modal-temp-section"
+        class="option-section"
+      >
+
+        <label class="option-label">
+          TEMPERATURE
+        </label>
+
+        <div class="option-grid">
+
+          <button
+            class="option-btn active"
+            onclick="selectTemp(this, 'hot')"
+          >
+            HOT
+          </button>
+
+          <button
+            class="option-btn"
+            onclick="selectTemp(this, 'cold')"
+          >
+            COLD
+          </button>
+
+        </div>
+
       </div>
 
-      <div class="modal-product-info">
-        <h2 id="modal-drink-name" style="margin-bottom: 0.5rem; color: var(--dark-green); font-size: 1.5rem;">Drink Name</h2>
+
+      <!-- =========================
+           MILK OPTIONS
+      ========================== -->
+
+      <div class="option-section">
+
+        <label class="option-label">
+          MILK
+        </label>
+
+        <div class="option-grid">
+
+          <button
+            class="option-btn active"
+            onclick="selectOption(this, 'milk', 0)"
+          >
+            Fresh Milk (Free)
+          </button>
+
+          <button
+            class="option-btn"
+            onclick="selectOption(this, 'milk', 2)"
+          >
+            Oatmilk (+RM 2.00)
+          </button>
+
+          <button
+            class="option-btn"
+            onclick="selectOption(this, 'milk', 2)"
+          >
+            Coconut Milk (+RM 2.00)
+          </button>
+
+        </div>
+
       </div>
 
-      <div class="modal-body">
 
-        <!-- Temperature -->
-        <div id="modal-temp-section" class="option-section">
-          <label class="option-label">TEMPERATURE</label>
-          <div class="option-grid">
-            <button class="option-btn active" onclick="selectTemp(this, 'hot')">HOT</button>
-            <button class="option-btn" onclick="selectTemp(this, 'cold')">COLD</button>
-          </div>
+      <!-- =========================
+           ADD-ONS
+      ========================== -->
+
+      <div class="option-section">
+
+        <label class="option-label">
+          ADD-ONS
+        </label>
+
+        <div
+          class="addon-list"
+          style="
+            margin-top:0.75rem;
+            display:flex;
+            flex-direction:column;
+            gap:0.6rem;
+          "
+        >
+
+          <!-- CHOCO CHIP -->
+          <button
+            class="option-btn toggle-btn"
+            onclick="toggleAddon(this, 'Choco chip', 2)"
+          >
+            Choco chip (+RM 2.00)
+          </button>
+
+          <!-- SAUCE -->
+          <button
+            class="option-btn toggle-btn"
+            onclick="toggleAddon(this, 'Sauce / syrup', 2)"
+          >
+            Sauce / syrup (+RM 2.00)
+          </button>
+
+          <!-- COFFEE SHOT -->
+          <button
+            class="option-btn toggle-btn"
+            onclick="toggleAddon(this, 'Coffee shot', 2.5)"
+          >
+            Coffee shot (+RM 2.50)
+          </button>
+
+          <!-- WHIPPING CREAM -->
+          <button
+            class="option-btn toggle-btn"
+            onclick="toggleAddon(this, 'Whipping Cream', 2.5)"
+          >
+            Whipping Cream (+RM 2.50)
+          </button>
+
         </div>
 
-        <!-- Milk Options -->
-        <div class="option-section">
-          <label class="option-label">MILK</label>
-          <div class="option-grid">
-            <button class="option-btn active" onclick="selectOption(this, 'milk', 0)">Fresh Milk (Free)</button>
-            <button class="option-btn" onclick="selectOption(this, 'milk', 2.00)">Oatmilk (+RM 2.00)</button>
-            <button class="option-btn" onclick="selectOption(this, 'milk', 2.00)">Coconut Milk (+RM 2.00)</button>
-          </div>
-        </div>
-
-        <!-- Add Ons -->
-        <div class="option-section">
-          <label class="option-label">ADD-ONS</label>
-          <div class="option-grid">
-            <button class="option-btn toggle-btn" onclick="toggleAddon(this, 2.00)">Choco chip (+RM 2.00)</button>
-          </div>
-          <div class="addon-list" style="margin-top:0.75rem; display:flex; flex-direction:column; gap:0.6rem;">
-            <button class="option-btn toggle-btn" onclick="toggleAddon(this, 2.00)">Sauce / syrup (+RM 2.00)</button>
-            <button class="option-btn toggle-btn" onclick="toggleAddon(this, 2.50)">Coffee shot (+RM 2.50)</button>
-            <button class="option-btn toggle-btn" onclick="toggleAddon(this, 2.50)">Whipping Cream (+RM 2.50)</button>
-          </div>
-        </div>
-
-        <!-- Special Instructions -->
-        <div class="option-section">
-          <label class="option-label">SPECIAL INSTRUCTIONS (OPTIONAL)</label>
-          <textarea id="modal-notes" class="form-control" placeholder="Add notes (e.g., extra hot)" rows="3"></textarea>
-        </div>
       </div>
 
-      <!-- Footer Sticky Add to Cart -->
-      <div class="modal-footer">
-        <div class="qty-control" style="background-color: var(--bg-gradient-start);">
-          <button class="qty-btn" onclick="changeModalQty(-1)"><i class="ph ph-minus"></i></button>
-          <span id="modal-qty" class="qty-val">1</span>
-          <button class="qty-btn" onclick="changeModalQty(1)"><i class="ph ph-plus"></i></button>
-        </div>
-        <button class="btn-block add-to-cart-btn" onclick="confirmAddToCart()"
-          style="margin-top: 0; padding: 0.8rem 1.5rem; border-radius: 50px; background-color: var(--secondary-color); color: white; border: none; flex-grow: 1; font-weight: 600; font-size: 1.1rem; cursor: pointer;">
-          Add to Cart • <span id="modal-total-price">RM 0.00</span>
+
+      <!-- =========================
+           SPECIAL INSTRUCTIONS
+      ========================== -->
+
+      <div class="option-section">
+
+        <label class="option-label">
+          SPECIAL INSTRUCTIONS (OPTIONAL)
+        </label>
+
+        <textarea
+          id="modal-notes"
+          class="form-control"
+          placeholder="Add notes (e.g., extra hot)"
+          rows="3"
+        ></textarea>
+
+      </div>
+
+    </div>
+
+
+    <!-- =========================================
+         FOOTER
+    ========================================== -->
+
+    <div class="modal-footer">
+
+      <!-- QUANTITY -->
+      <div
+        class="qty-control"
+        style="
+          background-color:
+          var(--bg-gradient-start);
+        "
+      >
+
+        <button
+          class="qty-btn"
+          onclick="changeModalQty(-1)"
+        >
+          <i class="ph ph-minus"></i>
         </button>
+
+        <span
+          id="modal-qty"
+          class="qty-val"
+        >
+          1
+        </span>
+
+        <button
+          class="qty-btn"
+          onclick="changeModalQty(1)"
+        >
+          <i class="ph ph-plus"></i>
+        </button>
+
       </div>
+
+
+      <!-- ADD TO CART -->
+      <button
+        class="btn-block add-to-cart-btn"
+        onclick="confirmAddToCart()"
+        style="
+          margin-top:0;
+          padding:0.8rem 1.5rem;
+          border-radius:50px;
+          background-color:
+          var(--secondary-color);
+          color:white;
+          border:none;
+          flex-grow:1;
+          font-weight:600;
+          font-size:1.1rem;
+          cursor:pointer;
+        "
+      >
+
+        Add to Cart •
+
+        <span id="modal-total-price">
+          RM 0.00
+        </span>
+
+      </button>
+
     </div>
+
   </div>
 
-  <!-- Toast Notification -->
-  <div id="cart-toast" class="toast">
-    <i class="ph ph-check-circle toast-icon"></i>
-    Item added to cart!
+</div>
+
+
+<!-- =========================================
+     TOAST NOTIFICATION
+========================================= -->
+
+<div id="cart-toast" class="toast">
+
+  <i class="ph ph-check-circle toast-icon"></i>
+
+  Item added to cart!
+
+</div>
+
+
+<!-- =========================================
+     IMAGE LIGHTBOX
+========================================= -->
+
+<div
+  id="image-lightbox"
+  class="image-lightbox"
+  onclick="closeImageLightbox(event)"
+>
+
+  <button
+    class="lightbox-close"
+    onclick="closeImageLightbox()"
+  >
+
+    <i class="ph ph-x"></i>
+
+  </button>
+
+  <div class="lightbox-content">
+
+    <img
+      id="lightbox-image"
+      src=""
+      alt="Product Image"
+    >
+
   </div>
 
-  <!-- Image Lightbox -->
-  <div id="image-lightbox" class="image-lightbox" onclick="closeImageLightbox(event)">
-    <button class="lightbox-close" onclick="closeImageLightbox()"><i class="ph ph-x"></i></button>
-    <div class="lightbox-content">
-      <img id="lightbox-image" src="" alt="Product Image" />
-    </div>
-  </div>
+</div>
 
   <!-- Footer Component Placeholder -->
   <div id="footer-placeholder"></div>
 
   <script src="customer_js/main.js"></script>
   <script src="customer_js/menu.js"></script>
+  
+<!-- ========================================
+     FLOATING CART BUTTON
+======================================== -->
+
+<a
+  href="cart.html"
+  id="floating-cart-btn"
+  class="floating-cart-btn"
+>
+
+  <div class="floating-cart-left">
+
+    <i class="ph ph-shopping-cart"></i>
+
+    <span id="floating-cart-count">
+      0 Items
+    </span>
+
+  </div>
+
+  <span id="floating-cart-total">
+    RM 0.00
+  </span>
+
+</a>
 </body>
 
 </html>

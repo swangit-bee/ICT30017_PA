@@ -19,6 +19,12 @@
           "scrollbar-width: none"
         ]
       }
+    ],
+    "axe/forms": [
+      "default",
+      {
+        "select-name": "off"
+      }
     ]
   }
 }

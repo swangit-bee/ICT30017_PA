@@ -1,230 +1,44 @@
 /* =========================================================
-     MENU PAGE LOGIC: Tabs, Search, and Clickable Images
-     ========================================================= */
-  
-  // 1. Make drink images clickable to open modal
-  document.querySelectorAll('.drink-image-container').forEach(container => {
-    container.style.cursor = 'pointer';
-    container.addEventListener('click', (e) => {
-      if (typeof window.openDrinkModal === 'function') {
-        window.openDrinkModal(e);
-      }
-    });
-  });
+   CART + MODAL SYSTEM
+========================================================= */
 
-  // 2. Tab Navigation Logic
-  const categoryBtns = document.querySelectorAll('.category-btn');
-  categoryBtns.forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault(); // Stop page scrolling
-      
-      // Update active state on buttons
-      categoryBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      
-      const categoryId = btn.getAttribute('href').substring(1); // 'all', 'coffee', etc
-      const categoryName = btn.innerText.toLowerCase(); // 'all', 'coffee', 'new drinks'
-      
-      // Clear search input if switching tabs
-      const searchInput = document.getElementById('menu-search');
-      if (searchInput) searchInput.value = '';
+// =============================
+// STORAGE
+// =============================
 
-      // Filter drink cards
-      document.querySelectorAll('.drink-card').forEach(card => {
-        if (categoryId === 'all') {
-          card.style.display = ''; 
-        } else {
-          const cardCat = card.querySelector('.drink-category').innerText.toLowerCase();
-          if (cardCat === categoryName) {
-            card.style.display = '';
-          } else {
-            card.style.display = 'none';
-          }
-        }
-      });
-      
-// ====================================
-// FIX CATEGORY SECTION SPACING
-// ====================================
-
-document
-  .querySelectorAll('.menu-content-wrapper h2')
-  .forEach(h2 => {
-
-    const nextGrid = h2.nextElementSibling;
-
-    if (
-      categoryId === 'all'
-      ||
-      h2.id === categoryId
-    ) {
-
-      h2.style.display = '';
-
-      if (nextGrid) {
-        nextGrid.style.display = 'grid';
-      }
-
-    } else {
-
-      h2.style.display = 'none';
-
-      if (nextGrid) {
-        nextGrid.style.display = 'none';
-      }
-    }
-    });
-    });
-  });
-
-  // 3. Search Bar Logic
-  const searchInput = document.getElementById('menu-search');
-  if (searchInput) {
-    searchInput.addEventListener('input', (e) => {
-      const term = e.target.value.toLowerCase();
-      
-      // Remove active state from tabs since we are searching globally
-      if (term !== '') {
-        categoryBtns.forEach(b => b.classList.remove('active'));
-      }
-      
-      document.querySelectorAll('.drink-card').forEach(card => {
-        const name = card.querySelector('.drink-name').innerText.toLowerCase();
-        if (name.includes(term)) {
-          card.style.display = '';
-        } else {
-          card.style.display = 'none';
-        }
-      });
-      
-      // Hide section headers when searching
-      document.querySelectorAll('.menu-content-wrapper h2').forEach(h2 => {
-        if (term === '') {
-          // If search is cleared, simulate click on "All" tab to reset layout
-          const allBtn = document.querySelector('a[href="#all"]');
-          if (allBtn) allBtn.click();
-        } else {
-          h2.style.display = 'none';
-        }
-      });
-    });
-  }
-
-// Helper for cart page since we extracted it
-window.addToCart = function() {
-  let count = parseInt(localStorage.getItem('cartCount') || 0);
-  count++;
-  localStorage.setItem('cartCount', count);
-  
-  const countSpan = document.getElementById('global-cart-count');
-  if (countSpan) {
-    countSpan.innerText = count;
-  }
-  
-  const toast = document.getElementById('cart-toast');
-  if (toast) {
-    toast.classList.add('show');
-    setTimeout(() => {
-      toast.classList.remove('show');
-    }, 2000);
-  } else {
-    alert("Item added to cart!");
-  }
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-
-  const updateGlobalCartCount = () => {
-    const countSpan = document.getElementById('global-cart-count');
-    if (countSpan) {
-      const storedCount = localStorage.getItem('cartCount') || 0;
-      countSpan.innerText = storedCount;
-    }
-  };
-
-  updateGlobalCartCount();
-
-  /* CLICK IMAGE TO OPEN MODAL */
-document.querySelectorAll('.drink-image-container').forEach(container => {
-
-  container.style.cursor = 'pointer';
-
-  container.addEventListener('click', (e) => {
-    window.openDrinkModal(e);
-  });
-
-});
-
-});
+let cart =
+  JSON.parse(localStorage.getItem('cart'))
+  || [];
 
 
-// ================= CART =================
-
-window.addToCart = function() {
-
-  let count =
-    parseInt(localStorage.getItem('cartCount') || 0);
-
-  count++;
-
-  localStorage.setItem('cartCount', count);
-
-  const countSpan =
-    document.getElementById('global-cart-count');
-
-  if (countSpan) {
-    countSpan.innerText = count;
-  }
-
-  const toast =
-    document.getElementById('cart-toast');
-
-  if (toast) {
-
-    toast.classList.add('show');
-
-    setTimeout(() => {
-      toast.classList.remove('show');
-    }, 2000);
-  }
-};
-
-
-// ================= MODAL =================
+// =============================
+// MODAL VARIABLES
+// =============================
 
 let modalHotPrice = 0;
+
 let modalColdPrice = 0;
 
 let selectedTemp = "hot";
 
 let modalMilkPrice = 0;
+
 let modalAddonPrice = 0;
 
 let modalQty = 1;
 
+let selectedMilk = 'Fresh Milk';
 
-// ================= IMAGE FILE MAPPING =================
+let selectedAddons = [];
 
-function getImageFileName(drinkName) {
+let currentDrinkCategory = '';
 
-  const imageMap = {
-
-    'Matcha Latte': 'ice-matcha-latte.png',
-
-    'Latte': 'ice-latte.png'
-  };
-
-  if (imageMap[drinkName]) {
-    return imageMap[drinkName];
-  }
-
-  return drinkName
-    .toLowerCase()
-    .replace(/\s+/g, '-') + '.png';
-}
+let hasTemperatureOption = true;
 
 
-// ================= OPEN MODAL =================
+// =============================
+// OPEN MODAL
+// =============================
 
 window.openDrinkModal = function(event) {
 
@@ -237,11 +51,39 @@ window.openDrinkModal = function(event) {
     card.querySelector('.btn-icon');
 
   const name =
-    card.querySelector('.drink-name').innerText;
+    card.querySelector('.drink-name')
+      .innerText;
 
-  // ===============================
+  // =============================
+  // RESET VALUES
+  // =============================
+
+  selectedTemp = "hot";
+
+  modalMilkPrice = 0;
+
+  modalAddonPrice = 0;
+
+  modalQty = 1;
+
+  selectedMilk = 'Fresh Milk';
+
+  selectedAddons = [];
+
+  // RESET NOTES
+
+  const notesInput =
+    document.getElementById(
+      'modal-notes'
+    );
+
+  if (notesInput) {
+    notesInput.value = '';
+  }
+
+  // =============================
   // PRICE
-  // ===============================
+  // =============================
 
   modalHotPrice =
     parseFloat(btn.dataset.hot);
@@ -249,7 +91,7 @@ window.openDrinkModal = function(event) {
   modalColdPrice =
     parseFloat(btn.dataset.cold);
 
-  // Handle drinks with only one temp
+  // HANDLE SINGLE TEMP DRINKS
 
   if (
     isNaN(modalHotPrice)
@@ -269,20 +111,9 @@ window.openDrinkModal = function(event) {
     modalColdPrice = modalHotPrice;
   }
 
-  // ===============================
-  // RESET VALUES
-  // ===============================
-
-  selectedTemp = "hot";
-
-  modalMilkPrice = 0;
-  modalAddonPrice = 0;
-
-  modalQty = 1;
-
-  // ===============================
+  // =============================
   // MODAL TEXT
-  // ===============================
+  // =============================
 
   document.getElementById(
     'modal-drink-name'
@@ -292,15 +123,19 @@ window.openDrinkModal = function(event) {
     'modal-qty'
   ).innerText = modalQty;
 
-  // ===============================
+  // =============================
   // IMAGE
-  // ===============================
+  // =============================
 
   const imageContainer =
-    card.querySelector('.drink-image-container');
+    card.querySelector(
+      '.drink-image-container'
+    );
 
   const modalImg =
-    document.getElementById('modal-image');
+    document.getElementById(
+      'modal-image'
+    );
 
   const cardImg =
     imageContainer.querySelector('img');
@@ -312,23 +147,17 @@ window.openDrinkModal = function(event) {
     modalImg.alt = name;
   }
 
-  // ===============================
-  // TEMPERATURE LOGIC
-  // ===============================
+  // =============================
+  // CATEGORY
+  // =============================
 
-  const tempSection =
-    document.getElementById(
-      'modal-temp-section'
-    );
-
-  const cardCategory =
+  currentDrinkCategory =
     card.querySelector('.drink-category')
       ?.innerText
       .trim()
       .toLowerCase();
 
-  // ONLY THESE CATEGORIES
-  // HAVE HOT / ICED
+  // ONLY THESE HAVE HOT/COLD
 
   const tempCategories = [
     'coffee',
@@ -336,10 +165,21 @@ window.openDrinkModal = function(event) {
     'tea'
   ];
 
-  const showTemperature =
-    tempCategories.includes(cardCategory);
+  hasTemperatureOption =
+    tempCategories.includes(
+      currentDrinkCategory
+    );
 
-  if (showTemperature) {
+  const tempSection =
+    document.getElementById(
+      'modal-temp-section'
+    );
+
+  // =============================
+  // TEMPERATURE LOGIC
+  // =============================
+
+  if (hasTemperatureOption) {
 
     tempSection.style.display = '';
 
@@ -352,7 +192,9 @@ window.openDrinkModal = function(event) {
       });
 
     const hotBtn = Array.from(
-      tempSection.querySelectorAll('.option-btn')
+      tempSection.querySelectorAll(
+        '.option-btn'
+      )
     ).find(btn =>
       btn.innerText
         .trim()
@@ -365,31 +207,31 @@ window.openDrinkModal = function(event) {
 
   } else {
 
-    // NEW DRINKS
-    // ICE BLENDED
-    // SMOOTHIES
-
     tempSection.style.display = 'none';
 
     selectedTemp = 'cold';
   }
 
-  // ===============================
+  // =============================
   // RESET MILK OPTIONS
-  // ===============================
+  // =============================
 
   document.querySelectorAll(
     '.option-section .option-btn'
   ).forEach(btn => {
 
     if (
-      btn.innerText.includes('Fresh Milk')
+      btn.innerText.includes(
+        'Fresh Milk'
+      )
     ) {
 
       btn.classList.add('active');
 
     } else if (
-      !btn.classList.contains('toggle-btn')
+      !btn.classList.contains(
+        'toggle-btn'
+      )
     ) {
 
       btn.classList.remove('active');
@@ -404,15 +246,15 @@ window.openDrinkModal = function(event) {
     btn.classList.remove('active');
   });
 
-  // ===============================
+  // =============================
   // UPDATE PRICE
-  // ===============================
+  // =============================
 
   updateModalPrice();
 
-  // ===============================
+  // =============================
   // OPEN MODAL
-  // ===============================
+  // =============================
 
   document.getElementById(
     'drink-modal'
@@ -420,9 +262,14 @@ window.openDrinkModal = function(event) {
 };
 
 
-// ================= TEMPERATURE =================
+// =============================
+// TEMPERATURE
+// =============================
 
-window.selectTemp = function(btn, type) {
+window.selectTemp = function(
+  btn,
+  type
+) {
 
   selectedTemp = type;
 
@@ -438,7 +285,9 @@ window.selectTemp = function(btn, type) {
 };
 
 
-// ================= MILK =================
+// =============================
+// MILK
+// =============================
 
 window.selectOption = function(
   btn,
@@ -456,35 +305,75 @@ window.selectOption = function(
 
   if (group === 'milk') {
 
+    selectedMilk =
+      btn.innerText.trim();
+
     modalMilkPrice =
       extraPrice || 0;
-
-    updateModalPrice();
   }
-};
-
-
-// ================= ADDONS =================
-
-window.toggleAddon = function(btn, price) {
-
-  btn.classList.toggle('active');
-
-  modalAddonPrice +=
-    btn.classList.contains('active')
-      ? price
-      : -price;
 
   updateModalPrice();
 };
 
 
-// ================= QUANTITY =================
+// =============================
+// ADDONS
+// =============================
+
+window.toggleAddon = function(
+  btn,
+  addonName,
+  price
+) {
+
+  btn.classList.toggle('active');
+
+  // ADD
+  if (
+    btn.classList.contains('active')
+  ) {
+
+    if (
+      !selectedAddons.includes(
+        addonName
+      )
+    ) {
+
+      selectedAddons.push(
+        addonName
+      );
+
+      modalAddonPrice += price;
+    }
+
+  }
+
+  // REMOVE
+  else {
+
+    selectedAddons =
+      selectedAddons.filter(
+        addon => addon !== addonName
+      );
+
+    modalAddonPrice -= price;
+  }
+
+  updateModalPrice();
+};
+
+
+// =============================
+// QUANTITY
+// =============================
 
 window.changeModalQty = function(change) {
 
   modalQty =
-    Math.max(1, modalQty + change);
+    Math.max(
+      1,
+      modalQty + change
+    );
 
   document.getElementById(
     'modal-qty'
@@ -494,7 +383,9 @@ window.changeModalQty = function(change) {
 };
 
 
-// ================= PRICE =================
+// =============================
+// PRICE
+// =============================
 
 function updateModalPrice() {
 
@@ -519,7 +410,9 @@ function updateModalPrice() {
 }
 
 
-// ================= CLOSE MODAL =================
+// =============================
+// CLOSE MODAL
+// =============================
 
 window.closeDrinkModal = function() {
 
@@ -529,72 +422,440 @@ window.closeDrinkModal = function() {
 };
 
 
-// ================= LIGHTBOX =================
-
-// OPEN IMAGE
-
-window.openImageLightbox = function(event) {
-
-  event.stopPropagation();
-
-  const container =
-    event.currentTarget;
-
-  if (!container) return;
-
-  const modalImg =
-    container.querySelector('img');
-
-  let imageUrl = '';
-
-  if (modalImg && modalImg.src) {
-
-    imageUrl = modalImg.src;
-
-  } else {
-
-    const bg =
-      window.getComputedStyle(container)
-        .backgroundImage;
-
-    if (!bg || bg === 'none') return;
-
-    imageUrl =
-      bg.replace(/^url\(["']?/, '')
-        .replace(/["']?\)$/, '');
-  }
-
-  document.getElementById(
-    'lightbox-image'
-  ).src = imageUrl;
-
-  document.getElementById(
-    'image-lightbox'
-  ).classList.add('show');
-};
-
-
-// CLOSE IMAGE
-
-window.closeImageLightbox = function(event) {
-
-  if (
-    event
-    &&
-    event.target.id !== 'image-lightbox'
-  ) return;
-
-  document.getElementById(
-    'image-lightbox'
-  ).classList.remove('show');
-};
-
-
-// ================= ADD TO CART =================
+// =============================
+// ADD TO CART
+// =============================
 
 window.confirmAddToCart = function() {
 
+  const drinkName =
+    document.getElementById(
+      'modal-drink-name'
+    ).innerText;
+
+  const drinkImage =
+    document.getElementById(
+      'modal-image'
+    ).src;
+
+  const basePrice =
+    selectedTemp === 'hot'
+      ? modalHotPrice
+      : modalColdPrice;
+
+  const finalPrice =
+    (
+      basePrice
+      +
+      modalMilkPrice
+      +
+      modalAddonPrice
+    );
+
+  const notes =
+    document.getElementById(
+      'modal-notes'
+    )?.value || '';
+
+  const cartItem = {
+
+    id: Date.now(),
+
+    name: drinkName,
+
+    image: drinkImage,
+
+    quantity: modalQty,
+
+    temperature:
+      hasTemperatureOption
+        ? (
+            selectedTemp === 'hot'
+              ? 'Hot'
+              : 'Cold'
+          )
+        : null,
+
+    milk: selectedMilk,
+
+    addons: [...selectedAddons],
+
+    notes: notes,
+
+    price: Number(
+      finalPrice.toFixed(2)
+    )
+  };
+
+  cart.push(cartItem);
+
+  // SAVE
+
+  localStorage.setItem(
+    'cart',
+    JSON.stringify(cart)
+  );
+  
+  // UPDATE FLOATING CART
+  updateFloatingCart();
+
+  // UPDATE BADGE
+
+  localStorage.setItem(
+    'cartCount',
+    cart.length
+  );
+
+  const countSpan =
+    document.getElementById(
+      'global-cart-count'
+    );
+
+  if (countSpan) {
+
+    countSpan.innerText =
+      cart.length;
+  }
+
+  // CLOSE MODAL
+
   closeDrinkModal();
 
-  addToCart();
+  // TOAST
+
+  const toast =
+    document.getElementById(
+      'cart-toast'
+    );
+
+  if (toast) {
+
+    toast.classList.add('show');
+
+    setTimeout(() => {
+      toast.classList.remove('show');
+    }, 2000);
+  }
 };
+/* =========================================================
+   EDIT EXISTING CART ITEM
+========================================================= */
+
+document.addEventListener(
+  'DOMContentLoaded',
+  () => {
+
+    const editingData =
+      JSON.parse(
+        localStorage.getItem(
+          'editingCartItem'
+        )
+      );
+
+    if (!editingData) {
+
+      updateFloatingCart();
+
+      return;
+    }
+
+    const item =
+      editingData.item;
+
+    // FIND MATCHING DRINK CARD
+
+    const cards =
+      document.querySelectorAll(
+        '.drink-card'
+      );
+
+    cards.forEach(card => {
+
+      const cardName =
+        card.querySelector(
+          '.drink-name'
+        ).innerText;
+
+      if (cardName === item.name) {
+
+        // OPEN MODAL
+
+        window.openDrinkModal({
+          target: card
+        });
+
+        // REMOVE OLD ITEM
+
+        cart.splice(
+          editingData.index,
+          1
+        );
+
+        localStorage.setItem(
+          'cart',
+          JSON.stringify(cart)
+        );
+
+        // =========================
+        // RESTORE QUANTITY
+        // =========================
+
+        modalQty =
+          item.quantity || 1;
+
+        document.getElementById(
+          'modal-qty'
+        ).innerText =
+          modalQty;
+
+        // =========================
+        // RESTORE TEMPERATURE
+        // =========================
+
+        if (item.temperature) {
+
+          selectedTemp =
+            item.temperature
+              .toLowerCase();
+
+          document
+            .querySelectorAll(
+              '#modal-temp-section .option-btn'
+            )
+            .forEach(btn => {
+
+              btn.classList.remove(
+                'active'
+              );
+
+              if (
+                btn.innerText
+                  .trim()
+                  .toLowerCase()
+                === selectedTemp
+              ) {
+
+                btn.classList.add(
+                  'active'
+                );
+              }
+            });
+        }
+
+        // =========================
+        // RESTORE MILK
+        // =========================
+
+        selectedMilk =
+          item.milk
+          || 'Fresh Milk';
+
+        modalMilkPrice = 0;
+
+        document
+          .querySelectorAll(
+            '.option-section .option-btn'
+          )
+          .forEach(btn => {
+
+            // SKIP ADDON BUTTONS
+
+            if (
+              btn.classList.contains(
+                'toggle-btn'
+              )
+            ) return;
+
+            btn.classList.remove(
+              'active'
+            );
+
+            if (
+              btn.innerText.includes(
+                selectedMilk
+              )
+            ) {
+
+              btn.classList.add(
+                'active'
+              );
+
+              // RESTORE MILK PRICE
+
+              if (
+                selectedMilk.includes(
+                  'Oatmilk'
+                )
+                ||
+                selectedMilk.includes(
+                  'Coconut'
+                )
+              ) {
+
+                modalMilkPrice = 2;
+              }
+            }
+          });
+
+        // =========================
+        // RESTORE ADDONS
+        // =========================
+
+        selectedAddons =
+          item.addons || [];
+
+        modalAddonPrice = 0;
+
+        const addonPrices = {
+
+          'Choco chip': 2,
+
+          'Sauce / syrup': 2,
+
+          'Coffee shot': 2.5,
+
+          'Whipping Cream': 2.5
+        };
+
+        document
+          .querySelectorAll(
+            '.toggle-btn'
+          )
+          .forEach(btn => {
+
+            btn.classList.remove(
+              'active'
+            );
+
+            const btnText =
+              btn.innerText.trim();
+
+            selectedAddons
+              .forEach(addon => {
+
+                if (
+                  btnText.includes(
+                    addon
+                  )
+                ) {
+
+                  btn.classList.add(
+                    'active'
+                  );
+
+                  modalAddonPrice +=
+                    Number(
+                      addonPrices[
+                        addon
+                      ] || 0
+                    );
+                }
+              });
+          });
+
+        // =========================
+        // RESTORE NOTES
+        // =========================
+
+        const notesInput =
+          document.getElementById(
+            'modal-notes'
+          );
+
+        if (notesInput) {
+
+          notesInput.value =
+            item.notes || '';
+        }
+
+        // =========================
+        // UPDATE PRICE
+        // =========================
+
+        updateModalPrice();
+
+        // CLEAR STORAGE
+
+        localStorage.removeItem(
+          'editingCartItem'
+        );
+      }
+    });
+
+    // INITIAL FLOATING CART
+
+    updateFloatingCart();
+  }
+);
+
+
+/* =========================================================
+   FLOATING CART BUTTON
+========================================================= */
+
+function updateFloatingCart() {
+
+  const floatingBtn =
+    document.getElementById(
+      'floating-cart-btn'
+    );
+
+  const floatingCount =
+    document.getElementById(
+      'floating-cart-count'
+    );
+
+  const floatingTotal =
+    document.getElementById(
+      'floating-cart-total'
+    );
+
+  if (
+    !floatingBtn ||
+    !floatingCount ||
+    !floatingTotal
+  ) return;
+
+  // HIDE IF EMPTY
+
+  if (cart.length === 0) {
+
+    floatingBtn.classList.remove(
+      'show'
+    );
+
+    return;
+  }
+
+  // SHOW BUTTON
+
+  floatingBtn.classList.add(
+    'show'
+  );
+
+  // TOTAL ITEMS
+
+  let totalItems = 0;
+
+  // TOTAL PRICE
+
+  let totalPrice = 0;
+
+  cart.forEach(item => {
+
+    totalItems += item.quantity;
+
+    totalPrice +=
+      item.price * item.quantity;
+  });
+
+  // UPDATE UI
+
+  floatingCount.innerText =
+    `${totalItems} Item${
+      totalItems > 1 ? 's' : ''
+    }`;
+
+  floatingTotal.innerText =
+    `RM ${totalPrice.toFixed(2)}`;
+}

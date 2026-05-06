@@ -1,131 +1,355 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cart & Checkout - M Coffee</title>
+
+  <title>Cart & Checkout - M Coffee-Swinburne University</title>
+
   <link rel="stylesheet" href="customer_css/index.css">
   <link rel="stylesheet" href="customer_css/components.css">
+  <link rel="stylesheet" href="customer_css/cart.css">
+  <link rel="stylesheet" href="customer_css/layout.css">
+
+
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
 </head>
+
 <body class="cart-body">
 
-  <!-- Header Component Placeholder -->
+  <!-- HEADER -->
   <div id="header-placeholder"></div>
 
   <main class="container">
+
+    <div class="cart-page-header">
+
+      <a href="menu.html" class="btn btn-outline nav-back-btn">
+        <i class="ph ph-arrow-left"></i>
+        Back to Menu
+      </a>
+
+      <h1>Cart & Payment</h1>
+
+      <p>
+        Review your order and complete your purchase
+      </p>
+
+    </div>
+
     <div class="cart-container">
-      
-      <!-- Left Column: Cart Items & Details -->
+
+      <!-- LEFT -->
       <div class="cart-left">
-        
-        <!-- Cart Items -->
-        <div class="cart-box mb-4">
-          <h2 class="section-title"><i class="ph ph-shopping-cart"></i> Your Order</h2>
-          
-          <div class="cart-item">
-            <div class="cart-item-img"><i class="ph ph-cup"></i></div>
-            <div class="cart-item-info">
-              <div class="cart-item-name">Matcha Latte</div>
-              <div class="cart-item-price">RM 12.90</div>
-            </div>
-            <div class="qty-control">
-              <button class="qty-btn"><i class="ph ph-minus"></i></button>
-              <span class="qty-val">1</span>
-              <button class="qty-btn"><i class="ph ph-plus"></i></button>
-            </div>
-          </div>
 
-          <div class="cart-item">
-            <div class="cart-item-img"><i class="ph ph-coffee"></i></div>
-            <div class="cart-item-info">
-              <div class="cart-item-name">Americano</div>
-              <div class="cart-item-price">RM 9.90</div>
-            </div>
-            <div class="qty-control">
-              <button class="qty-btn"><i class="ph ph-minus"></i></button>
-              <span class="qty-val">1</span>
-              <button class="qty-btn"><i class="ph ph-plus"></i></button>
-            </div>
-          </div>
+        <!-- CART ITEMS -->
+        <div class="cart-box mb-4">
+
+          <h2 class="section-title">
+            <i class="ph ph-coffee"></i>
+            Your Order
+          </h2>
+
+          <div id="cart-items"></div>
+
         </div>
 
-        <!-- Customer Info -->
-        <div class="cart-box mb-4">
-          <h2 class="section-title"><i class="ph ph-user"></i> Customer Details</h2>
-          <p class="cart-subtitle">Required for order notification & receipt.</p>
-          
-          <div class="form-group">
-            <label class="form-label">Name *</label>
-            <input type="text" class="form-control" placeholder="e.g. John Doe" required>
-          </div>
+                <!-- CONTACT -->
+      <div class="cart-box mb-4">
 
-          <div class="form-group">
-            <label class="form-label">Phone Number *</label>
-            <input type="tel" class="form-control" placeholder="e.g. 0123456789" required>
-          </div>
-          
-          <div class="form-group">
-            <label class="form-label">Email Address *</label>
-            <input type="email" class="form-control" placeholder="For email receipt & tracking" required>
-          </div>
+        <h2 class="section-title">
+          <i class="ph ph-user"></i>
+          Contact Information
+        </h2>
+
+        <p class="contact-info-text">
+          We'll notify through email or call you when your order is ready.
+        </p>
+
+        <!-- NAME -->
+        <div class="form-group">
+
+          <label class="form-label">
+            Name *
+          </label>
+
+          <input
+            type="text"
+            class="form-control"
+            id="customer-name"
+            placeholder="Your name"
+          >
+
+          <small
+            id="name-error"
+            class="form-error"
+          ></small>
+
         </div>
 
-        <!-- Payment Method -->
+        <!-- EMAIL -->
+        <div class="form-group">
+
+          <label class="form-label">
+            Email Address *
+          </label>
+
+          <input
+            type="email"
+            class="form-control"
+            id="customer-email"
+            placeholder="your@email.com"
+          >
+
+          <small
+            id="email-error"
+            class="form-error"
+          ></small>
+
+        </div>
+
+        <!-- PHONE -->
+        <div class="form-group">
+
+          <label class="form-label">
+            Phone Number *
+          </label>
+
+          <input
+            type="tel"
+            class="form-control"
+            id="customer-phone"
+            placeholder="0123456789"
+          >
+
+          <small
+            id="phone-error"
+            class="form-error"
+          ></small>
+
+          <span class="input-note">
+            Example: 0123456789
+          </span>
+
+        </div>
+
+        </div>
+
+        <!-- PICKUP -->
+        <div class="cart-box mb-4">
+
+          <h2 class="section-title">
+            <i class="ph ph-clock"></i>
+            Pickup Time
+          </h2>
+
+          <div class="pickup-options">
+
+            <!-- ASAP -->
+
+            <button
+              class="pickup-card active"
+              id="pickup-asap"
+              onclick="selectPickupOption('asap')"
+            >
+
+              <i class="ph ph-lightning"></i>
+
+              <div>
+
+                <h4>ASAP</h4>
+
+                <p>
+                  Ready in 5-10 minutes
+                </p>
+
+              </div>
+
+            </button>
+
+
+            <!-- SCHEDULE -->
+
+            <button
+              class="pickup-card"
+              id="pickup-schedule"
+              onclick="selectPickupOption('schedule')"
+            >
+
+              <i class="ph ph-calendar"></i>
+
+              <div>
+
+                <h4>Schedule</h4>
+
+                <p>
+                  Pick a specific time
+                </p>
+
+              </div>
+
+            </button>
+
+          </div>
+
+
+          <!-- SCHEDULE FIELDS -->
+
+          <div
+            id="schedule-fields"
+            class="schedule-fields"
+            style="display: none;"
+          >
+
+            <!-- DATE -->
+
+            <div class="form-group mt-4">
+
+              <label class="form-label">
+
+                Select Date *
+
+              </label>
+
+              <input
+                type="date"
+                class="form-control"
+                id="pickup-date"
+              >
+
+              <small
+                id="date-error"
+                class="form-error"
+              ></small>
+
+            </div>
+
+
+            <!-- TIME -->
+
+            <div class="form-group mt-3">
+
+              <label class="form-label">
+
+                Select Time *
+
+              </label>
+
+              <select
+                class="form-control"
+                id="pickup-time"
+              >
+
+                <option value="">
+                  Choose a time...
+                </option>
+
+              </select>
+
+              <small
+                id="time-error"
+                class="form-error"
+              ></small>
+
+            </div>
+
+          </div>
+
+        <!-- PAYMENT -->
         <div class="cart-box">
-          <h2 class="section-title"><i class="ph ph-credit-card"></i> Payment Method</h2>
-          <p class="cart-subtitle">We only accept cashless payments.</p>
-          
+
+          <h2 class="section-title">
+            <i class="ph ph-credit-card"></i>
+            Payment Method
+          </h2>
+
           <div class="payment-options">
-            <div class="payment-card selected" onclick="selectPayment(this)">
+
+            <button class="payment-card selected">
+              <i class="ph ph-bank"></i>
+              <span>FPX</span>
+            </button>
+
+            <button class="payment-card">
               <i class="ph ph-qr-code"></i>
-              <div class="payment-label">DuitNow QR</div>
-            </div>
-            <div class="payment-card" onclick="selectPayment(this)">
-              <i class="ph ph-credit-card"></i>
-              <div class="payment-label">Card / E-Wallet</div>
-            </div>
+              <span>DuitNow</span>
+            </button>
+
+            <button class="payment-card">
+              <i class="ph ph-wallet"></i>
+              <span>E-wallet</span>
+            </button>
+
           </div>
+
+          <div class="form-group mt-4">
+
+            <label class="form-label">
+              Select Bank
+            </label>
+
+            <select class="form-control">
+
+              <option>Choose your bank...</option>
+              <option>Maybank</option>
+              <option>CIMB</option>
+              <option>Public Bank</option>
+              <option>RHB</option>
+
+            </select>
+
+          </div>
+
         </div>
 
       </div>
 
-      <!-- Right Column: Order Summary -->
+      <!-- RIGHT -->
       <div class="cart-right">
-        <div class="cart-box cart-sticky">
-          <h2 class="section-title">Order Summary</h2>
-          
+
+        <div class="cart-box cart-summary">
+
+          <h2 class="section-title">
+            Order Summary
+          </h2>
+
           <div class="summary-row">
-            <span>Subtotal (2 items)</span>
-            <span>RM 22.80</span>
-          </div>
-          <div class="summary-row">
-            <span>SST (6%)</span>
-            <span>RM 1.37</span>
-          </div>
-          
-          <div class="summary-total">
-            <span>Total</span>
-            <span>RM 24.17</span>
+            <span>Subtotal</span>
+            <span id="subtotal-price">RM 0.00</span>
           </div>
 
-          <a href="tracking.html" class="btn btn-primary btn-block">Confirm Order</a>
-          <p class="cart-terms">By confirming, you agree to our terms of service.</p>
+          <div class="summary-row">
+            <span>SST (6%)</span>
+            <span id="sst-price">RM 0.00</span>
+          </div>
+
+          <div class="summary-total">
+            <span>Total</span>
+            <span id="total-price">RM 0.00</span>
+          </div>
+
+          <button
+              class="btn btn-primary btn-block"
+              onclick="confirmCheckout()"
+            >
+            <i class="ph ph-coffee"></i>
+            Confirm Order
+          </button>
+
         </div>
+
       </div>
 
     </div>
+
   </main>
 
-  <!-- Footer Component Placeholder -->
+  <!-- FOOTER -->
   <div id="footer-placeholder"></div>
 
   <script src="customer_js/main.js"></script>
-  <script>
-    function selectPayment(element) {
-      document.querySelectorAll('.payment-card').forEach(card => card.classList.remove('selected'));
-      element.classList.add('selected');
-    }
-  </script>
+  <script src="customer_js/cart.js"></script>
+
 </body>
 </html>
