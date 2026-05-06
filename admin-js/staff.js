@@ -85,11 +85,13 @@ function renderStaff() {
       actions = `
         <div class="action-group">
           <button class="btn btn-ghost btn-sm" onclick="viewStaff('${s.id}')"><i class="fas fa-eye"></i></button>
+          <button class="btn btn-secondary btn-sm" onclick="generateTempForStaff('${s.id}')"><i class="fas fa-key"></i> Temp PW</button>
           <button class="btn btn-danger btn-sm" onclick="suspendStaff('${s.id}')"><i class="fas fa-ban"></i> Suspend</button>
         </div>`;
     } else if (s.status === 'suspended') {
       actions = `
         <div class="action-group">
+          <button class="btn btn-secondary btn-sm" onclick="generateTempForStaff('${s.id}')"><i class="fas fa-key"></i> Temp PW</button>
           <button class="btn btn-success btn-sm" onclick="reactivateStaff('${s.id}')"><i class="fas fa-redo"></i> Reactivate</button>
           <button class="btn btn-danger btn-sm" onclick="removeStaff('${s.id}')"><i class="fas fa-trash"></i></button>
         </div>`;
@@ -114,6 +116,34 @@ function renderStaff() {
         <td>${actions}</td>
       </tr>`;
   }).join('');
+}
+
+// ── Generate Temporary Password (calls Cloud Function) ─────────────────
+async function generateTempForStaff(staffId) {
+  const s = staffList.find(x=>x.id===staffId);
+  if (!s) return;
+  if (!confirm(`Generate a temporary password for ${s.fullName} and send via email to ${s.email}?`)) return;
+
+  try {
+    if (window.firebase && window.firebase.functions) {
+      const fn = window.firebase.functions();
+      const callable = fn.httpsCallable('generateTempPassword');
+      const res = await callable({ staffId });
+      const data = res && res.data ? res.data : {};
+      showToast(`Temporary password generated and emailed to ${s.email}.`, 'success');
+      // Mark temp flag locally if function doesn't return updated object
+      s.temp_password_flag = true;
+      // Optionally set status pending until user resets
+      s.status = s.status === 'approved' ? 'approved' : s.status;
+      persistStaff('Temp password created and sent.', 'Failed to persist temp flag locally.');
+      renderKPIs(); renderStaff();
+    } else {
+      showToast('Firebase Functions SDK not available.', 'error');
+    }
+  } catch (err) {
+    console.error('Temp password generation failed:', err);
+    showToast('Failed to generate/send temporary password.', 'error');
+  }
 }
 
 // ── Actions ────────────────────────────────────
