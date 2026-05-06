@@ -22,7 +22,9 @@ function createSidebar(activePage) {
   const html = `
     <aside class="sidebar">
       <div class="sidebar-logo">
-        <div class="logo-icon-wrap">☕</div>
+        <div class="logo-icon-wrap">
+          <img class="logo-image" src="assets/Mcafe_logo.png" alt="M Coffee logo" />
+        </div>
         <div>
           <div class="logo-name">M Coffee</div>
           <div class="logo-sub">Admin Panel</div>

@@ -4,7 +4,7 @@
   height: 100vh;
   position: fixed;
   top: 0; left: 0;
-  background: #0D2818;
+  background: linear-gradient(180deg, #1e3f16 0%, #2A3E2A 100%);
   border-right: 1px solid rgba(82,183,136,0.12);
   display: flex;
   flex-direction: column;
@@ -28,12 +28,16 @@
 }
 .logo-icon-wrap {
   width: 38px; height: 38px;
-  background: linear-gradient(135deg, #2D6A4F, #52B788);
   border-radius: var(--radius-md);
   display: flex; align-items: center; justify-content: center;
-  font-size: 1.1rem;
-  box-shadow: 0 4px 12px rgba(82,183,136,0.35);
+  overflow: hidden;
   flex-shrink: 0;
+}
+.logo-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 .logo-name {
   font-family: var(--font-heading);
