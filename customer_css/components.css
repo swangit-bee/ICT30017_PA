@@ -649,18 +649,20 @@
 }
 
 .category-nav {
-  position: sticky;
-  top: 73px; /* Adjusted to exactly match the navbar height */
-  background-color: rgba(241, 245, 236, 0.96); /* More opaque to hide cards scrolling under */
+  position: static;
+  background: linear-gradient(135deg, rgba(216,224,200,0.96), rgba(184,200,160,0.96)); /* darker sage gradient */
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  padding: 1rem 0;
-  z-index: 95; /* Ensure this stays above all drink cards */
+  padding: 0.85rem 0;
+  margin-top: 1.5rem; /* gap below search bar */
+  margin-bottom: 1.5rem; /* gap above h2 */
+  z-index: 99; /* Stay above drink cards */
   border-bottom: 1px solid rgba(74, 93, 63, 0.12);
   overflow-x: auto;
   white-space: nowrap;
   -ms-overflow-style: none;
   scrollbar-width: none;
+  box-shadow: 0 4px 12px rgba(31,52,40,0.08);
 }
 
 .category-nav::-webkit-scrollbar { display: none; }
@@ -699,7 +701,7 @@
   padding-bottom: 0.5rem;
   display: inline-block;
   position: relative;
-  scroll-margin-top: 160px; /* IMPORTANT: Fixes anchor scroll offset under sticky headers */
+  scroll-margin-top: 160px; /* anchor offset for sticky nav */
 }
 .menu-section h2::after {
   content: '';
@@ -721,10 +723,11 @@
 
 /* If headings are not inside .menu-section (as in menu.html), style generic h2 inside menu wrapper */
 .menu-content-wrapper h2 {
+  margin-top: 0 !important; /* override inline styles to match New Drinks gap */
   margin-bottom: 2rem;
   color: var(--dark-green);
   font-size: 1.75rem;
-  scroll-margin-top: 160px;
+  scroll-margin-top: 160px; /* anchor offset for sticky nav */
 }
 
 /* Small visual tweak to ensure toast icon has proper color */
