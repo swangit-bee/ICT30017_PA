@@ -23,6 +23,17 @@
     window.firebaseServices = { app: app, auth: auth, db: db };
     window.firebaseReady = true;
     console.info('Firebase Realtime Database initialized successfully.');
+    
+    // Sign in anonymously for write access
+    auth.signInAnonymously()
+      .then(userCred => {
+        window.firebaseAuthenticated = true;
+        console.info('✓ Authenticated as:', userCred.user.uid);
+      })
+      .catch(error => {
+        console.warn('Anonymous auth failed:', error.message);
+        window.firebaseAuthenticated = false;
+      });
   } catch (error) {
     console.error('Firebase initialization failed:', error);
   }

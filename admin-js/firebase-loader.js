@@ -11,16 +11,30 @@ window.DATA = {}; // Shared global data object
  */
 function loadFirebaseData(path, mockFallback, callback) {
   if (window.firebaseReady && window.firebaseServices && window.firebaseServices.db) {
-    window.firebaseServices.db.ref(path).once('value', snapshot => {
-      const data = snapshot.val();
-      window.DATA[path] = data || mockFallback;
-      console.info(`✓ Loaded ${path} from Firebase (${data ? Object.keys(data).length + ' items' : '0 items'})`);
-      if (callback) callback(window.DATA[path]);
-    }).catch(error => {
-      console.warn(`Firebase load failed for ${path}, using mock data:`, error.message);
-      window.DATA[path] = mockFallback;
-      if (callback) callback(window.DATA[path]);
-    });
+    // Wait for authentication to complete before reading
+    const attemptLoad = () => {
+      if (!window.firebaseAuthenticated) {
+        // Auth not ready yet, retry
+        setTimeout(attemptLoad, 100);
+        return;
+      }
+      
+      window.firebaseServices.db.ref(path).once('value', snapshot => {
+        const data = snapshot.val();
+        console.log(`💾 [Firebase] Raw snapshot for '${path}':`, data);
+        window.DATA[path] = data || mockFallback;
+        const itemCount = data ? (Array.isArray(data) ? data.length : Object.keys(data).length) : 0;
+        console.info(`✓ Loaded ${path} from Firebase (${itemCount} items)`);
+        if (callback) callback(window.DATA[path]);
+      }).catch(error => {
+        console.error(`❌ Firebase load FAILED for '${path}':`, error);
+        console.warn(`   Using mock data instead`);
+        window.DATA[path] = mockFallback;
+        if (callback) callback(window.DATA[path]);
+      });
+    };
+    
+    attemptLoad();
   } else {
     // Firebase not ready; use mock data
     window.DATA[path] = mockFallback;
@@ -55,12 +69,24 @@ function loadFirebaseDataBatch(paths, onAllLoaded) {
  */
 function watchFirebaseData(path, callback) {
   if (window.firebaseReady && window.firebaseServices && window.firebaseServices.db) {
-    window.firebaseServices.db.ref(path).on('value', snapshot => {
-      const data = snapshot.val() || [];
-      window.DATA[path] = data;
-      console.info(`📡 Real-time update: ${path}`);
-      if (callback) callback(data);
-    });
+    // Wait for authentication before setting up listener
+    const setupListener = () => {
+      if (!window.firebaseAuthenticated) {
+        setTimeout(setupListener, 100);
+        return;
+      }
+      
+      window.firebaseServices.db.ref(path).on('value', snapshot => {
+        const data = snapshot.val();
+        console.log(`📡 [Firebase] Real-time snapshot for '${path}':`, data);
+        window.DATA[path] = data || [];
+        const itemCount = data ? (Array.isArray(data) ? data.length : Object.keys(data).length) : 0;
+        console.info(`📡 Real-time update: ${path} (${itemCount} items)`);
+        if (callback) callback(window.DATA[path]);
+      });
+    };
+    
+    setupListener();
   }
 }
 
@@ -93,6 +119,11 @@ function pushFirebaseData(path, data, callback) {
  */
 function updateFirebaseData(path, data, callback) {
   if (window.firebaseReady && window.firebaseServices && window.firebaseServices.db) {
+    if (!window.firebaseAuthenticated) {
+      console.warn('Not authenticated; waiting for auth before updating...');
+      setTimeout(() => updateFirebaseData(path, data, callback), 500);
+      return;
+    }
     window.firebaseServices.db.ref(path).update(data).then(() => {
       console.info(`✓ Updated ${path}:`, data);
       if (callback) callback(true);
@@ -114,6 +145,12 @@ function updateFirebaseData(path, data, callback) {
  */
 function setFirebaseData(path, data, callback) {
   if (window.firebaseReady && window.firebaseServices && window.firebaseServices.db) {
+    if (!window.firebaseAuthenticated) {
+      console.warn('Not authenticated; waiting for auth before saving...');
+      // Retry after a short delay
+      setTimeout(() => setFirebaseData(path, data, callback), 500);
+      return;
+    }
     window.firebaseServices.db.ref(path).set(data).then(() => {
       console.info(`✓ Set ${path}`);
       if (callback) callback(true);
@@ -133,8 +170,11 @@ function setFirebaseData(path, data, callback) {
  * @param {function} callback - Optional success callback
  */
 function removeFirebaseData(path, callback) {
-  if (window.firebaseReady && window.firebaseServices && window.firebaseServices.db) {
-    window.firebaseServices.db.ref(path).remove().then(() => {
+  if (window.firebaseReady && window.firebaseServices && window.firebaseServices.db) {    if (!window.firebaseAuthenticated) {
+      console.warn('Not authenticated; waiting for auth before deleting...');
+      setTimeout(() => removeFirebaseData(path, callback), 500);
+      return;
+    }    window.firebaseServices.db.ref(path).remove().then(() => {
       console.info(`✓ Removed ${path}`);
       if (callback) callback(true);
     }).catch(error => {
