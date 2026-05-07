@@ -63,24 +63,60 @@ function normalizeMenuCollection(data) {
 }
 
 // Save a single item to Supabase (insert or update)
+function buildMenuDbPayload(item, schema = 'snake') {
+  const imageValue = item.imageUrl ?? item.image_url ?? item.image ?? '🍵';
+  const createdAt = item.createdAt ?? item.created_at;
+  const updatedAt = item.updatedAt ?? item.updated_at;
+  const price = item.price != null ? Number(item.price) : null;
+  const priceHot = item.priceHot != null ? Number(item.priceHot) : (item.price_hot != null ? Number(item.price_hot) : null);
+  const priceCold = item.priceCold != null ? Number(item.priceCold) : (item.price_cold != null ? Number(item.price_cold) : null);
+
+  const payload = {
+    id: item.id,
+    name: item.name,
+    category: item.category,
+    available: Boolean(item.available),
+  };
+
+  if (schema === 'camel') {
+    payload.imageUrl = imageValue;
+    if (createdAt) payload.createdAt = createdAt;
+    if (updatedAt) payload.updatedAt = updatedAt;
+    if (price != null) payload.price = price;
+    if (priceHot != null) payload.priceHot = priceHot;
+    if (priceCold != null) payload.priceCold = priceCold;
+    return payload;
+  }
+
+  payload.image_url = imageValue;
+  if (createdAt) payload.created_at = createdAt;
+  if (updatedAt) payload.updated_at = updatedAt;
+  if (price != null) payload.price = price;
+  if (priceHot != null) payload.price_hot = priceHot;
+  if (priceCold != null) payload.price_cold = priceCold;
+  return payload;
+}
+
 async function saveMenuItemToSupabase(item, isNew = false) {
   try {
-    if (isNew) {
-      const { data, error } = await supabase.from('menu').insert([item]);
-      if (error) throw error;
-      console.info('[Supabase] ✓ Menu item inserted:', data);
-      return true;
-    } else {
-      const { data, error } = await supabase
+    const payloads = [buildMenuDbPayload(item, 'snake'), buildMenuDbPayload(item, 'camel')];
+
+    for (const payload of payloads) {
+      const { error } = await supabase
         .from('menu')
-        .update(item)
-        .eq('id', item.id);
-      if (error) throw error;
-      console.info('[Supabase] ✓ Menu item updated:', data);
-      return true;
+        .upsert([payload], { onConflict: 'id' });
+
+      if (!error) {
+        console.info(`[Supabase] ✓ Menu item ${isNew ? 'inserted' : 'saved'}:`, payload.id);
+        return true;
+      }
+
+      console.warn('[Supabase] Menu save attempt failed:', error.message);
     }
+
+    throw new Error('Unable to save menu item with either snake_case or camelCase payloads.');
   } catch (error) {
-    console.error('[Supabase] Error saving menu item:', error.message);
+    console.error('[Supabase] Error saving menu item:', error.message, item);
     return false;
   }
 }
@@ -327,7 +363,8 @@ function renderPriceLabel(item) {
   return `RM ${price}`;
 }
 function getNextMenuId() {
-  const usedNumbers = menuItems
+  const sourceItems = menuItems.length ? menuItems : (MOCK.menuItems || []);
+  const usedNumbers = sourceItems
     .map(item => {
       const match = String(item.id || '').match(/^M(\d+)$/);
       return match ? Number(match[1]) : null;
@@ -409,11 +446,14 @@ async function saveItem() {
 
   const dualPriceCategory = usesDualPrices(category);
   const hasSinglePrice = !isNaN(price);
-  const hasDualPrices = !isNaN(priceHot) && !isNaN(priceCold);
+  const hasDualPrices = !isNaN(priceHot) || !isNaN(priceCold) || !isNaN(price);
 
   if (!name || !category || (dualPriceCategory ? !hasDualPrices : !hasSinglePrice)) {
     showToast('Please fill in all required fields.', 'error'); return;
   }
+
+  const resolvedHotPrice = dualPriceCategory ? (isNaN(priceHot) ? price : priceHot) : price;
+  const resolvedColdPrice = dualPriceCategory ? (isNaN(priceCold) ? price : priceCold) : price;
 
   const now = new Date().toISOString();
   const finalImageData = imageData || '🍵'; // Use emoji fallback if no image provided
@@ -421,15 +461,15 @@ async function saveItem() {
   const itemPayload = {
     name,
     category,
-    image_url: finalImageData || '🍵',
+    imageUrl: finalImageData || '🍵',
     available,
-    updated_at: now,
+    updatedAt: now,
   };
 
   if (dualPriceCategory) {
-    itemPayload.price_hot = priceHot;
-    itemPayload.price_cold = priceCold;
-    itemPayload.price = priceHot;
+    itemPayload.priceHot = resolvedHotPrice;
+    itemPayload.priceCold = resolvedColdPrice;
+    itemPayload.price = resolvedHotPrice;
   } else {
     itemPayload.price = price;
   }
@@ -443,12 +483,12 @@ async function saveItem() {
         closeModal('item-modal');
         renderMenu();
       } else {
-        showToast('Failed to save menu item.', 'error');
+        showToast('Failed to save menu item. Check the console for the Supabase error.', 'error');
       }
     });
   } else {
     const newId = getNextMenuId();
-    const newItem = { id: newId, created_at: now, ...itemPayload };
+    const newItem = { id: newId, createdAt: now, ...itemPayload };
     menuItems.push(newItem);
     saveMenuItemToSupabase(newItem, true).then(ok => {
       if (ok) {
@@ -456,7 +496,7 @@ async function saveItem() {
         closeModal('item-modal');
         renderMenu();
       } else {
-        showToast('Failed to save menu item.', 'error');
+        showToast('Failed to save menu item. Check the console for the Supabase error.', 'error');
         menuItems = menuItems.filter(i => i.id !== newId);
       }
     });

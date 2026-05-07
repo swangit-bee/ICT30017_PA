@@ -1,22 +1,71 @@
 // ── M Coffee Admin — Dashboard JS ──
 
+let dashboardOrders = [];
+
+function normalizeDashboardOrder(order) {
+  return {
+    customerName: order.customerName || order.customer_name || 'Customer',
+    items: order.items || [],
+    total: Number(order.total || order.total_price || 0),
+    status: order.status || 'pending'
+  };
+}
+
+async function requireAdminAccess() {
+  const sessionResult = await supabase.auth.getSession();
+  const session = sessionResult?.data?.session;
+
+  if (!session || !session.user) {
+    window.location.href = 'login.html';
+    return null;
+  }
+
+  const role = window.currentUser?.role;
+  if (role === 'admin') {
+    return session.user;
+  }
+
+  const { data: employee, error } = await supabase
+    .from('employees')
+    .select('role, status')
+    .eq('email', session.user.email)
+    .maybeSingle();
+
+  if (error || !employee || employee.role !== 'admin') {
+    await supabase.auth.signOut();
+    window.location.href = 'login.html';
+    return null;
+  }
+
+  window.currentUser = session.user;
+  window.currentUser.role = employee.role;
+  return session.user;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   createSidebar('dashboard');
   setHeaderDate();
-  Chart.defaults.color = '#7A9E8A';
-  Chart.defaults.borderColor = 'rgba(27,67,50,0.07)';
-  Chart.defaults.font.family = "'Inter', sans-serif";
-  
-  // Load orders from Firebase
-  loadFirebaseData('orders', MOCK.orders, () => {
-    renderRecentOrders();
-    initRevenueChart('daily');
-    initPopularChart();
-    initOrderTypeChart();
-    initGoalTracker();
-    // Real-time updates for recent orders
-    watchFirebaseData('orders', () => {
+
+  requireAdminAccess().then(user => {
+    if (!user) return;
+
+    Chart.defaults.color = '#7A9E8A';
+    Chart.defaults.borderColor = 'rgba(27,67,50,0.07)';
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    
+    // Load orders from Supabase
+    loadData('orders', MOCK.orders, (orders) => {
+      dashboardOrders = Array.isArray(orders) ? orders.map(normalizeDashboardOrder) : Object.values(orders || {}).map(normalizeDashboardOrder);
       renderRecentOrders();
+      initRevenueChart('daily');
+      initPopularChart();
+      initOrderTypeChart();
+      initGoalTracker();
+      // Real-time updates for recent orders
+      watchData('orders', (updatedOrders) => {
+        dashboardOrders = Array.isArray(updatedOrders) ? updatedOrders.map(normalizeDashboardOrder) : Object.values(updatedOrders || {}).map(normalizeDashboardOrder);
+        renderRecentOrders();
+      });
     });
   });
 });
@@ -45,8 +94,7 @@ function updateGoal(goal) {
 // ── Recent Orders ──────────────────────────────
 function renderRecentOrders() {
   const container = document.getElementById('recent-orders-list');
-  const orders = window.DATA.orders || MOCK.orders;
-  const recent = Array.isArray(orders) ? orders.slice(0, 5) : Object.values(orders || {}).slice(0, 5);
+  const recent = dashboardOrders.slice(0, 5);
   const statusMap = {
     pending:   { cls: 'badge-warning', label: 'Pending' },
     approved:  { cls: 'badge-success', label: 'Approved' },
@@ -54,8 +102,10 @@ function renderRecentOrders() {
     completed: { cls: 'badge-info',    label: 'Completed' }
   };
   container.innerHTML = recent.map(o => {
-    const s = statusMap[o.status];
-    const itemNames = o.items.map(i => `${i.name} x${i.qty}`).join(', ');
+    const s = statusMap[o.status] || statusMap.pending;
+    const itemNames = Array.isArray(o.items)
+      ? o.items.map(i => `${i.name || i.item_name || 'Item'} x${i.qty || i.quantity || 1}`).join(', ')
+      : '';
     return `
       <div class="recent-order-row">
         <div class="order-icon"><i class="fas fa-coffee"></i></div>

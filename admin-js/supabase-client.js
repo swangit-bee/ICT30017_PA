@@ -1,7 +1,10 @@
 // supabase-client.js
 
 // Initialize the Supabase client
-const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabaseLib = window.supabase;
+const supabase = supabaseLib.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+window.supabase = supabase;
+window.supabaseClient = supabase;
 
 // ── Global State ───────────────────────────────────────────────────────────────
 window.supabaseAuthenticated = false;
@@ -38,7 +41,7 @@ async function fetchUserRole(userId) {
       .from('employees')
       .select('role')
       .eq('id', userId)
-      .single();
+      .maybeSingle();
 
     if (error) {
       throw error;
