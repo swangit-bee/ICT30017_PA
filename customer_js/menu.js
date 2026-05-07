@@ -35,6 +35,15 @@ let currentDrinkCategory = '';
 
 let hasTemperatureOption = true;
 
+function getModalNotesInput() {
+
+  return (
+    document.getElementById('modal-notes')
+    ||
+    document.querySelector('.special-instructions')
+  );
+}
+
 
 // =============================
 // OPEN MODAL
@@ -73,9 +82,7 @@ window.openDrinkModal = function(event) {
   // RESET NOTES
 
   const notesInput =
-    document.getElementById(
-      'modal-notes'
-    );
+    getModalNotesInput();
 
   if (notesInput) {
     notesInput.value = '';
@@ -256,6 +263,15 @@ window.openDrinkModal = function(event) {
   // OPEN MODAL
   // =============================
 
+  const modalContainer =
+    document.querySelector(
+      '.modal-container'
+    );
+
+  if (modalContainer) {
+    modalContainer.scrollTop = 0;
+  }
+
   document.getElementById(
     'drink-modal'
   ).classList.add('show');
@@ -423,6 +439,93 @@ window.closeDrinkModal = function() {
 
 
 // =============================
+// IMAGE LIGHTBOX
+// =============================
+
+window.openImageLightbox = function(event) {
+
+  if (event) {
+    event.stopPropagation();
+  }
+
+  const modalImg =
+    document.getElementById(
+      'modal-image'
+    );
+
+  const lightbox =
+    document.getElementById(
+      'image-lightbox'
+    );
+
+  const lightboxImg =
+    document.getElementById(
+      'lightbox-image'
+    );
+
+  if (
+    !modalImg
+    ||
+    !lightbox
+    ||
+    !lightboxImg
+    ||
+    !modalImg.src
+  ) {
+    return;
+  }
+
+  lightboxImg.src = modalImg.src;
+
+  lightboxImg.alt =
+    modalImg.alt || 'Product Image';
+
+  lightbox.classList.add('show');
+};
+
+window.closeImageLightbox = function(event) {
+
+  if (event) {
+
+    const clickedOverlay =
+      event.currentTarget
+      &&
+      event.currentTarget.id === 'image-lightbox';
+
+    const clickedCloseBtn =
+      event.target
+      &&
+      event.target.closest
+      &&
+      event.target.closest('.lightbox-close');
+
+    if (!clickedOverlay && !clickedCloseBtn) {
+      return;
+    }
+  }
+
+  const lightbox =
+    document.getElementById(
+      'image-lightbox'
+    );
+
+  const lightboxImg =
+    document.getElementById(
+      'lightbox-image'
+    );
+
+  if (lightbox) {
+    lightbox.classList.remove('show');
+  }
+
+  if (lightboxImg) {
+    lightboxImg.src = '';
+    lightboxImg.alt = 'Product Image';
+  }
+};
+
+
+// =============================
 // ADD TO CART
 // =============================
 
@@ -453,9 +556,7 @@ window.confirmAddToCart = function() {
     );
 
   const notes =
-    document.getElementById(
-      'modal-notes'
-    )?.value || '';
+    getModalNotesInput()?.value || '';
 
   const cartItem = {
 
@@ -758,9 +859,7 @@ document.addEventListener(
         // =========================
 
         const notesInput =
-          document.getElementById(
-            'modal-notes'
-          );
+          getModalNotesInput();
 
         if (notesInput) {
 
@@ -859,3 +958,20 @@ function updateFloatingCart() {
   floatingTotal.innerText =
     `RM ${totalPrice.toFixed(2)}`;
 }
+
+
+// =============================
+// HTML HANDLER ALIASES
+// =============================
+
+window.decreaseQty = function() {
+  window.changeModalQty(-1);
+};
+
+window.increaseQty = function() {
+  window.changeModalQty(1);
+};
+
+window.addToCart = function() {
+  window.confirmAddToCart();
+};

@@ -25,6 +25,7 @@
       {
         "select-name": "off"
       }
-    ]
+    ],
+    "meta-viewport": "off"
   }
 }
