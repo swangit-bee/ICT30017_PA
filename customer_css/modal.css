@@ -1,0 +1,269 @@
+/* ==================
+   CUSTOMIZATION MODAL STYLES (FIXED)
+   ================== */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.modal-overlay.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-container {
+  background-color: var(--bg-card);
+  width: 100%;
+  max-width: 500px;
+  max-height: 90vh;
+
+  border-radius: 24px 24px 0 0;
+  overflow-y: auto;
+
+  transform: translateY(100%);
+  transition: transform 0.35s ease;
+
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.modal-overlay.show .modal-container {
+  transform: translateY(0);
+}
+
+/* Desktop */
+@media (min-width: 550px) {
+  .modal-overlay {
+    align-items: center;
+  }
+
+  .modal-container {
+    border-radius: 24px;
+    transform: scale(0.95);
+    max-height: 85vh;
+  }
+
+  .modal-overlay.show .modal-container {
+    transform: scale(1);
+  }
+}
+
+/* CLOSE BUTTON (FIXED) */
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+
+  background: rgba(255, 255, 255, 0.9);
+  border: none;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 1.2rem;
+  color: var(--dark-green);
+  cursor: pointer;
+
+  z-index: 10;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+/* IMAGE */
+.modal-image-container {
+  width: 100%;
+  height: 160px;
+  display: block;
+
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  border-radius: 24px 24px 0 0;
+}
+
+.modal-image-container i {
+  font-size: 4rem;
+  color: rgba(36, 54, 38, 0.2);
+}
+
+/* When modal uses an <img> element ensure it fills the area */
+.modal-image-container img {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  display: block;
+  border-radius: 24px 24px 0 0;
+}
+
+/* CONTENT */
+.modal-product-info {
+  padding: 0.6rem 1rem; /* reduced */
+  border-bottom: 1px solid rgba(74, 93, 63, 0.12);
+  background-color: #fff;
+}
+
+.modal-body {
+  padding: 1.5rem 1.5rem 0;
+}
+
+/* OPTIONS */
+.option-section {
+  margin-bottom: 1.5rem;
+}
+
+.option-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--secondary-color);
+  margin-bottom: 0.75rem;
+  text-transform: uppercase;
+}
+
+.option-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.option-btn {
+  flex: 1;
+  padding: 0.75rem;
+
+  border-radius: 12px;
+  border: 1px solid rgba(74, 93, 63, 0.14);
+
+  background: rgba(255,255,250,0.72);
+  color: var(--text-muted);
+
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.option-btn.active {
+  background: var(--secondary-color);
+  color: white;
+}
+
+/* FOOTER */
+.modal-footer {
+  position: sticky;
+  bottom: 0;
+
+  display: flex;
+  gap: 1rem;
+
+  padding: 1rem 1.5rem;
+  background: var(--bg-card);
+
+  border-top: 1px solid rgba(0,0,0,0.05);
+}
+
+/* QTY */
+.qty-control {
+  display: flex;
+  align-items: center;
+  border-radius: 50px;
+  padding: 0.25rem;
+  background: var(--bg-gradient-start);
+}
+
+.qty-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: white;
+  border: none;
+  cursor: pointer;
+}
+
+.qty-val {
+  padding: 0 1rem;
+  font-weight: 600;
+}
+
+/* ==================
+   IMAGE LIGHTBOX
+   ================== */
+.image-lightbox {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.95);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.image-lightbox.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.lightbox-content {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 90%;
+  max-width: 800px;
+  max-height: 90vh;
+}
+
+.lightbox-content img {
+  max-width: 100%;
+  max-height: 90vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 50px;
+  height: 50px;
+  background-color: rgba(255, 255, 255, 0.1);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  color: white;
+  font-size: 1.5rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2001;
+  transition: all 0.3s ease;
+}
+
+.lightbox-close:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.5);
+  transform: scale(1.1);
+}
