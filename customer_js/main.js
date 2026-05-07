@@ -49,6 +49,12 @@ function updateStickyOffsets() {
   const navbar =
     document.querySelector('.navbar');
 
+  const menuHeader =
+    document.querySelector('.menu-header');
+
+  const searchSection =
+    document.querySelector('.search-section');
+
   if (!navbar) return;
 
   const navbarHeight =
@@ -56,9 +62,22 @@ function updateStickyOffsets() {
       navbar.getBoundingClientRect().height
     );
 
+  const headerHeight =
+    menuHeader
+      ? Math.ceil(menuHeader.getBoundingClientRect().height)
+      : 0;
+
+  const searchHeight =
+    searchSection
+      ? Math.ceil(searchSection.getBoundingClientRect().height)
+      : 0;
+
+  const totalTop =
+    navbarHeight + headerHeight + searchHeight;
+
   document.documentElement.style.setProperty(
     '--menu-sticky-top',
-    `${navbarHeight}px`
+    `${totalTop}px`
   );
 }
 

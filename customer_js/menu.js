@@ -19,6 +19,8 @@ let modalHotPrice = 0;
 
 let modalColdPrice = 0;
 
+let modalBlendedPrice = 0;
+
 let selectedTemp = "hot";
 
 let modalMilkPrice = 0;
@@ -34,6 +36,11 @@ let selectedAddons = [];
 let currentDrinkCategory = '';
 
 let hasTemperatureOption = true;
+
+
+// =============================
+// NOTES INPUT
+// =============================
 
 function getModalNotesInput() {
 
@@ -63,9 +70,7 @@ window.openDrinkModal = function(event) {
     card.querySelector('.drink-name')
       .innerText;
 
-  // =============================
-  // RESET VALUES
-  // =============================
+  // RESET
 
   selectedTemp = "hot";
 
@@ -85,11 +90,12 @@ window.openDrinkModal = function(event) {
     getModalNotesInput();
 
   if (notesInput) {
+
     notesInput.value = '';
   }
 
   // =============================
-  // PRICE
+  // PRICES
   // =============================
 
   modalHotPrice =
@@ -98,7 +104,10 @@ window.openDrinkModal = function(event) {
   modalColdPrice =
     parseFloat(btn.dataset.cold);
 
-  // HANDLE SINGLE TEMP DRINKS
+  modalBlendedPrice =
+    parseFloat(btn.dataset.blended);
+
+  // HANDLE HOT/COLD FALLBACK
 
   if (
     isNaN(modalHotPrice)
@@ -116,6 +125,19 @@ window.openDrinkModal = function(event) {
   ) {
 
     modalColdPrice = modalHotPrice;
+  }
+
+  // BLENDED ONLY
+
+  if (
+    isNaN(modalHotPrice)
+    &&
+    isNaN(modalColdPrice)
+    &&
+    !isNaN(modalBlendedPrice)
+  ) {
+
+    selectedTemp = 'blended';
   }
 
   // =============================
@@ -164,12 +186,11 @@ window.openDrinkModal = function(event) {
       .trim()
       .toLowerCase();
 
-  // ONLY THESE HAVE HOT/COLD
-
   const tempCategories = [
     'coffee',
     'non-coffee',
-    'tea'
+    'tea',
+    'new drinks'
   ];
 
   hasTemperatureOption =
@@ -183,44 +204,79 @@ window.openDrinkModal = function(event) {
     );
 
   // =============================
-  // TEMPERATURE LOGIC
+  // TEMPERATURE BUTTONS
   // =============================
 
   if (hasTemperatureOption) {
 
     tempSection.style.display = '';
 
-    selectedTemp = 'hot';
+    const hotBtn =
+      document.getElementById('temp-hot');
 
-    tempSection
-      .querySelectorAll('.option-btn')
+    const coldBtn =
+      document.getElementById('temp-cold');
+
+    const blendedBtn =
+      document.getElementById('temp-blended');
+
+    [hotBtn, coldBtn, blendedBtn]
       .forEach(btn => {
+
         btn.classList.remove('active');
+
+        btn.style.display = 'none';
       });
 
-    const hotBtn = Array.from(
-      tempSection.querySelectorAll(
-        '.option-btn'
-      )
-    ).find(btn =>
-      btn.innerText
-        .trim()
-        .toLowerCase() === 'hot'
-    );
+    // HOT
 
-    if (hotBtn) {
+    if (!isNaN(modalHotPrice)) {
+
+      hotBtn.style.display = 'flex';
+    }
+
+    // COLD
+
+    if (!isNaN(modalColdPrice)) {
+
+      coldBtn.style.display = 'flex';
+    }
+
+    // BLENDED
+
+    if (!isNaN(modalBlendedPrice)) {
+
+      blendedBtn.style.display = 'flex';
+    }
+
+    // DEFAULT ACTIVE
+
+    if (!isNaN(modalHotPrice)) {
+
+      selectedTemp = 'hot';
+
       hotBtn.classList.add('active');
+
+    } else if (!isNaN(modalColdPrice)) {
+
+      selectedTemp = 'cold';
+
+      coldBtn.classList.add('active');
+
+    } else {
+
+      selectedTemp = 'blended';
+
+      blendedBtn.classList.add('active');
     }
 
   } else {
 
     tempSection.style.display = 'none';
-
-    selectedTemp = 'cold';
   }
 
   // =============================
-  // RESET MILK OPTIONS
+  // RESET MILK
   // =============================
 
   document.querySelectorAll(
@@ -250,18 +306,13 @@ window.openDrinkModal = function(event) {
   document.querySelectorAll(
     '.toggle-btn'
   ).forEach(btn => {
+
     btn.classList.remove('active');
   });
 
-  // =============================
-  // UPDATE PRICE
-  // =============================
-
   updateModalPrice();
 
-  // =============================
   // OPEN MODAL
-  // =============================
 
   const modalContainer =
     document.querySelector(
@@ -269,6 +320,7 @@ window.openDrinkModal = function(event) {
     );
 
   if (modalContainer) {
+
     modalContainer.scrollTop = 0;
   }
 
@@ -292,6 +344,7 @@ window.selectTemp = function(
   btn.parentElement
     .querySelectorAll('.option-btn')
     .forEach(b => {
+
       b.classList.remove('active');
     });
 
@@ -314,6 +367,7 @@ window.selectOption = function(
   btn.parentElement
     .querySelectorAll('.option-btn')
     .forEach(b => {
+
       b.classList.remove('active');
     });
 
@@ -344,28 +398,20 @@ window.toggleAddon = function(
 
   btn.classList.toggle('active');
 
-  // ADD
   if (
     btn.classList.contains('active')
   ) {
 
     if (
-      !selectedAddons.includes(
-        addonName
-      )
+      !selectedAddons.includes(addonName)
     ) {
 
-      selectedAddons.push(
-        addonName
-      );
+      selectedAddons.push(addonName);
 
       modalAddonPrice += price;
     }
 
-  }
-
-  // REMOVE
-  else {
+  } else {
 
     selectedAddons =
       selectedAddons.filter(
@@ -400,15 +446,25 @@ window.changeModalQty = function(change) {
 
 
 // =============================
-// PRICE
+// UPDATE PRICE
 // =============================
 
 function updateModalPrice() {
 
-  const base =
-    selectedTemp === "hot"
-      ? modalHotPrice
-      : modalColdPrice;
+  let base = 0;
+
+  if (selectedTemp === 'hot') {
+
+    base = modalHotPrice;
+
+  } else if (selectedTemp === 'cold') {
+
+    base = modalColdPrice;
+
+  } else {
+
+    base = modalBlendedPrice;
+  }
 
   const total =
     (
@@ -422,7 +478,7 @@ function updateModalPrice() {
   document.getElementById(
     'modal-total-price'
   ).innerText =
-    "RM " + total.toFixed(2);
+    total.toFixed(2);
 }
 
 
@@ -483,6 +539,7 @@ window.openImageLightbox = function(event) {
   lightbox.classList.add('show');
 };
 
+
 window.closeImageLightbox = function(event) {
 
   if (event) {
@@ -515,11 +572,14 @@ window.closeImageLightbox = function(event) {
     );
 
   if (lightbox) {
+
     lightbox.classList.remove('show');
   }
 
   if (lightboxImg) {
+
     lightboxImg.src = '';
+
     lightboxImg.alt = 'Product Image';
   }
 };
@@ -541,10 +601,20 @@ window.confirmAddToCart = function() {
       'modal-image'
     ).src;
 
-  const basePrice =
-    selectedTemp === 'hot'
-      ? modalHotPrice
-      : modalColdPrice;
+  let basePrice = 0;
+
+  if (selectedTemp === 'hot') {
+
+    basePrice = modalHotPrice;
+
+  } else if (selectedTemp === 'cold') {
+
+    basePrice = modalColdPrice;
+
+  } else {
+
+    basePrice = modalBlendedPrice;
+  }
 
   const finalPrice =
     (
@@ -573,7 +643,9 @@ window.confirmAddToCart = function() {
         ? (
             selectedTemp === 'hot'
               ? 'Hot'
-              : 'Cold'
+              : selectedTemp === 'cold'
+                ? 'Cold'
+                : 'Blended'
           )
         : null,
 
@@ -590,17 +662,12 @@ window.confirmAddToCart = function() {
 
   cart.push(cartItem);
 
-  // SAVE
-
   localStorage.setItem(
     'cart',
     JSON.stringify(cart)
   );
-  
-  // UPDATE FLOATING CART
-  updateFloatingCart();
 
-  // UPDATE BADGE
+  updateFloatingCart();
 
   localStorage.setItem(
     'cartCount',
@@ -618,11 +685,7 @@ window.confirmAddToCart = function() {
       cart.length;
   }
 
-  // CLOSE MODAL
-
   closeDrinkModal();
-
-  // TOAST
 
   const toast =
     document.getElementById(
@@ -634,263 +697,17 @@ window.confirmAddToCart = function() {
     toast.classList.add('show');
 
     setTimeout(() => {
+
       toast.classList.remove('show');
+
     }, 2000);
   }
 };
-/* =========================================================
-   EDIT EXISTING CART ITEM
-========================================================= */
 
-document.addEventListener(
-  'DOMContentLoaded',
-  () => {
 
-    const editingData =
-      JSON.parse(
-        localStorage.getItem(
-          'editingCartItem'
-        )
-      );
-
-    if (!editingData) {
-
-      updateFloatingCart();
-
-      return;
-    }
-
-    const item =
-      editingData.item;
-
-    // FIND MATCHING DRINK CARD
-
-    const cards =
-      document.querySelectorAll(
-        '.drink-card'
-      );
-
-    cards.forEach(card => {
-
-      const cardName =
-        card.querySelector(
-          '.drink-name'
-        ).innerText;
-
-      if (cardName === item.name) {
-
-        // OPEN MODAL
-
-        window.openDrinkModal({
-          target: card
-        });
-
-        // REMOVE OLD ITEM
-
-        cart.splice(
-          editingData.index,
-          1
-        );
-
-        localStorage.setItem(
-          'cart',
-          JSON.stringify(cart)
-        );
-
-        // =========================
-        // RESTORE QUANTITY
-        // =========================
-
-        modalQty =
-          item.quantity || 1;
-
-        document.getElementById(
-          'modal-qty'
-        ).innerText =
-          modalQty;
-
-        // =========================
-        // RESTORE TEMPERATURE
-        // =========================
-
-        if (item.temperature) {
-
-          selectedTemp =
-            item.temperature
-              .toLowerCase();
-
-          document
-            .querySelectorAll(
-              '#modal-temp-section .option-btn'
-            )
-            .forEach(btn => {
-
-              btn.classList.remove(
-                'active'
-              );
-
-              if (
-                btn.innerText
-                  .trim()
-                  .toLowerCase()
-                === selectedTemp
-              ) {
-
-                btn.classList.add(
-                  'active'
-                );
-              }
-            });
-        }
-
-        // =========================
-        // RESTORE MILK
-        // =========================
-
-        selectedMilk =
-          item.milk
-          || 'Fresh Milk';
-
-        modalMilkPrice = 0;
-
-        document
-          .querySelectorAll(
-            '.option-section .option-btn'
-          )
-          .forEach(btn => {
-
-            // SKIP ADDON BUTTONS
-
-            if (
-              btn.classList.contains(
-                'toggle-btn'
-              )
-            ) return;
-
-            btn.classList.remove(
-              'active'
-            );
-
-            if (
-              btn.innerText.includes(
-                selectedMilk
-              )
-            ) {
-
-              btn.classList.add(
-                'active'
-              );
-
-              // RESTORE MILK PRICE
-
-              if (
-                selectedMilk.includes(
-                  'Oatmilk'
-                )
-                ||
-                selectedMilk.includes(
-                  'Coconut'
-                )
-              ) {
-
-                modalMilkPrice = 2;
-              }
-            }
-          });
-
-        // =========================
-        // RESTORE ADDONS
-        // =========================
-
-        selectedAddons =
-          item.addons || [];
-
-        modalAddonPrice = 0;
-
-        const addonPrices = {
-
-          'Choco chip': 2,
-
-          'Sauce / syrup': 2,
-
-          'Coffee shot': 2.5,
-
-          'Whipping Cream': 2.5
-        };
-
-        document
-          .querySelectorAll(
-            '.toggle-btn'
-          )
-          .forEach(btn => {
-
-            btn.classList.remove(
-              'active'
-            );
-
-            const btnText =
-              btn.innerText.trim();
-
-            selectedAddons
-              .forEach(addon => {
-
-                if (
-                  btnText.includes(
-                    addon
-                  )
-                ) {
-
-                  btn.classList.add(
-                    'active'
-                  );
-
-                  modalAddonPrice +=
-                    Number(
-                      addonPrices[
-                        addon
-                      ] || 0
-                    );
-                }
-              });
-          });
-
-        // =========================
-        // RESTORE NOTES
-        // =========================
-
-        const notesInput =
-          getModalNotesInput();
-
-        if (notesInput) {
-
-          notesInput.value =
-            item.notes || '';
-        }
-
-        // =========================
-        // UPDATE PRICE
-        // =========================
-
-        updateModalPrice();
-
-        // CLEAR STORAGE
-
-        localStorage.removeItem(
-          'editingCartItem'
-        );
-      }
-    });
-
-    // INITIAL FLOATING CART
-
-    updateFloatingCart();
-  }
-);
-
-
-/* =========================================================
-   FLOATING CART BUTTON
-========================================================= */
+// =============================
+// FLOATING CART
+// =============================
 
 function updateFloatingCart() {
 
@@ -915,28 +732,16 @@ function updateFloatingCart() {
     !floatingTotal
   ) return;
 
-  // HIDE IF EMPTY
-
   if (cart.length === 0) {
 
-    floatingBtn.classList.remove(
-      'show'
-    );
+    floatingBtn.classList.remove('show');
 
     return;
   }
 
-  // SHOW BUTTON
-
-  floatingBtn.classList.add(
-    'show'
-  );
-
-  // TOTAL ITEMS
+  floatingBtn.classList.add('show');
 
   let totalItems = 0;
-
-  // TOTAL PRICE
 
   let totalPrice = 0;
 
@@ -947,8 +752,6 @@ function updateFloatingCart() {
     totalPrice +=
       item.price * item.quantity;
   });
-
-  // UPDATE UI
 
   floatingCount.innerText =
     `${totalItems} Item${
@@ -961,17 +764,137 @@ function updateFloatingCart() {
 
 
 // =============================
+// CATEGORY FILTER
+// =============================
+
+document
+  .querySelectorAll('.category-btn')
+  .forEach(btn => {
+
+    btn.addEventListener('click', () => {
+
+      const category =
+        btn.dataset.category;
+
+      // ACTIVE
+
+      document
+        .querySelectorAll('.category-btn')
+        .forEach(b => {
+
+          b.classList.remove('active');
+        });
+
+      btn.classList.add('active');
+
+      // HIDE ALL
+
+      document
+        .querySelectorAll('.menu-section')
+        .forEach(section => {
+
+          section.style.display = 'none';
+        });
+
+      // SHOW TARGET
+
+      if (category === 'all') {
+
+        // SHOW ALL SECTIONS
+
+        document
+          .querySelectorAll('.menu-section')
+          .forEach(section => {
+
+            section.style.display = 'block';
+          });
+
+      } else {
+
+        const activeSection =
+          document.getElementById(category);
+
+        if (activeSection) {
+
+          activeSection.style.display = 'block';
+        }
+      }
+    });
+  });
+
+
+// =============================
+// INITIALIZE
+// =============================
+
+document.addEventListener(
+  'DOMContentLoaded',
+  () => {
+
+    updateFloatingCart();
+
+    // INITIALIZE ACTIVE CATEGORY
+
+    document
+      .querySelectorAll('.menu-section')
+      .forEach(section => {
+
+        section.style.display = 'none';
+      });
+
+    // FIND ACTIVE BUTTON
+
+    const activeBtn =
+      document.querySelector('.category-btn.active');
+
+    if (activeBtn) {
+
+      const activeCategory =
+        activeBtn.dataset.category;
+
+      if (activeCategory === 'all') {
+
+        // SHOW ALL SECTIONS
+
+        document
+          .querySelectorAll('.menu-section')
+          .forEach(section => {
+
+            section.style.display = 'block';
+          });
+
+      } else {
+
+        // SHOW MATCHING SECTION
+
+        const activeSection =
+          document.getElementById(activeCategory);
+
+        if (activeSection) {
+
+          activeSection.style.display = 'block';
+        }
+      }
+    }
+  }
+);
+
+
+// =============================
 // HTML HANDLER ALIASES
 // =============================
 
 window.decreaseQty = function() {
+
   window.changeModalQty(-1);
 };
 
 window.increaseQty = function() {
+
   window.changeModalQty(1);
 };
 
 window.addToCart = function() {
+
   window.confirmAddToCart();
 };
