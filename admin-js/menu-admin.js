@@ -25,14 +25,34 @@ function getMenuImageValue(item) {
 
 function normalizeMenuItem(item) {
   const normalized = { ...item };
-  if (!normalized.imageUrl && normalized.image) {
-    normalized.imageUrl = normalized.image;
+  
+  // Handle both old Firebase names and new Supabase names
+  if (!normalized.imageUrl && normalized.image_url) {
+    normalized.imageUrl = normalized.image_url;
+  } else if (normalized.image_url) {
+    normalized.imageUrl = normalized.image_url;
   }
+  
+  if (!normalized.createdAt && normalized.created_at) {
+    normalized.createdAt = normalized.created_at;
+  }
+  if (!normalized.updatedAt && normalized.updated_at) {
+    normalized.updatedAt = normalized.updated_at;
+  }
+  
   delete normalized.image;
+  delete normalized.image_url;
+  delete normalized.created_at;
+  delete normalized.updated_at;
+  
   normalized.available = Boolean(normalized.available);
   if (normalized.price != null) normalized.price = Number(normalized.price);
-  if (normalized.priceHot != null) normalized.priceHot = Number(normalized.priceHot);
+  if (normalized.price_hot != null) normalized.priceHot = Number(normalized.price_hot);
   if (normalized.priceCold != null) normalized.priceCold = Number(normalized.priceCold);
+  
+  delete normalized.price_hot;
+  delete normalized.price_cold;
+  
   return normalized;
 }
 
@@ -42,58 +62,62 @@ function normalizeMenuCollection(data) {
   return list.map(normalizeMenuItem);
 }
 
-// Save a single item to Firebase
-function saveItemToFirebase(item, callback) {
-  if (!window.firebaseAuthenticated) {
-    console.warn('Not authenticated yet, retrying...');
-    setTimeout(() => saveItemToFirebase(item, callback), 300);
-    return;
+// Save a single item to Supabase (insert or update)
+async function saveMenuItemToSupabase(item, isNew = false) {
+  try {
+    if (isNew) {
+      const { data, error } = await supabase.from('menu').insert([item]);
+      if (error) throw error;
+      console.info('[Supabase] ✓ Menu item inserted:', data);
+      return true;
+    } else {
+      const { data, error } = await supabase
+        .from('menu')
+        .update(item)
+        .eq('id', item.id);
+      if (error) throw error;
+      console.info('[Supabase] ✓ Menu item updated:', data);
+      return true;
+    }
+  } catch (error) {
+    console.error('[Supabase] Error saving menu item:', error.message);
+    return false;
   }
-  
-  updateFirebaseData(`menu/${item.id}`, item, ok => {
-    if (callback) callback(ok);
-  });
 }
 
-// Delete a single item from Firebase
-function deleteItemFromFirebase(itemId, callback) {
-  if (!window.firebaseAuthenticated) {
-    console.warn('Not authenticated yet, retrying...');
-    setTimeout(() => deleteItemFromFirebase(itemId, callback), 300);
-    return;
+// Delete a single item from Supabase
+async function deleteMenuItemFromSupabase(itemId) {
+  try {
+    const { error } = await supabase.from('menu').delete().eq('id', itemId);
+    if (error) throw error;
+    console.info('[Supabase] ✓ Menu item deleted:', itemId);
+    return true;
+  } catch (error) {
+    console.error('[Supabase] Error deleting menu item:', error.message);
+    return false;
   }
-  
-  removeFirebaseData(`menu/${itemId}`, ok => {
-    if (callback) callback(ok);
-  });
 }
 
-// Initialize menu data from Firebase
+// Initialize menu data from Supabase
 function initializeMenu() {
   const checkAuthAndLoad = () => {
-    if (!window.firebaseReady) {
-      console.info('Firebase not ready yet, retrying...');
+    if (!window.supabaseAuthenticated) {
+      console.info('[Menu] Waiting for authentication...');
       setTimeout(checkAuthAndLoad, 200);
       return;
     }
     
-    if (!window.firebaseAuthenticated) {
-      console.info('Waiting for authentication...');
-      setTimeout(checkAuthAndLoad, 200);
-      return;
-    }
-    
-    console.info('✓ Authenticated. Loading menu...');
-    loadFirebaseData('menu', MOCK.menuItems, (data) => {
+    console.info('[Menu] ✓ Authenticated. Loading menu from Supabase...');
+    loadData('menu', MOCK.menuItems, (data) => {
       menuItems = normalizeMenuCollection(data);
-      console.info(`✓ Menu loaded: ${menuItems.length} items`);
+      console.info(`[Menu] ✓ Menu loaded: ${menuItems.length} items`);
       renderCategoryFilters();
       renderMenu();
 
       // Watch for real-time changes AFTER initial load (debounced to prevent excessive re-renders)
-      watchFirebaseData('menu', (data) => {
+      watchData('menu', (data) => {
         menuItems = normalizeMenuCollection(data);
-        console.info('📡 Menu updated from Firebase (debounced)');
+        console.info('[Menu] 📡 Menu updated from Supabase (debounced)');
         
         // Debounce: only re-render after 500ms with no new updates
         clearTimeout(realtimeRenderTimeout);
@@ -302,50 +326,6 @@ function renderPriceLabel(item) {
   const price = Number(item.price || 0).toFixed(2);
   return `RM ${price}`;
 }
-
-function saveItemToFirebaseAsync(item) {
-  return new Promise(resolve => {
-    saveItemToFirebase(item, ok => resolve(ok));
-  });
-}
-
-function loadImageFromFile(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error('Failed to read image file.'));
-    reader.readAsDataURL(file);
-  });
-}
-
-function compressImageDataUrl(dataUrl, maxWidth = 900, maxHeight = 900, quality = 0.75) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      let { width, height } = img;
-
-      const scale = Math.min(maxWidth / width, maxHeight / height, 1);
-      width = Math.round(width * scale);
-      height = Math.round(height * scale);
-
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        reject(new Error('Canvas context unavailable.'));
-        return;
-      }
-
-      ctx.drawImage(img, 0, 0, width, height);
-      const output = canvas.toDataURL('image/jpeg', quality);
-      resolve(output);
-    };
-    img.onerror = () => reject(new Error('Failed to process image.'));
-    img.src = dataUrl;
-  });
-}
-
 function getNextMenuId() {
   const usedNumbers = menuItems
     .map(item => {
@@ -364,7 +344,8 @@ function toggleAvailability(id, available) {
   if (!item) return;
   item.available = available;
   item.updatedAt = new Date().toISOString();
-  saveItemToFirebase(item, ok => {
+  
+  saveMenuItemToSupabase(item, false).then(ok => {
     if (ok) {
       showToast(`"${item.name}" marked as ${available ? 'available' : 'sold out'}.`, 'success');
     } else {
@@ -423,7 +404,7 @@ async function saveItem() {
   const price    = parseFloat(document.getElementById('f-price').value);
   const priceHot = parseFloat(document.getElementById('f-price-hot').value);
   const priceCold = parseFloat(document.getElementById('f-price-cold').value);
-  const imageData= document.getElementById('f-image-data').value;
+  const imageData = document.getElementById('f-image-data').value;
   const available = document.getElementById('f-available').checked;
 
   const dualPriceCategory = usesDualPrices(category);
@@ -435,26 +416,19 @@ async function saveItem() {
   }
 
   const now = new Date().toISOString();
-  let finalImageData = imageData;
-  if (finalImageData && String(finalImageData).startsWith('data:image/')) {
-    try {
-      finalImageData = await compressImageDataUrl(finalImageData, 900, 900, 0.75);
-    } catch (error) {
-      console.warn('Image compression failed, using original image data:', error);
-    }
-  }
+  const finalImageData = imageData || '🍵'; // Use emoji fallback if no image provided
 
   const itemPayload = {
     name,
     category,
-    imageUrl: finalImageData || '<i class="fas fa-camera"></i>',
+    image_url: finalImageData || '🍵',
     available,
-    updatedAt: now,
+    updated_at: now,
   };
 
   if (dualPriceCategory) {
-    itemPayload.priceHot = priceHot;
-    itemPayload.priceCold = priceCold;
+    itemPayload.price_hot = priceHot;
+    itemPayload.price_cold = priceCold;
     itemPayload.price = priceHot;
   } else {
     itemPayload.price = price;
@@ -463,7 +437,7 @@ async function saveItem() {
   if (editingId) {
     const item = menuItems.find(i => i.id === editingId);
     Object.assign(item, itemPayload);
-    saveItemToFirebase(item, ok => {
+    saveMenuItemToSupabase(item, false).then(ok => {
       if (ok) {
         showToast(`"${name}" updated successfully.`, 'success');
         closeModal('item-modal');
@@ -474,9 +448,9 @@ async function saveItem() {
     });
   } else {
     const newId = getNextMenuId();
-    const newItem = { id: newId, createdAt: now, ...itemPayload };
+    const newItem = { id: newId, created_at: now, ...itemPayload };
     menuItems.push(newItem);
-    saveItemToFirebase(newItem, ok => {
+    saveMenuItemToSupabase(newItem, true).then(ok => {
       if (ok) {
         showToast(`"${name}" added successfully.`, 'success');
         closeModal('item-modal');
@@ -502,7 +476,7 @@ function confirmDelete() {
   const itemName = item?.name || 'Item';
   menuItems = menuItems.filter(i => i.id !== deletingId);
   
-  deleteItemFromFirebase(deletingId, ok => {
+  deleteMenuItemFromSupabase(deletingId).then(ok => {
     if (ok) {
       showToast(`"${itemName}" deleted successfully.`, 'success');
     } else {
@@ -523,59 +497,35 @@ function clearForm() {
   syncPriceInputs();
 }
 
-// ── Handle Image Upload ──
+// ── Handle Image Upload (Upload to Cloudinary) ──
 async function handleImageUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
 
+  // Show loading state
+  const previewEl = document.getElementById('image-preview');
+  previewEl.innerHTML = '<i class="fas fa-spinner fa-spin" style="color:var(--text-muted);"></i>';
+
   try {
-    const originalDataUrl = await loadImageFromFile(file);
-    const compressedDataUrl = await compressImageDataUrl(originalDataUrl, 900, 900, 0.75);
-    document.getElementById('f-image-data').value = compressedDataUrl;
-    document.getElementById('image-preview').innerHTML = `<img src="${compressedDataUrl}" style="width:100%;height:100%;object-fit:cover;" />`;
+    // Upload directly to Cloudinary
+    const cloudinaryUrl = await uploadImageToCloudinary(file);
+    
+    // Store the URL
+    document.getElementById('f-image-data').value = cloudinaryUrl;
+    
+    // Display optimized preview
+    const optimizedUrl = getOptimizedCloudinaryUrl(cloudinaryUrl, { width: 200, height: 200 });
+    previewEl.innerHTML = `<img src="${optimizedUrl}" style="width:100%;height:100%;object-fit:cover;" />`;
+    
+    showToast('Image uploaded to Cloudinary successfully.', 'success');
   } catch (error) {
-    console.error('Image upload/compression failed:', error);
-    showToast('Could not process image. Please try a smaller file.', 'error');
+    console.error('[Image Upload] Error:', error);
+    previewEl.innerHTML = '<i class="fas fa-camera" style="color:var(--text-muted); font-size:0.9rem;"></i>';
+    showToast('Failed to upload image to Cloudinary.', 'error');
   }
 }
 
-// ── Compress Existing Firebase Images ──
+// ── Compress Existing Images (Deprecated - Cloudinary handles optimization now) ──
 async function compressExistingMenuImages() {
-  const imageItems = menuItems.filter(item => String(getMenuImageValue(item)).startsWith('data:image'));
-
-  if (imageItems.length === 0) {
-    showToast('No Base64 menu images found to compress.', 'info');
-    return;
-  }
-
-  if (!confirm(`Compress ${imageItems.length} existing menu image(s) now? This keeps the same image but reduces the file size.`)) {
-    return;
-  }
-
-  let compressedCount = 0;
-  let skippedCount = 0;
-
-  for (const item of imageItems) {
-    const originalImage = getMenuImageValue(item);
-
-    try {
-      const compressedImage = await compressImageDataUrl(originalImage, 900, 900, 0.75);
-      if (compressedImage.length >= originalImage.length) {
-        skippedCount += 1;
-        continue;
-      }
-
-      item.imageUrl = compressedImage;
-      item.updatedAt = new Date().toISOString();
-      const ok = await saveItemToFirebaseAsync(item);
-      if (ok) compressedCount += 1;
-      else skippedCount += 1;
-    } catch (error) {
-      console.warn('Failed to compress existing image for item:', item.id, error);
-      skippedCount += 1;
-    }
-  }
-
-  renderMenu();
-  showToast(`Compressed ${compressedCount} existing image(s). Skipped ${skippedCount}.`, 'success');
+  showToast('With Cloudinary, image optimization happens automatically! No manual compression needed.', 'info');
 }
