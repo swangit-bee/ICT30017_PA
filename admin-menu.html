@@ -82,6 +82,11 @@
       #menu-count { width: 100%; justify-self: stretch; }
       .price-grid { grid-template-columns: 1fr; }
     }
+    .pagination-container { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 32px; padding: 20px 0; }
+    .pagination-btn { padding: 8px 14px; border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); cursor: pointer; transition: var(--transition); }
+    .pagination-btn:hover:not(:disabled) { border-color: var(--border-bright); color: var(--text-secondary); background: var(--surface-2); }
+    .pagination-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .pagination-info { font-size: 0.85rem; color: var(--text-secondary); padding: 0 12px; white-space: nowrap; }
   </style>
 </head>
 <body>
@@ -108,6 +113,9 @@
         </div>
         <div class="category-filter" id="category-filter"></div>
         <span id="menu-count" style="margin-left:auto;"></span>
+        <button class="btn btn-secondary" onclick="compressExistingMenuImages()">
+          <i class="fas fa-compress-arrows-alt"></i> Compress Existing Images
+        </button>
         <button class="btn btn-primary" onclick="openAddModal()">
           <i class="fas fa-plus"></i> Add Item
         </button>
@@ -115,6 +123,13 @@
 
       <!-- Menu Grid -->
       <div class="menu-grid fade-in-2" id="menu-grid"></div>
+
+      <!-- Pagination Controls -->
+      <div class="pagination-container fade-in-2" id="pagination-container" style="display: none;">
+        <button class="pagination-btn" onclick="prevPage()" id="pagination-prev"><i class="fas fa-chevron-left"></i> Previous</button>
+        <span class="pagination-info" id="pagination-info"></span>
+        <button class="pagination-btn" onclick="nextPage()" id="pagination-next">Next <i class="fas fa-chevron-right"></i></button>
+      </div>
 
     </div>
   </main>

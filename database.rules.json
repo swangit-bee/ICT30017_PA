@@ -1,0 +1,25 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "menu": {
+      ".read": true,
+      "$itemId": {
+        ".write": "auth != null && (auth.token.admin === true || auth.token.staff === true)",
+        ".validate": "auth.token.admin === true || (auth.token.staff === true && data.exists() && newData.child('name').val() === data.child('name').val() && newData.child('category').val() === data.child('category').val() && newData.child('price').val() === data.child('price').val() && newData.child('priceHot').val() === data.child('priceHot').val() && newData.child('priceCold').val() === data.child('priceCold').val() && newData.child('imageUrl').val() === data.child('imageUrl').val() && newData.child('description').val() === data.child('description').val() && newData.child('available').isBoolean())"
+      }
+    },
+    "orders": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "staff": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+    "settings": {
+      ".read": true,
+      ".write": "auth != null && auth.token.admin === true"
+    }
+  }
+}

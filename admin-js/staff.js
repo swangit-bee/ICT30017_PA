@@ -125,16 +125,29 @@ async function generateTempForStaff(staffId) {
   if (!confirm(`Generate a temporary password for ${s.fullName} and send via email to ${s.email}?`)) return;
 
   try {
+    if (!window.firebaseServices || !window.firebaseServices.auth) {
+      showToast('Firebase not initialized.', 'error');
+      return;
+    }
+    const user = window.firebaseServices.auth.currentUser || window.firebaseCurrentUser;
+    if (!user) {
+      showToast('You must be signed in as an admin to perform this action.', 'error');
+      return;
+    }
+    // Verify admin custom claim on token
+    const idTokenResult = await user.getIdTokenResult(true).catch(() => null);
+    if (!idTokenResult || !idTokenResult.claims || !idTokenResult.claims.admin) {
+      showToast('Permission denied: admin privileges required.', 'error');
+      return;
+    }
+
     if (window.firebase && window.firebase.functions) {
       const fn = window.firebase.functions();
       const callable = fn.httpsCallable('generateTempPassword');
       const res = await callable({ staffId });
-      const data = res && res.data ? res.data : {};
       showToast(`Temporary password generated and emailed to ${s.email}.`, 'success');
-      // Mark temp flag locally if function doesn't return updated object
+      // Update local record to reflect flag
       s.temp_password_flag = true;
-      // Optionally set status pending until user resets
-      s.status = s.status === 'approved' ? 'approved' : s.status;
       persistStaff('Temp password created and sent.', 'Failed to persist temp flag locally.');
       renderKPIs(); renderStaff();
     } else {
@@ -142,7 +155,8 @@ async function generateTempForStaff(staffId) {
     }
   } catch (err) {
     console.error('Temp password generation failed:', err);
-    showToast('Failed to generate/send temporary password.', 'error');
+    const msg = (err && err.message) ? err.message : 'Failed to generate/send temporary password.';
+    showToast(msg, 'error');
   }
 }
 

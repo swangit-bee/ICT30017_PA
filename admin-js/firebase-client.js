@@ -23,17 +23,14 @@
     window.firebaseServices = { app: app, auth: auth, db: db };
     window.firebaseReady = true;
     console.info('Firebase Realtime Database initialized successfully.');
-    
-    // Sign in anonymously for write access
-    auth.signInAnonymously()
-      .then(userCred => {
-        window.firebaseAuthenticated = true;
-        console.info('✓ Authenticated as:', userCred.user.uid);
-      })
-      .catch(error => {
-        console.warn('Anonymous auth failed:', error.message);
-        window.firebaseAuthenticated = false;
-      });
+
+    // Do NOT sign in anonymously. Require admin to sign in via admin-login.html.
+    // Expose auth state through onAuthStateChanged so pages can react accordingly.
+    auth.onAuthStateChanged(user => {
+      window.firebaseAuthenticated = !!user;
+      window.firebaseCurrentUser = user || null;
+      console.info('Auth state changed. User:', user && user.uid);
+    });
   } catch (error) {
     console.error('Firebase initialization failed:', error);
   }

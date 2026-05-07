@@ -4,6 +4,10 @@ let menuItems = [];
 let editingId = null;
 let deletingId = null;
 let activeCategory = 'All';
+let currentPage = 1;
+const ITEMS_PER_PAGE = 12;
+let imageObserver = null;
+let realtimeRenderTimeout = null;
 
 const CATEGORY_OPTIONS = [
   { value: 'All', label: 'All' },
@@ -14,6 +18,29 @@ const CATEGORY_OPTIONS = [
   { value: 'Smoothies', label: 'Smoothies' },
   { value: 'Add On', label: 'Add On' },
 ];
+
+function getMenuImageValue(item) {
+  return item.imageUrl || item.image || '';
+}
+
+function normalizeMenuItem(item) {
+  const normalized = { ...item };
+  if (!normalized.imageUrl && normalized.image) {
+    normalized.imageUrl = normalized.image;
+  }
+  delete normalized.image;
+  normalized.available = Boolean(normalized.available);
+  if (normalized.price != null) normalized.price = Number(normalized.price);
+  if (normalized.priceHot != null) normalized.priceHot = Number(normalized.priceHot);
+  if (normalized.priceCold != null) normalized.priceCold = Number(normalized.priceCold);
+  return normalized;
+}
+
+function normalizeMenuCollection(data) {
+  const allItems = data || MOCK.menuItems;
+  const list = Array.isArray(allItems) ? allItems : Object.values(allItems || {});
+  return list.map(normalizeMenuItem);
+}
 
 // Save a single item to Firebase
 function saveItemToFirebase(item, callback) {
@@ -58,19 +85,22 @@ function initializeMenu() {
     
     console.info('✓ Authenticated. Loading menu...');
     loadFirebaseData('menu', MOCK.menuItems, (data) => {
-      const allItems = data || MOCK.menuItems;
-      menuItems = Array.isArray(allItems) ? allItems : Object.values(allItems || {});
+      menuItems = normalizeMenuCollection(data);
       console.info(`✓ Menu loaded: ${menuItems.length} items`);
       renderCategoryFilters();
       renderMenu();
 
-      // Watch for real-time changes AFTER initial load
+      // Watch for real-time changes AFTER initial load (debounced to prevent excessive re-renders)
       watchFirebaseData('menu', (data) => {
-        const updated = data || MOCK.menuItems;
-        menuItems = Array.isArray(updated) ? updated : Object.values(updated || {});
-        console.info('📡 Menu updated from Firebase');
-        renderCategoryFilters();
-        renderMenu();
+        menuItems = normalizeMenuCollection(data);
+        console.info('📡 Menu updated from Firebase (debounced)');
+        
+        // Debounce: only re-render after 500ms with no new updates
+        clearTimeout(realtimeRenderTimeout);
+        realtimeRenderTimeout = setTimeout(() => {
+          renderCategoryFilters();
+          renderMenu();
+        }, 500);
       });
     });
   };
@@ -95,6 +125,7 @@ function renderCategoryFilters() {
 
 function setCategory(cat) {
   activeCategory = cat;
+  currentPage = 1;
   renderCategoryFilters();
   renderMenu();
 }
@@ -109,14 +140,25 @@ function renderMenu() {
     return matchCat && matchSearch;
   });
 
-  document.getElementById('menu-count').textContent = `${items.length} item${items.length !== 1 ? 's' : ''}`;
+  const totalCount = items.length;
+  document.getElementById('menu-count').textContent = `${totalCount} item${totalCount !== 1 ? 's' : ''}`;
 
   if (items.length === 0) {
     grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">🍃</div><div class="empty-title">No items found</div><div class="empty-desc">Try a different search or category filter.</div></div>`;
+    document.getElementById('pagination-container').style.display = 'none';
     return;
   }
 
-  grid.innerHTML = items.map(item => `
+  // Paginate items
+  const totalPages = Math.ceil(items.length / ITEMS_PER_PAGE);
+  if (currentPage > totalPages) currentPage = totalPages;
+  if (currentPage < 1) currentPage = 1;
+
+  const start = (currentPage - 1) * ITEMS_PER_PAGE;
+  const end = start + ITEMS_PER_PAGE;
+  const paginatedItems = items.slice(start, end);
+
+  grid.innerHTML = paginatedItems.map(item => `
     <div class="menu-card ${item.available ? '' : 'unavailable'}" id="card-${item.id}">
       <div class="avail-badge">
         <span class="badge ${item.available ? 'badge-success' : 'badge-danger'}">
@@ -125,7 +167,7 @@ function renderMenu() {
       </div>
       <div class="menu-card-top">
         <div class="menu-img">
-          ${item.image && (item.image.startsWith('http') || item.image.startsWith('data:image')) ? `<img src="${item.image}" alt="Drink">` : (item.image || '<i class="fas fa-camera"></i>')}
+          ${getMenuImageValue(item) && (String(getMenuImageValue(item)).startsWith('http') || String(getMenuImageValue(item)).startsWith('data:image')) ? `<img class="lazy-image" data-src="${getMenuImageValue(item)}" alt="Drink" style="width:100%;height:100%;object-fit:cover;">` : (getMenuImageValue(item) || '<i class="fas fa-camera"></i>')}
         </div>
         <div class="menu-info">
           <div class="menu-name">${item.name}</div>
@@ -149,9 +191,81 @@ function renderMenu() {
         </div>
       </div>
     </div>`).join('');
+
+  // Show/hide pagination controls
+  if (totalPages > 1) {
+    renderPaginationControls(totalPages);
+    document.getElementById('pagination-container').style.display = 'flex';
+  } else {
+    document.getElementById('pagination-container').style.display = 'none';
+  }
+
+  // Setup lazy-loading for images
+  setupLazyImageLoading();
 }
 
-function filterMenu() { renderMenu(); }
+function renderPaginationControls(totalPages) {
+  document.getElementById('pagination-info').textContent = `Page ${currentPage} of ${totalPages}`;
+  document.getElementById('pagination-prev').disabled = currentPage === 1;
+  document.getElementById('pagination-next').disabled = currentPage === totalPages;
+}
+
+// ── Lazy-Load Images with Intersection Observer ──
+function setupLazyImageLoading() {
+  // Kill old observer if it exists
+  if (imageObserver) {
+    imageObserver.disconnect();
+  }
+
+  imageObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const img = entry.target;
+        const src = img.getAttribute('data-src');
+        if (src) {
+          img.src = src;
+          img.removeAttribute('data-src');
+          imageObserver.unobserve(img);
+        }
+      }
+    });
+  }, {
+    rootMargin: '50px'
+  });
+
+  // Observe all lazy-load images
+  document.querySelectorAll('.lazy-image[data-src]').forEach(img => {
+    imageObserver.observe(img);
+  });
+}
+
+function prevPage() {
+  if (currentPage > 1) {
+    currentPage--;
+    renderMenu();
+    window.scrollTo(0, 0);
+  }
+}
+
+function nextPage() {
+  const search = document.getElementById('menu-search').value.toLowerCase();
+  let items = menuItems.filter(item => {
+    const matchCat = activeCategory === 'All' || item.category === activeCategory;
+    const matchSearch = item.name.toLowerCase().includes(search) || (item.description || '').toLowerCase().includes(search);
+    return matchCat && matchSearch;
+  });
+  const totalPages = Math.ceil(items.length / ITEMS_PER_PAGE);
+  if (currentPage < totalPages) {
+    currentPage++;
+    renderMenu();
+    window.scrollTo(0, 0);
+  }
+}
+
+function filterMenu() { 
+  currentPage = 1;
+  renderMenu(); 
+}
 
 function usesDualPrices(category) {
   return ['Coffee', 'Non-Coffee', 'Tea'].includes(category);
@@ -189,6 +303,49 @@ function renderPriceLabel(item) {
   return `RM ${price}`;
 }
 
+function saveItemToFirebaseAsync(item) {
+  return new Promise(resolve => {
+    saveItemToFirebase(item, ok => resolve(ok));
+  });
+}
+
+function loadImageFromFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Failed to read image file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function compressImageDataUrl(dataUrl, maxWidth = 900, maxHeight = 900, quality = 0.75) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let { width, height } = img;
+
+      const scale = Math.min(maxWidth / width, maxHeight / height, 1);
+      width = Math.round(width * scale);
+      height = Math.round(height * scale);
+
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        reject(new Error('Canvas context unavailable.'));
+        return;
+      }
+
+      ctx.drawImage(img, 0, 0, width, height);
+      const output = canvas.toDataURL('image/jpeg', quality);
+      resolve(output);
+    };
+    img.onerror = () => reject(new Error('Failed to process image.'));
+    img.src = dataUrl;
+  });
+}
+
 function getNextMenuId() {
   const usedNumbers = menuItems
     .map(item => {
@@ -206,6 +363,7 @@ function toggleAvailability(id, available) {
   const item = menuItems.find(i => i.id === id);
   if (!item) return;
   item.available = available;
+  item.updatedAt = new Date().toISOString();
   saveItemToFirebase(item, ok => {
     if (ok) {
       showToast(`"${item.name}" marked as ${available ? 'available' : 'sold out'}.`, 'success');
@@ -247,10 +405,11 @@ function openEditModal(id) {
   document.getElementById('f-available').checked = item.available;
 
   document.getElementById('f-image-upload').value = '';
-  const isImage = item.image && (item.image.startsWith('http') || item.image.startsWith('data:image'));
-  document.getElementById('f-image-data').value = isImage ? item.image : '';
+  const imageValue = getMenuImageValue(item);
+  const isImage = imageValue && (String(imageValue).startsWith('http') || String(imageValue).startsWith('data:image'));
+  document.getElementById('f-image-data').value = isImage ? imageValue : '';
   document.getElementById('image-preview').innerHTML = isImage 
-    ? `<img src="${item.image}" style="width:100%;height:100%;object-fit:cover;" />` 
+    ? `<img src="${imageValue}" style="width:100%;height:100%;object-fit:cover;" />` 
     : `<i class="fas fa-camera" style="color:var(--text-muted); font-size:0.9rem;"></i>`;
 
   syncPriceInputs();
@@ -258,7 +417,7 @@ function openEditModal(id) {
 }
 
 // ── Save Item (Add or Edit) ──
-function saveItem() {
+async function saveItem() {
   const name     = document.getElementById('f-name').value.trim();
   const category = document.getElementById('f-category').value;
   const price    = parseFloat(document.getElementById('f-price').value);
@@ -275,18 +434,28 @@ function saveItem() {
     showToast('Please fill in all required fields.', 'error'); return;
   }
 
+  const now = new Date().toISOString();
+  let finalImageData = imageData;
+  if (finalImageData && String(finalImageData).startsWith('data:image/')) {
+    try {
+      finalImageData = await compressImageDataUrl(finalImageData, 900, 900, 0.75);
+    } catch (error) {
+      console.warn('Image compression failed, using original image data:', error);
+    }
+  }
+
   const itemPayload = {
     name,
     category,
-    image: imageData || '<i class="fas fa-camera"></i>',
+    imageUrl: finalImageData || '<i class="fas fa-camera"></i>',
     available,
+    updatedAt: now,
   };
 
   if (dualPriceCategory) {
     itemPayload.priceHot = priceHot;
     itemPayload.priceCold = priceCold;
     itemPayload.price = priceHot;
-    delete itemPayload.description;
   } else {
     itemPayload.price = price;
   }
@@ -305,7 +474,7 @@ function saveItem() {
     });
   } else {
     const newId = getNextMenuId();
-    const newItem = { id: newId, ...itemPayload };
+    const newItem = { id: newId, createdAt: now, ...itemPayload };
     menuItems.push(newItem);
     saveItemToFirebase(newItem, ok => {
       if (ok) {
@@ -355,15 +524,58 @@ function clearForm() {
 }
 
 // ── Handle Image Upload ──
-function handleImageUpload(event) {
+async function handleImageUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
 
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    const dataUrl = e.target.result;
-    document.getElementById('f-image-data').value = dataUrl;
-    document.getElementById('image-preview').innerHTML = `<img src="${dataUrl}" style="width:100%;height:100%;object-fit:cover;" />`;
-  };
-  reader.readAsDataURL(file);
+  try {
+    const originalDataUrl = await loadImageFromFile(file);
+    const compressedDataUrl = await compressImageDataUrl(originalDataUrl, 900, 900, 0.75);
+    document.getElementById('f-image-data').value = compressedDataUrl;
+    document.getElementById('image-preview').innerHTML = `<img src="${compressedDataUrl}" style="width:100%;height:100%;object-fit:cover;" />`;
+  } catch (error) {
+    console.error('Image upload/compression failed:', error);
+    showToast('Could not process image. Please try a smaller file.', 'error');
+  }
+}
+
+// ── Compress Existing Firebase Images ──
+async function compressExistingMenuImages() {
+  const imageItems = menuItems.filter(item => String(getMenuImageValue(item)).startsWith('data:image'));
+
+  if (imageItems.length === 0) {
+    showToast('No Base64 menu images found to compress.', 'info');
+    return;
+  }
+
+  if (!confirm(`Compress ${imageItems.length} existing menu image(s) now? This keeps the same image but reduces the file size.`)) {
+    return;
+  }
+
+  let compressedCount = 0;
+  let skippedCount = 0;
+
+  for (const item of imageItems) {
+    const originalImage = getMenuImageValue(item);
+
+    try {
+      const compressedImage = await compressImageDataUrl(originalImage, 900, 900, 0.75);
+      if (compressedImage.length >= originalImage.length) {
+        skippedCount += 1;
+        continue;
+      }
+
+      item.imageUrl = compressedImage;
+      item.updatedAt = new Date().toISOString();
+      const ok = await saveItemToFirebaseAsync(item);
+      if (ok) compressedCount += 1;
+      else skippedCount += 1;
+    } catch (error) {
+      console.warn('Failed to compress existing image for item:', item.id, error);
+      skippedCount += 1;
+    }
+  }
+
+  renderMenu();
+  showToast(`Compressed ${compressedCount} existing image(s). Skipped ${skippedCount}.`, 'success');
 }

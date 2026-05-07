@@ -45,7 +45,6 @@ Open `js/firebase-config.js` and replace placeholder values:
 - `apiKey`
 - `authDomain`
 - `projectId`
-- `storageBucket`
 - `messagingSenderId`
 - `appId`
 
@@ -105,3 +104,28 @@ seedMockData();
 ```
 
 This will write `menu`, `orders`, `staff`, and basic `settings` into your Realtime Database. Use with caution — it will overwrite those paths.
+
+## Shared Menu Contract
+
+All three app roles should read the same realtime menu path:
+
+- `menu/{itemId}` for each drink/item
+
+Use the normalized menu fields documented in [MENU_SCHEMA_AND_ROLES.md](MENU_SCHEMA_AND_ROLES.md):
+
+- `name`
+- `category`
+- `price` or `priceHot`/`priceCold`
+- `description`
+- `imageUrl`
+- `available`
+- `createdAt`
+- `updatedAt`
+
+Role summary:
+
+- Admin: full create/edit/delete/image/availability control
+- Staff: availability only
+- Customer: read-only menu display
+
+Deploy `database.rules.json` so staff can only toggle availability and customer pages can only read.

@@ -5,7 +5,6 @@ window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyCmlIITDDAYPZF-f9s3U8YiTdvcZ0n7BSY",
   authDomain: "fypa30017.firebaseapp.com",
   projectId: "fypa30017",
-  storageBucket: "fypa30017.firebasestorage.app",
   messagingSenderId: "563118532239",
   appId: "1:563118532239:web:d27443dc6fe895f964f2fa",
   measurementId: "G-Y751VD076X"

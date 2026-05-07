@@ -17,7 +17,16 @@ function seedMockData() {
   console.info('Seeding Realtime Database (this will overwrite /menu, /orders, /staff, /settings)');
 
   // Menu
-  db.ref('menu').set(MOCK.menuItems).then(() => {
+  const menuObj = {};
+  (MOCK.menuItems || []).forEach(item => {
+    const menuItem = { ...item };
+    if (!menuItem.imageUrl && menuItem.image) {
+      menuItem.imageUrl = menuItem.image;
+    }
+    delete menuItem.image;
+    menuObj[menuItem.id] = menuItem;
+  });
+  db.ref('menu').set(menuObj).then(() => {
     console.info('Seeded /menu');
   }).catch(e => console.error('Failed seeding /menu', e));
 
