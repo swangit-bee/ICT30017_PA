@@ -1,41 +1,77 @@
-const cartItemsContainer =
-  document.getElementById('cart-items');
+/* =========================================================
+   CART SYSTEM
+========================================================= */
 
 let cart =
   JSON.parse(localStorage.getItem('cart'))
   || [];
 
 
-/* =========================
-   ADDON PRICE MAP
-========================= */
+/* =========================================================
+   DOM
+========================================================= */
 
-const addonPrices = {
+const cartItemsContainer =
+  document.getElementById('cart-items');
 
-  'Choco chip': 2,
+const subtotalPrice =
+  document.getElementById('subtotal-price');
 
-  'Sauce / syrup': 2,
+const sstPrice =
+  document.getElementById('sst-price');
 
-  'Coffee shot': 2.5,
-
-  'Whipping Cream': 2.5
-};
+const totalPrice =
+  document.getElementById('total-price');
 
 
 /* =========================================================
-   PICKUP TYPE
+   SAVE CART
 ========================================================= */
 
-let pickupType = 'asap';
+function saveCart() {
+
+  localStorage.setItem(
+    'cart',
+    JSON.stringify(cart)
+  );
+
+  updateCartBadge();
+}
 
 
-/* =========================
+/* =========================================================
+   UPDATE BADGE
+========================================================= */
+
+function updateCartBadge() {
+
+  const badge =
+    document.getElementById(
+      'global-cart-count'
+    );
+
+  if (!badge) return;
+
+  const totalItems =
+    cart.reduce(
+      (sum, item) =>
+        sum + item.quantity,
+      0
+    );
+
+  badge.innerText = totalItems;
+}
+
+
+/* =========================================================
    RENDER CART
-========================= */
+========================================================= */
 
 function renderCart() {
 
-  // EMPTY CART
+  if (!cartItemsContainer) return;
+
+  /* EMPTY */
 
   if (cart.length === 0) {
 
@@ -48,7 +84,7 @@ function renderCart() {
         <h3>Your cart is empty</h3>
 
         <p>
-          Add some drinks from the menu
+          Add your favorite drinks to start ordering.
         </p>
 
         <a
@@ -61,874 +97,563 @@ function renderCart() {
       </div>
     `;
 
-    document.getElementById(
-      'subtotal-price'
-    ).innerText = 'RM 0.00';
-
-    document.getElementById(
-      'sst-price'
-    ).innerText = 'RM 0.00';
-
-    document.getElementById(
-      'total-price'
-    ).innerText = 'RM 0.00';
+    updateSummary();
 
     return;
   }
 
-  cartItemsContainer.innerHTML = '';
+  /* ITEMS */
 
-  let subtotal = 0;
+  cartItemsContainer.innerHTML =
+    cart.map((item, index) => {
 
-  cart.forEach((item, index) => {
+      const itemTotal =
+        item.price * item.quantity;
 
-    subtotal +=
-      item.price * item.quantity;
+      return `
 
-    cartItemsContainer.innerHTML += `
+        <div class="cart-item">
 
-      <div class="cart-item">
+          <!-- IMAGE -->
+          <img
+            src="${item.image}"
+            alt="${item.name}"
+            class="cart-item-image"
+          >
 
-        <!-- IMAGE -->
+          <!-- INFO -->
+          <div class="cart-item-info">
 
-        <img
-          src="${item.image}"
-          class="cart-item-image"
-          alt="${item.name}"
-        >
+            <h3 class="cart-item-name">
+              ${item.name}
+            </h3>
 
-        <!-- INFO -->
+            <p class="cart-item-price">
+              RM ${item.price.toFixed(2)}
+            </p>
 
-        <div class="cart-item-info">
+            <!-- TAGS -->
+            <div class="cart-tags">
 
-          <div class="cart-item-name">
-            ${item.name}
-          </div>
-
-          <div class="cart-item-price">
-            RM ${item.price.toFixed(2)} each
-          </div>
-
-          <!-- TAGS -->
-
-          <div class="cart-tags">
-
-            ${
-              item.temperature
+              ${
+                item.temperature
                 ? `
                   <span class="cart-tag">
                     ${item.temperature}
                   </span>
                 `
                 : ''
-            }
+              }
 
-            ${
-              item.milk
+              ${
+                item.milk
                 ? `
                   <span class="cart-tag">
                     ${item.milk}
                   </span>
                 `
                 : ''
-            }
+              }
 
+              ${
+                item.addons?.map(addon => `
+
+                  <span class="cart-tag addon-tag">
+
+                    ${addon}
+
+                    <button
+                      class="addon-remove-btn"
+                      onclick="removeAddon(${index}, '${addon}')"
+                    >
+
+                      <i class="ph ph-x"></i>
+
+                    </button>
+
+                  </span>
+
+                `).join('')
+              }
+
+            </div>
+
+            <!-- NOTES -->
             ${
-              item.addons &&
-              item.addons.length > 0
-
-                ? item.addons.map(addon => `
-
-                    <span class="cart-tag addon-tag">
-
-                      ${addon}
-
-                      <button
-                        class="addon-remove-btn"
-                        onclick="
-                          removeAddon(
-                            ${index},
-                            '${addon}'
-                          )
-                        "
-                      >
-                        <i class="ph ph-x"></i>
-                      </button>
-
-                    </span>
-
-                  `).join('')
-
-                : ''
-            }
-
-          </div>
-
-          <!-- NOTES -->
-
-          ${
-            item.notes
+              item.notes
               ? `
                 <p class="cart-notes">
                   "${item.notes}"
                 </p>
               `
               : ''
-          }
+            }
 
-        </div>
+          </div>
 
-        <!-- ACTIONS -->
+          <!-- ACTIONS -->
+          <div class="cart-item-actions">
 
-        <div class="cart-item-actions">
+            <!-- QUANTITY -->
+            <div class="modal-qty-control">
 
-          <!-- QUANTITY -->
+              <button
+                class="modal-qty-btn"
+                onclick="changeCartQty(${index}, -1)"
+              >
 
-          <div class="qty-control">
+                <i class="ph ph-minus"></i>
 
+              </button>
+
+              <span class="modal-qty-val">
+                ${item.quantity}
+              </span>
+
+              <button
+                class="modal-qty-btn"
+                onclick="changeCartQty(${index}, 1)"
+              >
+
+                <i class="ph ph-plus"></i>
+
+              </button>
+
+            </div>
+
+            <!-- TOTAL -->
+            <div class="item-total">
+
+              RM ${itemTotal.toFixed(2)}
+
+            </div>
+
+            <!-- EDIT -->
             <button
-              class="qty-btn"
-              onclick="
-                changeQty(
-                  ${index},
-                  -1
-                )
-              "
+              class="edit-btn"
+              onclick="editCartItem(${index})"
             >
-              <i class="ph ph-minus"></i>
+
+              <i class="ph ph-pencil-simple"></i>
+
+              Edit
+
             </button>
 
-            <span class="qty-val">
-              ${item.quantity}
-            </span>
-
+            <!-- REMOVE -->
             <button
-              class="qty-btn"
-              onclick="
-                changeQty(
-                  ${index},
-                  1
-                )
-              "
+              class="remove-btn"
+              onclick="removeCartItem(${index})"
             >
-              <i class="ph ph-plus"></i>
+
+              <i class="ph ph-trash"></i>
+
+              Remove
+
             </button>
 
           </div>
 
-          <!-- ITEM TOTAL -->
-
-          <div class="item-total">
-
-            RM ${(
-              item.price *
-              item.quantity
-            ).toFixed(2)}
-
-          </div>
-
-          <!-- EDIT -->
-
-          <button
-            class="edit-btn"
-            onclick="editItem(${index})"
-          >
-
-            <i class="ph ph-pencil-simple"></i>
-
-            Edit
-
-          </button>
-
-          <!-- REMOVE -->
-
-          <button
-            class="remove-btn"
-            onclick="removeItem(${index})"
-          >
-
-            <i class="ph ph-trash"></i>
-
-            Remove
-
-          </button>
-
         </div>
+      `;
+    }).join('');
 
-      </div>
-    `;
-  });
-
-
-  // TOTALS
-
-  const sst = subtotal * 0.06;
-
-  const total = subtotal + sst;
-
-  document.getElementById(
-    'subtotal-price'
-  ).innerText =
-    `RM ${subtotal.toFixed(2)}`;
-
-  document.getElementById(
-    'sst-price'
-  ).innerText =
-    `RM ${sst.toFixed(2)}`;
-
-  document.getElementById(
-    'total-price'
-  ).innerText =
-    `RM ${total.toFixed(2)}`;
+  updateSummary();
 }
+/* =========================================================
+   REMOVE ADDON
+========================================================= */
 
+window.removeAddon = function(index, addonName) {
 
-/* =========================
-   CHANGE QUANTITY
-========================= */
+  const addonPrices = {
 
-function changeQty(index, change) {
+    'Choco chip': 2,
+    'Sauce / syrup': 2,
+    'Coffee shot': 2.5,
+    'Whipping Cream': 2.5
+  };
 
-  cart[index].quantity += change;
-
-  if (
-    cart[index].quantity <= 0
-  ) {
-
-    removeItem(index);
-
-    return;
-  }
-
-  localStorage.setItem(
-    'cart',
-    JSON.stringify(cart)
-  );
-
-  renderCart();
-}
-
-
-/* =========================
-   REMOVE ITEM
-========================= */
-
-function removeItem(index) {
-
-  cart.splice(index, 1);
-
-  localStorage.setItem(
-    'cart',
-    JSON.stringify(cart)
-  );
-
-  updateCartBadge();
-
-  renderCart();
-}
-
-
-/* =========================
-   REMOVE SINGLE ADDON
-========================= */
-
-function removeAddon(
-  itemIndex,
-  addonName
-) {
-
-  const item =
-    cart[itemIndex];
-
-  if (!item) return;
-
-  // REMOVE ADDON
+  const item = cart[index];
 
   item.addons =
     item.addons.filter(
       addon => addon !== addonName
     );
 
-  // UPDATE PRICE
+  const addonPrice =
+    addonPrices[addonName] || 0;
 
   item.price =
-    Number(
-      (
-        item.price
-        -
-        (
-          addonPrices[
-            addonName
-          ] || 0
-        )
-      ).toFixed(2)
+    Math.max(
+      0,
+      item.price - addonPrice
     );
 
-  // SAFETY
-
-  if (item.price < 0) {
-    item.price = 0;
-  }
-
-  // SAVE
-
-  localStorage.setItem(
-    'cart',
-    JSON.stringify(cart)
-  );
-
-  // RERENDER
+  saveCart();
 
   renderCart();
-}
+};
 
-
-/* =========================
+/* =========================================================
    EDIT ITEM
-========================= */
+========================================================= */
 
-function editItem(index) {
+window.editCartItem = function(index) {
 
   localStorage.setItem(
     'editingCartItem',
     JSON.stringify({
 
-      index: index,
+      item: cart[index],
 
-      item: cart[index]
+      index: index
     })
   );
 
   window.location.href =
     'menu.html';
+};
+
+
+/* =========================================================
+   UPDATE SUMMARY
+========================================================= */
+
+function updateSummary() {
+
+  let subtotal = 0;
+
+  cart.forEach(item => {
+
+    subtotal +=
+      item.price * item.quantity;
+  });
+
+  const sst =
+    subtotal * 0.06;
+
+  const total =
+    subtotal + sst;
+
+  subtotalPrice.innerText =
+    `RM ${subtotal.toFixed(2)}`;
+
+  sstPrice.innerText =
+    `RM ${sst.toFixed(2)}`;
+
+  totalPrice.innerText =
+    `RM ${total.toFixed(2)}`;
 }
 
 
-/* =========================
-   UPDATE BADGE
-========================= */
+/* =========================================================
+   CHANGE QUANTITY
+========================================================= */
 
-function updateCartBadge() {
+window.changeCartQty = function(index, change) {
 
-  localStorage.setItem(
-    'cartCount',
-    cart.length
-  );
+  cart[index].quantity += change;
 
-  const countSpan =
-    document.getElementById(
-      'global-cart-count'
-    );
+  if (cart[index].quantity <= 0) {
 
-  if (countSpan) {
-
-    countSpan.innerText =
-      cart.length;
+    cart.splice(index, 1);
   }
-}
+
+  saveCart();
+
+  renderCart();
+};
+
+
+/* =========================================================
+   REMOVE ITEM
+========================================================= */
+
+window.removeCartItem = function(index) {
+
+  cart.splice(index, 1);
+
+  saveCart();
+
+  renderCart();
+};
+
+
+/* =========================================================
+   PAYMENT SELECTION
+========================================================= */
+
+document
+  .querySelectorAll('.payment-card')
+  .forEach(card => {
+
+    card.addEventListener('click', () => {
+
+      document
+        .querySelectorAll('.payment-card')
+        .forEach(c => {
+
+          c.classList.remove('selected');
+        });
+
+      card.classList.add('selected');
+    });
+  });
 
 
 /* =========================================================
    PICKUP OPTION
 ========================================================= */
 
-function selectPickupOption(type) {
-
-  pickupType = type;
+window.selectPickupOption = function(type) {
 
   const asapBtn =
-    document.getElementById(
-      'pickup-asap'
-    );
+    document.getElementById('pickup-asap');
 
   const scheduleBtn =
-    document.getElementById(
-      'pickup-schedule'
-    );
+    document.getElementById('pickup-schedule');
 
   const scheduleFields =
-    document.getElementById(
-      'schedule-fields'
-    );
+    document.getElementById('schedule-fields');
 
-  asapBtn.classList.remove(
-    'active'
-  );
+  asapBtn.classList.remove('active');
 
-  scheduleBtn.classList.remove(
-    'active'
-  );
+  scheduleBtn.classList.remove('active');
 
   if (type === 'asap') {
 
-    asapBtn.classList.add(
-      'active'
-    );
+    asapBtn.classList.add('active');
 
-    scheduleFields.style.display =
-      'none';
+    scheduleFields.style.display = 'none';
+
+  } else {
+
+    scheduleBtn.classList.add('active');
+
+    scheduleFields.style.display = 'block';
   }
-
-  else {
-
-    scheduleBtn.classList.add(
-      'active'
-    );
-
-    scheduleFields.style.display =
-      'block';
-  }
-}
+};
 
 
 /* =========================================================
-   GENERATE TIME OPTIONS
+   TIME OPTIONS
 ========================================================= */
 
-function generatePickupTimes() {
+function generateTimeOptions() {
 
   const select =
-    document.getElementById(
-      'pickup-time'
-    );
+    document.getElementById('pickup-time');
 
   if (!select) return;
 
-  select.innerHTML = `
+  const times = [];
 
-    <option value="">
-      Choose a time...
-    </option>
-  `;
+  for (let hour = 8; hour <= 16; hour++) {
 
-  let startHour = 8;
+    ['00', '30'].forEach(min => {
 
-  let startMinute = 30;
+      if (
+        hour === 16
+        &&
+        min === '30'
+      ) return;
 
-  while (
-    startHour < 16 ||
-    (
-      startHour === 16 &&
-      startMinute <= 30
-    )
-  ) {
+      const formatted =
+        `${hour.toString().padStart(2,'0')}:${min}`;
 
-    const hour12 =
-      startHour > 12
-        ? startHour - 12
-        : startHour;
-
-    const ampm =
-      startHour >= 12
-        ? 'PM'
-        : 'AM';
-
-    const minuteText =
-      startMinute
-        .toString()
-        .padStart(2, '0');
-
-    const timeText =
-      `${hour12}:${minuteText} ${ampm}`;
-
-    const option =
-      document.createElement(
-        'option'
-      );
-
-    option.value = timeText;
-
-    option.innerText =
-      timeText;
-
-    select.appendChild(option);
-
-    startMinute += 30;
-
-    if (startMinute >= 60) {
-
-      startMinute = 0;
-
-      startHour++;
-    }
+      times.push(formatted);
+    });
   }
+
+  select.innerHTML =
+    `
+      <option value="">
+        Choose a time...
+      </option>
+    `;
+
+  times.forEach(time => {
+
+    select.innerHTML += `
+      <option value="${time}">
+        ${time}
+      </option>
+    `;
+  });
 }
 
 
 /* =========================================================
-   VALIDATE WEEKDAY
+   VALIDATION
 ========================================================= */
 
-function validatePickupDate() {
+function validateCheckout() {
 
-  const dateInput =
-    document.getElementById(
-      'pickup-date'
-    );
-
-  const error =
-    document.getElementById(
-      'date-error'
-    );
-
-  if (!dateInput) return true;
-
-  error.innerText = '';
-
-  const selectedDate =
-    new Date(dateInput.value);
-
-  const day =
-    selectedDate.getDay();
-
-  if (
-    day === 0 ||
-    day === 6
-  ) {
-
-    error.innerText =
-      'Only Monday-Friday available';
-
-    dateInput.value = '';
-
-    return false;
-  }
-
-  return true;
-}
-
-
-/* =========================================================
-   CONTACT FORM VALIDATION
-========================================================= */
-
-function validateCheckoutForm() {
-
-  const nameInput =
-    document.getElementById(
-      'customer-name'
-    );
-
-  const emailInput =
-    document.getElementById(
-      'customer-email'
-    );
-
-  const phoneInput =
-    document.getElementById(
-      'customer-phone'
-    );
-
-  const nameError =
-    document.getElementById(
-      'name-error'
-    );
-
-  const emailError =
-    document.getElementById(
-      'email-error'
-    );
-
-  const phoneError =
-    document.getElementById(
-      'phone-error'
-    );
+  let valid = true;
 
   const name =
-    nameInput.value.trim();
+    document.getElementById('customer-name');
 
   const email =
-    emailInput.value.trim();
+    document.getElementById('customer-email');
 
   const phone =
-    phoneInput.value.trim();
+    document.getElementById('customer-phone');
 
-  let isValid = true;
+  /* RESET */
 
-  [
-    nameInput,
-    emailInput,
-    phoneInput
-  ].forEach(input => {
+  document
+    .querySelectorAll('.form-error')
+    .forEach(error => {
 
-    input.classList.remove(
-      'invalid',
-      'valid'
-    );
-  });
+      error.innerText = '';
+    });
 
-  [
-    nameError,
-    emailError,
-    phoneError
-  ].forEach(error => {
+  document
+    .querySelectorAll('.form-control')
+    .forEach(input => {
 
-    error.innerText = '';
-  });
+      input.classList.remove(
+        'invalid',
+        'valid'
+      );
+    });
 
-  // NAME
+  /* NAME */
 
-  const nameRegex =
-    /^[A-Za-z\s]+$/;
+  if (name.value.trim() === '') {
 
-  if (!name) {
-
-    nameError.innerText =
-      'Name is required';
-
-    nameInput.classList.add(
-      'invalid'
+    showError(
+      name,
+      'name-error',
+      'Please enter your name.'
     );
 
-    isValid = false;
+    valid = false;
+
+  } else {
+
+    name.classList.add('valid');
   }
 
-  else if (name.length < 2) {
-
-    nameError.innerText =
-      'Name must be at least 2 characters';
-
-    nameInput.classList.add(
-      'invalid'
-    );
-
-    isValid = false;
-  }
-
-  else if (!nameRegex.test(name)) {
-
-    nameError.innerText =
-      'Only letters and spaces allowed';
-
-    nameInput.classList.add(
-      'invalid'
-    );
-
-    isValid = false;
-  }
-
-  else {
-
-    nameInput.classList.add(
-      'valid'
-    );
-  }
-
-  // EMAIL
+  /* EMAIL */
 
   const emailRegex =
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  if (!email) {
+  if (
+    !emailRegex.test(email.value)
+  ) {
 
-    emailError.innerText =
-      'Email is required';
-
-    emailInput.classList.add(
-      'invalid'
+    showError(
+      email,
+      'email-error',
+      'Enter a valid email.'
     );
 
-    isValid = false;
+    valid = false;
+
+  } else {
+
+    email.classList.add('valid');
   }
 
-  else if (!emailRegex.test(email)) {
-
-    emailError.innerText =
-      'Enter a valid email address';
-
-    emailInput.classList.add(
-      'invalid'
-    );
-
-    isValid = false;
-  }
-
-  else {
-
-    emailInput.classList.add(
-      'valid'
-    );
-  }
-
-  // PHONE
+  /* PHONE */
 
   const phoneRegex =
-    /^01\d{8,9}$/;
+    /^[0-9]{9,12}$/;
 
-  if (!phone) {
+  if (
+    !phoneRegex.test(phone.value)
+  ) {
 
-    phoneError.innerText =
-      'Phone number is required';
-
-    phoneInput.classList.add(
-      'invalid'
+    showError(
+      phone,
+      'phone-error',
+      'Enter a valid phone number.'
     );
 
-    isValid = false;
+    valid = false;
+
+  } else {
+
+    phone.classList.add('valid');
   }
 
-  else if (!phoneRegex.test(phone)) {
-
-    phoneError.innerText =
-      'Enter valid Malaysian phone number';
-
-    phoneInput.classList.add(
-      'invalid'
-    );
-
-    isValid = false;
-  }
-
-  else {
-
-    phoneInput.classList.add(
-      'valid'
-    );
-  }
-
-  return isValid;
+  return valid;
 }
 
 
 /* =========================================================
-   CONFIRM CHECKOUT
+   SHOW ERROR
 ========================================================= */
 
-function confirmCheckout() {
+function showError(
+  input,
+  errorId,
+  message
+) {
 
-  // FORM VALIDATION
+  input.classList.add('invalid');
 
-  if (!validateCheckoutForm()) {
-    return;
-  }
+  document.getElementById(
+    errorId
+  ).innerText = message;
+}
 
-  // EMPTY CART
+
+/* =========================================================
+   CHECKOUT
+========================================================= */
+
+window.confirmCheckout = function() {
 
   if (cart.length === 0) {
 
     alert(
-      'Your cart is empty'
+      'Your cart is empty.'
     );
 
     return;
   }
 
-  // PICKUP VALIDATION
+  if (!validateCheckout()) {
 
-  if (pickupType === 'schedule') {
-
-    const date =
-      document.getElementById(
-        'pickup-date'
-      ).value;
-
-    const time =
-      document.getElementById(
-        'pickup-time'
-      ).value;
-
-    const dateError =
-      document.getElementById(
-        'date-error'
-      );
-
-    const timeError =
-      document.getElementById(
-        'time-error'
-      );
-
-    dateError.innerText = '';
-
-    timeError.innerText = '';
-
-    let pickupValid = true;
-
-    if (!date) {
-
-      dateError.innerText =
-        'Please select a date';
-
-      pickupValid = false;
-    }
-
-    if (!time) {
-
-      timeError.innerText =
-        'Please select a time';
-
-      pickupValid = false;
-    }
-
-    if (!pickupValid) {
-      return;
-    }
+    return;
   }
-
-  // SUCCESS
 
   alert(
     'Order placed successfully!'
   );
 
-  // CLEAR CART
+  localStorage.removeItem('cart');
 
-  localStorage.removeItem(
-    'cart'
-  );
+  cart = [];
 
-  localStorage.removeItem(
-    'cartCount'
-  );
+  renderCart();
 
-  // REDIRECT
+  updateCartBadge();
 
-  window.location.href =
-    'index.html';
-}
+  window.scrollTo({
+    top: 0,
+    behavior: 'smooth'
+  });
+};
 
 
 /* =========================================================
-   INITIAL LOAD
+   INITIALIZE
 ========================================================= */
 
 document.addEventListener(
   'DOMContentLoaded',
   () => {
 
+    generateTimeOptions();
+
     renderCart();
 
-    generatePickupTimes();
-
-    const dateInput =
-      document.getElementById(
-        'pickup-date'
-      );
-
-    if (dateInput) {
-
-      const today =
-        new Date();
-
-      const yyyy =
-        today.getFullYear();
-
-      const mm =
-        String(
-          today.getMonth() + 1
-        ).padStart(2, '0');
-
-      const dd =
-        String(
-          today.getDate()
-        ).padStart(2, '0');
-
-      dateInput.min =
-        `${yyyy}-${mm}-${dd}`;
-
-      dateInput.addEventListener(
-        'change',
-        validatePickupDate
-      );
-    }
+    updateCartBadge();
   }
 );
