@@ -898,3 +898,64 @@ window.addToCart = function() {
 
   window.confirmAddToCart();
 };
+/* ================================
+   MENU SEARCH
+================================ */
+
+const searchInput = document.getElementById('menu-search');
+
+const noResults = document.getElementById('no-results');
+
+if (searchInput) {
+
+  searchInput.addEventListener('input', function () {
+
+    const searchValue = this.value.trim().toLowerCase();
+
+    const drinkCards = document.querySelectorAll('.drink-card');
+
+    let visibleCount = 0;
+
+    drinkCards.forEach(card => {
+
+      const drinkName = card
+        .querySelector('.drink-name')
+        .textContent
+        .toLowerCase();
+
+      const drinkCategory = card
+        .querySelector('.drink-category')
+        .textContent
+        .toLowerCase();
+
+      const isMatch =
+        drinkName.includes(searchValue) ||
+        drinkCategory.includes(searchValue);
+
+      if (isMatch) {
+
+        card.classList.remove('hidden');
+
+        visibleCount++;
+
+      } else {
+
+        card.classList.add('hidden');
+      }
+
+    });
+
+    /* SHOW / HIDE EMPTY MESSAGE */
+
+    if (visibleCount === 0) {
+
+      noResults.classList.add('show');
+
+    } else {
+
+      noResults.classList.remove('show');
+    }
+
+  });
+
+}

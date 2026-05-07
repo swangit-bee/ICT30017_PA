@@ -608,3 +608,44 @@ padding: 0rem 1.5rem 4rem;
     font-size: 1.5rem;
   }
 }
+/* ================================
+   SEARCH STATES
+================================ */
+
+/* Smooth animation */
+.drink-card {
+
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+}
+
+/* Hidden card */
+.drink-card.hidden {
+
+  display: none !important;
+}
+
+/* No result message */
+.no-search-results {
+
+  display: none;
+
+  width: 100%;
+
+  text-align: center;
+
+  padding: 3rem 1rem;
+
+  color: var(--text-muted);
+
+  font-size: 1.05rem;
+
+  font-weight: 500;
+}
+
+/* Show message */
+.no-search-results.show {
+
+  display: block;
+}

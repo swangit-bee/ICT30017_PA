@@ -150,26 +150,18 @@
     min-height: 300px;
   }
 }
+.visit-card-stack {
 
-/* Utilities Adjustments */
-.nav-back-btn { padding: 0.5rem 1.25rem; font-size: 0.95rem; }
+  display: flex;
 
-/* Search input fixes: ensure placeholder text is fully visible and scales */
-#menu-search {
-  box-sizing: border-box;
-  width: 100% !important;
-  min-width: 280px; /* desktop enough to show full placeholder */
-  max-width: 100%;
-  padding: 0.8rem 1rem 0.8rem 3rem; /* keep icon padding */
-  font-size: 1rem; /* slightly larger for readability */
-  line-height: 1.2;
-  overflow: visible;
+  flex-direction: column;
+
+  gap: 1.5rem;
+
+  height: 100%;
 }
 
-/* Placeholder sizing for consistency */
-#menu-search::placeholder { font-size: 1rem; color: rgba(0,0,0,0.55); }
+.visit-info-card {
 
-@media (max-width: 520px) {
-  #menu-search { min-width: 160px; font-size: 0.95rem; padding-left: 2.6rem; }
-  #menu-search::placeholder { font-size: 0.95rem; }
+  width: 100%;
 }
