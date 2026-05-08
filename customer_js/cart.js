@@ -172,8 +172,14 @@ function renderCart() {
   cartItemsContainer.innerHTML =
     cart.map((item, index) => {
 
-      const itemTotal =
-        item.price * item.quantity;
+      const itemPrice =
+  Number(item.price || 0);
+
+const itemQty =
+  Number(item.quantity || 1);
+
+const itemTotal =
+  itemPrice * itemQty;
 
       return `
 
@@ -194,7 +200,7 @@ function renderCart() {
             </h3>
 
             <p class="cart-item-price">
-              RM ${item.price.toFixed(2)}
+              RM ${Number(item.price || 0).toFixed(2)}
             </p>
 
             <!-- TAGS -->
@@ -289,7 +295,7 @@ function renderCart() {
             <!-- TOTAL -->
             <div class="item-total">
 
-              RM ${itemTotal.toFixed(2)}
+              RM ${Number(itemTotal || 0).toFixed(2)}
 
             </div>
 
@@ -393,24 +399,25 @@ function updateSummary() {
 
   cart.forEach(item => {
 
-    subtotal +=
-      item.price * item.quantity;
+   subtotal +=
+  Number(item.price || 0)
+  *
+  Number(item.quantity || 1);
   });
 
-  const sst =
-    subtotal * 0.06;
-
   const total =
-    subtotal + sst;
+  subtotal;
 
-  subtotalPrice.innerText =
-    `RM ${subtotal.toFixed(2)}`;
+subtotalPrice.innerText =
+  `RM ${Number(subtotal || 0).toFixed(2)}`;
 
-  sstPrice.innerText =
-    `RM ${sst.toFixed(2)}`;
+if (sstPrice) {
 
-  totalPrice.innerText =
-    `RM ${total.toFixed(2)}`;
+  sstPrice.innerText = 'RM 0.00';
+}
+
+totalPrice.innerText =
+  `RM ${Number(total || 0).toFixed(2)}`;
 }
 
 

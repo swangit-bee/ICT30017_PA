@@ -199,6 +199,9 @@ modalColdPrice =
 modalBlendedPrice =
   parseFloat(btn.dataset.blended);
 
+const fixedPrice =
+  parseFloat(btn.dataset.fixed);
+
 const hasMilkOption =
   btn.dataset.milk === 'true';
 
@@ -348,9 +351,9 @@ if (!isNaN(fixedPrice)) {
 
     if (!isNaN(modalHotPrice)) {
 
-      selectedTemp = '';
+  selectedTemp = 'hot';
 
-      hotBtn.classList.add('active');
+  hotBtn.classList.add('active');
 
     } else if (!isNaN(modalColdPrice)) {
 
@@ -445,48 +448,11 @@ document
     btn.classList.remove('active');
   });
 
-/* NORMAL MILK DRINKS */
+/* MILK DEFAULT STATE */
 
-if (hasMilkOption) {
+selectedMilk = '';
 
-  selectedMilk =
-    'Fresh Milk';
-
-  modalMilkPrice = 0;
-
-  const freshMilkBtn =
-    [...document.querySelectorAll(
-      '.option-section .option-btn'
-    )].find(btn =>
-      btn.innerText.includes(
-        'Fresh Milk'
-      )
-    );
-
-  if (freshMilkBtn) {
-
-    freshMilkBtn.classList.add(
-      'active'
-    );
-  }
-
-/* OPTIONAL MILK
-   (SMOOTHIES) */
-
-} else if (optionalMilk) {
-
-  selectedMilk = '';
-
-  modalMilkPrice = 0;
-
-/* NO MILK DRINKS */
-
-} else {
-
-  selectedMilk = '';
-
-  modalMilkPrice = 0;
-}
+modalMilkPrice = 0;
 
   /* RESET ADDONS */
 
@@ -572,8 +538,11 @@ window.selectOption = function(
 
   btn.classList.add('active');
 
-  selectedMilk =
-    btn.innerText.trim();
+ selectedMilk =
+  btn.innerText
+    .split('(+')[0]
+    .replace('(Free)', '')
+    .trim();
 
   modalMilkPrice =
     extraPrice || 0;
