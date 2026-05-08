@@ -645,10 +645,174 @@
   color: var(--text-muted);
 }
 
+/* =========================================================
+   MODERN PAYMENT
+========================================================= */
+
+.payment-method-group {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 0.75rem;
+}
+
 
 /* =========================================================
-   PAYMENT
+   PAYMENT BUTTON
 ========================================================= */
+
+.payment-method-btn {
+
+  width: 100%;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  padding: 1.2rem 1.4rem;
+
+  border-radius: 22px;
+
+  border: 2px solid rgba(88,129,87,0.18);
+
+  background: white;
+
+  cursor: pointer;
+
+  transition: 0.25s ease;
+}
+
+.payment-method-btn.active {
+
+  border-color: var(--secondary-color);
+
+  background:
+    rgba(88,129,87,0.08);
+}
+
+.payment-method-left {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 1rem;
+}
+
+.payment-method-left i {
+
+  font-size: 1.6rem;
+
+  color: var(--secondary-color);
+}
+
+.payment-method-left span {
+
+  font-size: 1.05rem;
+
+  font-weight: 700;
+
+  color: var(--dark-green);
+}
+
+.payment-method-btn > i {
+
+  font-size: 1rem;
+
+  color: var(--secondary-color);
+
+  transition: 0.25s ease;
+}
+
+.payment-method-btn.active > i {
+
+  transform: rotate(180deg);
+}
+
+/* =========================================================
+   DROPDOWN WRAPPER
+========================================================= */
+
+.payment-dropdown-wrapper {
+
+  display: none;
+
+  margin-top: -0.2rem;
+
+  padding: 0 0.2rem 0.2rem;
+}
+
+.payment-dropdown-wrapper.active {
+
+  display: block;
+}
+
+/* =========================================================
+   SELECT
+========================================================= */
+
+.payment-dropdown {
+
+  width: 100%;
+
+  height: 58px;
+
+  padding: 0 1.2rem;
+
+  border-radius: 18px;
+
+  border: 2px solid rgba(0,0,0,0.08);
+
+  background: white;
+
+  font-size: 1rem;
+
+  font-weight: 500;
+
+  color: var(--dark-green);
+
+  appearance: none;
+
+  -webkit-appearance: none;
+
+  cursor: pointer;
+
+  transition: 0.25s ease;
+
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='%23588157' viewBox='0 0 20 20'%3E%3Cpath d='M5.25 7.5L10 12.25L14.75 7.5' stroke='%23588157' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+  background-repeat: no-repeat;
+
+  background-position:
+    right 1rem center;
+
+  background-size: 18px;
+
+  padding-right: 3rem;
+}
+
+.payment-dropdown:hover {
+
+  border-color:
+    rgba(88,129,87,0.4);
+}
+
+.payment-dropdown:focus {
+
+  outline: none;
+
+  border-color:
+    var(--secondary-color);
+
+  box-shadow:
+    0 0 0 4px
+    rgba(88,129,87,0.12);
+}
 
 /* =========================================================
    PAYMENT OPTIONS
@@ -1063,5 +1227,184 @@
   .summary-total {
 
     font-size: 1.2rem;
+  }
+}
+/* =========================================================
+   EMPTY CART
+========================================================= */
+
+.empty-cart {
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+
+  justify-content: center;
+
+  text-align: center;
+
+  padding: 5rem 2rem 4rem;
+
+  min-height: 480px;
+}
+
+.empty-cart-icon {
+
+  width: 88px;
+
+  height: 88px;
+
+  border-radius: 50%;
+
+  background: rgba(122, 142, 111, 0.12);
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  margin-bottom: 1.75rem;
+}
+
+.empty-cart-icon i {
+
+  font-size: 3rem;
+
+  color: var(--secondary-color);
+}
+
+.empty-cart h3 {
+
+  font-size: 2.15rem;
+
+  font-weight: 800;
+
+  color: var(--dark-green);
+
+  margin-bottom: 0.9rem;
+}
+
+.empty-cart p {
+
+  max-width: 460px;
+
+  font-size: 1.05rem;
+
+  line-height: 1.7;
+
+  color: var(--text-muted);
+
+  margin-bottom: 2rem;
+}
+
+/* FIXED BUTTON */
+
+.empty-cart .btn {
+
+  width: auto;
+
+  min-width: 190px;
+
+  height: 56px;
+
+  padding: 0 1.75rem;
+
+  border-radius: 16px;
+
+  font-size: 1rem;
+
+  font-weight: 700;
+
+  display: inline-flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  gap: 0.6rem;
+
+  box-shadow: 0 10px 22px rgba(31,52,40,0.12);
+
+  transition: all 0.25s ease;
+}
+/* EMPTY CART BUTTON FIX */
+
+.empty-cart .btn,
+.empty-cart .btn i {
+
+  color: #FFFFFF !important;
+}
+
+.empty-cart .btn {
+
+  background: var(--secondary-color);
+
+  border: none;
+}
+
+.empty-cart .btn:hover {
+
+  background: var(--dark-green);
+
+  color: #FFFFFF !important;
+}
+
+.empty-cart .btn:hover i {
+
+  color: #FFFFFF !important;
+}
+
+.empty-cart .btn:hover {
+
+  transform: translateY(-2px);
+
+  box-shadow: 0 14px 28px rgba(31,52,40,0.16);
+}
+/* EMPTY CART BUTTON ICON SIZE */
+
+.empty-cart .btn i {
+
+  font-size: 0rem !important;
+
+  line-height: 1;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 768px) {
+
+  .empty-cart {
+
+    min-height: 380px;
+
+    padding: 4rem 1.5rem;
+  }
+
+  .empty-cart h3 {
+
+    font-size: 1.8rem;
+  }
+
+  .empty-cart p {
+
+    font-size: 0.96rem;
+  }
+
+  .empty-cart .btn {
+
+    width: 100%;
+
+    max-width: 260px;
   }
 }

@@ -71,35 +71,100 @@ function renderCart() {
 
   if (!cartItemsContainer) return;
 
-  /* EMPTY */
+  /* =========================================================
+     EMPTY CART
+  ========================================================= */
 
   if (cart.length === 0) {
+
+    /* HIDE CHECKOUT SECTIONS */
+
+    const cartBoxes =
+      document.querySelectorAll(
+        '.cart-left .cart-box'
+      );
+
+    cartBoxes.forEach((box, index) => {
+
+      /* KEEP ONLY FIRST BOX */
+
+      if (index !== 0) {
+
+        box.style.display = 'none';
+      }
+    });
+
+    /* HIDE SUMMARY */
+
+    const summary =
+      document.querySelector(
+        '.cart-right'
+      );
+
+    if (summary) {
+
+      summary.style.display = 'none';
+    }
+
+    /* EMPTY STATE */
 
     cartItemsContainer.innerHTML = `
 
       <div class="empty-cart">
 
-        <i class="ph ph-shopping-cart"></i>
+        <div class="empty-cart-icon">
+
+          <i class="ph ph-shopping-cart"></i>
+
+        </div>
 
         <h3>Your cart is empty</h3>
 
         <p>
-          Add your favorite drinks to start ordering.
+          Add your favorite drinks from our menu to start your order!
         </p>
 
         <a
           href="menu.html"
           class="btn btn-primary"
         >
+
+          <i class="ph ph-coffee"></i>
+
           Browse Menu
+
         </a>
 
       </div>
     `;
 
-    updateSummary();
+    updateCartSummary();
 
     return;
+  }
+
+  /* =========================================================
+     SHOW CHECKOUT SECTIONS
+  ========================================================= */
+
+  const cartBoxes =
+    document.querySelectorAll(
+      '.cart-left .cart-box'
+    );
+
+  cartBoxes.forEach(box => {
+
+    box.style.display = '';
+  });
+
+  const summary =
+    document.querySelector(
+      '.cart-right'
+    );
+
+  if (summary) {
+
+    summary.style.display = '';
   }
 
   /* ITEMS */
@@ -383,25 +448,72 @@ window.removeCartItem = function(index) {
 
 
 /* =========================================================
-   PAYMENT SELECTION
+   PAYMENT METHOD
 ========================================================= */
 
-document
-  .querySelectorAll('.payment-card')
-  .forEach(card => {
+window.selectPaymentMethod = function(type) {
 
-    card.addEventListener('click', () => {
+  const fpxBtn =
+    document.getElementById(
+      'payment-fpx'
+    );
 
-      document
-        .querySelectorAll('.payment-card')
-        .forEach(c => {
+  const ewalletBtn =
+    document.getElementById(
+      'payment-ewallet'
+    );
 
-          c.classList.remove('selected');
-        });
+  const bankWrapper =
+    document.getElementById(
+      'bank-select-wrapper'
+    );
 
-      card.classList.add('selected');
-    });
-  });
+  const ewalletWrapper =
+    document.getElementById(
+      'ewallet-select-wrapper'
+    );
+
+  /* RESET */
+
+  fpxBtn.classList.remove(
+    'active'
+  );
+
+  ewalletBtn.classList.remove(
+    'active'
+  );
+
+  bankWrapper.classList.remove(
+    'active'
+  );
+
+  ewalletWrapper.classList.remove(
+    'active'
+  );
+
+  /* SHOW SELECTED */
+
+  if (type === 'fpx') {
+
+    fpxBtn.classList.add(
+      'active'
+    );
+
+    bankWrapper.classList.add(
+      'active'
+    );
+
+  } else {
+
+    ewalletBtn.classList.add(
+      'active'
+    );
+
+    ewalletWrapper.classList.add(
+      'active'
+    );
+  }
+};
 
 
 /* =========================================================
