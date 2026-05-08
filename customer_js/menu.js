@@ -176,7 +176,7 @@ window.openDrinkModal = function(event) {
 
   /* RESET */
 
-  selectedTemp = 'hot';
+  selectedTemp = 'cold';
 
   modalMilkPrice = 0;
 
@@ -190,45 +190,116 @@ window.openDrinkModal = function(event) {
 
   /* PRICES */
 
-  modalHotPrice =
-    parseFloat(btn.dataset.hot);
+ modalHotPrice =
+  parseFloat(btn.dataset.hot);
 
-  modalColdPrice =
-    parseFloat(btn.dataset.cold);
+modalColdPrice =
+  parseFloat(btn.dataset.cold);
 
-  modalBlendedPrice =
-    parseFloat(btn.dataset.blended);
+modalBlendedPrice =
+  parseFloat(btn.dataset.blended);
 
+const hasMilkOption =
+  btn.dataset.milk === 'true';
+
+const optionalMilk =
+  btn.dataset.optionalMilk === 'true';
+  
   /* FALLBACKS */
 
-  if (
-    isNaN(modalHotPrice)
-    &&
-    !isNaN(modalColdPrice)
-  ) {
+if (
+  isNaN(modalHotPrice)
+  &&
+  !isNaN(modalColdPrice)
+) {
 
-    modalHotPrice =
-      modalColdPrice;
-  }
+  modalHotPrice =
+    modalColdPrice;
+}
 
-  if (
-    isNaN(modalColdPrice)
-    &&
+if (
+  isNaN(modalColdPrice)
+  &&
+  !isNaN(modalHotPrice)
+) {
+
+  modalColdPrice =
+    modalHotPrice;
+}
+
+/* FIXED PRICE DRINKS */
+
+if (!isNaN(fixedPrice)) {
+
+  modalColdPrice = fixedPrice;
+
+  selectedTemp = 'cold';
+}
+
+/* SINGLE BLENDED DRINKS */
+
+if (
+  isNaN(modalHotPrice)
+  &&
+  isNaN(modalColdPrice)
+  &&
+  !isNaN(modalBlendedPrice)
+) {
+
+  selectedTemp = 'blended';
+}
+
+/* TEMPERATURE */
+
+hasTemperatureOption =
+  (
     !isNaN(modalHotPrice)
-  ) {
-
-    modalColdPrice =
-      modalHotPrice;
-  }
-
-  /* TEMPERATURE */
-
-  hasTemperatureOption =
+    && !isNaN(modalColdPrice)
+  )
+  ||
+  (
     !isNaN(modalHotPrice)
-    ||
+    && !isNaN(modalBlendedPrice)
+  )
+  ||
+  (
     !isNaN(modalColdPrice)
-    ||
-    !isNaN(modalBlendedPrice);
+    && !isNaN(modalBlendedPrice)
+  );
+
+/* FIXED ICED DRINKS */
+
+if (!isNaN(fixedPrice)) {
+
+  modalColdPrice =
+    fixedPrice;
+
+  selectedTemp = 'cold';
+
+  hasTemperatureOption = false;
+}
+
+/* SINGLE BLENDED DRINKS */
+
+if (
+  isNaN(modalHotPrice)
+  &&
+  isNaN(modalColdPrice)
+  &&
+  !isNaN(modalBlendedPrice)
+) {
+
+  selectedTemp = 'blended';
+
+  hasTemperatureOption = false;
+}
+
+/* HIDE TEMP FOR FIXED DRINKS */
+
+if (!isNaN(fixedPrice)) {
+
+  hasTemperatureOption = false;
+}
 
   const tempSection =
     document.getElementById(
@@ -277,7 +348,7 @@ window.openDrinkModal = function(event) {
 
     if (!isNaN(modalHotPrice)) {
 
-      selectedTemp = 'hot';
+      selectedTemp = '';
 
       hotBtn.classList.add('active');
 
@@ -298,6 +369,31 @@ window.openDrinkModal = function(event) {
 
     tempSection.style.display = 'none';
   }
+
+  /* MILK SECTION */
+
+const milkSections =
+  document.querySelectorAll(
+    '.option-section'
+  );
+
+const milkSection =
+  [...milkSections].find(section =>
+    section.querySelector('.option-label')
+      ?.innerText
+      .includes('MILK')
+  );
+
+if (milkSection) {
+
+  milkSection.style.display =
+    (
+      hasMilkOption
+      || optionalMilk
+    )
+      ? ''
+      : 'none';
+}
 
   /* CONTENT */
 
@@ -332,31 +428,65 @@ window.openDrinkModal = function(event) {
   ).innerText =
     modalQty;
 
-  /* RESET MILK */
+  /* RESET MILK BUTTONS */
 
-  document
-    .querySelectorAll(
+document
+  .querySelectorAll(
+    '.option-section .option-btn'
+  )
+  .forEach(btn => {
+
+    if (
+      btn.classList.contains(
+        'toggle-btn'
+      )
+    ) return;
+
+    btn.classList.remove('active');
+  });
+
+/* NORMAL MILK DRINKS */
+
+if (hasMilkOption) {
+
+  selectedMilk =
+    'Fresh Milk';
+
+  modalMilkPrice = 0;
+
+  const freshMilkBtn =
+    [...document.querySelectorAll(
       '.option-section .option-btn'
-    )
-    .forEach(btn => {
+    )].find(btn =>
+      btn.innerText.includes(
+        'Fresh Milk'
+      )
+    );
 
-      if (
-        btn.classList.contains(
-          'toggle-btn'
-        )
-      ) return;
+  if (freshMilkBtn) {
 
-      btn.classList.remove('active');
+    freshMilkBtn.classList.add(
+      'active'
+    );
+  }
 
-      if (
-        btn.innerText.includes(
-          'Fresh Milk'
-        )
-      ) {
+/* OPTIONAL MILK
+   (SMOOTHIES) */
 
-        btn.classList.add('active');
-      }
-    });
+} else if (optionalMilk) {
+
+  selectedMilk = '';
+
+  modalMilkPrice = 0;
+
+/* NO MILK DRINKS */
+
+} else {
+
+  selectedMilk = '';
+
+  modalMilkPrice = 0;
+}
 
   /* RESET ADDONS */
 
@@ -672,11 +802,15 @@ window.confirmAddToCart = function() {
     quantity: modalQty,
 
     temperature:
-      selectedTemp === 'hot'
-        ? 'Hot'
-        : selectedTemp === 'cold'
-          ? 'Cold'
-          : 'Blended',
+  hasTemperatureOption
+    ? (
+        selectedTemp === 'hot'
+          ? 'Hot'
+          : selectedTemp === 'cold'
+            ? 'Cold'
+            : 'Blended'
+      )
+    : '',
 
     milk: selectedMilk,
 
