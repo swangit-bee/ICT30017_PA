@@ -307,7 +307,9 @@ window.editCartItem = function(index) {
 
       item: cart[index],
 
-      index: index
+      index: index,
+
+      fromEdit: true
     })
   );
 
