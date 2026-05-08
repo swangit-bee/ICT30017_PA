@@ -9,15 +9,23 @@ const ITEMS_PER_PAGE = 12;
 let imageObserver = null;
 let realtimeRenderTimeout = null;
 
-const CATEGORY_OPTIONS = [
-  { value: 'All', label: 'All' },
-  { value: 'Coffee', label: 'Coffee' },
-  { value: 'Non-Coffee', label: 'Non Coffee' },
-  { value: 'Tea', label: 'Tea' },
-  { value: 'Ice Blended', label: 'Ice Blended' },
-  { value: 'Smoothies', label: 'Smoothies' },
-  { value: 'Add On', label: 'Add On' },
-];
+const CATEGORY_DISPLAY_ORDER = ['Coffee', 'Non-Coffee', 'Tea', 'Smoothies', 'Add On'];
+
+function toCategoryLabel(category) {
+  return category === 'Non-Coffee' ? 'Non Coffee' : category;
+}
+
+function getCategoryOptionsFromData() {
+  const categoriesFromData = [...new Set(menuItems.map(item => item.category).filter(Boolean))];
+
+  const orderedKnown = CATEGORY_DISPLAY_ORDER.filter(cat => categoriesFromData.includes(cat));
+  const extra = categoriesFromData
+    .filter(cat => !CATEGORY_DISPLAY_ORDER.includes(cat))
+    .sort((a, b) => a.localeCompare(b));
+
+  const categories = [...orderedKnown, ...extra];
+  return [{ value: 'All', label: 'All' }, ...categories.map(cat => ({ value: cat, label: toCategoryLabel(cat) }))];
+}
 
 function getMenuImageValue(item) {
   return item.imageUrl || item.image || '';
@@ -46,12 +54,21 @@ function normalizeMenuItem(item) {
   delete normalized.updated_at;
   
   normalized.available = Boolean(normalized.available);
-  if (normalized.price != null) normalized.price = Number(normalized.price);
+  if (normalized.price != null) {
+    // Backward compatibility for legacy rows that only had `price`
+    const legacyPrice = Number(normalized.price);
+    if (normalized.price_hot == null) normalized.price_hot = legacyPrice;
+    if (normalized.price_cold == null) normalized.price_cold = legacyPrice;
+    if (normalized.price_blended == null) normalized.price_blended = legacyPrice;
+  }
   if (normalized.price_hot != null) normalized.priceHot = Number(normalized.price_hot);
-  if (normalized.priceCold != null) normalized.priceCold = Number(normalized.priceCold);
+  if (normalized.price_cold != null) normalized.priceCold = Number(normalized.price_cold);
+  if (normalized.price_blended != null) normalized.priceBlended = Number(normalized.price_blended);
   
+  delete normalized.price;
   delete normalized.price_hot;
   delete normalized.price_cold;
+  delete normalized.price_blended;
   
   return normalized;
 }
@@ -67,54 +84,43 @@ function buildMenuDbPayload(item, schema = 'snake') {
   const imageValue = item.imageUrl ?? item.image_url ?? item.image ?? '🍵';
   const createdAt = item.createdAt ?? item.created_at;
   const updatedAt = item.updatedAt ?? item.updated_at;
-  const price = item.price != null ? Number(item.price) : null;
   const priceHot = item.priceHot != null ? Number(item.priceHot) : (item.price_hot != null ? Number(item.price_hot) : null);
   const priceCold = item.priceCold != null ? Number(item.priceCold) : (item.price_cold != null ? Number(item.price_cold) : null);
+  const priceBlended = item.priceBlended != null ? Number(item.priceBlended) : (item.price_blended != null ? Number(item.price_blended) : null);
 
+  // Always build snake_case for database compatibility
   const payload = {
     id: item.id,
     name: item.name,
     category: item.category,
     available: Boolean(item.available),
+    image_url: imageValue,
+    price_hot: priceHot,
+    price_cold: priceCold,
+    price_blended: priceBlended,
   };
 
-  if (schema === 'camel') {
-    payload.imageUrl = imageValue;
-    if (createdAt) payload.createdAt = createdAt;
-    if (updatedAt) payload.updatedAt = updatedAt;
-    if (price != null) payload.price = price;
-    if (priceHot != null) payload.priceHot = priceHot;
-    if (priceCold != null) payload.priceCold = priceCold;
-    return payload;
-  }
-
-  payload.image_url = imageValue;
+  // Only add timestamps if they exist (avoid NULL conflicts)
   if (createdAt) payload.created_at = createdAt;
   if (updatedAt) payload.updated_at = updatedAt;
-  if (price != null) payload.price = price;
-  if (priceHot != null) payload.price_hot = priceHot;
-  if (priceCold != null) payload.price_cold = priceCold;
+
   return payload;
 }
 
 async function saveMenuItemToSupabase(item, isNew = false) {
   try {
-    const payloads = [buildMenuDbPayload(item, 'snake'), buildMenuDbPayload(item, 'camel')];
+    const payload = buildMenuDbPayload(item, 'snake');
 
-    for (const payload of payloads) {
-      const { error } = await supabase
-        .from('menu')
-        .upsert([payload], { onConflict: 'id' });
+    const { error } = await supabase
+      .from('menu')
+      .upsert([payload], { onConflict: 'id' });
 
-      if (!error) {
-        console.info(`[Supabase] ✓ Menu item ${isNew ? 'inserted' : 'saved'}:`, payload.id);
-        return true;
-      }
-
-      console.warn('[Supabase] Menu save attempt failed:', error.message);
+    if (error) {
+      throw error;
     }
 
-    throw new Error('Unable to save menu item with either snake_case or camelCase payloads.');
+    console.info(`[Supabase] ✓ Menu item ${isNew ? 'inserted' : 'saved'}:`, payload.id);
+    return true;
   } catch (error) {
     console.error('[Supabase] Error saving menu item:', error.message, item);
     return false;
@@ -177,9 +183,14 @@ document.addEventListener('DOMContentLoaded', () => {
 // ── Category Filter Chips ──
 function renderCategoryFilters() {
   const container = document.getElementById('category-filter');
-  container.innerHTML = CATEGORY_OPTIONS.map(cat => `
+  const categoryOptions = getCategoryOptionsFromData();
+  if (!categoryOptions.some(cat => cat.value === activeCategory)) {
+    activeCategory = 'All';
+  }
+
+  container.innerHTML = categoryOptions.map(cat => `
     <button class="filter-chip ${cat.value === activeCategory ? 'active' : ''}"
-            onclick="setCategory(${JSON.stringify(cat.value)})">${cat.label}</button>
+            onclick='setCategory(${JSON.stringify(cat.value)})'>${cat.label}</button>
   `).join('');
 }
 
@@ -327,25 +338,28 @@ function filterMenu() {
   renderMenu(); 
 }
 
-function usesDualPrices(category) {
+function usesThreePrices(category) {
   return ['Coffee', 'Non-Coffee', 'Tea'].includes(category);
 }
 
 function syncPriceInputs() {
   const category = document.getElementById('f-category').value;
-  const dual = usesDualPrices(category);
-  document.getElementById('single-price-row').style.display = dual ? 'none' : 'block';
-  document.getElementById('dual-price-row').style.display = dual ? 'block' : 'none';
+  const threePrices = usesThreePrices(category);
+  document.getElementById('single-price-row').style.display = threePrices ? 'none' : 'block';
+  document.getElementById('dual-price-row').style.display = threePrices ? 'block' : 'none';
 
-  if (dual) {
+  if (threePrices) {
     if (document.getElementById('f-price-hot').value === '' && document.getElementById('f-price').value) {
       document.getElementById('f-price-hot').value = document.getElementById('f-price').value;
     }
     if (document.getElementById('f-price-cold').value === '' && document.getElementById('f-price').value) {
       document.getElementById('f-price-cold').value = document.getElementById('f-price').value;
     }
+    if (document.getElementById('f-price-blended').value === '' && document.getElementById('f-price').value) {
+      document.getElementById('f-price-blended').value = document.getElementById('f-price').value;
+    }
   } else {
-    const fallback = document.getElementById('f-price-hot').value || document.getElementById('f-price-cold').value || document.getElementById('f-price').value;
+    const fallback = document.getElementById('f-price-hot').value || document.getElementById('f-price-cold').value || document.getElementById('f-price-blended').value || document.getElementById('f-price').value;
     if (fallback && document.getElementById('f-price').value === '') {
       document.getElementById('f-price').value = fallback;
     }
@@ -353,17 +367,20 @@ function syncPriceInputs() {
 }
 
 function renderPriceLabel(item) {
-  if (item.priceHot != null || item.priceCold != null) {
+  if (usesThreePrices(item.category)) {
     const hot = item.priceHot != null ? Number(item.priceHot).toFixed(2) : '—';
     const cold = item.priceCold != null ? Number(item.priceCold).toFixed(2) : '—';
-    return `<div class="menu-price-stack"><div class="menu-price-line">Hot RM ${hot}</div><div class="menu-price-line">Cold RM ${cold}</div></div>`;
+    const blended = item.priceBlended != null ? Number(item.priceBlended).toFixed(2) : '—';
+    return `<div class="menu-price-stack"><div class="menu-price-line">Hot RM ${hot}</div><div class="menu-price-line">Cold RM ${cold}</div><div class="menu-price-line">Blended RM ${blended}</div></div>`;
   }
 
-  const price = Number(item.price || 0).toFixed(2);
+  const fallback = item.priceCold ?? item.priceHot ?? item.priceBlended ?? 0;
+  const price = Number(fallback).toFixed(2);
   return `RM ${price}`;
 }
 function getNextMenuId() {
-  const sourceItems = menuItems.length ? menuItems : (MOCK.menuItems || []);
+  // Use only the currently loaded menu items so a fresh database starts at M001
+  const sourceItems = menuItems;
   const usedNumbers = sourceItems
     .map(item => {
       const match = String(item.id || '').match(/^M(\d+)$/);
@@ -411,14 +428,17 @@ function openEditModal(id) {
   document.getElementById('modal-save-btn').innerHTML = '<i class="fas fa-check"></i> Save Changes';
   document.getElementById('f-name').value      = item.name;
   document.getElementById('f-category').value  = item.category;
-  if (usesDualPrices(item.category)) {
-    document.getElementById('f-price-hot').value = item.priceHot != null ? item.priceHot : (item.price != null ? item.price : '');
-    document.getElementById('f-price-cold').value = item.priceCold != null ? item.priceCold : (item.price != null ? item.price : '');
+  if (usesThreePrices(item.category)) {
+    document.getElementById('f-price-hot').value = item.priceHot != null ? item.priceHot : '';
+    document.getElementById('f-price-cold').value = item.priceCold != null ? item.priceCold : '';
+    document.getElementById('f-price-blended').value = item.priceBlended != null ? item.priceBlended : '';
     document.getElementById('f-price').value = '';
   } else {
-    document.getElementById('f-price').value     = item.price;
+    const fallbackSingle = item.priceCold ?? item.priceHot ?? item.priceBlended ?? '';
+    document.getElementById('f-price').value     = fallbackSingle;
     document.getElementById('f-price-hot').value = '';
     document.getElementById('f-price-cold').value = '';
+    document.getElementById('f-price-blended').value = '';
   }
   document.getElementById('f-available').checked = item.available;
 
@@ -441,19 +461,21 @@ async function saveItem() {
   const price    = parseFloat(document.getElementById('f-price').value);
   const priceHot = parseFloat(document.getElementById('f-price-hot').value);
   const priceCold = parseFloat(document.getElementById('f-price-cold').value);
+  const priceBlended = parseFloat(document.getElementById('f-price-blended').value);
   const imageData = document.getElementById('f-image-data').value;
   const available = document.getElementById('f-available').checked;
 
-  const dualPriceCategory = usesDualPrices(category);
+  const dualPriceCategory = usesThreePrices(category);
   const hasSinglePrice = !isNaN(price);
-  const hasDualPrices = !isNaN(priceHot) || !isNaN(priceCold) || !isNaN(price);
+  const hasDualPrices = !isNaN(priceHot) && !isNaN(priceCold) && !isNaN(priceBlended);
 
   if (!name || !category || (dualPriceCategory ? !hasDualPrices : !hasSinglePrice)) {
     showToast('Please fill in all required fields.', 'error'); return;
   }
 
-  const resolvedHotPrice = dualPriceCategory ? (isNaN(priceHot) ? price : priceHot) : price;
-  const resolvedColdPrice = dualPriceCategory ? (isNaN(priceCold) ? price : priceCold) : price;
+  const resolvedHotPrice = dualPriceCategory ? priceHot : price;
+  const resolvedColdPrice = dualPriceCategory ? priceCold : price;
+  const resolvedBlendedPrice = dualPriceCategory ? priceBlended : null;
 
   const now = new Date().toISOString();
   const finalImageData = imageData || '🍵'; // Use emoji fallback if no image provided
@@ -469,35 +491,48 @@ async function saveItem() {
   if (dualPriceCategory) {
     itemPayload.priceHot = resolvedHotPrice;
     itemPayload.priceCold = resolvedColdPrice;
-    itemPayload.price = resolvedHotPrice;
+    itemPayload.priceBlended = resolvedBlendedPrice;
   } else {
-    itemPayload.price = price;
+    // Non three-price categories reuse one number across all persisted price columns
+    itemPayload.priceHot = price;
+    itemPayload.priceCold = price;
+    itemPayload.priceBlended = price;
   }
 
   if (editingId) {
     const item = menuItems.find(i => i.id === editingId);
+    // Optimistic update: apply changes locally and show immediately
+    const previousState = { ...item };
     Object.assign(item, itemPayload);
+    renderMenu();
+    closeModal('item-modal');
+
     saveMenuItemToSupabase(item, false).then(ok => {
       if (ok) {
         showToast(`"${name}" updated successfully.`, 'success');
-        closeModal('item-modal');
-        renderMenu();
       } else {
+        // Revert on failure
+        Object.assign(item, previousState);
+        renderMenu();
         showToast('Failed to save menu item. Check the console for the Supabase error.', 'error');
       }
     });
   } else {
     const newId = getNextMenuId();
     const newItem = { id: newId, createdAt: now, ...itemPayload };
+    // Optimistic add: show immediately, revert if Supabase fails
     menuItems.push(newItem);
+    renderMenu();
+    closeModal('item-modal');
+
     saveMenuItemToSupabase(newItem, true).then(ok => {
       if (ok) {
         showToast(`"${name}" added successfully.`, 'success');
-        closeModal('item-modal');
-        renderMenu();
       } else {
-        showToast('Failed to save menu item. Check the console for the Supabase error.', 'error');
+        // Remove optimistic item on failure
         menuItems = menuItems.filter(i => i.id !== newId);
+        renderMenu();
+        showToast('Failed to save menu item. Check the console for the Supabase error.', 'error');
       }
     });
   }
@@ -531,7 +566,7 @@ function confirmDelete() {
 
 // ── Clear Form ──
 function clearForm() {
-  ['f-name','f-category','f-price','f-price-hot','f-price-cold','f-image-upload','f-image-data'].forEach(id => { document.getElementById(id).value = ''; });
+  ['f-name','f-category','f-price','f-price-hot','f-price-cold','f-price-blended','f-image-upload','f-image-data'].forEach(id => { document.getElementById(id).value = ''; });
   document.getElementById('f-available').checked = true;
   document.getElementById('image-preview').innerHTML = `<i class="fas fa-camera" style="color:var(--text-muted); font-size:0.9rem;"></i>`;
   syncPriceInputs();

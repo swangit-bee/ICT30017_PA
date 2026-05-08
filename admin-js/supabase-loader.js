@@ -28,13 +28,18 @@ async function loadData(table, fallback, callback) {
  * @param {function} callback - Called whenever data changes
  */
 function watchData(table, callback) {
-  const subscription = supabase
-    .from(table)
-    .on('*', payload => {
-      console.info(`[Supabase] 📡 Real-time update on '${table}'`);
-      // Re-fetch the entire table to get updated data
-      loadData(table, null, callback);
-    })
+  // Supabase v2 API uses a different subscription syntax
+  const subscription = supabaseClient
+    .channel(`${table}_changes`)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: table },
+      (payload) => {
+        console.info(`[Supabase] 📡 Real-time update on '${table}'`);
+        // Re-fetch the entire table to get updated data
+        loadData(table, null, callback);
+      }
+    )
     .subscribe();
 
   // Store subscription ID for cleanup if needed

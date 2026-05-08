@@ -1,17 +1,22 @@
 // supabase-client.js
 
 // Initialize the Supabase client
+// Note: avoid creating a global `supabase` const that may shadow the library global
 const supabaseLib = window.supabase;
-const supabase = supabaseLib.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-window.supabase = supabase;
-window.supabaseClient = supabase;
+const supabaseClient = supabaseLib.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Expose the client under a non-conflicting name and also set `window.supabase` to the client
+// for compatibility with existing code that expects `supabase.from(...)` to work.
+window.supabaseClient = supabaseClient;
+window.supabase = supabaseClient;
+// Also expose globally for backward compatibility
+globalThis.supabase = supabaseClient;
 
 // ── Global State ───────────────────────────────────────────────────────────────
 window.supabaseAuthenticated = false;
 window.currentUser = null;
 
 // ── Authentication Management ────────────────────────────────────────────────
-supabase.auth.onAuthStateChange((event, session) => {
+supabaseClient.auth.onAuthStateChange((event, session) => {
   console.info(`[Supabase] Auth state changed. Event: ${event}`);
   
   if (event === 'SIGNED_IN' && session) {
@@ -37,7 +42,7 @@ supabase.auth.onAuthStateChange((event, session) => {
  */
 async function fetchUserRole(userId) {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await supabaseClient
       .from('employees')
       .select('role')
       .eq('id', userId)
@@ -67,7 +72,7 @@ async function fetchUserRole(userId) {
  * @returns {Promise<{user: object, error: object}>}
  */
 async function signIn(email, password) {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
   return { user: data?.user, error };
 }
 
@@ -75,7 +80,7 @@ async function signIn(email, password) {
  * Signs out the current user.
  */
 async function signOut() {
-  const { error } = await supabase.auth.signOut();
+  const { error } = await supabaseClient.auth.signOut();
   if (error) {
     console.error('[Supabase] Error signing out:', error.message);
   }

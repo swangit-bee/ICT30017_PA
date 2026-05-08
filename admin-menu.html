@@ -45,7 +45,7 @@
     .filter-chip:hover { border-color: var(--border-bright); color: var(--text-secondary); }
     .filter-chip.active { background: var(--green-pale); border-color: var(--border-bright); color: var(--green-accent); }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .price-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .price-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     #menu-count { font-size: 0.8rem; color: var(--text-muted); }
     .filter-row {
       display: grid;
@@ -113,9 +113,6 @@
         </div>
         <div class="category-filter" id="category-filter"></div>
         <span id="menu-count" style="margin-left:auto;"></span>
-        <button class="btn btn-secondary" onclick="compressExistingMenuImages()">
-          <i class="fas fa-compress-arrows-alt"></i> Compress Existing Images
-        </button>
         <button class="btn btn-primary" onclick="openAddModal()">
           <i class="fas fa-plus"></i> Add Item
         </button>
@@ -155,7 +152,6 @@
             <option value="Coffee">Coffee</option>
             <option value="Non-Coffee">Non Coffee</option>
             <option value="Tea">Tea</option>
-            <option value="Ice Blended">Ice Blended</option>
             <option value="Smoothies">Smoothies</option>
             <option value="Add On">Add On</option>
           </select>
@@ -175,6 +171,10 @@
           <div class="form-group" style="gap:4px;">
             <label class="form-label" for="f-price-cold">Cold</label>
             <input type="number" class="form-input" id="f-price-cold" placeholder="e.g. 9.50" step="0.50" min="0" />
+          </div>
+          <div class="form-group" style="gap:4px;">
+            <label class="form-label" for="f-price-blended">Blended</label>
+            <input type="number" class="form-input" id="f-price-blended" placeholder="e.g. 12.50" step="0.50" min="0" />
           </div>
         </div>
       </div>
