@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Staff Management — M Coffee Admin</title>
-  <meta name="description" content="Manage M Coffee staff accounts — approve, suspend, and add new staff." />
+  <meta name="description" content="Manage M Coffee staff accounts — add, suspend, reactivate, and delete staff." />
   <link rel="stylesheet" href="admin-css/global-admin.css" />
   <link rel="stylesheet" href="admin-css/sidebar-admin.css" />
   <link rel="stylesheet" href="admin-css/component-admin.css" />
@@ -13,7 +13,7 @@
     .staff-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 24px; }
     .staff-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--green-primary), var(--green-accent)); display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; color: #fff; flex-shrink: 0; }
     .action-group { display: flex; gap: 6px; }
-    .pending-highlight { background: rgba(244,162,97,0.05) !important; }
+    .suspended-highlight { background: rgba(231,76,60,0.05) !important; }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   </style>
 </head>
@@ -40,15 +40,15 @@
           <div class="kpi-value" id="kpi-approved">0</div>
           <div class="kpi-label">Active Staff</div>
         </div>
-        <div class="kpi-card gold" style="padding:16px;">
-          <div class="kpi-icon"><i class="fas fa-user-clock"></i></div>
-          <div class="kpi-value" id="kpi-pending">0</div>
-          <div class="kpi-label">Pending Approval</div>
-        </div>
         <div class="kpi-card red" style="padding:16px;">
           <div class="kpi-icon"><i class="fas fa-user-slash"></i></div>
           <div class="kpi-value" id="kpi-suspended">0</div>
           <div class="kpi-label">Suspended</div>
+        </div>
+        <div class="kpi-card gold" style="padding:16px;">
+          <div class="kpi-icon"><i class="fas fa-user-plus"></i></div>
+          <div class="kpi-value" id="kpi-invited">0</div>
+          <div class="kpi-label">Invited</div>
         </div>
       </div>
 
@@ -57,8 +57,8 @@
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
           <div class="tab-nav" id="staff-tabs">
             <button class="tab-btn active" onclick="setTab('all')">All Staff</button>
-            <button class="tab-btn" onclick="setTab('pending')">Pending</button>
-            <button class="tab-btn" onclick="setTab('approved')">Active</button>
+            <button class="tab-btn" onclick="setTab('active')">Active</button>
+            <button class="tab-btn" onclick="setTab('invited')">Invited</button>
             <button class="tab-btn" onclick="setTab('suspended')">Suspended</button>
           </div>
           <div class="search-wrap">
@@ -77,11 +77,9 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th>Staff</th>
+                <th>Name</th>
                 <th>Email</th>
-                <th>Phone</th>
                 <th>Role</th>
-                <th>Join Date</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
@@ -123,17 +121,9 @@
         <label class="form-label">Email Address *</label>
         <input type="email" class="form-input" id="sf-email" placeholder="e.g. name@mcoffee.com" />
       </div>
-      <div class="form-group">
-        <label class="form-label">Phone Number *</label>
-        <input type="tel" class="form-input" id="sf-phone" placeholder="e.g. 0123456789" />
-      </div>
-      <div class="form-group">
-        <label class="form-label">Initial Password *</label>
-        <input type="password" class="form-input" id="sf-password" placeholder="Set a temporary password" />
-      </div>
       <div style="background:var(--info-pale);border:1px solid rgba(76,201,240,0.2);border-radius:var(--radius-sm);padding:10px 12px;font-size:0.78rem;color:var(--info);">
         <i class="fas fa-info-circle" style="margin-right:6px;"></i>
-        Staff will be added as <strong>Pending</strong>. Approve them to activate their login access.
+        Staff will be added as <strong>Invited</strong>. A first-login password setup email will be sent.
       </div>
     </div>
     <div class="modal-footer">
@@ -158,14 +148,10 @@
 </div>
 
 <script src="admin-js/mock-data.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
-<script src="admin-js/firebase-config.js"></script>
-<script src="admin-js/firebase-client.js"></script>
-<script src="admin-js/firebase-loader.js"></script>
-<script src="admin-js/firebase-seed.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="admin-js/supabase-config.js"></script>
+<script src="admin-js/supabase-client.js"></script>
+<script src="admin-js/supabase-loader.js"></script>
 <script src="admin-js/sidebar.js"></script>
 <script src="admin-js/staff.js"></script>
 </body>

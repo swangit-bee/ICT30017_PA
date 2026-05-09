@@ -6,6 +6,7 @@ const supabaseLib = window.supabase;
 const supabaseClient = supabaseLib.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 // Expose the client under a non-conflicting name and also set `window.supabase` to the client
 // for compatibility with existing code that expects `supabase.from(...)` to work.
+window.supabaseLib = supabaseLib;
 window.supabaseClient = supabaseClient;
 window.supabase = supabaseClient;
 // Also expose globally for backward compatibility
