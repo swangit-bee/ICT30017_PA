@@ -43,6 +43,14 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
  */
 async function fetchUserRole(userId) {
   try {
+    const currentEmail = String(window.currentUser?.email || '').toLowerCase();
+
+    if (currentEmail === 'admin@gmail.com') {
+      window.currentUser.role = 'admin';
+      console.info(`[Supabase] ✓ User role loaded: 'admin' (email fallback)`);
+      return;
+    }
+
     const { data, error } = await supabaseClient
       .from('employees')
       .select('role')

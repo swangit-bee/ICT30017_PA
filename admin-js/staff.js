@@ -30,7 +30,8 @@ function normalizeStaffRecord(record) {
     id: String(record.id || ''),
     fullName: String(record.fullName || record.name || '').trim(),
     email: String(record.email || '').trim().toLowerCase(),
-    role: String(record.role || 'Barista').trim(),
+    phone: String(record.phone || record.phone_number || '').trim(),
+    role: String(record.role || 'staff').trim().toLowerCase(),
     status: normalizeStatus(record.status),
     joinDate: String(joinDate).slice(0, 10)
   };
@@ -64,6 +65,20 @@ function makeTempPassword(length = 10) {
     result += alphabet[Math.floor(Math.random() * alphabet.length)];
   }
   return result;
+}
+
+function toStaffDatabaseRecord(record) {
+  return {
+    id: record.id,
+    name: record.fullName,
+    email: record.email,
+    role: 'staff',
+    status: record.status || 'invited',
+    phone_number: record.phone || null,
+    password_setup_required: true,
+    date_added: new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  };
 }
 
 function getSecondaryAuthClient() {
@@ -128,7 +143,7 @@ async function requireAdminAccess() {
 }
 
 async function persistStaffRecord(record, successMessage, errorMessage) {
-  const { error } = await supabase.from(STAFF_TABLE).upsert([record], { onConflict: 'id' });
+  const { error } = await supabase.from(STAFF_TABLE).upsert([toStaffDatabaseRecord(record)], { onConflict: 'id' });
   if (error) {
     showStaffMessage(errorMessage, 'error');
     return false;
@@ -197,7 +212,7 @@ function getRecordMatchesTab(record) {
 function renderStaff() {
   const search = String(document.getElementById('staff-search')?.value || '').toLowerCase();
   const filtered = staffList.filter(record => {
-    const searchable = [record.fullName, record.email, record.role, record.id].join(' ').toLowerCase();
+    const searchable = [record.fullName, record.email, record.phone, record.role, record.id].join(' ').toLowerCase();
     return getRecordMatchesTab(record) && searchable.includes(search);
   });
 
@@ -221,7 +236,7 @@ function renderStaff() {
 
     const safeName = escapeHtml(record.fullName);
     const safeEmail = escapeHtml(record.email);
-    const safeRole = escapeHtml(record.role);
+    const safePhone = escapeHtml(record.phone || '—');
     const safeStatusDetails = escapeHtml(statusUi.details);
     const safeStatusLabel = escapeHtml(statusUi.label);
 
@@ -248,7 +263,7 @@ function renderStaff() {
           </div>
         </td>
         <td style="font-size:0.82rem;">${safeEmail}</td>
-        <td><span class="badge badge-muted">${safeRole}</span></td>
+        <td style="font-size:0.82rem;">${safePhone}</td>
         <td>
           <span class="badge ${statusUi.cls}">${safeStatusLabel}</span>
           ${safeStatusDetails ? `<div style="font-size:0.7rem;color:var(--text-muted);margin-top:4px;">${safeStatusDetails}</div>` : ''}
@@ -259,7 +274,7 @@ function renderStaff() {
 }
 
 function openAddStaff() {
-  ['sf-name', 'sf-role', 'sf-email'].forEach(id => {
+  ['sf-name', 'sf-phone', 'sf-email'].forEach(id => {
     const element = document.getElementById(id);
     if (element) element.value = '';
   });
@@ -268,10 +283,10 @@ function openAddStaff() {
 
 async function saveStaff() {
   const fullName = document.getElementById('sf-name').value.trim();
-  const role = document.getElementById('sf-role').value;
+  const phone = document.getElementById('sf-phone').value.trim();
   const email = document.getElementById('sf-email').value.trim().toLowerCase();
 
-  if (!fullName || !role || !email) {
+  if (!fullName || !email) {
     showStaffMessage('Please fill in all required fields.', 'error');
     return;
   }
@@ -298,14 +313,14 @@ async function saveStaff() {
     email,
     password: tempPassword,
     options: {
-      data: { full_name: fullName, role }
+      data: { full_name: fullName, role: 'staff' }
     }
   });
 
-  let staffId = signUpData?.user?.id || `ST-${Date.now()}`;
+  let staffId = signUpData?.user?.id || makeUuid();
   if (signUpError) {
     console.warn('Staff auth signup failed, continuing with staff record creation:', signUpError);
-    staffId = `ST-${Date.now()}`;
+    staffId = makeUuid();
   }
 
   const now = new Date().toISOString();
@@ -313,9 +328,10 @@ async function saveStaff() {
     id: staffId,
     fullName,
     email,
-    role,
+    phone,
+    phone_number: phone || null,
+    role: 'staff',
     status: 'invited',
-    joinDate: now.slice(0, 10),
     tempPasswordIssuedAt: now
   });
 

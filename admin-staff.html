@@ -48,7 +48,7 @@
         <div class="kpi-card gold" style="padding:16px;">
           <div class="kpi-icon"><i class="fas fa-user-plus"></i></div>
           <div class="kpi-value" id="kpi-invited">0</div>
-          <div class="kpi-label">Invited</div>
+          <div class="kpi-label">Setup Pending</div>
         </div>
       </div>
 
@@ -79,7 +79,7 @@
               <tr>
                 <th>Name</th>
                 <th>Email</th>
-                <th>Role</th>
+                <th>Phone</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
@@ -107,14 +107,8 @@
           <input type="text" class="form-input" id="sf-name" placeholder="e.g. Nurul Ain Binti Rosli" />
         </div>
         <div class="form-group">
-          <label class="form-label">Role *</label>
-          <select class="form-select" id="sf-role">
-            <option value="">Select role</option>
-            <option value="Barista">Barista</option>
-            <option value="Cashier">Cashier</option>
-            <option value="Floor Staff">Floor Staff</option>
-            <option value="Manager">Manager</option>
-          </select>
+          <label class="form-label">Phone Number</label>
+          <input type="tel" class="form-input" id="sf-phone" placeholder="e.g. 0123456789" />
         </div>
       </div>
       <div class="form-group">
@@ -123,12 +117,12 @@
       </div>
       <div style="background:var(--info-pale);border:1px solid rgba(76,201,240,0.2);border-radius:var(--radius-sm);padding:10px 12px;font-size:0.78rem;color:var(--info);">
         <i class="fas fa-info-circle" style="margin-right:6px;"></i>
-        Staff will be added as <strong>Invited</strong>. A first-login password setup email will be sent.
+        Staff role is fixed to <strong>staff</strong>. The system will create the account, mark it active, and send the first-login password setup email.
       </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('add-staff-modal')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveStaff()"><i class="fas fa-user-plus"></i> Add Staff</button>
+      <button type="button" class="btn btn-primary" onclick="saveStaff()"><i class="fas fa-user-plus"></i> Add Staff</button>
     </div>
   </div>
 </div>

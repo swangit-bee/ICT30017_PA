@@ -10,6 +10,31 @@ function isSupabaseNetworkError(error) {
   return error?.name === 'AuthRetryableFetchError' || /Load failed|network connection was lost|fetch/i.test(message);
 }
 
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function signInWithRetry(email, password, attempts = 2) {
+  let lastError = null;
+
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+
+    if (!error) {
+      return { data, error: null };
+    }
+
+    lastError = error;
+    if (!isSupabaseNetworkError(error) || attempt === attempts) {
+      return { data: null, error };
+    }
+
+    await wait(500 * attempt);
+  }
+
+  return { data: null, error: lastError };
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   const loginForm = document.getElementById('loginForm');
   const message = document.getElementById('message');
@@ -29,6 +54,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   await waitForSupabase();
+
+  const { data: sessionData } = await supabaseClient.auth.getSession();
+  const existingUser = sessionData?.session?.user;
+  if (existingUser && String(existingUser.email || '').toLowerCase() === ADMIN_EMAIL) {
+    window.location.href = 'admin-dashboard.html';
+    return;
+  }
 
   const findStaffProfile = async (email, userId) => {
     const lowerEmail = String(email || '').toLowerCase();
@@ -114,7 +146,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       const loginEmail = emailInput.value.trim().toLowerCase();
-      const { data, error } = await supabaseClient.auth.signInWithPassword({ email: loginEmail, password });
+      const { data, error } = await signInWithRetry(loginEmail, password);
       if (error) {
         console.error('[Login] Supabase auth error:', error);
         if (isSupabaseNetworkError(error)) {
