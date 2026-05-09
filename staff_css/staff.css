@@ -102,8 +102,8 @@ body {
 }
 
 .logo-image {
-    width: 100%;
-    height: 100%;
+    width: 70%;
+    height: 70%;
     object-fit: contain;
     display: block;
 }
@@ -139,7 +139,7 @@ body {
 }
 
 .nav-section-label {
-    font-size: 0.65rem;
+    font-size: 0.90rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.1em;
@@ -991,4 +991,32 @@ body {
 .accept-scheduled-btn:hover {
     transform: scale(1.02);
     filter: brightness(0.98);
+}
+
+/* Material Icons Styling */
+.material-icons {
+    font-size: 22px;
+    vertical-align: middle;
+}
+
+.nav-icon {
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.sidebar-user-avatar .material-icons {
+    font-size: 20px;
+    color: white;
+}
+
+.notification-icon .material-icons {
+    font-size: 22px;
+    color: white;
 }

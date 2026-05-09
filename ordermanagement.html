@@ -6,6 +6,7 @@
     <title>Smart M Coffee - Order Management</title>
     <link rel="stylesheet" href="staff_css/staff.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 </head>
 <body>
     <div class="sidebar">
@@ -18,17 +19,17 @@
             <div class="logo-sub">Staff Dashboard</div>
         </div>
         
-        <div class="sidebar-nav">
-            <div class="nav-section-label">MAIN</div>
-            <a href="ordermanagement.html" class="nav-item active">
-                <div class="nav-icon">📋</div>
-                <span>Order Management</span>
-            </a>
-            <a href="menu.html" class="nav-item">
-                <div class="nav-icon">🍔</div>
-                <span>Menu Management</span>
-            </a>
-        </div>
+      <div class="sidebar-nav">
+    <div class="nav-section-label">MAIN MENU</div>
+    <a href="ordermanagement.html" class="nav-item active">
+        <i class="material-icons nav-icon">assignment_turned_in</i>
+        <span>Order Management</span>
+    </a>
+    <a href="menu.html" class="nav-item">
+        <i class="material-icons nav-icon">restaurant</i>
+        <span>Menu Management</span>
+    </a>
+</div>
         
         <div class="sidebar-footer">
             <div class="sidebar-user">
@@ -53,7 +54,7 @@
         <div class="content-area">
             <div class="section-header">
                 <h2>Scheduled Orders</h2>
-                <span style="font-size: 13px; color: #7A8A7A;">Orders waiting for admin approval or ready to accept</span>
+                
             </div>
             <div class="queue-table">
                 <table>
@@ -72,7 +73,7 @@
 
             <div class="section-header">
                 <h2>Active Orders</h2>
-                <span style="font-size: 13px; color: #7A8A7A;">FIFO · Oldest first</span>
+                
             </div>
             <div class="orders-grid" id="ordersGrid"></div>
         </div>
