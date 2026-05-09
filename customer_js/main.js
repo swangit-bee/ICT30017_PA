@@ -166,7 +166,7 @@ document.addEventListener(
 
 function initializeMobileMenu() {
 
-  const mobileMenuBtn =
+  const oldBtn =
     document.getElementById(
       'mobile-menu-btn'
     );
@@ -177,9 +177,21 @@ function initializeMobileMenu() {
     );
 
   if (
-    !mobileMenuBtn ||
+    !oldBtn ||
     !mobileNav
   ) return;
+
+  /* REMOVE OLD EVENT LISTENERS */
+
+  const mobileMenuBtn =
+    oldBtn.cloneNode(true);
+
+  oldBtn.parentNode.replaceChild(
+    mobileMenuBtn,
+    oldBtn
+  );
+
+  /* ADD CLEAN EVENT */
 
   mobileMenuBtn.addEventListener(
     'click',
