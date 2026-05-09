@@ -18,7 +18,10 @@
     </a>
 
     <!-- NAVIGATION -->
-    <div class="nav-links">
+    <div
+  class="nav-links"
+  id="mobile-nav"
+>
 
       <a
         href="home.html"
@@ -45,29 +48,43 @@
       </a>
 
     </div>
+  
 
-    <!-- CART -->
-    <div class="navbar-mobile-actions">
+   <!-- CART + MOBILE MENU -->
+<div class="navbar-mobile-actions">
 
-      <a
-        href="cart.html"
-        class="cart-icon"
-        aria-label="Shopping Cart"
-      >
+  <!-- CART -->
 
-        <i class="ph ph-shopping-cart cart-icon-md"></i>
+  <a
+    href="cart.html"
+    class="cart-icon"
+    aria-label="Shopping Cart"
+  >
 
-        <span
-          class="cart-badge"
-          id="global-cart-count"
-        >
-          0
-        </span>
+    <i class="ph ph-shopping-cart cart-icon-md"></i>
 
-      </a>
+    <span
+      class="cart-badge"
+      id="global-cart-count"
+    >
+      0
+    </span>
 
-    </div>
+  </a>
 
-  </div>
+  <!-- MOBILE MENU BUTTON -->
+
+  <button
+    class="mobile-menu-btn"
+    id="mobile-menu-btn"
+    aria-label="Toggle Menu"
+  >
+
+    <i class="ph ph-list"></i>
+
+  </button>
+
+</div>
+</div>
 
 </nav>

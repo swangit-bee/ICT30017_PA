@@ -30,6 +30,7 @@ async function loadComponent(id, file) {
     updateCartBadge();
 
     updateStickyOffsets();
+    initializeMobileMenu();
 
   } catch (error) {
 
@@ -159,3 +160,52 @@ document.addEventListener(
     );
   }
 );
+/* ================================
+   MOBILE MENU
+================================ */
+
+function initializeMobileMenu() {
+
+  const mobileMenuBtn =
+    document.getElementById(
+      'mobile-menu-btn'
+    );
+
+  const mobileNav =
+    document.getElementById(
+      'mobile-nav'
+    );
+
+  if (
+    !mobileMenuBtn ||
+    !mobileNav
+  ) return;
+
+  mobileMenuBtn.addEventListener(
+    'click',
+    () => {
+
+      mobileNav.classList.toggle(
+        'active'
+      );
+
+      const icon =
+        mobileMenuBtn.querySelector('i');
+
+      if (
+        mobileNav.classList.contains(
+          'active'
+        )
+      ) {
+
+        icon.className =
+          'ph ph-x';
+
+      } else {
+
+        icon.className =
+          'ph ph-list';
+      }
+    }
+  );
+}

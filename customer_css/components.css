@@ -52,6 +52,32 @@
   align-items: center;
   gap: 2rem;
 }
+/* ================================
+   MOBILE MENU BUTTON
+================================ */
+
+.mobile-menu-btn {
+
+  display: none;
+
+  align-items: center;
+  justify-content: center;
+
+  width: 44px;
+  height: 44px;
+
+  border: none;
+
+  background: transparent;
+
+  cursor: pointer;
+
+  color: var(--dark-green);
+
+  font-size: 1.9rem;
+
+  flex-shrink: 0;
+}
 
 .nav-link {
   position: relative;
@@ -95,6 +121,13 @@
 ================================ */
 
 .navbar-mobile-actions {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 0.75rem;
+
   flex-shrink: 0;
 }
 
@@ -468,42 +501,93 @@
 
 @media (max-width: 768px) {
 
-  .nav-links {
-    gap: 1rem;
+  .navbar .container {
+
+    position: relative;
   }
 
-  .nav-logo {
-    width: 56px;
-    height: 46px;
+  .mobile-menu-btn {
+
+    display: flex;
+  }
+
+  .nav-links {
+
+  position: absolute;
+
+  top: calc(100% + 12px);
+
+  left: 0;
+  right: 0;
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: flex-start;
+
+  gap: 1.5rem;
+
+  padding: 1.5rem;
+
+  border-radius:
+    var(--border-radius-lg);
+
+  background:
+    var(--dark-green);
+
+  box-shadow:
+    0 12px 30px rgba(0,0,0,0.18);
+
+  z-index: 999;
+
+  opacity: 0;
+
+  visibility: hidden;
+
+  pointer-events: none;
+
+  transform: translateY(-10px);
+
+  transition: all 0.3s ease;
+}
+
+
+  .nav-links.active {
+
+  opacity: 1;
+
+  visibility: visible;
+
+  pointer-events: auto;
+
+  transform: translateY(0);
+}
+
+  .nav-link {
+
+    width: 100%;
+
+    color: white;
+
+    font-size: 1.05rem;
+
+    font-weight: 600;
+  }
+
+  .nav-link::after {
+
+    display: none;
   }
 
   .floating-cart-btn {
+
     left: 16px;
     right: 16px;
     bottom: 16px;
 
     min-width: auto;
   }
-}
-
-@media (max-width: 520px) {
-
-  .navbar .container {
-    gap: 0.75rem;
-  }
-
-  .nav-logo {
-    width: 48px;
-    height: 40px;
-  }
-
-  .nav-links {
-  gap: 0.45rem;
-}
-
-.nav-link {
-  font-size: 0.82rem;
-}
 }
 /* ================================
    TOAST NOTIFICATION
@@ -565,6 +649,7 @@
 
   color: var(--secondary-color);
 }
+
 
 
 
