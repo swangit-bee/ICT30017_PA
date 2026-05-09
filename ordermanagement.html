@@ -9,33 +9,33 @@
 </head>
 <body>
     <div class="sidebar">
-        <div class="logo">
-            <span class="logo-icon">☕</span>
-            <div class="logo-text">SMART M COFFEE</div>
+        <div class="sidebar-logo">
+            <div class="logo-icon-wrap">
+                <img src="images/Mcafe_logo.png" alt="Smart M Coffee" class="logo-image" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <span class="logo-fallback" style="display: none;">☕</span>
+            </div>
+            <div class="logo-name">SMART M COFFEE</div>
             <div class="logo-sub">Staff Dashboard</div>
         </div>
-        <div class="nav-menu">
-            <div class="nav-item-container">
-                <a href="ordermanagement.html" class="nav-item active">
-                    <span class="icon">📋</span>
-                    <span>Order Management</span>
-                </a>
-            </div>
-            <div class="nav-item-container">
-                <a href="menu.html" class="nav-item">
-                    <span class="icon">🍔</span>
-                    <span>Menu Management</span>
-                </a>
-            </div>
+        
+        <div class="sidebar-nav">
+            <div class="nav-section-label">MAIN</div>
+            <a href="ordermanagement.html" class="nav-item active">
+                <div class="nav-icon">📋</div>
+                <span>Order Management</span>
+            </a>
+            <a href="menu.html" class="nav-item">
+                <div class="nav-icon">🍔</div>
+                <span>Menu Management</span>
+            </a>
         </div>
         
-        <!-- Staff Profile Section -->
         <div class="sidebar-footer">
-            <div class="staff-profile">
-                <div class="staff-avatar" id="staffAvatar">👩‍🍳</div>
-                <div class="staff-info">
-                    <div class="staff-name" id="staffName">Sarah Johnson</div>
-                    <div class="staff-role" id="staffRole">Barista</div>
+            <div class="sidebar-user">
+                <div class="sidebar-user-avatar" id="staffAvatar">👩‍🍳</div>
+                <div>
+                    <div class="sidebar-user-name" id="staffName">Sarah Johnson</div>
+                    <div class="sidebar-user-role" id="staffRole">Barista</div>
                 </div>
             </div>
         </div>
@@ -43,17 +43,16 @@
 
     <div class="main-content">
         <div class="top-header">
-            <div class="page-title">📋 Order Management</div>
+            <div class="page-title">Order Management</div>
             <div class="header-right">
                 <div class="clock" id="clock"></div>
-                <div class="notification-icon">🔔</div>
+                <div class="notification-icon"></div>
             </div>
         </div>
 
         <div class="content-area">
-            <!-- Scheduled Orders Table (Pending Approval + Approved) -->
             <div class="section-header">
-                <h2>📅 Scheduled Orders</h2>
+                <h2>Scheduled Orders</h2>
                 <span style="font-size: 13px; color: #7A8A7A;">Orders waiting for admin approval or ready to accept</span>
             </div>
             <div class="queue-table">
@@ -71,26 +70,6 @@
                 </table>
             </div>
 
-            <!-- Queue Overview Table (Active Orders) -->
-            <div class="section-header">
-                <h2>Queue Overview</h2>
-                <span style="font-size: 13px; color: #7A8A7A;">Active orders being processed</span>
-            </div>
-            <div class="queue-table">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Order ID</th>
-                            <th>Items</th>
-                            <th>Time in Queue</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody id="queueTableBody"></tbody>
-                </table>
-            </div>
-
-            <!-- Active Orders Cards -->
             <div class="section-header">
                 <h2>Active Orders</h2>
                 <span style="font-size: 13px; color: #7A8A7A;">FIFO · Oldest first</span>
@@ -99,34 +78,32 @@
         </div>
     </div>
 
-    <!-- Modal Popup -->
     <div id="orderModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
-                <h3>📋 Order Details</h3>
+                <h3>Order Details</h3>
                 <button class="modal-close" id="modalClose">&times;</button>
             </div>
             <div class="modal-body" id="modalBody"></div>
             <div class="modal-footer">
                 <div class="modal-time-control">
-                    <button class="modal-time-down" id="modalTimeDown">−</button>
+                    <button class="modal-time-down" id="modalTimeDown">-</button>
                     <span id="modalQueueTime">0</span>
                     <span>mins</span>
                     <button class="modal-time-up" id="modalTimeUp">+</button>
                 </div>
-                <button class="modal-ready-btn" id="modalReadyBtn">✅ Ready</button>
+                <button class="modal-ready-btn" id="modalReadyBtn">Ready</button>
             </div>
         </div>
     </div>
 
     <script>
         // ========== GLOBAL VARIABLES ==========
-        let orders = [];              // Active orders (in progress)
-        let scheduledOrders = [];     // Scheduled orders (pending approval OR approved)
+        let orders = [];
+        let scheduledOrders = [];
         let currentOrderId = null;
         let currentQueueTime = 0;
         
-        // ========== CLOCK FUNCTION ==========
         function updateClock() {
             const now = new Date();
             document.getElementById('clock').innerText = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -134,7 +111,6 @@
         setInterval(updateClock, 1000);
         updateClock();
 
-        // ========== TOAST NOTIFICATION ==========
         function showToast(message) {
             const toast = document.createElement('div');
             toast.className = 'toast-notification';
@@ -143,16 +119,12 @@
             setTimeout(() => toast.remove(), 3000);
         }
 
-        // ========== LOAD DATA FROM LOCALSTORAGE ==========
         function loadData() {
-            // Load scheduled orders (both pending approval AND approved)
             let storedScheduled = JSON.parse(localStorage.getItem('scheduledOrders'));
             if (!storedScheduled || storedScheduled.length === 0) {
                 scheduledOrders = [
-                    // Pending approval (no button, just waiting for admin)
                     { id: "#3001", items: [{ name: "Pumpkin Spice Latte", qty: 3, modifier: "whipped cream" }, { name: "Christmas Blend", qty: 2, modifier: "extra hot" }], scheduledTime: "2025-05-10T15:00:00", status: "pending_approval" },
                     { id: "#3002", items: [{ name: "Peppermint Mocha", qty: 2, modifier: "no sugar" }], scheduledTime: "2025-05-11T14:30:00", status: "pending_approval" },
-                    // Approved by admin (shows Accept button)
                     { id: "#2001", items: [{ name: "Caramel Brulee Latte", qty: 2, modifier: "extra shot" }], scheduledTime: "2025-05-08T12:00:00", status: "approved" },
                     { id: "#2002", items: [{ name: "Irish Cream Coffee", qty: 1, modifier: "whipped cream" }], scheduledTime: "2025-05-08T13:00:00", status: "approved" }
                 ];
@@ -161,7 +133,6 @@
                 scheduledOrders = storedScheduled;
             }
             
-            // Load active orders (in progress)
             let storedOrders = JSON.parse(localStorage.getItem('coffeeOrders'));
             if (!storedOrders || storedOrders.length === 0) {
                 orders = [
@@ -182,12 +153,10 @@
             localStorage.setItem('coffeeOrders', JSON.stringify(orders));
         }
 
-        // ========== ACCEPT APPROVED SCHEDULED ORDER ==========
         function acceptScheduledOrder(orderId) {
             const orderIndex = scheduledOrders.findIndex(o => o.id === orderId);
             if (orderIndex !== -1 && scheduledOrders[orderIndex].status === 'approved') {
                 const order = scheduledOrders[orderIndex];
-                // Move to active orders with status 'accept'
                 const newOrder = {
                     id: order.id,
                     time: "just now",
@@ -201,11 +170,10 @@
                 scheduledOrders.splice(orderIndex, 1);
                 saveAll();
                 renderAll();
-                showToast(`✅ Order ${orderId} has been accepted and moved to active orders. Staff can now start preparing.`);
+                showToast(` Order ${orderId} has been accepted and moved to active orders.`);
             }
         }
 
-        // ========== UPDATE ORDER STATUS ==========
         function updateOrderStatus(orderId, newStatus, message) {
             const order = orders.find(o => o.id === orderId);
             if (order && order.status !== newStatus) {
@@ -228,7 +196,6 @@
             }
         }
 
-        // ========== MODAL FUNCTIONS ==========
         const modal = document.getElementById('orderModal');
         const modalBody = document.getElementById('modalBody');
         const modalClose = document.getElementById('modalClose');
@@ -251,7 +218,7 @@
                     <div class="order-detail-item">
                         <div>
                             <div class="order-detail-name">${item.name}</div>
-                            ${item.modifier ? `<div class="order-detail-modifier">📝 ${item.modifier}</div>` : ''}
+                            ${item.modifier ? `<div class="order-detail-modifier"> ${item.modifier}</div>` : ''}
                         </div>
                         <div class="order-detail-qty">x${item.qty}</div>
                     </div>
@@ -261,8 +228,8 @@
             modalBody.innerHTML = `
                 <div class="order-detail-section">
                     <div class="order-detail-id">Order ID: ${order.id}</div>
-                    ${order.isScheduled ? `<div class="order-type-badge scheduled">📅 Scheduled Order</div>` : '<div class="order-type-badge regular">🔄 Regular Order</div>'}
-                    ${order.scheduledTime ? `<div class="order-scheduled-time">⏰ Scheduled for: ${new Date(order.scheduledTime).toLocaleString()}</div>` : ''}
+                    ${order.isScheduled ? `<div class="order-type-badge scheduled"> Scheduled Order</div>` : '<div class="order-type-badge regular"> Regular Order</div>'}
+                    ${order.scheduledTime ? `<div class="order-scheduled-time"> Scheduled for: ${new Date(order.scheduledTime).toLocaleString()}</div>` : ''}
                 </div>
                 ${itemsHtml}
             `;
@@ -280,7 +247,7 @@
                 currentQueueTime++;
                 updateModalTimeDisplay();
                 updateQueueTime(currentOrderId, currentQueueTime);
-                showToast(`⏱ Wait time increased to ${currentQueueTime} min${currentQueueTime !== 1 ? 's' : ''}`);
+                showToast(` Wait time increased to ${currentQueueTime} min${currentQueueTime !== 1 ? 's' : ''}`);
             }
         }
         
@@ -289,9 +256,9 @@
                 currentQueueTime--;
                 updateModalTimeDisplay();
                 updateQueueTime(currentOrderId, currentQueueTime);
-                showToast(`⏱ Wait time decreased to ${currentQueueTime} min${currentQueueTime !== 1 ? 's' : ''}`);
+                showToast(` Wait time decreased to ${currentQueueTime} min${currentQueueTime !== 1 ? 's' : ''}`);
             } else if (currentQueueTime === 0) {
-                showToast("⏱ Wait time cannot be negative");
+                showToast(" Wait time cannot be negative");
             }
         }
         
@@ -303,25 +270,24 @@
             if (!currentOrderId) return;
             const order = orders.find(o => o.id === currentOrderId);
             if (order && order.status !== 'ready' && order.status !== 'completed') {
-                updateOrderStatus(currentOrderId, 'ready', `🎉 Order ${currentOrderId} is READY for pickup! Customer has been notified.`);
+                updateOrderStatus(currentOrderId, 'ready', ` Order ${currentOrderId} is READY for pickup!`);
                 closeModal();
             } else if (order && order.status === 'ready') {
-                showToast(`✅ Order ${currentOrderId} is already marked as READY.`);
+                showToast(` Order ${currentOrderId} is already marked as READY.`);
                 closeModal();
             } else if (order && order.status === 'completed') {
-                showToast(`❌ Order ${currentOrderId} is already COMPLETED.`);
+                showToast(` Order ${currentOrderId} is already COMPLETED.`);
                 closeModal();
             }
         }
 
-        // ========== RENDER SCHEDULED ORDERS TABLE ==========
         function renderScheduledTable() {
             const tbody = document.getElementById('scheduledTableBody');
             if (!tbody) return;
             tbody.innerHTML = '';
             
             if (scheduledOrders.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 48px; color: #7A8A7A;">📭 No scheduled orders.  <tr></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 48px; color: #7A8A7A;"> No scheduled orders.     </span></tr>';
                 return;
             }
             
@@ -329,32 +295,29 @@
                 const itemsText = order.items.map(i => `${i.name} x${i.qty} ${i.modifier ? `(${i.modifier})` : ''}`).join(', ');
                 const scheduledTimeDisplay = new Date(order.scheduledTime).toLocaleString();
                 
-                let statusStyle = '';
-                let statusText = '';
-                let actionButton = '';
+                let statusStyle = '', statusText = '', actionButton = '';
                 
                 if (order.status === 'pending_approval') {
                     statusStyle = 'background: #E8A735; color: white;';
                     statusText = 'Pending Approval';
-                    actionButton = '<span style="color: #8A9A8A; font-size: 12px;">—</span>';
+                    actionButton = '<span style="color: #8A9A8A; font-size: 12px;">-</span>';
                 } else if (order.status === 'approved') {
                     statusStyle = 'background: #5E8C61; color: white;';
                     statusText = 'Approved';
-                    actionButton = `<button class="accept-scheduled-btn" data-id="${order.id}">✅ Accept</button>`;
+                    actionButton = `<button class="accept-scheduled-btn" data-id="${order.id}"> Accept</button>`;
                 }
                 
                 const row = document.createElement('tr');
                 row.innerHTML = `
-                    <td style="font-weight: 600;">${order.id} <span class="scheduled-badge">📅 Scheduled</span></td>
+                    <td style="font-weight: 600;">${order.id} <span class="scheduled-badge"> Scheduled</span></td>
                     <td>${itemsText}</td>
-                    <td>⏰ ${scheduledTimeDisplay}</td>
+                    <td> ${scheduledTimeDisplay}</td>
                     <td><span class="status-badge-small" style="${statusStyle}">${statusText}</span></td>
-                    <td>${actionButton}</span></td>
+                    <td>${actionButton}</td>
                 `;
                 tbody.appendChild(row);
             });
             
-            // Add event listeners to accept buttons
             document.querySelectorAll('.accept-scheduled-btn').forEach(btn => {
                 btn.addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -363,45 +326,6 @@
             });
         }
 
-        // ========== RENDER QUEUE TABLE ==========
-        function renderQueueTable() {
-            const tbody = document.getElementById('queueTableBody');
-            if (!tbody) return;
-            tbody.innerHTML = '';
-            
-            const activeOrders = orders.filter(o => o.status !== 'completed');
-            
-            if (activeOrders.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 48px; color: #7A8A7A;">🎉 No active orders! All orders completed.  </td></tr>';
-                return;
-            }
-            
-            activeOrders.forEach(order => {
-                let statusStyle = '', statusText = '';
-                switch(order.status) {
-                    case 'accept': statusStyle = 'background: #5E8C61; color: white;'; statusText = 'Accepted'; break;
-                    case 'pending': statusStyle = 'background: #7FA37F; color: white;'; statusText = 'Pending'; break;
-                    case 'preparing': statusStyle = 'background: #3F6F4A; color: white;'; statusText = 'Preparing'; break;
-                    case 'ready': statusStyle = 'background: #5E8C61; color: white;'; statusText = 'Ready'; break;
-                    default: statusStyle = 'background: #A0A0A0; color: white;'; statusText = order.status;
-                }
-                
-                const itemsText = order.items.map(i => `${i.name} x${i.qty}${i.modifier ? ` (${i.modifier})` : ''}`).join(', ');
-                const timeDisplay = order.queueTime === 0 ? '0 min' : order.queueTime === 1 ? '1 min' : `${order.queueTime} mins`;
-                const scheduledBadge = order.isScheduled ? '<span class="scheduled-badge">📅 Scheduled</span>' : '';
-                
-                const row = document.createElement('tr');
-                row.innerHTML = `
-                    <td style="font-weight: 600;">${order.id} ${scheduledBadge}</td>
-                    <td>${itemsText}</td>
-                    <td>${timeDisplay}</td>
-                    <td><span class="status-badge-small" style="${statusStyle}">${statusText}</span></td>
-                `;
-                tbody.appendChild(row);
-            });
-        }
-
-        // ========== RENDER ORDER CARDS ==========
         function renderOrders() {
             const container = document.getElementById('ordersGrid');
             if (!container) return;
@@ -420,9 +344,9 @@
                 
                 let statusBadge = '';
                 if (order.status === 'preparing') {
-                    statusBadge = '<div class="status-badge status-preparing">🔨 In Progress</div>';
+                    statusBadge = '<div class="status-badge status-preparing"> In Progress</div>';
                 } else if (order.status === 'ready') {
-                    statusBadge = '<div class="status-badge status-ready">✅ Ready for Pickup</div>';
+                    statusBadge = '<div class="status-badge status-ready"> Ready for Pickup</div>';
                 }
                 
                 let timeDisplay = order.time;
@@ -430,13 +354,13 @@
                 else if (order.queueTime === 1) timeDisplay = "1 min ago";
                 else if (order.queueTime > 1) timeDisplay = `${order.queueTime} mins ago`;
                 
-                const scheduledBadge = order.isScheduled ? '<span class="card-scheduled-badge">📅 Scheduled</span>' : '';
+                const scheduledBadge = order.isScheduled ? '<span class="card-scheduled-badge"> Scheduled</span>' : '';
                 const isCompleted = order.status === 'completed';
                 
                 card.innerHTML = `
                     <div class="order-header">
                         <span class="order-id">${order.id} ${scheduledBadge}</span>
-                        <span class="order-time">⏱ ${timeDisplay}</span>
+                        <span class="order-time"> ${timeDisplay}</span>
                     </div>
                     <div class="order-items">${itemsHtml}</div>
                     ${statusBadge}
@@ -463,10 +387,10 @@
                                 openOrderModal(orderId);
                             } else {
                                 const messages = {
-                                    'accept': `✅ Order ${orderId} has been ACCEPTED.`,
-                                    'pending': `⏳ Order ${orderId} is now PENDING.`,
-                                    'ready': `🎉 Order ${orderId} is READY for pickup!`,
-                                    'completed': `✅ Order ${orderId} is COMPLETED.`
+                                    'accept': ` Order ${orderId} has been ACCEPTED.`,
+                                    'pending': ` Order ${orderId} is now PENDING.`,
+                                    'ready': ` Order ${orderId} is READY for pickup!`,
+                                    'completed': ` Order ${orderId} is COMPLETED.`
                                 };
                                 updateOrderStatus(orderId, newStatus, messages[newStatus]);
                             }
@@ -479,11 +403,9 @@
         
         function renderAll() {
             renderScheduledTable();
-            renderQueueTable();
             renderOrders();
         }
         
-        // ========== INITIALIZE ==========
         function init() {
             loadData();
             

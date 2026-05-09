@@ -9,45 +9,44 @@
 </head>
 <body>
     <div class="sidebar">
-        <div class="logo">
-            <span class="logo-icon">☕</span>
-            <div class="logo-text">SMART M COFFEE</div>
+        <div class="sidebar-logo">
+            <div class="logo-icon-wrap">
+                <img src="images/Mcafe_logo.png" alt="Smart M Coffee" class="logo-image" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <span class="logo-fallback" style="display: none;">☕</span>
+            </div>
+            <div class="logo-name">SMART M COFFEE</div>
             <div class="logo-sub">Staff Dashboard</div>
         </div>
-        <div class="nav-menu">
-            <div class="nav-item-container">
-                <a href="ordermanagement.html" class="nav-item">
-                    <span class="icon">📋</span>
-                    <span>Order Management</span>
-                </a>
-            </div>
-            <div class="nav-item-container">
-                <a href="menu.html" class="nav-item active">
-                    <span class="icon">🍔</span>
-                    <span>Menu Management</span>
-                </a>
-            </div>
-            
+        
+        <div class="sidebar-nav">
+            <div class="nav-section-label">MAIN</div>
+            <a href="ordermanagement.html" class="nav-item">
+                <div class="nav-icon">📋</div>
+                <span>Order Management</span>
+            </a>
+            <a href="menu.html" class="nav-item active">
+                <div class="nav-icon">🍔</div>
+                <span>Menu Management</span>
+            </a>
         </div>
-    <!-- Staff Profile Section  -->
+        
         <div class="sidebar-footer">
-            <div class="staff-profile">
-                <div class="staff-avatar" id="staffAvatar">👩‍🍳</div>
-                <div class="staff-info">
-                    <div class="staff-name" id="staffName">Sarah Johnson</div>
-                    <div class="staff-role" id="staffRole">Barista</div>
+            <div class="sidebar-user">
+                <div class="sidebar-user-avatar" id="staffAvatar">👩‍🍳</div>
+                <div>
+                    <div class="sidebar-user-name" id="staffName">Sarah Johnson</div>
+                    <div class="sidebar-user-role" id="staffRole">Barista</div>
                 </div>
             </div>
         </div>
     </div>
 
-
     <div class="main-content">
         <div class="top-header">
-            <div class="page-title">🍔 Menu & Item Availability</div>
+            <div class="page-title">Menu & Item Availability</div>
             <div class="header-right">
                 <div class="clock" id="clock"></div>
-                <div class="notification-icon">🔔</div>
+                <div class="notification-icon"></div>
             </div>
         </div>
 
@@ -100,13 +99,13 @@
                     </div>
                     <div class="menu-desc">${item.desc}</div>
                     <div class="menu-stock">
-                        <span>${item.inStock ? '✅ In Stock' : '❌ Out of Stock'}</span>
+                        <span>${item.inStock ? 'In Stock' : 'Out of Stock'}</span>
                         <div class="stock-toggle ${item.inStock ? 'in-stock' : ''}" data-index="${index}">
                             <div class="knob"></div>
                         </div>
                     </div>
                     <div class="quick-edit-container">
-                        <button class="quick-edit" data-index="${index}">✏️ Quick Edit</button>
+                        <button class="quick-edit" data-index="${index}">Quick Edit</button>
                     </div>
                 `;
                 container.appendChild(card);
@@ -117,7 +116,7 @@
                     const index = parseInt(this.dataset.index);
                     menuItems[index].inStock = !menuItems[index].inStock;
                     renderMenu();
-                    showToast(`🔄 ${menuItems[index].name} is now ${menuItems[index].inStock ? 'IN STOCK' : 'OUT OF STOCK'} - Synced to customer menu`);
+                    showToast(` ${menuItems[index].name} is now ${menuItems[index].inStock ? 'IN STOCK' : 'OUT OF STOCK'} - Synced to customer menu`);
                 });
             });
             
@@ -130,7 +129,7 @@
                     if (newPrice && newPrice !== item.price) {
                         item.price = newPrice;
                         renderMenu();
-                        showToast(`🔄 Price for ${item.name} updated to ${newPrice} - Synced to customer menu`);
+                        showToast(` Price for ${item.name} updated to ${newPrice} - Synced to customer menu`);
                     }
                 });
             });
