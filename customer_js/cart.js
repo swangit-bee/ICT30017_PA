@@ -138,7 +138,7 @@ function renderCart() {
       </div>
     `;
 
-    updateCartSummary();
+    updateSummary();
 
     return;
   }
