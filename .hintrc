@@ -32,6 +32,16 @@
       {
         "image-alt": "off"
       }
+    ],
+    "css-prefix-order": "off",
+    "compat-api/html": [
+      "default",
+      {
+        "ignore": [
+          "iframe[loading]",
+          "iframe[referrerpolicy=no-referrer-when-downgrade]"
+        ]
+      }
     ]
   }
 }
