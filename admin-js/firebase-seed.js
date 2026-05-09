@@ -49,7 +49,7 @@ function seedMockData() {
   db.ref('settings').set({
     cafe: { name: 'M Coffee', tagline: 'Your daily brew at Swinburne' },
     hours: window.DEFAULT_HOURS || [],
-    adminProfile: { displayName: 'Admin', email: 'admin@mcoffee.com' }
+    adminProfile: { displayName: 'Admin', email: 'admin@gmail.com' }
   }).then(() => {
     console.info('Seeded /settings');
   }).catch(e => console.error('Failed seeding /settings', e));

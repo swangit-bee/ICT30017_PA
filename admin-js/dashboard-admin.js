@@ -1,6 +1,7 @@
 // ── M Coffee Admin — Dashboard JS ──
 
 let dashboardOrders = [];
+const ADMIN_EMAIL = 'admin@gmail.com';
 
 function normalizeDashboardOrder(order) {
   return {
@@ -20,6 +21,13 @@ async function requireAdminAccess() {
     return null;
   }
 
+  const sessionEmail = String(session.user.email || '').toLowerCase();
+  if (sessionEmail === ADMIN_EMAIL) {
+    window.currentUser = session.user;
+    window.currentUser.role = 'admin';
+    return session.user;
+  }
+
   const role = window.currentUser?.role;
   if (role === 'admin') {
     return session.user;
@@ -28,8 +36,22 @@ async function requireAdminAccess() {
   const { data: employee, error } = await supabase
     .from('employees')
     .select('role, status')
-    .eq('email', session.user.email)
+    .eq('id', session.user.id)
     .maybeSingle();
+
+  if ((!employee || error) && session.user.email) {
+    const { data: employeeByEmail, error: employeeByEmailError } = await supabase
+      .from('employees')
+      .select('role, status')
+      .eq('email', session.user.email)
+      .maybeSingle();
+
+    if (!employeeByEmailError && employeeByEmail && employeeByEmail.role === 'admin') {
+      window.currentUser = session.user;
+      window.currentUser.role = employeeByEmail.role;
+      return session.user;
+    }
+  }
 
   if (error || !employee || employee.role !== 'admin') {
     await supabase.auth.signOut();

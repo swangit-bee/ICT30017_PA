@@ -23,19 +23,46 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const email = session.user.email;
 
-  const { data: employee, error } = await supabase
+  const { data: employeeById, error: employeeByIdError } = await supabase
     .from('employees')
     .select('id, email, status')
-    .eq('email', email)
+    .eq('id', session.user.id)
     .maybeSingle();
 
-  if (error || !employee) {
+  let employee = employeeById;
+
+  if (employeeByIdError) {
     msgEl.textContent = 'Staff record not found.';
     return;
   }
 
-  if (employee.status === 'active') {
+  if (!employee) {
+    const { data: employeeByEmail, error: employeeByEmailError } = await supabase
+      .from('employees')
+      .select('id, email, status')
+      .eq('email', email)
+      .maybeSingle();
+
+    if (employeeByEmailError || !employeeByEmail) {
+      msgEl.textContent = 'Staff record not found.';
+      return;
+    }
+
+    employee = employeeByEmail;
+  }
+
+  if (employee.status === 'approved' || employee.status === 'active') {
     window.location.href = 'admin-staff.html';
+    return;
+  }
+
+  if (employee.status === 'suspended') {
+    msgEl.textContent = 'This staff account is suspended. Contact the admin.';
+    return;
+  }
+
+  if (employee.status === 'pending') {
+    msgEl.textContent = 'This staff account is pending approval. Contact the admin.';
     return;
   }
 
@@ -59,7 +86,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const { error: dbError } = await supabase
         .from('employees')
-        .update({ status: 'active' })
+        .update({ status: 'approved' })
         .eq('id', employee.id);
 
       if (dbError) throw dbError;

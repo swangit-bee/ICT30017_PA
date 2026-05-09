@@ -3,6 +3,12 @@ if (!window.supabase || !window.supabase.createClient) {
 }
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const ADMIN_EMAIL = 'admin@gmail.com';
+
+function isSupabaseNetworkError(error) {
+  const message = String(error?.message || error || '');
+  return error?.name === 'AuthRetryableFetchError' || /Load failed|network connection was lost|fetch/i.test(message);
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
   const loginForm = document.getElementById('loginForm');
@@ -24,6 +30,36 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   await waitForSupabase();
 
+  const findStaffProfile = async (email, userId) => {
+    const lowerEmail = String(email || '').toLowerCase();
+
+    const { data: byId, error: byIdError } = await supabaseClient
+      .from('employees')
+      .select('id, role, status, email')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (byIdError) {
+      throw byIdError;
+    }
+
+    if (byId) {
+      return byId;
+    }
+
+    const { data: byEmail, error: byEmailError } = await supabaseClient
+      .from('employees')
+      .select('id, role, status, email')
+      .ilike('email', lowerEmail)
+      .maybeSingle();
+
+    if (byEmailError) {
+      throw byEmailError;
+    }
+
+    return byEmail || null;
+  };
+
   togglePassword.addEventListener('click', () => {
     const isPassword = passwordInput.type === 'password';
     passwordInput.type = isPassword ? 'text' : 'password';
@@ -32,7 +68,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   forgotLink.addEventListener('click', async (event) => {
     event.preventDefault();
-    const email = emailInput.value.trim();
+    const email = emailInput.value.trim().toLowerCase();
 
     if (!email) {
       message.className = 'error';
@@ -77,37 +113,42 @@ document.addEventListener('DOMContentLoaded', async () => {
         throw new Error('You appear to be offline. Please check your internet connection and try again.');
       }
 
-      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      const loginEmail = emailInput.value.trim().toLowerCase();
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email: loginEmail, password });
       if (error) {
         console.error('[Login] Supabase auth error:', error);
+        if (isSupabaseNetworkError(error)) {
+          throw new Error('Unable to reach Supabase right now. Check your internet connection and try again.');
+        }
         throw error;
       }
       if (!data.user) throw new Error('Sign in failed.');
 
-      const { data: employee, error: employeeError } = await supabaseClient
-        .from('employees')
-        .select('role, status, email')
-        .eq('email', email)
-        .maybeSingle();
-
-      if (employeeError) {
-        console.error('[Login] Employee lookup error:', employeeError);
-        throw employeeError;
+      if (loginEmail === ADMIN_EMAIL) {
+        message.classList.add('success');
+        message.textContent = 'Admin login successful. Redirecting...';
+        setTimeout(() => { window.location.href = 'admin-dashboard.html'; }, 700);
+        return;
       }
 
-      if (!employee) {
+      const staffProfile = await findStaffProfile(loginEmail, data.user.id);
+
+      if (!staffProfile) {
         await supabaseClient.auth.signOut();
         throw new Error('No employee profile found for this account yet. Ask the admin to add your email in the employees table.');
+      }
+
+      if (staffProfile.status === 'pending' || staffProfile.status === 'suspended') {
+        await supabaseClient.auth.signOut();
+        throw new Error(`Your staff account is currently ${staffProfile.status}. Please contact the admin.`);
       }
 
       message.classList.add('success');
       message.textContent = 'Login successful. Redirecting...';
 
       setTimeout(() => {
-        if (employee.status === 'invited') {
+        if (staffProfile.status === 'invited') {
           window.location.href = 'staff-set-password.html';
-        } else if (employee.role === 'admin') {
-          window.location.href = 'admin-dashboard.html';
         } else {
           window.location.href = 'admin-staff.html';
         }
