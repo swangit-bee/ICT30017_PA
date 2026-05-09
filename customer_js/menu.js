@@ -817,13 +817,17 @@ window.confirmAddToCart = function() {
   }
 
   localStorage.setItem(
-    'cart',
-    JSON.stringify(cart)
-  );
+  'cart',
+  JSON.stringify(cart)
+);
 
-  updateFloatingCart();
+/* UPDATE NAVBAR BADGE */
+updateCartBadge();
 
-  closeDrinkModal();
+/* UPDATE FLOATING CART */
+updateFloatingCart();
+
+closeDrinkModal();
 
   /* TOAST */
 
@@ -1186,6 +1190,8 @@ window.addToCart = function() {
 /* =========================================================
    INIT
 ========================================================= */
+
+updateCartBadge();
 
 updateFloatingCart();
 
