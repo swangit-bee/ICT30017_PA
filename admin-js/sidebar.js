@@ -1,13 +1,23 @@
 // ── M Coffee Admin — Sidebar Component ──
 
 function createSidebar(activePage) {
+  const sidebarContainer = document.getElementById('sidebar-container');
+  if (!sidebarContainer) return;
+
+  const pendingOrders = Array.isArray(window.MOCK?.orders)
+    ? window.MOCK.orders.filter(o => o.status === 'pending').length
+    : 0;
+  const pendingStaff = Array.isArray(window.MOCK?.staff)
+    ? window.MOCK.staff.filter(s => s.status === 'pending').length
+    : 0;
+
   const nav = [
     { id: 'dashboard', label: 'Dashboard',        icon: 'fa-chart-line',      href: 'admin-dashboard.html',  badge: null },
-    { id: 'orders',    label: 'Order Approval',   icon: 'fa-clipboard-check', href: 'admin-orders.html',     badge: MOCK.orders.filter(o=>o.status==='pending').length },
+    { id: 'orders',    label: 'Order Approval',   icon: 'fa-clipboard-check', href: 'admin-orders.html',     badge: pendingOrders },
     { id: 'menu',      label: 'Menu Management',  icon: 'fa-utensils',        href: 'admin-menu.html',       badge: null },
     { id: 'customers', label: 'Customers',         icon: 'fa-users',           href: 'admin-customers.html',  badge: null },
     { id: 'reports',   label: 'Reports',           icon: 'fa-chart-bar',       href: 'admin-reports.html',    badge: null },
-    { id: 'staff',     label: 'Staff Management', icon: 'fa-id-badge',        href: 'admin-staff.html',      badge: MOCK.staff.filter(s=>s.status==='pending').length },
+    { id: 'staff',     label: 'Staff Management', icon: 'fa-id-badge',        href: 'admin-staff.html',      badge: pendingStaff },
     { id: 'settings',  label: 'Settings',          icon: 'fa-gear',            href: 'admin-settings.html',   badge: null },
   ];
 
@@ -49,7 +59,7 @@ function createSidebar(activePage) {
       </div>
     </aside>
   `;
-  document.getElementById('sidebar-container').innerHTML = html;
+  sidebarContainer.innerHTML = html;
 
   // ── Inject mobile overlay ──
   const overlay = document.createElement('div');
@@ -73,7 +83,11 @@ function createSidebar(activePage) {
 
 function handleLogout() {
   if (confirm('Are you sure you want to logout?')) {
-    window.location.href = 'admin-login.html';
+    if (typeof supabase !== 'undefined' && supabase.auth && supabase.auth.signOut) {
+      supabase.auth.signOut().finally(() => { window.location.href = 'Login.html'; });
+    } else {
+      window.location.href = 'Login.html';
+    }
   }
 }
 

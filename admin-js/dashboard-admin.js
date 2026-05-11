@@ -1,7 +1,6 @@
 // ── M Coffee Admin — Dashboard JS ──
 
 let dashboardOrders = [];
-const ADMIN_EMAIL = 'admin@gmail.com';
 
 function normalizeDashboardOrder(order) {
   return {

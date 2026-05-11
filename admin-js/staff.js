@@ -67,6 +67,18 @@ function makeTempPassword(length = 10) {
   return result;
 }
 
+function makeUuid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  // Fallback UUID v4
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+}
+
 function toStaffDatabaseRecord(record) {
   return {
     id: record.id,
@@ -171,14 +183,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   const user = await requireAdminAccess();
   if (!user) return;
 
-  loadData(STAFF_TABLE, MOCK.staff, () => {
-    staffList = normalizeStaffList(window.DATA[STAFF_TABLE] || MOCK.staff);
+  loadData(STAFF_TABLE, [], (data) => {
+    staffList = normalizeStaffList(data || []);
     window.DATA[STAFF_TABLE] = staffList;
     renderKPIs();
     renderStaff();
 
     watchData(STAFF_TABLE, data => {
-      staffList = normalizeStaffList(data || MOCK.staff);
+      staffList = normalizeStaffList(data || []);
       window.DATA[STAFF_TABLE] = staffList;
       renderKPIs();
       renderStaff();
@@ -302,62 +314,36 @@ async function saveStaff() {
   }
 
   const tempPassword = makeTempPassword();
-  const authClient = getSecondaryAuthClient();
-
-  if (!authClient) {
-    showStaffMessage('Supabase auth is not available for staff account creation.', 'error');
-    return;
-  }
-
-  const { data: signUpData, error: signUpError } = await authClient.auth.signUp({
-    email,
-    password: tempPassword,
-    options: {
-      data: { full_name: fullName, role: 'staff' }
+  // Send create request to server admin API (server uses service_role key)
+  try {
+    const serverUrl = 'http://localhost:8787/admin-api/staff';
+    const resp = await fetch(serverUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: fullName, email, phone })
+    });
+    const body = await resp.json();
+    if (!resp.ok) {
+      console.error('Server error creating staff:', body);
+      showStaffMessage(body.error || 'Failed to create staff on server.', 'error');
+      return;
     }
-  });
 
-  let staffId = signUpData?.user?.id || makeUuid();
-  if (signUpError) {
-    console.warn('Staff auth signup failed, continuing with staff record creation:', signUpError);
-    staffId = makeUuid();
+    // Refresh staff list from Supabase (will require admin session)
+    loadData(STAFF_TABLE, MOCK.staff, () => {
+      staffList = normalizeStaffList(window.DATA[STAFF_TABLE] || MOCK.staff);
+      window.DATA[STAFF_TABLE] = staffList;
+      renderKPIs();
+      renderStaff();
+    });
+
+    closeModal('add-staff-modal');
+    showStaffMessage(`${fullName} added. Password email sent (or temp password returned for local testing).`, 'success');
+    if (body.tempPassword) showStaffMessage(`Temp password: ${body.tempPassword}`, 'info');
+  } catch (err) {
+    console.error('Failed to create staff via server API:', err);
+    showStaffMessage('Failed to create staff: ' + (err.message || err), 'error');
   }
-
-  const now = new Date().toISOString();
-  const record = normalizeStaffRecord({
-    id: staffId,
-    fullName,
-    email,
-    phone,
-    phone_number: phone || null,
-    role: 'staff',
-    status: 'invited',
-    tempPasswordIssuedAt: now
-  });
-
-  const saved = await persistStaffRecord(
-    record,
-    `${fullName} added. Temporary password created and first-login email prepared.`,
-    'Failed to save staff record.'
-  );
-
-  if (!saved) return;
-
-  staffList.push(record);
-  window.DATA[STAFF_TABLE] = staffList;
-  renderKPIs();
-  renderStaff();
-  closeModal('add-staff-modal');
-
-  const redirectTo = new URL('staff-set-password.html', window.location.href).href;
-  const { error: resetError } = await authClient.auth.resetPasswordForEmail(email, { redirectTo }).catch(error => ({ error }));
-  if (resetError) {
-    console.warn('Password email could not be sent:', resetError);
-    showStaffMessage(`${fullName} was added, but the password email could not be sent.`, 'error');
-    return;
-  }
-
-  showStaffMessage(`Temporary password for ${fullName}: ${tempPassword}`, 'success');
 }
 
 async function suspendStaff(id) {

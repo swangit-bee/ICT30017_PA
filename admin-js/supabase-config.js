@@ -4,6 +4,9 @@
 // Replace with your actual Supabase project URL and anon key
 const SUPABASE_URL = 'https://oxbsomwdiaojhptewbks.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im94YnNvbXdkaWFvamhwdGV3YmtzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgxNjIxNDAsImV4cCI6MjA5MzczODE0MH0.QVvFL7QqM1Ln2GiGfNhwKnF5D6WwFNvV24ddLtMv_E0';
+// Admin email used for direct Supabase-authenticated admin access.
+// Change this value to the email of the admin user in Supabase Auth.
+const ADMIN_EMAIL = 'admin@gmail.com';
 
 // ── Cloudinary Configuration ─────────────────────────────────────────────────
 // Replace with your actual Cloudinary credentials

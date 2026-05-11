@@ -3,7 +3,6 @@ if (!window.supabase || !window.supabase.createClient) {
 }
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-const ADMIN_EMAIL = 'admin@gmail.com';
 
 function isSupabaseNetworkError(error) {
   const message = String(error?.message || error || '');
@@ -55,13 +54,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   await waitForSupabase();
 
-  const { data: sessionData } = await supabaseClient.auth.getSession();
-  const existingUser = sessionData?.session?.user;
-  if (existingUser && String(existingUser.email || '').toLowerCase() === ADMIN_EMAIL) {
-    window.location.href = 'admin-dashboard.html';
-    return;
-  }
-
   const findStaffProfile = async (email, userId) => {
     const lowerEmail = String(email || '').toLowerCase();
 
@@ -91,6 +83,29 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     return byEmail || null;
   };
+
+  const { data: sessionData } = await supabaseClient.auth.getSession();
+  const existingUser = sessionData?.session?.user;
+
+  // If there's an existing session, keep admin on the login page and do not autofill.
+  if (existingUser) {
+    try {
+      const userEmail = String(existingUser.email || '').toLowerCase();
+      const adminEmail = (typeof ADMIN_EMAIL !== 'undefined') ? String(ADMIN_EMAIL).toLowerCase() : 'admin@gmail.com';
+      if (userEmail === adminEmail) {
+        message.textContent = '';
+      } else {
+        // For non-admins, try to redirect staff who are already approved/active
+        const profile = await findStaffProfile(existingUser.email, existingUser.id);
+        if (profile && (profile.status === 'approved' || profile.status === 'active')) {
+          window.location.href = 'admin-staff.html';
+          return;
+        }
+      }
+    } catch (err) {
+      console.warn('[Login] Failed to resolve existing user profile:', err);
+    }
+  }
 
   togglePassword.addEventListener('click', () => {
     const isPassword = passwordInput.type === 'password';
@@ -156,7 +171,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       if (!data.user) throw new Error('Sign in failed.');
 
-      if (loginEmail === ADMIN_EMAIL) {
+      // If this is the configured admin email, skip employees table and redirect
+      const adminEmail = (typeof ADMIN_EMAIL !== 'undefined') ? String(ADMIN_EMAIL).toLowerCase() : 'admin@gmail.com';
+      if (loginEmail === adminEmail) {
         message.classList.add('success');
         message.textContent = 'Admin login successful. Redirecting...';
         setTimeout(() => { window.location.href = 'admin-dashboard.html'; }, 700);
