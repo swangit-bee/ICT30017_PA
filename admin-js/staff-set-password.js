@@ -52,7 +52,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   if (employee.status === 'approved' || employee.status === 'active') {
-    window.location.href = 'admin-staff.html';
+    // Redirect by role: admins -> admin-staff, staff -> staff-menu
+    const dest = (employee.role === 'admin') ? 'admin-staff.html' : 'staff-menu.html';
+    window.location.href = dest;
     return;
   }
 
@@ -81,22 +83,34 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     try {
-      const { error: updateError } = await supabase.auth.updateUser({ password: newPw });
-      if (updateError) throw updateError;
+      // Update Supabase Auth password for current user
+      const { data: updatedUser, error: updateError } = await supabase.auth.updateUser({ password: newPw });
+      if (updateError) {
+        console.error('Supabase updateUser error:', updateError);
+        msgEl.textContent = 'Auth error: ' + (updateError.message || updateError.description || String(updateError));
+        return;
+      }
 
+      // Mark employee record as approved (if using employees table for invitation flow)
       const { error: dbError } = await supabase
         .from('employees')
-        .update({ status: 'approved' })
+        .update({ status: 'approved', updated_at: new Date().toISOString() })
         .eq('id', employee.id);
 
-      if (dbError) throw dbError;
+      if (dbError) {
+        console.error('DB update error:', dbError);
+        msgEl.textContent = 'Database error: ' + (dbError.message || String(dbError));
+        return;
+      }
 
       msgEl.style.color = 'green';
       msgEl.textContent = 'Password updated. Redirecting...';
-      setTimeout(() => { window.location.href = 'admin-staff.html'; }, 1200);
+      // Redirect by role after successful password set
+      const redirectDest = (employee.role === 'admin') ? 'admin-staff.html' : 'staff-menu.html';
+      setTimeout(() => { window.location.href = redirectDest; }, 1200);
     } catch (err) {
-      console.error('Failed to update password:', err);
-      msgEl.textContent = 'Failed to update password. Try again.';
+      console.error('Unexpected error during password set:', err);
+      msgEl.textContent = 'Unexpected error: ' + (err.message || String(err));
     }
   });
 

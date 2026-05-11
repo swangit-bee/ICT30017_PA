@@ -19,14 +19,16 @@ window.currentUser = null;
 // ── Authentication Management ────────────────────────────────────────────────
 supabaseClient.auth.onAuthStateChange((event, session) => {
   console.info(`[Supabase] Auth state changed. Event: ${event}`);
-  
-  if (event === 'SIGNED_IN' && session) {
+
+  if (session?.user && event !== 'SIGNED_OUT') {
     window.currentUser = session.user;
     window.supabaseAuthenticated = true;
     console.info(`[Supabase] ✓ User signed in:`, window.currentUser.email);
-    // Optionally, fetch user role from 'employees' table and store it globally
     fetchUserRole(window.currentUser.id);
-  } else if (event === 'SIGNED_OUT') {
+    return;
+  }
+
+  if (event === 'SIGNED_OUT') {
     window.currentUser = null;
     window.supabaseAuthenticated = false;
     console.info('[Supabase] User signed out.');
@@ -34,6 +36,22 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
     if (!window.location.pathname.includes('admin-login.html')) {
       // window.location.href = 'admin-login.html';
     }
+  }
+});
+
+// Restore auth state on page load in case the session already exists.
+supabaseClient.auth.getSession().then(({ data, error }) => {
+  if (error) {
+    console.error('[Supabase] Error restoring session:', error.message);
+    return;
+  }
+
+  const session = data?.session;
+  if (session?.user) {
+    window.currentUser = session.user;
+    window.supabaseAuthenticated = true;
+    console.info(`[Supabase] ✓ Restored session for:`, window.currentUser.email);
+    fetchUserRole(window.currentUser.id);
   }
 });
 

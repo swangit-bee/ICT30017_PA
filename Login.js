@@ -98,7 +98,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         // For non-admins, try to redirect staff who are already approved/active
         const profile = await findStaffProfile(existingUser.email, existingUser.id);
         if (profile && (profile.status === 'approved' || profile.status === 'active')) {
-          window.location.href = 'admin-staff.html';
+          // Redirect staff users to the staff dashboard (not admin staff page)
+          window.location.href = 'staff-menu.html';
           return;
         }
       }
@@ -199,7 +200,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (staffProfile.status === 'invited') {
           window.location.href = 'staff-set-password.html';
         } else {
-          window.location.href = 'admin-staff.html';
+          // Send active/approved staff to the staff dashboard
+          window.location.href = 'staff-menu.html';
         }
       }, 700);
     } catch (error) {
