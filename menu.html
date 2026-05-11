@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart M Coffee - Menu Management</title>
+    <link rel="stylesheet" href="staff_css/staff-common.css">
+    <link rel="stylesheet" href="staff_css/staffmenu.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon-wrap">
+                <img src="images/Mcafe_logo.png" alt="Smart M Coffee" class="logo-image" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <span class="logo-fallback" style="display: none;">☕</span>
+            </div>
+            <div class="logo-name"> M COFFEE</div>
+            <div class="logo-sub">Staff Dashboard</div>
+        </div>
+        
+        <div class="sidebar-nav">
+    <div class="nav-section-label">MAIN MENU</div>
+    <a href="ordermanagement.html" class="nav-item">
+        <i class="material-icons nav-icon">assignment_turned_in</i>
+        <span>Order Management</span>
+    </a>
+    <a href="menu.html" class="nav-item active">
+        <i class="material-icons nav-icon">restaurant</i>
+        <span>Menu Management</span>
+    </a>
+</div>
+        
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="sidebar-user-avatar" id="staffAvatar">👩‍🍳</div>
+                <div>
+                    <div class="sidebar-user-name" id="staffName">Sarah Johnson</div>
+                    <div class="sidebar-user-role" id="staffRole">Barista</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="top-header">
+            <div class="page-title">Menu & Item Availability</div>
+            <div class="header-right">
+                <div class="clock" id="clock"></div>
+                <div class="notification-icon"></div>
+            </div>
+        </div>
+
+        <div class="content-area">
+            <div class="section-header">
+                <h2>Menu Items</h2>
+                
+            </div>
+            <div class="menu-grid" id="menuGrid"></div>
+        </div>
+    </div>
+
+    <script src="staff_js/menu.js"></script>
+</body>
+</html>

@@ -1,0 +1,378 @@
+/* ========== ORDER MANAGEMENT PAGE ONLY ========== */
+/* These styles are specific to ordermanagement.html */
+
+/* Order Cards */
+.orders-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 24px;
+}
+
+.order-card {
+    background: var(--bg-card-warm);
+    border-radius: var(--border-radius-lg);
+    padding: 20px;
+    transition: all var(--transition-normal);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid rgba(94, 140, 97, 0.15);
+    position: relative;
+}
+
+.order-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--primary-light);
+}
+
+.order-card.ready-glow {
+    background: linear-gradient(135deg, #FDFCF8 0%, #F4F8F0 100%);
+    border-left: 4px solid var(--primary-sage);
+    border-top: 1px solid var(--primary-light);
+    border-right: 1px solid var(--primary-light);
+    border-bottom: 1px solid var(--primary-light);
+    box-shadow: 0 4px 14px rgba(94, 140, 97, 0.12);
+}
+
+.order-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(62, 82, 62, 0.08);
+}
+
+.order-id {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--primary-dark);
+    letter-spacing: -0.2px;
+}
+
+.order-time {
+    font-size: 13px;
+    color: #0d440d;
+    background: #EFF2EB;
+    padding: 4px 10px;
+    border-radius: 20px;
+}
+
+.order-items {
+    margin-bottom: 16px;
+}
+
+.item {
+    font-size: 14px;
+    padding: 6px 0;
+    color: var(--text-dark);
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.item-name {
+    font-weight: 500;
+}
+
+.item-modifier {
+    font-size: 12px;
+    color: var(--primary-light);
+    margin-left: 8px;
+    font-style: italic;
+}
+
+/* Status Badge */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 30px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-bottom: 16px;
+}
+
+.status-preparing {
+    background: linear-gradient(135deg, var(--primary-dark) 0%, #2D4A33 100%);
+    color: white;
+}
+
+.status-ready {
+    background: linear-gradient(135deg, var(--primary-sage) 0%, #4A7A4D 100%);
+    color: white;
+}
+
+/* Order Actions Buttons */
+.order-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.status-btn {
+    flex: 1;
+    padding: 10px 0;
+    border: none;
+    border-radius: 40px;
+    font-weight: 600;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    font-family: inherit;
+    background: #ECF0E8;
+    color: #5A6A5A;
+    letter-spacing: 0.3px;
+}
+
+.status-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(0.96);
+}
+
+.status-btn.accept, 
+.status-btn.pending, 
+.status-btn.preparing, 
+.status-btn.ready, 
+.status-btn.completed {
+    background: #ECF0E8;
+    color: #5A6A5A;
+}
+
+.status-btn.active {
+    transform: scale(0.96);
+    font-weight: 700;
+    box-shadow: 0 0 0 3px var(--text-dark), 0 0 0 6px rgba(94, 140, 97, 0.25);
+}
+
+.status-btn.accept.active {
+    background: linear-gradient(135deg, var(--primary-sage) 0%, #4A7A4D 100%);
+    color: white;
+}
+
+.status-btn.pending.active {
+    background: linear-gradient(135deg, var(--primary-light) 0%, #6B9A6B 100%);
+    color: white;
+}
+
+.status-btn.preparing.active {
+    background: linear-gradient(135deg, var(--primary-dark) 0%, #2D4A33 100%);
+    color: white;
+}
+
+.status-btn.ready.active {
+    background: linear-gradient(135deg, var(--primary-sage) 0%, #4A7A4D 100%);
+    color: white;
+}
+
+.status-btn.completed.active {
+    background: linear-gradient(135deg, #8A9A8A 0%, #6A7A6A 100%);
+    color: white;
+}
+
+/* Modal Popup */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal.active {
+    display: flex;
+}
+
+.modal-content {
+    background: var(--bg-card-warm);
+    border-radius: var(--border-radius-lg);
+    width: 90%;
+    max-width: 500px;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+    animation: modalSlideIn 0.3s ease;
+}
+
+@keyframes modalSlideIn {
+    from {
+        transform: translateY(-30px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.modal-header {
+    padding: 20px 24px;
+    background: linear-gradient(135deg, var(--primary-dark) 0%, #2A3E2A 100%);
+    color: white;
+    border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h3 {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 28px;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    line-height: 1;
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+}
+
+.modal-close:hover {
+    transform: scale(1.1);
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.modal-body {
+    padding: 24px;
+}
+
+.order-detail-section {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.order-detail-id {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--primary-dark);
+}
+
+.order-detail-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.order-detail-item:last-child {
+    border-bottom: none;
+}
+
+.order-detail-name {
+    font-weight: 600;
+    color: var(--text-dark);
+    font-size: 15px;
+}
+
+.order-detail-qty {
+    color: var(--primary-sage);
+    font-weight: 600;
+}
+
+.order-detail-modifier {
+    font-size: 12px;
+    color: #7A8A7A;
+    margin-top: 4px;
+    padding-left: 4px;
+}
+
+/* Modal Time Control */
+.modal-footer {
+    padding: 20px 24px;
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.modal-time-control {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #F0F4EC;
+    padding: 8px 16px;
+    border-radius: 40px;
+}
+
+.modal-time-control button {
+    background: var(--primary-sage);
+    color: white;
+    border: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.modal-time-control button:hover {
+    transform: scale(1.05);
+    background: var(--primary-dark);
+}
+
+.modal-time-control span {
+    font-size: 18px;
+    font-weight: 600;
+    min-width: 30px;
+    text-align: center;
+}
+
+.modal-ready-btn {
+    background: linear-gradient(135deg, var(--primary-sage) 0%, #4A7A4D 100%);
+    color: white;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 40px;
+    font-weight: 600;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.modal-ready-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(0.98);
+    box-shadow: var(--shadow-sm);
+}
+
+/* Accept Scheduled Order Button */
+.accept-scheduled-btn {
+    background: linear-gradient(135deg, #5E8C61 0%, #4A7A4D 100%);
+    color: white;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.accept-scheduled-btn:hover {
+    transform: scale(1.02);
+    filter: brightness(0.98);
+}
