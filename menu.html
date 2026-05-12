@@ -2492,74 +2492,24 @@
           MILK
         </label>
 
-        <div class="option-grid">
-
-          <button
-            class="option-btn active"
-            onclick="selectOption(this, 'milk', 0)"
-          >
-            Fresh Milk
-          </button>
-
-          <button
-            class="option-btn"
-            onclick="selectOption(this, 'milk', 2)"
-          >
-            Oatmilk (+RM 2.00)
-          </button>
-
-          <button
-            class="option-btn"
-            onclick="selectOption(this, 'milk', 2)"
-          >
-            Coconut Milk (+RM 2.00)
-          </button>
-
+        <div class="option-grid" id="milk-container">
+          <!-- Milk options will be populated dynamically -->
         </div>
 
       </div>
 
-      <!-- ADD ONS -->
+<!-- ADD-ONS -->
       <div class="option-section">
 
         <label class="option-label">
           ADD-ONS
         </label>
 
-        <div class="addon-list">
-
-          <button
-            class="option-btn toggle-btn"
-            onclick="toggleAddon(this, 'Choco chip', 2)"
-          >
-            Choco chip (+RM 2.00)
-          </button>
-
-          <button
-            class="option-btn toggle-btn"
-            onclick="toggleAddon(this, 'Sauce / syrup', 2)"
-          >
-            Sauce / syrup (+RM 2.00)
-          </button>
-
-          <button
-            class="option-btn toggle-btn"
-            onclick="toggleAddon(this, 'Coffee shot', 2.5)"
-          >
-            Coffee shot (+RM 2.50)
-          </button>
-
-          <button
-            class="option-btn toggle-btn"
-            onclick="toggleAddon(this, 'Whipping Cream', 2.5)"
-          >
-            Whipping Cream (+RM 2.50)
-          </button>
-
+        <div class="option-grid" id="addons-container">
+          <!-- Add-ons will be populated dynamically -->
         </div>
 
       </div>
-
 
 <!-- SPECIAL INSTRUCTIONS -->
 
@@ -2721,6 +2671,10 @@
 <!-- =========================================
      SCRIPTS
 ========================================= -->
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script src="admin-js/supabase-config.js"></script>
 
 <script src="customer_js/main.js"></script>
 
