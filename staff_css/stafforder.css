@@ -194,9 +194,10 @@
     background: var(--bg-card-warm);
     border-radius: var(--border-radius-lg);
     width: 90%;
-    max-width: 500px;
+    max-width: 520px;
     max-height: 80vh;
-    overflow-y: auto;
+    overflow: visible;
+    overflow-x: visible;
     box-shadow: var(--shadow-lg);
     animation: modalSlideIn 0.3s ease;
 }
@@ -252,6 +253,7 @@
 
 .modal-body {
     padding: 24px;
+    overflow: visible !important;
 }
 
 .order-detail-section {
@@ -303,18 +305,23 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
+    overflow: visible !important;
 }
 
 .modal-footer-row {
     width: 100%;
     display: flex;
     align-items: center;
+    justify-content: center;
+    overflow: visible;
 }
 
 .modal-footer-timer-row {
     justify-content: center;
     padding: 4px 0 14px;
     border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    overflow: visible !important;
+    max-width: 100% !important;
 }
 
 .modal-footer-actions-row {
@@ -325,25 +332,47 @@
 }
 
 .modal-time-control {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
+    justify-content: center;
+    gap: 10px;
     background: #F0F4EC;
-    padding: 8px 16px;
+    padding: 6px 10px;
     border-radius: 40px;
+    overflow: visible;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    width: auto;
+    max-width: calc(100% - 48px);
+    box-sizing: border-box;
+    position: relative;
+    z-index: 3;
 }
 
 .modal-time-control button {
     background: var(--primary-sage);
     color: white;
     border: none;
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
-    font-size: 18px;
-    font-weight: bold;
+    font-size: 16px;
+    font-weight: 700;
     cursor: pointer;
     transition: all var(--transition-fast);
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.modal-time-down,
+.modal-time-up {
+    display: flex !important;
+    visibility: visible !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    opacity: 1 !important;
 }
 
 .modal-time-control button:hover {
@@ -352,10 +381,30 @@
 }
 
 .modal-time-control span {
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 600;
-    min-width: 30px;
+    min-width: 40px;
     text-align: center;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.modal-footer {
+    padding: 20px 24px 28px 24px;
+}
+
+@media (max-width: 480px) {
+    .modal-time-control {
+        max-width: 280px;
+        padding: 8px 10px;
+    }
+    .modal-time-control button {
+        width: 32px;
+        height: 32px;
+    }
+    .modal-time-control span {
+        font-size: 16px;
+    }
 }
 
 .modal-ready-btn {
