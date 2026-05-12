@@ -42,6 +42,10 @@ body {
     overflow: hidden;
 }
 
+body.sidebar-mobile-open {
+    overflow: hidden;
+}
+
 /* ========== SCROLLBAR ========== */
 ::-webkit-scrollbar {
     width: 6px;
@@ -75,6 +79,7 @@ body {
     position: fixed;
     top: 0;
     left: 0;
+    transition: transform var(--transition-normal);
 }
 
 .sidebar-logo {
@@ -211,6 +216,9 @@ body {
     padding: 10px;
     border-top: 1px solid rgba(82, 183, 136, 0.12);
     flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
     margin-top: auto;
 }
 
@@ -218,7 +226,7 @@ body {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-top: 12px;
+    margin-top: 0;
     padding: 10px 12px;
     width: 100%;
     border-radius: 12px;
@@ -238,10 +246,15 @@ body {
 
 .sidebar-user {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
     padding: 8px 12px;
+    width: 100%;
     border-radius: var(--radius-md);
+}
+
+.sidebar-user > div {
+    min-width: 0;
 }
 
 .sidebar-user-avatar {
@@ -279,6 +292,35 @@ body {
     overflow-y: auto;
     background: var(--bg-main);
     background-image: radial-gradient(circle at 10% 20%, rgba(24, 65, 24, 0.08) 0%, rgba(212, 224, 209, 0.1) 100%);
+}
+
+.sidebar-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(2px);
+    z-index: 9;
+}
+
+.sidebar-overlay.visible {
+    display: block;
+}
+
+.hamburger-btn {
+    display: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.20);
+}
+
+.hamburger-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
 }
 
 /* Header */
@@ -793,39 +835,101 @@ body {
     font-size: 18px;
     font-weight: 600;
     min-width: 30px;
-    text-align: center;
-}
+        :root {
+            --primary-sage: #5E8C61;
+        }
 
-.modal-ready-btn {
+        body {
+            overflow: auto;
+            height: auto;
+        }
+
+        .hamburger-btn {
+            display: inline-flex;
+        }
+
+    text-align: center;
+
+            width: 260px;
+            z-index: 1001;
+        }
+
+        body.sidebar-mobile-open .sidebar {
+            transform: translateX(0);
     background: linear-gradient(135deg, var(--primary-sage) 0%, #4A7A4D 100%);
     color: white;
     border: none;
     padding: 12px 28px;
     border-radius: 40px;
     font-weight: 600;
-    font-size: 16px;
+        .logo-name, .logo-sub, .nav-item span:not(.nav-icon) {
     cursor: pointer;
     transition: all var(--transition-fast);
 }
 
-.modal-ready-btn:hover {
-    transform: translateY(-2px);
+            justify-content: flex-start;
+            padding: 10px 12px;
     filter: brightness(0.98);
     box-shadow: var(--shadow-sm);
 }
 
+            min-width: 0;
 /* ========== TOAST NOTIFICATION ========== */
 .toast-notification {
     position: fixed;
     bottom: 24px;
     right: 24px;
+
+        .top-header {
+            padding: 14px 16px;
+            gap: 12px;
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+
+        .page-title {
+            font-size: 19px;
+        }
+
+        .header-right {
+            gap: 10px;
+            margin-left: auto;
+        }
     background: var(--text-dark);
     color: white;
     padding: 12px 20px;
     border-radius: 40px;
+
+        .queue-table {
+            overflow-x: auto;
+        }
+
+        .queue-table table {
+            min-width: 640px;
+        }
+
+        .section-header {
+            align-items: flex-start;
+            gap: 10px;
+            flex-direction: column;
+        }
     font-size: 13px;
     font-weight: 500;
     box-shadow: var(--shadow-lg);
+        .top-header {
+            padding: 12px 14px;
+        }
+
+        .header-right {
+            width: 100%;
+            justify-content: space-between;
+        }
+
+        .clock {
+            font-size: 12px;
+            padding: 7px 10px;
+        }
+
     z-index: 1000;
     animation: slideIn 0.3s ease;
 }
@@ -836,6 +940,24 @@ body {
         opacity: 0;
     }
     to {
+            align-items: stretch;
+        }
+
+        .modal-content {
+            width: 94%;
+            max-height: 86vh;
+        }
+
+        .modal-body,
+        .modal-header,
+        .modal-footer {
+            padding-left: 18px;
+            padding-right: 18px;
+        }
+
+        .modal-time-control {
+            width: 100%;
+            justify-content: center;
         transform: translateX(0);
         opacity: 1;
     }

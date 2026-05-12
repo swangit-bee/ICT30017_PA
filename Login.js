@@ -87,26 +87,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const { data: sessionData } = await supabaseClient.auth.getSession();
   const existingUser = sessionData?.session?.user;
 
-  // If there's an existing session, keep admin on the login page and do not autofill.
-  if (existingUser) {
-    try {
-      const userEmail = String(existingUser.email || '').toLowerCase();
-      const adminEmail = (typeof ADMIN_EMAIL !== 'undefined') ? String(ADMIN_EMAIL).toLowerCase() : 'admin@gmail.com';
-      if (userEmail === adminEmail) {
-        message.textContent = '';
-      } else {
-        // For non-admins, try to redirect staff who are already approved/active
-        const profile = await findStaffProfile(existingUser.email, existingUser.id);
-        if (profile && (profile.status === 'approved' || profile.status === 'active')) {
-          // Redirect staff users to the staff dashboard (not admin staff page)
-          window.location.href = 'staff-menu.html';
-          return;
-        }
-      }
-    } catch (err) {
-      console.warn('[Login] Failed to resolve existing user profile:', err);
-    }
-  }
+  // Keep login page visible for all users, even with existing session
+  // They must click login button to be redirected to their dashboard
 
   togglePassword.addEventListener('click', () => {
     const isPassword = passwordInput.type === 'password';
@@ -201,7 +183,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           window.location.href = 'staff-set-password.html';
         } else {
           // Send active/approved staff to the staff dashboard
-          window.location.href = 'staff-menu.html';
+          window.location.href = 'staff-ordermanagement.html';
         }
       }, 700);
     } catch (error) {

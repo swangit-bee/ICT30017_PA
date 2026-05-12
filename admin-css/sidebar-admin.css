@@ -14,10 +14,18 @@
 
 @media (max-width: 768px) {
   .sidebar {
-    transform: none;
+    transform: translateX(-100%);
     box-shadow: 8px 0 32px rgba(0,0,0,0.18);
-    width: 220px;
+    width: 240px;
   }
+
+  body.sidebar-mobile-open .sidebar {
+    transform: translateX(0);
+  }
+
+  .sidebar-logo { padding: 16px 12px; }
+  .sidebar-nav { padding: 8px; }
+  .nav-item { padding: 10px 11px; }
 }
 
 /* Logo */

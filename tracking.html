@@ -17,6 +17,7 @@
   
   <!-- Supabase SDK -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="admin-js/supabase-config.js"></script>
 </head>
 <body>
 
@@ -52,7 +53,11 @@
           <i class="ph ph-hourglass-high" id="statusIconElement"></i>
         </div>
         <div class="status-message">
-          <p id="statusMessage">Your order has been successfully placed and is being prepared</p>
+          <p id="statusMessage">Your order has been successfully placed</p>
+          <div class="est-time-container" id="estimatedTimeContainer" style="display: none;">
+            <i class="ph ph-clock"></i>
+            <span id="estimatedTime">Estimated ready in 10-15 minutes</span>
+          </div>
         </div>
       </div>
 
@@ -91,12 +96,6 @@
             </div>
             <span class="step-label">Completed</span>
           </div>
-        </div>
-        
-        <!-- Estimated Time -->
-        <div class="est-time-container">
-          <i class="ph ph-clock"></i>
-          <span id="estimatedTime">Estimated ready in 10-15 minutes</span>
         </div>
       </div>
 

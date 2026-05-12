@@ -317,6 +317,27 @@
 }
 .chart-container { position: relative; height: 220px; }
 
+@media (max-width: 1200px) {
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .quick-actions { gap: 8px; }
+}
+
+@media (max-width: 768px) {
+  .card-header { flex-direction: column; align-items: flex-start; }
+  .kpi-card { padding: 16px; }
+  .kpi-value { font-size: 1.45rem; }
+  .btn { white-space: normal; }
+  .table-wrapper { border-radius: var(--radius-md); }
+  .chart-container { height: 200px; }
+}
+
+@media (max-width: 480px) {
+  .kpi-grid { grid-template-columns: 1fr; }
+  .card { padding: 16px; }
+  .chart-container { height: 180px; }
+  .btn-sm { width: 100%; justify-content: center; }
+}
+
 /* ── Tabs ── */
 .tab-nav {
   display: flex;

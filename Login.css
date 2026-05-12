@@ -162,6 +162,15 @@ body {
 }
 
 /* LOGIN CARD */
+
+/* Ensure brand headings have no decorative underline */
+.brand, .login-logo {
+  text-decoration: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  background-image: none !important;
+}
+
 .login-card {
   width: 100%;
   max-width: 560px;

@@ -301,10 +301,27 @@
     padding: 20px 24px;
     border-top: 1px solid rgba(0, 0, 0, 0.08);
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.modal-footer-row {
+    width: 100%;
+    display: flex;
     align-items: center;
+}
+
+.modal-footer-timer-row {
+    justify-content: center;
+    padding: 4px 0 14px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.modal-footer-actions-row {
+    justify-content: center;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: 12px;
+    padding-top: 4px;
 }
 
 .modal-time-control {
@@ -359,6 +376,71 @@
     box-shadow: var(--shadow-sm);
 }
 
+.modal-action-btn {
+    border: 1px solid transparent;
+    padding: 11px 18px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition: transform var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+    color: var(--text-dark);
+    min-width: 112px;
+    background: #F7F9F4;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+}
+
+.modal-action-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 7px 14px rgba(0, 0, 0, 0.08);
+}
+
+.modal-action-btn:active {
+    transform: translateY(0);
+}
+
+.modal-action-btn.is-active {
+    background: #0F2612 !important;
+    border-color: #0F2612 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 10px 22px rgba(15, 38, 18, 0.30);
+}
+
+.modal-action-btn.is-active:hover {
+    background: #08150A !important;
+    box-shadow: 0 12px 26px rgba(15, 38, 18, 0.34);
+}
+
+.modal-action-btn.preparing-btn {
+    background: #EEF4EE;
+    border-color: #AFC4B1;
+    color: #2D4A33;
+}
+
+.modal-action-btn.ready-btn {
+    background: #E8F1E5;
+    border-color: #86A98A;
+    color: #38593B;
+}
+
+.modal-action-btn.completed-btn {
+    background: #EEF0EC;
+    border-color: #B8C0B8;
+    color: #5E6A5E;
+}
+
+.modal-action-btn.preparing-btn:hover {
+    background: #E4ECE5;
+}
+
+.modal-action-btn.ready-btn:hover {
+    background: #DDE9DB;
+}
+
+.modal-action-btn.completed-btn:hover {
+    background: #E3E7E2;
+}
+
 /* Accept Scheduled Order Button */
 .accept-scheduled-btn {
     background: linear-gradient(135deg, #5E8C61 0%, #4A7A4D 100%);
@@ -375,4 +457,95 @@
 .accept-scheduled-btn:hover {
     transform: scale(1.02);
     filter: brightness(0.98);
+}
+
+/* ========== RESPONSIVE ========== */
+@media (max-width: 768px) {
+    .content-area {
+        padding: 14px;
+    }
+
+    .queue-table {
+        overflow-x: auto;
+    }
+
+    .queue-table table {
+        min-width: 620px;
+    }
+
+    .orders-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .order-card {
+        padding: 16px;
+    }
+
+    .order-header,
+    .item {
+        gap: 10px;
+    }
+
+    .order-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .status-badge,
+    .order-time {
+        width: fit-content;
+    }
+
+    .modal-content {
+        width: 94%;
+        max-height: 88vh;
+    }
+
+    .modal-footer-row {
+        justify-content: center;
+    }
+
+    .page-title {
+        font-size: 18px;
+    }
+}
+
+@media (max-width: 480px) {
+    .content-area {
+        padding: 12px;
+    }
+
+    .section-header h2 {
+        font-size: 16px;
+    }
+
+    .queue-table table {
+        min-width: 560px;
+    }
+
+    .order-actions {
+        flex-wrap: wrap;
+    }
+
+    .status-btn {
+        min-width: calc(50% - 4px);
+    }
+
+    .modal-footer {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .modal-footer-actions-row {
+        gap: 8px;
+    }
+
+    .modal-action-btn {
+        min-width: 100%;
+    }
 }

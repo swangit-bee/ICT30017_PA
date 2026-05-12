@@ -36,8 +36,8 @@
             <div class="sidebar-user">
                 <div class="sidebar-user-avatar" id="staffAvatar">👩‍🍳</div>
                 <div>
-                    <div class="sidebar-user-name" id="staffName">Sarah Johnson</div>
-                    <div class="sidebar-user-role" id="staffRole">Barista</div>
+                    <div class="sidebar-user-name" id="staffName">Staff Member</div>
+                    <div class="sidebar-user-role" id="staffRole">Loading...</div>
                 </div>
             </div>
         </div>
@@ -53,6 +53,8 @@
         </div>
 
         <div class="content-area">
+            <div id="errorMessage" style="display:none; background:#f44336; color:white; padding:16px; border-radius:4px; margin-bottom:16px;"></div>
+            
             <div class="section-header">
                 <h2>Scheduled Orders</h2>
                 
@@ -88,13 +90,19 @@
             </div>
             <div class="modal-body" id="modalBody"></div>
             <div class="modal-footer">
-                <div class="modal-time-control">
-                    <button class="modal-time-down" id="modalTimeDown">-</button>
-                    <span id="modalQueueTime">0</span>
-                    <span>mins</span>
-                    <button class="modal-time-up" id="modalTimeUp">+</button>
+                <div class="modal-footer-row modal-footer-timer-row">
+                    <div class="modal-time-control">
+                        <button class="modal-time-down" id="modalTimeDown">-</button>
+                        <span id="modalQueueTime">0</span>
+                        <span>mins</span>
+                        <button class="modal-time-up" id="modalTimeUp">+</button>
+                    </div>
                 </div>
-                <button class="modal-ready-btn" id="modalReadyBtn">Ready</button>
+                <div class="modal-footer-row modal-footer-actions-row">
+                    <button class="modal-action-btn preparing-btn" id="modalPreparingBtn">Preparing</button>
+                    <button class="modal-action-btn ready-btn" id="modalReadyBtn">Ready</button>
+                    <button class="modal-action-btn completed-btn" id="modalCompletedBtn">Completed</button>
+                </div>
             </div>
         </div>
     </div>
@@ -104,6 +112,7 @@
     <script src="admin-js/supabase-config.js"></script>
     <script src="admin-js/supabase-client.js"></script>
     <script src="admin-js/supabase-loader.js"></script>
-    <script src="staff_js/ordermanagement.js"></script>
+    <script src="staff_js/staff-sidebar.js"></script>
+    <script src="staff_js/ordermanagement-v2.js"></script>
 </body>
 </html>

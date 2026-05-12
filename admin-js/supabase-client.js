@@ -62,18 +62,22 @@ supabaseClient.auth.getSession().then(({ data, error }) => {
 async function fetchUserRole(userId) {
   try {
     const currentEmail = String(window.currentUser?.email || '').toLowerCase();
+    console.log('[DEBUG] fetchUserRole: userId=', userId, ', email=', currentEmail);
 
     if (currentEmail === 'admin@gmail.com') {
       window.currentUser.role = 'admin';
-      console.info(`[Supabase] ✓ User role loaded: 'admin' (email fallback)`);
+      console.info(`[Supabase] ✓ User role loaded: 'admin'`);
       return;
     }
 
+    // Search by email first (since employee IDs may not match auth UUIDs)
     const { data, error } = await supabaseClient
       .from('employees')
-      .select('role')
-      .eq('id', userId)
+      .select('id, email, role')
+      .ilike('email', currentEmail)
       .maybeSingle();
+
+    console.log('[DEBUG] Employee lookup result:', { data, error });
 
     if (error) {
       throw error;
@@ -81,9 +85,9 @@ async function fetchUserRole(userId) {
 
     if (data) {
       window.currentUser.role = data.role;
-      console.info(`[Supabase] ✓ User role loaded: '${data.role}'`);
+      console.info(`[Supabase] ✓ User role loaded: '${data.role}' (email: ${data.email})`);
     } else {
-      console.warn(`[Supabase] No role found for user ID: ${userId}`);
+      console.warn(`[Supabase] No role found for email: ${currentEmail}`);
       window.currentUser.role = 'public';
     }
   } catch (error) {

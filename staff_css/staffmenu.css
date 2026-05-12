@@ -254,3 +254,82 @@
 .stock-toggle.in-stock .knob {
     left: 27px;
 }
+
+@media (max-width: 1024px) {
+    .menu-controls {
+        flex-wrap: wrap;
+        align-items: stretch;
+    }
+
+    .item-count {
+        margin-left: 0;
+        width: 100%;
+        text-align: left;
+    }
+}
+
+@media (max-width: 768px) {
+    .menu-controls {
+        padding: 14px;
+        gap: 10px;
+    }
+
+    .menu-search {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .category-filter {
+        width: 100%;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 4px;
+    }
+
+    .filter-chip {
+        flex: 0 0 auto;
+    }
+
+    .menu-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .menu-card {
+        flex-direction: column;
+        padding: 16px;
+    }
+
+    .menu-thumb {
+        width: 100%;
+        flex-basis: auto;
+        height: 180px;
+    }
+
+    .menu-header,
+    .menu-stock {
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 480px) {
+    .menu-controls {
+        padding: 12px;
+    }
+
+    .filter-chip {
+        padding: 9px 14px;
+        font-size: 0.85rem;
+    }
+
+    .menu-name,
+    .menu-price {
+        font-size: 16px;
+    }
+
+    .menu-thumb {
+        height: 160px;
+    }
+}

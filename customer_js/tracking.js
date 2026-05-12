@@ -1,29 +1,95 @@
-// ========== SUPABASE CONFIGURATION ==========
-// Replace with your actual Supabase credentials when ready
-const SUPABASE_URL = 'https://your-project.supabase.co';
-const SUPABASE_ANON_KEY = 'your-anon-key';
-
-// Initialize Supabase client
-let supabase = null;
-
-if (typeof window.supabase !== 'undefined') {
-  supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-}
-
 // ========== GLOBAL VARIABLES ==========
+let supabaseClient = null;
 let currentStep = 1;
 let currentOrderId = null;
+let currentTrackingToken = null;
+let currentEstimatedMinutes = 5;
 let statusSubscription = null;
 let progressInterval = null;
+let pollingInterval = null;
 
-// ========== GET ORDER ID FROM URL ==========
-function getOrderIdFromURL() {
+// ========== CLIENT INITIALIZATION ==========
+function initializeSupabaseClient() {
+  if (supabaseClient) {
+    return supabaseClient;
+  }
+
+  if (
+    typeof window.supabase === 'undefined'
+    ||
+    typeof SUPABASE_URL === 'undefined'
+    ||
+    typeof SUPABASE_ANON_KEY === 'undefined'
+  ) {
+    return null;
+  }
+
+  if (typeof window.supabase.createClient === 'function') {
+    supabaseClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_ANON_KEY
+    );
+  } else {
+    supabaseClient = window.supabaseClient || null;
+  }
+
+  if (supabaseClient) {
+    window.supabaseClient = supabaseClient;
+  }
+
+  return supabaseClient;
+}
+
+// ========== GET CONTEXT FROM URL ==========
+function getTrackingContextFromURL() {
   const urlParams = new URLSearchParams(window.location.search);
-  return urlParams.get('orderId');
+
+  return {
+    orderId: urlParams.get('orderId'),
+    token: urlParams.get('token')
+  };
+}
+
+function mapStatusToStep(status) {
+  const statusMap = {
+    queued: 1,
+    preparing: 2,
+    ready: 3,
+    completed: 4,
+    cancelled: 4
+  };
+
+  return statusMap[status] || 1;
+}
+
+function formatCurrency(value) {
+  return `RM ${Number(value || 0).toFixed(2)}`;
+}
+
+function formatEstimatedMessage(minutes) {
+  const safeMinutes = Math.max(5, Number(minutes) || 5);
+  return `Estimated ready in ${safeMinutes} minute${safeMinutes === 1 ? '' : 's'}`;
+}
+
+function getDefaultEstimatedMinutes(order) {
+  const items = Array.isArray(order?.items) ? order.items : [];
+  const itemCount = items.reduce((total, item) => total + Number(item?.quantity || 1), 0);
+  return Math.max(5, itemCount * 5 || 5);
+}
+
+function getEstimatedMinutesFromOrder(order) {
+  const paymentDetails = order?.payment_details || {};
+  const estimatedFromPayment = Number.parseInt(paymentDetails.estimated_minutes, 10);
+
+  if (Number.isFinite(estimatedFromPayment) && estimatedFromPayment >= 5) {
+    return estimatedFromPayment;
+  }
+
+  return getDefaultEstimatedMinutes(order);
 }
 
 // ========== UPDATE ORDER STATUS UI ==========
-function updateOrderStatus() {
+function updateOrderStatus(order = null) {
   const stepQueued = document.getElementById('stepQueued');
   const stepPreparing = document.getElementById('stepPreparing');
   const stepReady = document.getElementById('stepReady');
@@ -32,8 +98,12 @@ function updateOrderStatus() {
   const statusIcon = document.getElementById('statusIconElement');
   const statusMessage = document.getElementById('statusMessage');
   const statusCard = document.getElementById('statusCard');
+  const estimatedTimeContainer = document.getElementById('estimatedTimeContainer');
   const estimatedTime = document.getElementById('estimatedTime');
   const notificationBanner = document.getElementById('readyNotificationBanner');
+
+  const estimatedMinutes = order ? getEstimatedMinutesFromOrder(order) : Math.max(5, Number(currentEstimatedMinutes) || 5);
+  currentEstimatedMinutes = estimatedMinutes;
   
   const steps = [stepQueued, stepPreparing, stepReady, stepCompleted];
   const progressPercent = [33, 66, 85, 100];
@@ -55,18 +125,21 @@ function updateOrderStatus() {
   
   if (currentStep === 1) {
     if (statusIcon) statusIcon.className = 'ph ph-hourglass-high';
-    if (statusMessage) statusMessage.innerText = 'Your order has been successfully placed and is being prepared';
+    if (statusMessage) statusMessage.innerText = 'Your order has been successfully placed';
     if (statusCard) statusCard.classList.remove('ready-status');
-    if (estimatedTime) estimatedTime.innerText = 'Estimated ready in 10-15 minutes';
+    if (estimatedTimeContainer) estimatedTimeContainer.style.display = 'flex';
+    if (estimatedTime) estimatedTime.innerText = formatEstimatedMessage(estimatedMinutes);
   } else if (currentStep === 2) {
     if (statusIcon) statusIcon.className = 'ph ph-coffee';
     if (statusMessage) statusMessage.innerText = 'Your order is being prepared by our barista';
     if (statusCard) statusCard.classList.remove('ready-status');
-    if (estimatedTime) estimatedTime.innerText = 'Estimated ready in 5-10 minutes';
+    if (estimatedTimeContainer) estimatedTimeContainer.style.display = 'flex';
+    if (estimatedTime) estimatedTime.innerText = formatEstimatedMessage(estimatedMinutes);
   } else if (currentStep === 3) {
     if (statusIcon) statusIcon.className = 'ph ph-check-circle';
     if (statusMessage) statusMessage.innerText = 'Your order is ready for pickup!';
     if (statusCard) statusCard.classList.add('ready-status');
+    if (estimatedTimeContainer) estimatedTimeContainer.style.display = 'none';
     if (estimatedTime) estimatedTime.innerText = 'Ready for pickup';
     
     if (notificationBanner) {
@@ -79,8 +152,81 @@ function updateOrderStatus() {
     if (statusIcon) statusIcon.className = 'ph ph-check-circle';
     if (statusMessage) statusMessage.innerText = 'Order completed! Enjoy your drink!';
     if (statusCard) statusCard.classList.add('ready-status');
+    if (estimatedTimeContainer) estimatedTimeContainer.style.display = 'none';
     if (estimatedTime) estimatedTime.innerText = 'Order completed';
   }
+}
+
+function renderOrderSummary(order) {
+  const orderIdElement = document.getElementById('orderId');
+  const queueNumberElement = document.getElementById('queueNumber');
+  const customerEmailElement = document.getElementById('customerEmail');
+  const orderTimeElement = document.getElementById('orderTime');
+
+  if (orderIdElement) {
+    orderIdElement.innerText = order.order_number || order.id;
+  }
+
+  if (queueNumberElement) {
+    queueNumberElement.innerText = order.queue_number
+      ? `#${String(order.queue_number).padStart(3, '0')}`
+      : '-';
+  }
+
+  if (customerEmailElement) {
+    customerEmailElement.innerText = order.customer_email || '-';
+  }
+
+  if (orderTimeElement && order.created_at) {
+    orderTimeElement.innerText = new Date(order.created_at).toLocaleString();
+  }
+
+  const receiptItems = document.getElementById('receiptItems');
+
+  if (receiptItems && Array.isArray(order.items)) {
+    receiptItems.innerHTML = order.items.map(item => {
+      const options = item.options || {};
+      const tags = [];
+
+      if (options.temperature) tags.push(options.temperature);
+      if (options.milk) tags.push(options.milk);
+      if (Array.isArray(options.addons) && options.addons.length) {
+        tags.push(options.addons.join(', '));
+      }
+      if (options.notes) tags.push(options.notes);
+
+      return `
+        <div class="receipt-item">
+          <div class="item-details">
+            <span class="item-name">${item.name || ''}</span>
+            <span class="item-customization">${tags.join(' • ') || 'No customization'}</span>
+          </div>
+          <div class="item-quantity">x${item.quantity || 1}</div>
+          <div class="item-price">${formatCurrency(item.line_total)}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const paymentRows = document.querySelectorAll('.payment-breakdown .payment-row');
+  if (paymentRows.length >= 3) {
+    paymentRows[0].innerHTML = `<span>Subtotal</span><span>${formatCurrency(order.subtotal)}</span>`;
+    paymentRows[1].innerHTML = `<span>Tax</span><span>${formatCurrency(order.tax)}</span>`;
+    paymentRows[2].innerHTML = `<span>Total</span><span>${formatCurrency(order.total)}</span>`;
+  }
+
+  document.querySelectorAll('.email-text p, .notification-text p').forEach(el => {
+    el.innerText = `Email notification sent to ${order.customer_email || 'your email'}`;
+  });
+}
+
+function applyOrderData(order) {
+  if (!order) return;
+
+  currentEstimatedMinutes = getEstimatedMinutesFromOrder(order);
+  currentStep = mapStatusToStep(order.status);
+  updateOrderStatus(order);
+  renderOrderSummary(order);
 }
 
 // ========== DEMO PROGRESS SIMULATION ==========
@@ -102,49 +248,111 @@ function startDemoProgress() {
   }, 6000);
 }
 
+async function fetchOrderByRpc() {
+  if (!supabaseClient || !currentOrderId || !currentTrackingToken) {
+    return null;
+  }
+
+  const { data, error } = await supabaseClient.rpc('get_order_for_tracking', {
+    p_order_id: currentOrderId,
+    p_tracking_token: currentTrackingToken
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  return Array.isArray(data) ? data[0] : data;
+}
+
+async function refreshTrackedOrder() {
+  const order = await fetchOrderByRpc();
+  applyOrderData(order);
+  return order;
+}
+
+function startStatusPolling() {
+  if (pollingInterval) {
+    clearInterval(pollingInterval);
+  }
+
+  pollingInterval = setInterval(async () => {
+    try {
+      await refreshTrackedOrder();
+    } catch (error) {
+      console.error('Polling failed:', error.message || error);
+    }
+  }, 7000);
+}
+
+function subscribeToOrderStatus() {
+  if (!supabaseClient || !currentOrderId) {
+    return;
+  }
+
+  if (statusSubscription) {
+    supabaseClient.removeChannel(statusSubscription);
+  }
+
+  statusSubscription = supabaseClient
+    .channel(`tracking-order-${currentOrderId}`)
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'orders',
+        filter: `id=eq.${currentOrderId}`
+      },
+      async () => {
+        try {
+          await refreshTrackedOrder();
+        } catch (error) {
+          console.error('Realtime refresh failed:', error.message || error);
+        }
+      }
+    )
+    .subscribe(status => {
+      if (status === 'CHANNEL_ERROR') {
+        startStatusPolling();
+      }
+    });
+}
+
 // ========== LOAD ORDER DATA ==========
 async function loadOrderData() {
-  const orderId = getOrderIdFromURL();
-  
-  if (!orderId) {
-    console.log('No order ID found, using demo data');
+  const { orderId, token } = getTrackingContextFromURL();
+
+  if (!orderId || !token) {
+    console.log('No order context found, using demo data');
     startDemoProgress();
     return;
   }
-  
+
   currentOrderId = orderId;
-  
-  if (supabase) {
-    try {
-      const { data: order, error } = await supabase
-        .from('orders')
-        .select('*')
-        .eq('id', orderId)
-        .single();
-      
-      if (error) throw error;
-      
-      const orderIdElement = document.getElementById('orderId');
-      const customerEmailElement = document.getElementById('customerEmail');
-      const orderTimeElement = document.getElementById('orderTime');
-      
-      if (orderIdElement) orderIdElement.innerText = order.order_number || order.id;
-      if (customerEmailElement) customerEmailElement.innerText = order.customer_email;
-      if (orderTimeElement) orderTimeElement.innerText = new Date(order.created_at).toLocaleString();
-      
-      if (order.status) {
-        const statusMap = {
-          'queued': 1, 'preparing': 2, 'ready': 3, 'completed': 4
-        };
-        currentStep = statusMap[order.status] || 1;
-        updateOrderStatus();
-      }
-      
-    } catch (error) {
-      console.error('Error loading order:', error);
-      startDemoProgress();
+  currentTrackingToken = token;
+
+  if (!supabaseClient) {
+    startDemoProgress();
+    return;
+  }
+
+  try {
+    const order = await fetchOrderByRpc();
+
+    if (!order) {
+      throw new Error('Order not found');
     }
-  } else {
+
+    if (!order.payment_details) {
+      order.payment_details = {};
+    }
+
+    applyOrderData(order);
+    subscribeToOrderStatus();
+    startStatusPolling();
+  } catch (error) {
+    console.error('Error loading order:', error);
     startDemoProgress();
   }
 }
@@ -152,5 +360,6 @@ async function loadOrderData() {
 // ========== INITIALIZE PAGE ==========
 document.addEventListener('DOMContentLoaded', function() {
   console.log('Tracking page loaded');
+  initializeSupabaseClient();
   loadOrderData();
 });

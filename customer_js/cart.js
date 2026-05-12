@@ -6,6 +6,48 @@ let cart =
   JSON.parse(localStorage.getItem('cart'))
   || [];
 
+let supabaseClient = null;
+
+function initializeSupabaseClient() {
+
+  if (supabaseClient) {
+
+    return supabaseClient;
+  }
+
+  if (
+    typeof window.supabase === 'undefined'
+    ||
+    typeof SUPABASE_URL === 'undefined'
+    ||
+    typeof SUPABASE_ANON_KEY === 'undefined'
+  ) {
+
+    return null;
+  }
+
+  if (typeof window.supabase.createClient === 'function') {
+
+    supabaseClient =
+      window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_ANON_KEY
+      );
+
+  } else {
+
+    supabaseClient =
+      window.supabaseClient || null;
+  }
+
+  if (supabaseClient) {
+
+    window.supabaseClient = supabaseClient;
+  }
+
+  return supabaseClient;
+}
+
 
 /* =========================================================
    DOM
@@ -622,6 +664,18 @@ function validateCheckout() {
   const phone =
     document.getElementById('customer-phone');
 
+  const scheduleSelected =
+    document
+      .getElementById('pickup-schedule')
+      ?.classList
+      .contains('active');
+
+  const pickupDate =
+    document.getElementById('pickup-date');
+
+  const pickupTime =
+    document.getElementById('pickup-time');
+
   /* RESET */
 
   document
@@ -702,6 +756,39 @@ function validateCheckout() {
     phone.classList.add('valid');
   }
 
+  if (scheduleSelected) {
+
+    if (!pickupDate?.value) {
+
+      showError(
+        pickupDate,
+        'date-error',
+        'Please select a pickup date.'
+      );
+
+      valid = false;
+
+    } else {
+
+      pickupDate.classList.add('valid');
+    }
+
+    if (!pickupTime?.value) {
+
+      showError(
+        pickupTime,
+        'time-error',
+        'Please select a pickup time.'
+      );
+
+      valid = false;
+
+    } else {
+
+      pickupTime.classList.add('valid');
+    }
+  }
+
   return valid;
 }
 
@@ -730,6 +817,14 @@ function showError(
 
 window.confirmCheckout = function() {
 
+  const checkoutBtn =
+    document.querySelector(
+      '.btn.btn-primary.btn-block'
+    );
+
+  const client =
+    initializeSupabaseClient();
+
   if (cart.length === 0) {
 
     alert(
@@ -744,22 +839,175 @@ window.confirmCheckout = function() {
     return;
   }
 
-  alert(
-    'Order placed successfully!'
-  );
+  if (!client) {
 
-  localStorage.removeItem('cart');
+    alert(
+      'Checkout service is not available. Please try again later.'
+    );
 
-  cart = [];
+    return;
+  }
 
-  renderCart();
+  const name =
+    document.getElementById('customer-name')
+      ?.value
+      .trim();
 
-  updateCartBadge();
+  const email =
+    document.getElementById('customer-email')
+      ?.value
+      .trim();
 
-  window.scrollTo({
-    top: 0,
-    behavior: 'smooth'
-  });
+  const phone =
+    document.getElementById('customer-phone')
+      ?.value
+      .trim();
+
+  const pickupMode =
+    document
+      .getElementById('pickup-schedule')
+      ?.classList
+      .contains('active')
+      ? 'schedule'
+      : 'asap';
+
+  const pickupDate =
+    document.getElementById('pickup-date')
+      ?.value;
+
+  const pickupTime =
+    document.getElementById('pickup-time')
+      ?.value;
+
+  let pickupDateTime = null;
+
+  if (
+    pickupMode === 'schedule'
+    &&
+    pickupDate
+    &&
+    pickupTime
+  ) {
+
+    pickupDateTime =
+      new Date(
+        `${pickupDate}T${pickupTime}:00`
+      ).toISOString();
+  }
+
+  const paymentMethod =
+    document
+      .getElementById('payment-fpx')
+      ?.classList
+      .contains('active')
+      ? 'fpx'
+      : 'ewallet';
+
+  const bank =
+    document.getElementById('bank-select')
+      ?.value
+      ?.trim();
+
+  const ewallet =
+    document.getElementById('ewallet-select')
+      ?.value
+      ?.trim();
+
+  const paymentDetails =
+    paymentMethod === 'fpx'
+      ? { bank }
+      : { ewallet };
+
+  const itemsPayload =
+    cart.map(item => ({
+      name: item.name,
+      price: Number(item.price || 0),
+      quantity: Number(item.quantity || 1),
+      options: {
+        temperature: item.temperature || null,
+        milk: item.milk || null,
+        addons: item.addons || [],
+        notes: item.notes || ''
+      }
+    }));
+
+  if (checkoutBtn) {
+
+    checkoutBtn.disabled = true;
+    checkoutBtn.dataset.originalText =
+      checkoutBtn.innerHTML;
+    checkoutBtn.innerHTML = 'Placing order...';
+  }
+
+  (async () => {
+
+    try {
+
+      const { data, error } =
+        await client.rpc(
+          'create_customer_order',
+          {
+            p_customer_name: name,
+            p_customer_email: email,
+            p_customer_phone: phone,
+            p_pickup_mode: pickupMode,
+            p_pickup_time: pickupDateTime,
+            p_payment_method: paymentMethod,
+            p_payment_details: paymentDetails,
+            p_items: itemsPayload
+          }
+        );
+
+      if (error) {
+
+        throw error;
+      }
+
+      const orderResult =
+        Array.isArray(data)
+          ? data[0]
+          : data;
+
+      if (!orderResult?.order_id) {
+
+        throw new Error(
+          'Order creation returned an empty response.'
+        );
+      }
+
+      localStorage.removeItem('cart');
+
+      const params =
+        new URLSearchParams({
+          orderId: orderResult.order_id,
+          token: orderResult.tracking_token || ''
+        });
+
+      window.location.replace(
+        `tracking.html?${params.toString()}`
+      );
+      return;
+
+    } catch (err) {
+
+      console.error('Checkout failed:', err);
+
+      alert(
+        err?.message
+        ||
+        'Unable to place order right now. Please try again.'
+      );
+
+      if (checkoutBtn) {
+
+        checkoutBtn.disabled = false;
+        checkoutBtn.innerHTML =
+          checkoutBtn.dataset.originalText
+          ||
+          'Place Order';
+      }
+    }
+  })();
 };
 
 

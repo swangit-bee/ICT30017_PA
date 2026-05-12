@@ -1,0 +1,597 @@
+// Staff Order Management - loads customer orders from Supabase and renders the staff dashboard.
+
+let staffSupabaseClient = null;
+let activeOrders = [];
+let scheduledOrders = [];
+let currentOrderId = null;
+let currentEstimatedMinutes = 5;
+let currentPaymentDetails = {};
+let realtimeChannel = null;
+
+const modal = document.getElementById('orderModal');
+const modalBody = document.getElementById('modalBody');
+const modalClose = document.getElementById('modalClose');
+const modalTimeDown = document.getElementById('modalTimeDown');
+const modalTimeUp = document.getElementById('modalTimeUp');
+const modalQueueTimeSpan = document.getElementById('modalQueueTime');
+const modalReadyBtn = document.getElementById('modalReadyBtn');
+const modalPreparingBtn = document.getElementById('modalPreparingBtn');
+const modalCompletedBtn = document.getElementById('modalCompletedBtn');
+
+function getModalActionButtons() {
+  return [modalPreparingBtn, modalReadyBtn, modalCompletedBtn].filter(Boolean);
+}
+
+function setModalActionSelection(status) {
+  const selectedStatus = String(status || '').toLowerCase();
+
+  getModalActionButtons().forEach(button => {
+    const buttonStatus = String(button.dataset.status || '').toLowerCase();
+    const isSelected = buttonStatus === selectedStatus;
+    button.classList.toggle('is-active', isSelected);
+    button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+  });
+}
+
+function getSupabaseClient() {
+  if (staffSupabaseClient) {
+    return staffSupabaseClient;
+  }
+
+  if (window.supabase && typeof window.supabase.from === 'function') {
+    staffSupabaseClient = window.supabase;
+    return staffSupabaseClient;
+  }
+
+  if (window.supabaseClient && typeof window.supabaseClient.from === 'function') {
+    staffSupabaseClient = window.supabaseClient;
+    return staffSupabaseClient;
+  }
+
+  return null;
+}
+
+function isAllowedRole() {
+  const role = String(window.currentUser?.role || '').toLowerCase();
+  return role === 'staff' || role === 'admin';
+}
+
+async function waitForAllowedRole(maxAttempts = 60) {
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    if (isAllowedRole()) {
+      return true;
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+
+  const client = getSupabaseClient();
+  if (client) {
+    try {
+      const { data } = await client.auth.getSession();
+      const sessionUser = data?.session?.user;
+      if (sessionUser && typeof fetchUserRole === 'function') {
+        window.currentUser = sessionUser;
+        window.supabaseAuthenticated = true;
+        await fetchUserRole(sessionUser.id);
+      }
+    } catch (error) {
+      console.warn('[Staff Orders] Failed to restore auth session:', error.message);
+    }
+  }
+
+  return isAllowedRole();
+}
+
+function showError(message) {
+  console.error('[Staff Orders]', message);
+  const errorDiv = document.getElementById('errorMessage');
+  if (errorDiv) {
+    errorDiv.textContent = message;
+    errorDiv.style.display = 'block';
+  }
+}
+
+function showToast(message) {
+  const toast = document.createElement('div');
+  toast.textContent = message;
+  toast.style.cssText = `
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #4CAF50;
+    color: white;
+    padding: 12px 16px;
+    border-radius: 6px;
+    z-index: 9999;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.18);
+  `;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2500);
+}
+
+function getDefaultEstimatedMinutes(order) {
+  const items = Array.isArray(order?.items) ? order.items : [];
+  const itemCount = items.reduce((total, item) => total + Number(item?.quantity || 1), 0);
+  return Math.max(5, itemCount * 5 || 5);
+}
+
+function normalizeEstimatedMinutes(value, order) {
+  const minutes = Number.parseInt(value, 10);
+  if (Number.isFinite(minutes) && minutes >= 5) {
+    return minutes;
+  }
+
+  return getDefaultEstimatedMinutes(order);
+}
+
+function getEstimatedMinutesFromOrder(order) {
+  const paymentDetails = order?.payment_details || {};
+  return normalizeEstimatedMinutes(paymentDetails.estimated_minutes, order);
+}
+
+function syncEstimatedMinutesDisplay(minutes) {
+  const estimatedMinutesElement = document.getElementById('orderEstimatedMinutes');
+  const label = `${minutes} min${minutes === 1 ? '' : 's'}`;
+
+  if (modalQueueTimeSpan) {
+    modalQueueTimeSpan.innerText = minutes;
+  }
+
+  if (estimatedMinutesElement) {
+    estimatedMinutesElement.innerText = label;
+  }
+}
+
+function updateClock() {
+  const clockElement = document.getElementById('clock');
+  if (!clockElement) return;
+
+  clockElement.textContent = new Date().toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  });
+}
+
+function isScheduledOrder(order) {
+  return String(order?.pickup_mode || '').toLowerCase() === 'schedule' || Boolean(order?.pickup_time);
+}
+
+function isCompletedOrder(order) {
+  return String(order?.status || '').toLowerCase() === 'completed';
+}
+
+function formatScheduledTime(value) {
+  if (!value) return '-';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString();
+}
+
+function formatItemModifiers(options) {
+  const data = options || {};
+  const parts = [];
+
+  if (data.temperature) parts.push(data.temperature);
+  if (data.milk) parts.push(data.milk);
+  if (Array.isArray(data.addons) && data.addons.length) parts.push(data.addons.join(', '));
+  if (data.notes) parts.push(data.notes);
+
+  return parts.join(' • ') || 'No modifiers';
+}
+
+function splitOrdersBySchedule(rows) {
+  const active = [];
+  const scheduled = [];
+
+  rows.forEach(order => {
+    if (isCompletedOrder(order)) {
+      return;
+    }
+
+    if (isScheduledOrder(order)) {
+      scheduled.push(order);
+    } else {
+      active.push(order);
+    }
+  });
+
+  scheduled.sort((a, b) => new Date(a.pickup_time || a.created_at) - new Date(b.pickup_time || b.created_at));
+  active.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+
+  return { active, scheduled };
+}
+
+function mergeOrderRows(ordersData, itemsData) {
+  const itemsByOrderId = new Map();
+
+  (itemsData || []).forEach(item => {
+    const current = itemsByOrderId.get(item.order_id) || [];
+    current.push(item);
+    itemsByOrderId.set(item.order_id, current);
+  });
+
+  return (ordersData || []).map(order => ({
+    ...order,
+    items: itemsByOrderId.get(order.id) || []
+  }));
+}
+
+function normalizeRpcOrder(order) {
+  return {
+    ...order,
+    items: Array.isArray(order.items) ? order.items : []
+  };
+}
+
+async function loadOrdersFromSupabase() {
+  const client = getSupabaseClient();
+  if (!client) {
+    throw new Error('Supabase client is unavailable');
+  }
+
+  try {
+    console.log('[Staff Orders] Loading orders through RPC...');
+
+    const { data: rpcRows, error: rpcError } = await client.rpc('get_staff_orders');
+    if (!rpcError && Array.isArray(rpcRows)) {
+      const normalized = rpcRows.map(normalizeRpcOrder);
+      const split = splitOrdersBySchedule(normalized);
+      activeOrders = split.active;
+      scheduledOrders = split.scheduled;
+      console.log('[Staff Orders] Loaded from RPC:', { active: activeOrders.length, scheduled: scheduledOrders.length });
+      renderAll();
+      return;
+    }
+
+    if (rpcError) {
+      console.warn('[Staff Orders] get_staff_orders RPC failed, falling back to table reads:', rpcError.message);
+    }
+
+    const [ordersResult, itemsResult] = await Promise.all([
+      client.from('orders').select('*').order('created_at', { ascending: false }),
+      client.from('order_items').select('*').order('created_at', { ascending: true })
+    ]);
+
+    if (ordersResult.error) throw ordersResult.error;
+    if (itemsResult.error) throw itemsResult.error;
+
+    const combined = mergeOrderRows(ordersResult.data, itemsResult.data);
+    const split = splitOrdersBySchedule(combined);
+    activeOrders = split.active;
+    scheduledOrders = split.scheduled;
+
+    console.log('[Staff Orders] Loaded from tables:', { active: activeOrders.length, scheduled: scheduledOrders.length });
+    renderAll();
+  } catch (error) {
+    console.error('[Staff Orders] Error loading orders:', error);
+    showError(`Failed to load orders: ${error.message}`);
+  }
+}
+
+function renderScheduledOrders() {
+  const tbody = document.getElementById('scheduledTableBody');
+  if (!tbody) return;
+
+  tbody.innerHTML = '';
+
+  if (scheduledOrders.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:32px;color:#8A8A8A;">No scheduled orders.</td></tr>';
+    return;
+  }
+
+  scheduledOrders.forEach(order => {
+    const itemsText = (order.items || []).map(item => `${item.name} x${item.quantity}`).join(', ');
+    const row = document.createElement('tr');
+
+    row.innerHTML = `
+      <td style="font-weight:600;">#${order.order_number || order.id}</td>
+      <td>${itemsText || '-'}</td>
+      <td>${formatScheduledTime(order.pickup_time)}</td>
+      <td><span class="status-badge-small">${String(order.status || '').toUpperCase()}</span></td>
+      <td><button class="view-order-btn" data-id="${order.id}">View</button></td>
+    `;
+
+    tbody.appendChild(row);
+  });
+
+  tbody.querySelectorAll('.view-order-btn').forEach(button => {
+    button.addEventListener('click', () => {
+      const order = scheduledOrders.find(item => String(item.id) === String(button.dataset.id));
+      if (order) showOrderDetails(order);
+    });
+  });
+}
+
+function renderActiveOrders() {
+  const container = document.getElementById('ordersGrid');
+  if (!container) return;
+
+  container.innerHTML = '';
+
+  const visibleOrders = activeOrders.filter(order => !isCompletedOrder(order));
+
+  if (visibleOrders.length === 0) {
+    container.innerHTML = '<div style="padding: 40px; text-align: center; color: #999;">No active orders</div>';
+    return;
+  }
+
+  visibleOrders.forEach(order => {
+    const card = document.createElement('div');
+    card.className = `order-card ${order.status === 'ready' ? 'ready-glow' : ''}`;
+    card.style.cursor = 'pointer';
+
+    const itemsList = (order.items || []).map(item => `${item.name} x${item.quantity}`).join(', ');
+
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px;gap:12px;">
+        <div>
+          <div style="font-weight:600;font-size:16px;">Order #${order.order_number || order.id}</div>
+          <div style="font-size:14px;color:#666;">Queue: ${order.queue_number || '-'}</div>
+        </div>
+        <div style="background:${getStatusColor(order.status)};color:white;padding:4px 12px;border-radius:4px;font-size:12px;font-weight:600;">
+          ${(order.status || '').toUpperCase()}
+        </div>
+      </div>
+      <div style="font-size:13px;color:#666;margin-bottom:8px;">
+        <div><strong>Customer:</strong> ${order.customer_name || '-'}</div>
+        <div><strong>Email:</strong> ${order.customer_email || '-'}</div>
+        <div><strong>Items:</strong> ${itemsList || '-'}</div>
+      </div>
+      <div style="font-size:12px;color:#999;">
+        Ordered: ${new Date(order.created_at).toLocaleString()}
+      </div>
+    `;
+
+    card.addEventListener('click', () => showOrderDetails(order));
+    container.appendChild(card);
+  });
+}
+
+function renderAll() {
+  renderScheduledOrders();
+  renderActiveOrders();
+}
+
+function getStatusColor(status) {
+  const colors = {
+    queued: '#E8A735',
+    preparing: '#5E8C61',
+    ready: '#6C8E6F',
+    completed: '#808080',
+    cancelled: '#B45454'
+  };
+
+  return colors[String(status || '').toLowerCase()] || '#999';
+}
+
+function showOrderDetails(order) {
+  currentOrderId = order.id;
+
+  if (!modal || !modalBody) return;
+
+  currentPaymentDetails = { ...(order.payment_details || {}) };
+  currentEstimatedMinutes = getEstimatedMinutesFromOrder(order);
+  syncEstimatedMinutesDisplay(currentEstimatedMinutes);
+
+  const itemsHtml = (order.items || []).map(item => `
+    <div style="padding:10px 0;border-bottom:1px solid rgba(0,0,0,0.08);">
+      <div style="font-weight:600;">${item.name} x${item.quantity}</div>
+      <div style="font-size:12px;color:#666;">${formatItemModifiers(item.options)}</div>
+    </div>
+  `).join('');
+
+  modalBody.innerHTML = `
+    <div style="display:grid;gap:10px;">
+      <div><strong>Order:</strong> #${order.order_number || order.id}</div>
+      <div><strong>Customer:</strong> ${order.customer_name || '-'}</div>
+      <div><strong>Email:</strong> ${order.customer_email || '-'}</div>
+      <div><strong>Phone:</strong> ${order.customer_phone || '-'}</div>
+      <div><strong>Status:</strong> ${String(order.status || '-').toUpperCase()}</div>
+      <div><strong>Estimated prep time:</strong> <span id="orderEstimatedMinutes">${currentEstimatedMinutes} mins</span></div>
+      <div><strong>Pickup:</strong> ${order.pickup_mode || '-'} ${order.pickup_time ? `(${new Date(order.pickup_time).toLocaleString()})` : ''}</div>
+    </div>
+    <div style="margin-top:16px;">
+      <h4 style="margin:0 0 8px;">Items</h4>
+      ${itemsHtml || '<div style="color:#777;">No items</div>'}
+    </div>
+  `;
+
+  setModalActionSelection(order.status);
+  modal.style.display = 'flex';
+}
+
+async function updateEstimatedMinutes(orderId, newMinutes) {
+  const client = getSupabaseClient();
+  if (!client) {
+    showError('Supabase client is unavailable');
+    return false;
+  }
+
+  const normalizedMinutes = Math.max(5, Number.parseInt(newMinutes, 10) || 5);
+  const updatedPaymentDetails = {
+    ...(currentPaymentDetails || {}),
+    estimated_minutes: normalizedMinutes
+  };
+
+  try {
+    const { error } = await client
+      .from('orders')
+      .update({ payment_details: updatedPaymentDetails, updated_at: new Date().toISOString() })
+      .eq('id', Number(orderId));
+
+    if (error) {
+      throw error;
+    }
+
+    currentEstimatedMinutes = normalizedMinutes;
+  currentPaymentDetails = updatedPaymentDetails;
+    syncEstimatedMinutesDisplay(currentEstimatedMinutes);
+
+    showToast(`Estimated prep time set to ${currentEstimatedMinutes} min${currentEstimatedMinutes === 1 ? '' : 's'}`);
+    await loadOrdersFromSupabase();
+    return true;
+  } catch (error) {
+    console.error('[Staff Orders] Error updating estimated minutes:', error);
+    showError(`Error updating estimated time: ${error.message}`);
+    return false;
+  }
+}
+
+async function increaseEstimatedMinutes() {
+  if (!currentOrderId) return;
+  currentEstimatedMinutes += 1;
+  await updateEstimatedMinutes(currentOrderId, currentEstimatedMinutes);
+}
+
+async function decreaseEstimatedMinutes() {
+  if (!currentOrderId) return;
+
+  if (currentEstimatedMinutes <= 5) {
+    showToast('Estimated prep time cannot go below 5 minutes');
+    return;
+  }
+
+  currentEstimatedMinutes -= 1;
+  await updateEstimatedMinutes(currentOrderId, currentEstimatedMinutes);
+}
+
+async function updateOrderStatus(orderId, newStatus) {
+  const client = getSupabaseClient();
+  if (!client) {
+    showError('Supabase client is unavailable');
+    return;
+  }
+
+  try {
+    const { error } = await client.rpc('set_order_status', {
+      p_order_id: orderId,
+      p_status: newStatus,
+      p_note: `Updated by staff to ${newStatus}`
+    });
+
+    if (error) {
+      throw error;
+    }
+
+    showToast(`Order updated to ${newStatus}`);
+    closeModal();
+    await loadOrdersFromSupabase();
+  } catch (error) {
+    console.error('[Staff Orders] Error updating order:', error);
+    showError(`Error updating order: ${error.message}`);
+  }
+}
+
+function closeModal() {
+  if (modal) {
+    modal.style.display = 'none';
+  }
+}
+
+function subscribeToRealtime() {
+  const client = getSupabaseClient();
+  if (!client) return;
+
+  if (realtimeChannel) {
+    client.removeChannel(realtimeChannel);
+    realtimeChannel = null;
+  }
+
+  realtimeChannel = client
+    .channel('staff-orders-live')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => loadOrdersFromSupabase())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'order_items' }, () => loadOrdersFromSupabase())
+    .subscribe();
+}
+
+function renderStaffIdentity() {
+  const staffName = document.getElementById('staffName');
+  const staffRole = document.getElementById('staffRole');
+
+  if (staffName) {
+    staffName.textContent = window.currentUser?.email || 'Staff Member';
+  }
+
+  if (staffRole) {
+    staffRole.textContent = String(window.currentUser?.role || 'staff').toLowerCase() === 'admin' ? 'Admin' : 'Barista';
+  }
+}
+
+async function initializeOrderManagement() {
+  console.log('[Staff Orders] Initializing...');
+
+  const client = getSupabaseClient();
+  if (!client) {
+    showError('Failed to initialize Supabase');
+    return;
+  }
+
+  if (!(await waitForAllowedRole())) {
+    showError('Access denied: You need a staff account to view this page');
+    return;
+  }
+
+  renderStaffIdentity();
+  await loadOrdersFromSupabase();
+  subscribeToRealtime();
+  updateClock();
+
+  if (modalClose) {
+    modalClose.addEventListener('click', closeModal);
+  }
+
+  if (modal) {
+    modal.addEventListener('click', event => {
+      if (event.target === modal) closeModal();
+    });
+  }
+
+  if (modalReadyBtn) {
+    modalReadyBtn.addEventListener('click', async () => {
+      if (currentOrderId != null) {
+        setModalActionSelection('ready');
+        await updateOrderStatus(currentOrderId, 'ready');
+      }
+    });
+  }
+
+  if (modalPreparingBtn) {
+    modalPreparingBtn.addEventListener('click', async () => {
+      if (currentOrderId != null) {
+        setModalActionSelection('preparing');
+        await updateOrderStatus(currentOrderId, 'preparing');
+      }
+    });
+  }
+
+  if (modalCompletedBtn) {
+    modalCompletedBtn.addEventListener('click', async () => {
+      if (currentOrderId != null) {
+        setModalActionSelection('completed');
+        await updateOrderStatus(currentOrderId, 'completed');
+      }
+    });
+  }
+
+  if (modalTimeUp) {
+    modalTimeUp.addEventListener('click', async () => {
+      await increaseEstimatedMinutes();
+    });
+  }
+
+  if (modalTimeDown) {
+    modalTimeDown.addEventListener('click', async () => {
+      await decreaseEstimatedMinutes();
+    });
+  }
+
+  setInterval(updateClock, 1000);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initializeOrderManagement().catch(error => {
+    console.error('[Staff Orders] Initialization failed:', error);
+    showError(error.message || 'Failed to initialize order management');
+  });
+});
