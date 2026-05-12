@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart M Coffee - Menu Management</title>
+    <link rel="stylesheet" href="staff_css/staff-common.css">
+    <link rel="stylesheet" href="staff_css/staffmenu.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon-wrap">
+                <img src="images/Mcafe_logo.png" alt="Smart M Coffee" class="logo-image" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <span class="logo-fallback" style="display: none;">☕</span>
+            </div>
+            <div class="logo-name"> M Coffee</div>
+            <div class="logo-sub">Staff Dashboard</div>
+        </div>
+        
+        <div class="sidebar-nav">
+    <div class="nav-section-label">MAIN MENU</div>
+    <a href="staff-ordermanagement.html" class="nav-item">
+        <i class="material-icons nav-icon">assignment_turned_in</i>
+        <span>Order Management</span>
+    </a>
+    <a href="staff-menu.html" class="nav-item active">
+        <i class="material-icons nav-icon">restaurant</i>
+        <span>Menu Management</span>
+    </a>
+</div>
+        
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="sidebar-user-avatar" id="staffAvatar">👩‍🍳</div>
+                <div>
+                    <div class="sidebar-user-name" id="staffName">Sarah Johnson</div>
+                    <div class="sidebar-user-role" id="staffRole">Barista</div>
+                </div>
+            </div>
+            <button class="logout-btn" id="sidebar-logout-btn"> 
+                <i class="material-icons">logout</i>
+                <span>Logout</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="top-header">
+            <div class="header-copy">
+                <div class="page-title">Menu Management</div>
+                <div class="page-subtitle">Manage Drinks Availability</div>
+            </div>
+            <div class="header-right">
+                <div class="clock" id="clock"></div>
+                <div class="notification-icon"></div>
+            </div>
+        </div>
+
+        <div class="content-area">
+            <div id="menu-controls" class="menu-controls">
+                <input id="menu-search" class="menu-search" type="search" placeholder="Search menu items">
+                <div id="category-filter" class="category-filter"></div>
+                <div id="item-count" class="item-count"></div>
+            </div>
+            <div class="menu-grid" id="menuGrid"></div>
+        </div>
+    </div>
+
+    <!-- Supabase Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="admin-js/supabase-config.js"></script>
+    <script src="admin-js/supabase-client.js"></script>
+    <script src="admin-js/supabase-loader.js"></script>
+    <script src="staff_js/menu.js"></script>
+    <script>
+        // Sidebar logout handler for staff pages
+        document.addEventListener('DOMContentLoaded', () => {
+            const btn = document.getElementById('sidebar-logout-btn');
+            if (!btn) return;
+            btn.addEventListener('click', async () => {
+                const ok = confirm('Are you sure you want to logout?');
+                if (!ok) return;
+                try {
+                    if (typeof signOut === 'function') {
+                        await signOut();
+                    } else if (window.supabase && supabase.auth && supabase.auth.signOut) {
+                        await supabase.auth.signOut();
+                    }
+                } catch (e) {
+                    console.error('Logout error', e);
+                }
+                window.location.href = 'Login.html';
+            });
+        });
+    </script>
+</body>
+</html>

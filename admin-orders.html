@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Order Approval — M Coffee Admin</title>
+  <meta name="description" content="Review and approve, reject, or reschedule M Coffee scheduled orders." />
+  <link rel="stylesheet" href="admin-css/global-admin.css" />
+  <link rel="stylesheet" href="admin-css/sidebar-admin.css" />
+  <link rel="stylesheet" href="admin-css/component-admin.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    .orders-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+    .order-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      transition: var(--transition);
+    }
+    .order-card:hover { border-color: var(--border-bright); box-shadow: var(--shadow-green); }
+    .order-card-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .order-id { font-size: 0.8rem; font-weight: 700; color: var(--green-accent); font-family: monospace; }
+    .order-card-body { padding: 14px 16px; }
+    .order-customer { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .order-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--green-primary), var(--green-accent)); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .order-cust-name { font-size: 0.88rem; font-weight: 700; color: var(--text-primary); }
+    .order-cust-phone { font-size: 0.75rem; color: var(--text-muted); }
+    .order-items-list { margin-bottom: 12px; }
+    .order-item-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 0.8rem; }
+    .order-item-row:last-child { border-bottom: none; }
+    .order-item-name { color: var(--text-secondary); }
+    .order-item-price { color: var(--text-primary); font-weight: 600; }
+    .order-total-row { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid var(--border-bright); }
+    .order-total-label { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+    .order-total-val { font-size: 1rem; font-weight: 800; color: var(--green-accent); font-family: var(--font-heading); }
+    .order-meta-row { display: flex; align-items: center; gap: 8px; font-size: 0.76rem; color: var(--text-muted); margin-bottom: 5px; }
+    .order-meta-row i { color: var(--green-accent); width: 14px; }
+    .order-card-footer { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+    .order-card-footer .btn { flex: 1; justify-content: center; }
+    .note-box { background: var(--surface-2); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 0.78rem; color: var(--text-muted); font-style: italic; margin-top: 8px; border-left: 3px solid var(--border-bright); }
+    .stats-row { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+    .stat-pill { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-full); padding: 8px 16px; font-size: 0.8rem; font-weight: 600; display: flex; align-items: center; gap: 7px; }
+    .stat-num { font-family: var(--font-heading); font-size: 1rem; font-weight: 800; }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebar-container"></div>
+  <main class="main-content">
+    <header class="page-header">
+      <div class="page-header-left">
+        <h2>Order Approval</h2>
+        <span class="page-subtitle">Manage scheduled orders — approve, reschedule, or reject</span>
+      </div>
+      <div class="page-header-right">
+        <span class="header-date" id="header-date"></span>
+        <div class="header-user"><div class="header-avatar">AD</div> Admin</div>
+      </div>
+    </header>
+    <div class="page-body">
+
+      <!-- Stats Pills -->
+      <div class="stats-row fade-in-1" id="stats-row"></div>
+
+      <!-- Tabs + Search -->
+      <div class="filter-row fade-in-2" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div class="tab-nav" id="order-tabs">
+          <button class="tab-btn active" onclick="setTab('pending')">Pending</button>
+          <button class="tab-btn" onclick="setTab('approved')">Approved</button>
+          <button class="tab-btn" onclick="setTab('rejected')">Rejected</button>
+          <button class="tab-btn" onclick="setTab('all')">All</button>
+        </div>
+        <div class="search-wrap">
+          <i class="fas fa-search"></i>
+          <input type="text" class="search-input" id="order-search" placeholder="Search by name or ID..." oninput="renderOrders()" />
+        </div>
+      </div>
+
+      <!-- Orders Grid -->
+      <div class="orders-grid fade-in-3" id="orders-grid"></div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Reschedule Modal -->
+<div class="modal-overlay" id="reschedule-modal">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header">
+      <div class="modal-title">Reschedule Order</div>
+      <button class="modal-close" onclick="closeModal('reschedule-modal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-secondary);margin-bottom:14px;">Select a new pickup date and time for order <strong id="reschedule-id" style="color:var(--green-accent);"></strong>.</p>
+      <div class="form-group">
+        <label class="form-label">New Pickup Date & Time *</label>
+        <input type="datetime-local" class="form-input" id="new-pickup-time" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Note to Customer</label>
+        <textarea class="form-textarea" id="reschedule-note" placeholder="Optional message explaining the change..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('reschedule-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmReschedule()"><i class="fas fa-clock"></i> Reschedule</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reject Modal -->
+<div class="modal-overlay" id="reject-modal">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header">
+      <div class="modal-title">Reject Order</div>
+      <button class="modal-close" onclick="closeModal('reject-modal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-secondary);margin-bottom:14px;">Rejecting order <strong id="reject-id" style="color:var(--danger);"></strong>. Please provide a reason.</p>
+      <div class="form-group">
+        <label class="form-label">Rejection Reason</label>
+        <textarea class="form-textarea" id="reject-note" placeholder="e.g. Fully booked, item unavailable..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('reject-modal')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmReject()"><i class="fas fa-times-circle"></i> Reject Order</button>
+    </div>
+  </div>
+</div>
+
+<!-- SMS Notification Preview Modal -->
+<div class="modal-overlay" id="sms-modal">
+  <div class="modal" style="max-width:360px;">
+    <div class="modal-header">
+      <div class="modal-title"><i class="fas fa-comment-sms" style="color:var(--green-accent);margin-right:8px;"></i>Customer Notification Preview</div>
+      <button class="modal-close" onclick="closeModal('sms-modal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-muted);font-size:0.8rem;margin-bottom:16px;">This is a preview of the notification sent to the customer.</p>
+      <!-- Phone mockup -->
+      <div style="background:#F0F5F2;border-radius:20px;padding:20px 16px;border:2px solid var(--border-bright);position:relative;">
+        <div style="text-align:center;font-size:0.72rem;color:var(--text-muted);margin-bottom:12px;">
+          <i class="fas fa-mobile-alt" style="margin-right:4px;"></i> SMS · M Coffee
+        </div>
+        <!-- Bubble -->
+        <div style="background:var(--green-primary);color:#fff;border-radius:16px 16px 16px 4px;padding:12px 15px;font-size:0.83rem;line-height:1.5;box-shadow:0 2px 8px rgba(0,0,0,0.15);" id="sms-bubble-text">
+          —
+        </div>
+        <div style="text-align:right;font-size:0.68rem;color:var(--text-muted);margin-top:6px;" id="sms-bubble-time"></div>
+      </div>
+      <div style="margin-top:14px;background:var(--info-pale);border:1px solid rgba(2,119,189,0.2);border-radius:var(--radius-sm);padding:9px 12px;font-size:0.75rem;color:var(--info);">
+        <i class="fas fa-info-circle" style="margin-right:5px;"></i>
+        In production, this will be sent via SMS/WhatsApp to the customer's registered phone number.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="closeModal('sms-modal')"><i class="fas fa-check"></i> Done</button>
+    </div>
+  </div>
+</div>
+
+<script src="admin-js/mock-data.js"></script>
+<script src="admin-js/firebase-shim.js"></script>
+<script src="admin-js/sidebar.js"></script>
+<script src="admin-js/orders.js"></script>
+</body>
+</html>

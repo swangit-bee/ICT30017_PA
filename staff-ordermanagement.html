@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart M Coffee - Order Management</title>
+    <link rel="stylesheet" href="staff_css/staff-common.css">
+    <link rel="stylesheet" href="staff_css/stafforder.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon-wrap">
+                <img src="images/Mcafe_logo.png" alt="Smart M Coffee" class="logo-image" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <span class="logo-fallback" style="display: none;">☕</span>
+            </div>
+            <div class="logo-name"> M COFFEE</div>
+            <div class="logo-sub">Staff Dashboard</div>
+        </div>
+        
+      <div class="sidebar-nav">
+    <div class="nav-section-label">MAIN MENU</div>
+    <a href="staff-ordermanagement.html" class="nav-item active">
+        <i class="material-icons nav-icon">assignment_turned_in</i>
+        <span>Order Management</span>
+    </a>
+    <a href="staff-menu.html" class="nav-item">
+        <i class="material-icons nav-icon">restaurant</i>
+        <span>Menu Management</span>
+    </a>
+</div>
+        
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="sidebar-user-avatar" id="staffAvatar">👩‍🍳</div>
+                <div>
+                    <div class="sidebar-user-name" id="staffName">Sarah Johnson</div>
+                    <div class="sidebar-user-role" id="staffRole">Barista</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="top-header">
+            <div class="page-title">Order Management</div>
+            <div class="header-right">
+                <div class="clock" id="clock"></div>
+                <div class="notification-icon"></div>
+            </div>
+        </div>
+
+        <div class="content-area">
+            <div class="section-header">
+                <h2>Scheduled Orders</h2>
+                
+            </div>
+            <div class="queue-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Items</th>
+                            <th>Scheduled Time</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scheduledTableBody"></tbody>
+                </table>
+            </div>
+
+            <div class="section-header">
+                <h2>Active Orders</h2>
+                
+            </div>
+            <div class="orders-grid" id="ordersGrid"></div>
+        </div>
+    </div>
+
+    <div id="orderModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Order Details</h3>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+            <div class="modal-footer">
+                <div class="modal-time-control">
+                    <button class="modal-time-down" id="modalTimeDown">-</button>
+                    <span id="modalQueueTime">0</span>
+                    <span>mins</span>
+                    <button class="modal-time-up" id="modalTimeUp">+</button>
+                </div>
+                <button class="modal-ready-btn" id="modalReadyBtn">Ready</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Supabase Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="admin-js/supabase-config.js"></script>
+    <script src="admin-js/supabase-client.js"></script>
+    <script src="admin-js/supabase-loader.js"></script>
+    <script src="staff_js/ordermanagement.js"></script>
+</body>
+</html>
