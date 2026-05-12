@@ -49,7 +49,7 @@
     #menu-count { font-size: 0.8rem; color: var(--text-muted); }
     .filter-row {
       display: grid;
-      grid-template-columns: minmax(260px, 1fr) minmax(0, 1.6fr) auto auto;
+      grid-template-columns: minmax(260px, 1fr) minmax(0, 1.6fr) auto auto auto;
       align-items: end;
       gap: 12px;
       padding: 16px;
@@ -78,7 +78,7 @@
     }
     @media (max-width: 640px) {
       .filter-row { grid-template-columns: 1fr; }
-      .filter-row .btn-primary,
+      .filter-row .btn-primary, .filter-row .btn-secondary,
       #menu-count { width: 100%; justify-self: stretch; }
       .price-grid { grid-template-columns: 1fr; }
     }
@@ -223,6 +223,8 @@
   </div>
 </div>
 
+
+
 <script src="admin-js/mock-data.js"></script>
 <!-- Supabase Library -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -235,5 +237,6 @@
 <!-- App -->
 <script src="admin-js/sidebar.js"></script>
 <script src="admin-js/menu-admin.js"></script>
+
 </body>
 </html>
