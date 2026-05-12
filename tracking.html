@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Confirmation - M Coffee</title>
+  
+  <link rel="icon" type="image/png" href="assets/images/Mcafe_logo.png">
+  
+  <!-- CSS Files -->
+  <link rel="stylesheet" href="customer_css/layout.css">
+  <link rel="stylesheet" href="customer_css/components.css">
+  <link rel="stylesheet" href="customer_css/tracking.css">
+  
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  
+  <!-- Supabase SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- Header Component -->
+  <div id="header-placeholder"></div>
+
+  <main>
+    <div class="tracking-container">
+      
+      <!-- ========== 1. HEADER SECTION ========== -->
+      <div class="tracking-header">
+        <a href="index.html" class="back-btn">
+          <i class="ph ph-arrow-left"></i>
+        </a>
+        <h1 class="tracking-title">Order Confirmation</h1>
+        <div class="placeholder-icon"></div>
+      </div>
+
+      <!-- ========== 2. OUTLET INFORMATION ========== -->
+      <div class="outlet-card">
+        <div class="outlet-icon">
+          <i class="ph ph-storefront"></i>
+        </div>
+        <div class="outlet-info">
+          <h3 class="outlet-name">M Coffee</h3>
+          <p class="outlet-location">Swinburne University<br>Borneo Atrium (Below The Junction)</p>
+        </div>
+      </div>
+
+      <!-- ========== 3. PROCESSING / STATUS INDICATOR ========== -->
+      <div class="status-card" id="statusCard">
+        <div class="status-icon" id="statusIcon">
+          <i class="ph ph-hourglass-high" id="statusIconElement"></i>
+        </div>
+        <div class="status-message">
+          <p id="statusMessage">Your order has been successfully placed and is being prepared</p>
+        </div>
+      </div>
+
+      <!-- ========== 4. ORDER TRACKING + PROGRESS BAR ========== -->
+      <div class="tracking-card">
+        <h3 class="card-title">Order Tracking</h3>
+        
+        <!-- Progress Bar -->
+        <div class="progress-container">
+          <div class="progress-bar" id="progressBar" style="width: 33%;"></div>
+        </div>
+        
+        <!-- Timeline Steps -->
+        <div class="timeline-steps">
+          <div class="timeline-step-item" id="stepQueued">
+            <div class="step-dot">
+              <i class="ph ph-check"></i>
+            </div>
+            <span class="step-label">Queued</span>
+          </div>
+          <div class="timeline-step-item" id="stepPreparing">
+            <div class="step-dot">
+              <i class="ph ph-coffee"></i>
+            </div>
+            <span class="step-label">Preparing</span>
+          </div>
+          <div class="timeline-step-item" id="stepReady">
+            <div class="step-dot">
+              <i class="ph ph-bell-ringing"></i>
+            </div>
+            <span class="step-label">Ready</span>
+          </div>
+          <div class="timeline-step-item" id="stepCompleted">
+            <div class="step-dot">
+              <i class="ph ph-check-circle"></i>
+            </div>
+            <span class="step-label">Completed</span>
+          </div>
+        </div>
+        
+        <!-- Estimated Time -->
+        <div class="est-time-container">
+          <i class="ph ph-clock"></i>
+          <span id="estimatedTime">Estimated ready in 10-15 minutes</span>
+        </div>
+      </div>
+
+      <!-- ========== 5. ORDER INFORMATION (COLLAPSIBLE) ========== -->
+      <div class="collapsible-card">
+        <div class="collapsible-header" onclick="toggleInfoDropdown()">
+          <i class="ph ph-receipt"></i>
+          <h3>Order Information</h3>
+          <i class="ph ph-caret-down collapse-icon" id="orderInfoIcon"></i>
+        </div>
+        <div class="collapsible-content" id="orderInfoCollapse">
+          <div class="info-row">
+            <span class="info-label">Order ID</span>
+            <span class="info-value" id="orderId">#A-492</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Queue Number</span>
+            <span class="info-value" id="queueNumber">#042</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Email Address</span>
+            <span class="info-value" id="customerEmail">customer@example.com</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Order Type</span>
+            <span class="info-value">Pickup</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Order Time</span>
+            <span class="info-value" id="orderTime">10 May 2025, 2:30 PM</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== 6. ORDER SUMMARY / RECEIPT (COLLAPSIBLE) ========== -->
+      <div class="collapsible-card">
+        <div class="collapsible-header" onclick="toggleSummaryDropdown()">
+          <i class="ph ph-shopping-cart"></i>
+          <h3>Order Summary</h3>
+          <i class="ph ph-caret-down collapse-icon" id="orderSummaryIcon"></i>
+        </div>
+        <div class="collapsible-content" id="orderSummaryCollapse">
+          
+          <!-- Items List -->
+          <div class="receipt-items" id="receiptItems">
+            <div class="receipt-item">
+              <div class="item-details">
+                <span class="item-name">Latte</span>
+                <span class="item-customization">Hot • Oat milk • Extra shot</span>
+              </div>
+              <div class="item-quantity">x1</div>
+              <div class="item-price">RM 14.50</div>
+            </div>
+            <div class="receipt-item">
+              <div class="item-details">
+                <span class="item-name">Croissant</span>
+                <span class="item-customization">Butter • No customization</span>
+              </div>
+              <div class="item-quantity">x1</div>
+              <div class="item-price">RM 8.00</div>
+            </div>
+            <div class="receipt-item">
+              <div class="item-details">
+                <span class="item-name">Matcha Latte</span>
+                <span class="item-customization">Iced • Less sugar • Oat milk</span>
+              </div>
+              <div class="item-quantity">x2</div>
+              <div class="item-price">RM 24.00</div>
+            </div>
+          </div>
+          
+          <!-- Payment Breakdown -->
+          <div class="payment-breakdown">
+            <div class="payment-row">
+              <span>Subtotal</span>
+              <span>RM 46.50</span>
+            </div>
+            <div class="payment-row">
+              
+            </div>
+            <div class="payment-row total">
+              <span>Total</span>
+              <span>RM 49.29</span>
+            </div>
+          </div>
+          
+          <!-- Payment Method -->
+          <div class="payment-method">
+            <i class="ph ph-credit-card"></i>
+            <span>Paid with •••• 4242 (FPX)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== 7. EMAIL NOTIFICATION BANNER ========== -->
+      <div class="email-banner">
+        <div class="email-banner-content">
+          <i class="ph ph-envelope-simple"></i>
+          <div class="email-text">
+            <strong>Email receipt sent</strong>
+            <p>We've sent your order confirmation to customer@example.com</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== 8. READY NOTIFICATION BANNER ========== -->
+      <div id="readyNotificationBanner" class="notification-banner" style="display: none;">
+        <div class="notification-content">
+          <i class="ph ph-check-circle"></i>
+          <div class="notification-text">
+            <strong>Your order is ready for pickup!</strong>
+            <p>Email notification sent to customer@example.com</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== 9. ACTION BUTTONS ========== -->
+      <div class="action-buttons">
+        <a href="menu.html" class="btn btn-primary btn-full">Continue Browsing</a>
+        <a href="about.html" class="btn btn-outline btn-full">Contact Customer Service</a>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Footer Component -->
+  <div id="footer-placeholder"></div>
+
+  <!-- Inline dropdown functions (guaranteed to work) -->
+  <script>
+    function toggleInfoDropdown() {
+      const content = document.getElementById('orderInfoCollapse');
+      const icon = document.getElementById('orderInfoIcon');
+      
+      if (content.classList.contains('show')) {
+        content.classList.remove('show');
+        icon.classList.remove('ph-caret-up');
+        icon.classList.add('ph-caret-down');
+      } else {
+        content.classList.add('show');
+        icon.classList.remove('ph-caret-down');
+        icon.classList.add('ph-caret-up');
+      }
+    }
+    
+    function toggleSummaryDropdown() {
+      const content = document.getElementById('orderSummaryCollapse');
+      const icon = document.getElementById('orderSummaryIcon');
+      
+      if (content.classList.contains('show')) {
+        content.classList.remove('show');
+        icon.classList.remove('ph-caret-up');
+        icon.classList.add('ph-caret-down');
+      } else {
+        content.classList.add('show');
+        icon.classList.remove('ph-caret-down');
+        icon.classList.add('ph-caret-up');
+      }
+    }
+  </script>
+  
+  <script src="customer_js/main.js"></script>
+  <script src="customer_js/tracking.js"></script>
+  
+</body>
+</html>

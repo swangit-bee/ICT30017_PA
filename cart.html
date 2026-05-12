@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Cart & Checkout - M Coffee-Swinburne University</title>
+  
+  <link
+  rel="icon"
+  type="image/png"
+  href="assets/images/Mcafe_logo.png"
+/>
+
+  <link rel="stylesheet" href="customer_css/layout.css">
+  <link rel="stylesheet" href="customer_css/components.css">
+  <link rel="stylesheet" href="customer_css/cart.css">
+
+
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+
+<body class="cart-body">
+
+  <!-- HEADER -->
+  <div id="header-placeholder"></div>
+
+  <main class="container">
+
+    <div class="cart-page-header">
+
+      <a href="menu.html" class="btn btn-outline nav-back-btn">
+        <i class="ph ph-arrow-left"></i>
+        Back to Menu
+      </a>
+
+      <h1>Cart & Checkout</h1>
+
+      <p>
+        Review your order and complete your purchase
+      </p>
+
+    </div>
+
+   <div class="cart-container">
+
+  <!-- LEFT CONTENT -->
+  <div class="cart-left">
+
+    <!-- CART ITEMS -->
+    <section class="cart-box">
+
+      <h2 class="section-title">
+        <i class="ph ph-coffee"></i>
+        Your Order
+      </h2>
+
+      <div id="cart-items"></div>
+
+    </section>
+
+    <!-- CONTACT -->
+    <section class="cart-box">
+
+      <h2 class="section-title">
+        <i class="ph ph-user"></i>
+        Contact Information
+      </h2>
+
+      <p class="contact-info-text">
+        We'll notify you when your order is ready.
+      </p>
+
+      <!-- NAME -->
+      <div class="form-group">
+
+        <label class="form-label">
+          Name *
+        </label>
+
+        <input
+          type="text"
+          class="form-control"
+          id="customer-name"
+          placeholder="Your name"
+        >
+
+        <small
+          id="name-error"
+          class="form-error"
+        ></small>
+
+      </div>
+
+      <!-- EMAIL -->
+      <div class="form-group">
+
+        <label class="form-label">
+          Email Address *
+        </label>
+
+        <input
+          type="email"
+          class="form-control"
+          id="customer-email"
+          placeholder="your@email.com"
+        >
+
+        <small
+          id="email-error"
+          class="form-error"
+        ></small>
+
+      </div>
+
+      <!-- PHONE -->
+      <div class="form-group">
+
+        <label class="form-label">
+          Phone Number *
+        </label>
+
+        <input
+          type="tel"
+          class="form-control"
+          id="customer-phone"
+          placeholder="0123456789"
+        >
+
+        <small
+          id="phone-error"
+          class="form-error"
+        ></small>
+
+      </div>
+
+    </section>
+
+    <!-- PICKUP -->
+    <section class="cart-box">
+
+      <h2 class="section-title">
+        <i class="ph ph-clock"></i>
+        Pickup Time
+      </h2>
+
+      <div class="pickup-options">
+
+        <!-- ASAP -->
+        <button
+          class="pickup-card active"
+          id="pickup-asap"
+          onclick="selectPickupOption('asap')"
+        >
+
+          <i class="ph ph-lightning"></i>
+
+          <div>
+
+            <h4>ASAP</h4>
+
+            <p>Ready in 5–10 minutes</p>
+
+          </div>
+
+        </button>
+
+        <!-- SCHEDULE -->
+        <button
+          class="pickup-card"
+          id="pickup-schedule"
+          onclick="selectPickupOption('schedule')"
+        >
+
+          <i class="ph ph-calendar"></i>
+
+          <div>
+
+            <h4>Schedule</h4>
+
+            <p>Choose your pickup time</p>
+
+          </div>
+
+        </button>
+
+      </div>
+
+      <!-- SCHEDULE FIELDS -->
+      <div
+        id="schedule-fields"
+        class="schedule-fields"
+        style="display:none;"
+      >
+
+        <div class="form-group mt-4">
+
+          <label class="form-label">
+            Select Date *
+          </label>
+
+          <input
+            type="date"
+            class="form-control"
+            id="pickup-date"
+          >
+
+          <small
+            id="date-error"
+            class="form-error"
+          ></small>
+
+        </div>
+
+        <div class="form-group mt-3">
+
+          <label class="form-label">
+            Select Time *
+          </label>
+
+          <select
+            class="form-control"
+            id="pickup-time"
+          >
+
+            <option value="">
+              Choose a time...
+            </option>
+
+          </select>
+
+          <small
+            id="time-error"
+            class="form-error"
+          ></small>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- PAYMENT -->
+<section class="cart-box payment-section">
+
+  <h2 class="section-title">
+
+    <i class="ph ph-credit-card"></i>
+
+    Payment Method
+
+  </h2>
+
+  <!-- PAYMENT TYPE -->
+
+  <div class="payment-select-group">
+
+  <!-- FPX -->
+
+  <div class="payment-method-group">
+
+    <button
+      class="payment-method-btn active"
+      onclick="selectPaymentMethod('fpx')"
+      id="payment-fpx"
+      type="button"
+    >
+
+      <div class="payment-method-left">
+
+        <i class="ph ph-bank"></i>
+
+        <span>FPX Online Banking</span>
+
+      </div>
+
+      <i class="ph ph-caret-down"></i>
+
+    </button>
+
+    <!-- BANK SELECT -->
+
+    <div
+      id="bank-select-wrapper"
+      class="payment-dropdown-wrapper active"
+    >
+
+      <select
+        class="payment-dropdown"
+        id="bank-select"
+      >
+
+        <option value="">
+          Choose your bank...
+        </option>
+
+        <option>Maybank</option>
+        <option>CIMB Bank</option>
+        <option>Public Bank</option>
+        <option>RHB Bank</option>
+        <option>Hong Leong Bank</option>
+        <option>AmBank</option>
+        <option>Bank Islam</option>
+        <option>Bank Rakyat</option>
+        <option>OCBC Bank</option>
+        <option>HSBC Bank</option>
+        <option>UOB Bank</option>
+        <option>Affin Bank</option>
+        <option>Alliance Bank</option>
+        <option>BSN</option>
+        <option>Kuwait Finance House</option>
+
+      </select>
+
+    </div>
+
+  </div>
+
+  <!-- EWALLET -->
+
+  <div class="payment-method-group">
+
+    <button
+      class="payment-method-btn"
+      onclick="selectPaymentMethod('ewallet')"
+      id="payment-ewallet"
+      type="button"
+    >
+
+      <div class="payment-method-left">
+
+        <i class="ph ph-wallet"></i>
+
+        <span>E-Wallet</span>
+
+      </div>
+
+      <i class="ph ph-caret-down"></i>
+
+    </button>
+
+    <!-- EWALLET SELECT -->
+
+    <div
+      id="ewallet-select-wrapper"
+      class="payment-dropdown-wrapper"
+    >
+
+      <select
+        class="payment-dropdown"
+        id="ewallet-select"
+      >
+
+        <option value="">
+          Choose your e-wallet...
+        </option>
+
+        <option>
+          Touch 'n Go eWallet
+        </option>
+
+        <option>
+          SPay Global
+        </option>
+
+      </select>
+
+    </div>
+
+  </div>
+
+</div>
+</section>
+
+</div>
+
+  <!-- RIGHT SUMMARY -->
+  <aside class="cart-right">
+
+    <div class="cart-box cart-summary cart-sticky">
+
+      <h2 class="section-title">
+
+        <i class="ph ph-receipt"></i>
+
+        Order Summary
+
+      </h2>
+
+      <div class="summary-row">
+
+        <span>Subtotal</span>
+
+        <span id="subtotal-price">
+          RM 0.00
+        </span>
+
+      </div>
+
+      <div class="summary-total">
+
+        <span>Total</span>
+
+        <span id="total-price">
+          RM 0.00
+        </span>
+
+      </div>
+
+      <button
+        class="btn btn-primary btn-block"
+        onclick="confirmCheckout()"
+      >
+
+        <i class="ph ph-coffee"></i>
+
+        Place Order
+
+      </button>
+
+    </div>
+
+  </aside>
+
+</div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <div id="footer-placeholder"></div>
+
+  <script src="customer_js/main.js"></script>
+  <script src="customer_js/cart.js"></script>
+
+</body>
+</html>

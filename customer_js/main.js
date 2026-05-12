@@ -1,0 +1,223 @@
+// ================================
+// LOAD COMPONENTS
+// ================================
+
+async function loadComponent(id, file) {
+
+  const element =
+    document.getElementById(id);
+
+  if (!element) return;
+
+  try {
+
+    const response =
+      await fetch(file);
+
+    if (!response.ok) {
+      throw new Error(
+        `Failed to load ${file}`
+      );
+    }
+
+    const html =
+      await response.text();
+
+    element.innerHTML = html;
+
+    setActiveNav();
+
+    updateCartBadge();
+
+    updateStickyOffsets();
+    initializeMobileMenu();
+
+  } catch (error) {
+
+    console.error(
+      'Component loading error:',
+      error
+    );
+  }
+}
+
+// ================================
+// STICKY OFFSETS
+// ================================
+
+function updateStickyOffsets() {
+
+  const navbar =
+    document.querySelector('.navbar');
+
+  const menuHeader =
+    document.querySelector('.menu-header');
+
+  const searchSection =
+    document.querySelector('.search-section');
+
+  if (!navbar) return;
+
+  const navbarHeight =
+    Math.ceil(
+      navbar.getBoundingClientRect().height
+    );
+
+  const headerHeight =
+    menuHeader
+      ? Math.ceil(menuHeader.getBoundingClientRect().height)
+      : 0;
+
+  const searchHeight =
+    searchSection
+      ? Math.ceil(searchSection.getBoundingClientRect().height)
+      : 0;
+
+  const totalTop =
+    navbarHeight + headerHeight + searchHeight;
+
+  document.documentElement.style.setProperty(
+    '--menu-sticky-top',
+    `${totalTop}px`
+  );
+}
+
+// ================================
+// ACTIVE NAVIGATION
+// ================================
+
+function setActiveNav() {
+
+  const currentPage =
+    window.location.pathname
+      .split('/')
+      .pop();
+
+  const navLinks =
+    document.querySelectorAll('.nav-link');
+
+  navLinks.forEach(link => {
+
+    if (
+      link.dataset.page === currentPage
+    ) {
+      link.classList.add('active');
+    }
+  });
+}
+
+// ================================
+// CART BADGE
+// ================================
+
+function updateCartBadge() {
+
+  const cart =
+    JSON.parse(
+      localStorage.getItem('cart')
+    ) || [];
+
+  const totalItems =
+    cart.reduce(
+      (sum, item) =>
+        sum + (item.quantity || 1),
+      0
+    );
+
+  const badge =
+    document.getElementById(
+      'global-cart-count'
+    );
+
+  if (badge) {
+    badge.textContent = totalItems;
+  }
+}
+
+// ================================
+// INITIALIZE
+// ================================
+
+document.addEventListener(
+  'DOMContentLoaded',
+  () => {
+
+    loadComponent(
+      'header-placeholder',
+      'header.html'
+    );
+
+    loadComponent(
+      'footer-placeholder',
+      'footer.html'
+    );
+
+    updateStickyOffsets();
+
+    window.addEventListener(
+      'resize',
+      updateStickyOffsets
+    );
+  }
+);
+/* ================================
+   MOBILE MENU
+================================ */
+
+function initializeMobileMenu() {
+
+  const oldBtn =
+    document.getElementById(
+      'mobile-menu-btn'
+    );
+
+  const mobileNav =
+    document.getElementById(
+      'mobile-nav'
+    );
+
+  if (
+    !oldBtn ||
+    !mobileNav
+  ) return;
+
+  /* REMOVE OLD EVENT LISTENERS */
+
+  const mobileMenuBtn =
+    oldBtn.cloneNode(true);
+
+  oldBtn.parentNode.replaceChild(
+    mobileMenuBtn,
+    oldBtn
+  );
+
+  /* ADD CLEAN EVENT */
+
+  mobileMenuBtn.addEventListener(
+    'click',
+    () => {
+
+      mobileNav.classList.toggle(
+        'active'
+      );
+
+      const icon =
+        mobileMenuBtn.querySelector('i');
+
+      if (
+        mobileNav.classList.contains(
+          'active'
+        )
+      ) {
+
+        icon.className =
+          'ph ph-x';
+
+      } else {
+
+        icon.className =
+          'ph ph-list';
+      }
+    }
+  );
+}
