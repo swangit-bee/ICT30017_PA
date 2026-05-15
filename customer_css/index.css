@@ -87,6 +87,8 @@
   color: var(--text-muted);
 
   font-size: 1.15rem;
+
+  text-align: justify;
 }
 
 .hero-buttons {
@@ -142,13 +144,13 @@
 ================================ */
 
 .why-choose {
-  margin: 3.5rem 0 1.25rem;
+  margin: 0.5rem 0 1.25rem;
 
   text-align: center;
 }
 
 .why-title {
-  margin-bottom: 0.5rem;
+  margin-bottom: -0.10rem;
 
   color: var(--dark-green);
 
@@ -257,15 +259,43 @@
 ================================ */
 
 .popular-drinks {
-  padding: 5rem 0;
+  padding: 0.5rem 0 5rem 0;
 }
 
 .drinks-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
+  position: relative;
 
-  margin-bottom: 3rem;
+  margin: 0.5rem 0 2.5rem;
+
+  text-align: center;
+}
+
+.drinks-header h2 {
+  margin-bottom: -0.10rem;
+
+  color: var(--dark-green);
+
+  font-size: 2.75rem;
+  font-weight: 800;
+}
+
+.drinks-header p {
+  color: var(--text-muted);
+
+  font-size: 1.15rem;
+}
+
+.drinks-header .btn {
+  position: absolute;
+
+  right: 0;
+  top: 50%;
+
+  transform: translateY(-50%);
+
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .drinks-grid {
@@ -368,6 +398,7 @@
   .hero-description {
     font-size: 0.95rem;
     margin-bottom: 1.5rem;
+    text-align: center;
   }
 
   .hero-image-wrap,
@@ -409,6 +440,22 @@
 
   .popular-drinks .drinks-grid {
     grid-template-columns: 1fr;
+  }
+
+}
+@media (max-width: 768px) {
+
+  .drinks-header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .drinks-header .btn {
+    position: static;
+
+    transform: none;
+
+    margin-top: 1.5rem;
   }
 
 }
