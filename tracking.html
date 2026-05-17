@@ -32,20 +32,59 @@
         <a href="index.html" class="back-btn">
           <i class="ph ph-arrow-left"></i>
         </a>
-        <h1 class="tracking-title">Order Confirmation</h1>
+        <h1 class="tracking-title">Track Your Order</h1>
         <div class="placeholder-icon"></div>
       </div>
 
-      <!-- ========== 2. OUTLET INFORMATION ========== -->
-      <div class="outlet-card">
-        <div class="outlet-icon">
-          <i class="ph ph-storefront"></i>
-        </div>
-        <div class="outlet-info">
-          <h3 class="outlet-name">M Coffee</h3>
-          <p class="outlet-location">Swinburne University<br>Borneo Atrium (Below The Junction)</p>
-        </div>
-      </div>
+      <!-- ========== HERO IMAGE ========== -->
+<div class="tracking-hero-image">
+  <img src="assets/images/tracking-banner.png" alt="Tracking Banner">
+</div>
+
+
+
+      <!-- ========== PICKUP HERO CARD ========== -->
+<div class="pickup-hero-card">
+
+  <div class="pickup-status-header">
+    <h2 id="pickupStatusTitle">It is ready!</h2>
+    <p id="pickupStatusDescription">
+      Your order is ready for pickup.
+    </p>
+  </div>
+
+  <!-- PICKUP NUMBER -->
+  <div class="pickup-number-box">
+
+    <span class="pickup-label">
+      Your Pickup No:
+    </span>
+
+    <h1 id="queueNumberHero">
+      #000
+    </h1>
+
+  </div>
+
+  <!-- OUTLET -->
+  <div class="pickup-outlet-box">
+
+    <div class="pickup-outlet-icon">
+      <i class="ph ph-map-pin"></i>
+    </div>
+
+    <div class="pickup-outlet-info">
+      <strong>M Coffee</strong>
+
+      <p>
+        Swinburne University,
+        Borneo Atrium
+      </p>
+    </div>
+
+  </div>
+
+</div>
 
       <!-- ========== 3. PROCESSING / STATUS INDICATOR ========== -->
       <div class="status-card" id="statusCard">
@@ -112,10 +151,6 @@
             <span class="info-value" id="orderId">#A-492</span>
           </div>
           <div class="info-row">
-            <span class="info-label">Queue Number</span>
-            <span class="info-value" id="queueNumber">#042</span>
-          </div>
-          <div class="info-row">
             <span class="info-label">Email Address</span>
             <span class="info-value" id="customerEmail">customer@example.com</span>
           </div>
@@ -166,6 +201,8 @@
               <div class="item-price">RM 24.00</div>
             </div>
           </div>
+
+          
           
           <!-- Payment Breakdown -->
           <div class="payment-breakdown">
@@ -190,26 +227,69 @@
         </div>
       </div>
 
-      <!-- ========== 7. EMAIL NOTIFICATION BANNER ========== -->
-      <div class="email-banner">
-        <div class="email-banner-content">
-          <i class="ph ph-envelope-simple"></i>
-          <div class="email-text">
-            <strong>Email receipt sent</strong>
-            <p>We've sent your order confirmation to customer@example.com</p>
-          </div>
-        </div>
+      <!-- ========== EMAIL STATUS CARD ========== -->
+<section class="email-status-section">
+
+  <div class="email-status-card">
+
+    <!-- ICON -->
+    <div class="email-status-icon">
+
+      <i class="ph ph-envelope-simple"></i>
+
+    </div>
+
+    <!-- CONTENT -->
+    <div class="email-status-content">
+
+      <h3>
+        Order Confirmation Sent
+      </h3>
+
+      <p>
+        Receipt and tracking link sent to:
+      </p>
+
+      <span id="trackingEmailText">
+        customer@email.com
+      </span>
+
+    </div>
+
+  </div>
+
+</section>
+
+      <!-- ========== PICKUP ACTION ========== -->
+      <div
+        class="pickup-action-container"
+        id="pickupActionContainer"
+      >
+
+        <button
+          id="orderCollectedBtn"
+          class="order-collected-btn"
+        >
+          Order Collected
+        </button>
+
       </div>
 
-      <!-- ========== 8. READY NOTIFICATION BANNER ========== -->
-      <div id="readyNotificationBanner" class="notification-banner" style="display: none;">
-        <div class="notification-content">
-          <i class="ph ph-check-circle"></i>
-          <div class="notification-text">
-            <strong>Your order is ready for pickup!</strong>
-            <p>Email notification sent to customer@example.com</p>
-          </div>
-        </div>
+<!-- ========== THANK YOU CARD ========== -->
+      <div
+        class="thank-you-card"
+        id="thankYouCard"
+        style="display: none;"
+      >
+
+        <h2>
+          Thank you for your support!
+        </h2>
+
+        <p>
+          Enjoy your drinks and have a great day!
+        </p>
+
       </div>
 
       <!-- ========== 9. ACTION BUTTONS ========== -->
@@ -256,7 +336,11 @@
       }
     }
   </script>
-  
+
+ 
+
+</div>
+
   <script src="customer_js/main.js"></script>
   <script src="customer_js/tracking.js"></script>
   
