@@ -433,8 +433,40 @@ if (
   }
 }
 
+function updateTrackingBanner(status) {
+
+  const banner =
+    document.getElementById(
+      'trackingHeroBanner'
+    );
+
+  if (!banner) return;
+
+  const banners = {
+
+    queued:
+      'assets/images/tracking-queued.png',
+
+    preparing:
+      'assets/images/tracking-preparing.png',
+
+    ready:
+      'assets/images/tracking-ready.png',
+
+    completed:
+      'assets/images/tracking-completed.png'
+
+  };
+
+  banner.src =
+    banners[status]
+    || banners.queued;
+
+}
+
 function applyOrderData(order) {
   if (!order) return;
+  updateTrackingBanner(order.status);
 
   currentEstimatedMinutes = getEstimatedMinutesFromOrder(order);
   currentStep = mapStatusToStep(order.status);
