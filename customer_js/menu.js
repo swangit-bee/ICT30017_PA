@@ -34,7 +34,6 @@ let hasTemperatureOption = true;
 ========================================================= */
 
 const MENU_CATEGORY_ORDER = [
-  'New Drinks',
   'Coffee',
   'Non-Coffee',
   'Tea',
@@ -50,13 +49,11 @@ const MENU_MULTI_PRICE_CATEGORIES = new Set([
 ]);
 
 const MENU_MILK_CATEGORIES = new Set([
-  'newdrinks',
   'coffee',
   'noncoffee',
   'tea',
   'iceblended',
   'smoothies',
-  'special'
 ]);
 
 let menuItems = [];
