@@ -1,8 +1,9 @@
 function ensureStaffSidebarToggle() {
   const sidebar = document.querySelector('.sidebar');
   const headerRight = document.querySelector('.top-header .header-right');
+  const headerCopy = document.querySelector('.top-header .header-copy');
 
-  if (!sidebar || !headerRight) {
+  if (!sidebar || (!headerRight && !headerCopy)) {
     return;
   }
 
@@ -19,9 +20,32 @@ function ensureStaffSidebarToggle() {
     button.id = 'staff-hamburger-btn';
     button.className = 'hamburger-btn';
     button.setAttribute('aria-label', 'Toggle sidebar');
-    button.innerHTML = '<i class="material-icons">menu</i>';
+    // Prefer a custom image if available in the user's machine path; fallback to material icon.
+    // Use a relative path that exists in the repo `assets/Mcafe_logo.png` as a safe default.
+  // Try a project-specific sidebar icon first (put your PNG at assets/sidebar-icon.png),
+  // fall back to the repo logo at assets/Mcafe_logo.png if not present.
+  const preferredIcon = 'assets/sidebar-icon.png';
+  const fallbackIcon = 'assets/Mcafe_logo.png';
+  // Create an img element so CSS can swap to this image on small screens.
+  const img = document.createElement('img');
+  img.src = preferredIcon;
+  img.onerror = () => { img.onerror = null; img.src = fallbackIcon; };
+    img.alt = 'menu';
+    img.className = 'hamburger-icon-img';
+    // Fallback content (screen-reader friendly)
+    const fallback = document.createElement('span');
+    fallback.className = 'hamburger-icon-fallback';
+    fallback.innerHTML = '<i class="material-icons">menu</i>';
+
+    button.appendChild(img);
+    button.appendChild(fallback);
     button.addEventListener('click', toggleStaffSidebar);
-    headerRight.prepend(button);
+    // prefer to place the button inside header-copy (left of title) when present
+    if (headerCopy) {
+      headerCopy.prepend(button);
+    } else {
+      headerRight.prepend(button);
+    }
   }
 
   ensureStaffLogoutButton();
@@ -148,9 +172,8 @@ function toggleStaffSidebar() {
   }
 
   if (button) {
-    button.innerHTML = isOpen
-      ? '<i class="material-icons">close</i>'
-      : '<i class="material-icons">menu</i>';
+    button.classList.toggle('is-open', isOpen);
+    // leave inner nodes (img + fallback) intact; CSS will show the proper one
   }
 }
 
@@ -164,7 +187,7 @@ function closeStaffSidebar() {
   }
 
   if (button) {
-    button.innerHTML = '<i class="material-icons">menu</i>';
+    button.classList.remove('is-open');
   }
 }
 
@@ -175,3 +198,31 @@ document.addEventListener('click', event => {
 });
 
 document.addEventListener('DOMContentLoaded', ensureStaffSidebarToggle);
+
+// If a static logout button exists in the HTML (e.g., in staff-menu.html), attach the same handler
+document.addEventListener('DOMContentLoaded', () => {
+  const existing = document.getElementById('sidebar-logout-btn');
+  if (!existing) return;
+
+  // avoid attaching multiple handlers
+  if (existing.dataset.logoutAttached) return;
+  existing.dataset.logoutAttached = '1';
+
+  existing.addEventListener('click', async (e) => {
+    e.preventDefault();
+    const ok = confirm('Are you sure you want to logout?');
+    if (!ok) return;
+
+    try {
+      if (typeof signOut === 'function') {
+        await signOut();
+      } else if (window.supabase && supabase.auth && supabase.auth.signOut) {
+        await supabase.auth.signOut();
+      }
+    } catch (error) {
+      console.error('Logout error', error);
+    }
+
+    window.location.href = 'Login.html';
+  });
+});

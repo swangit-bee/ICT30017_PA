@@ -10,10 +10,12 @@ const mockMenuItems = []; // fallback if the table is empty or loading fails
 
 // ========== CLOCK FUNCTION ==========
 function updateClock() {
-    const clockElement = document.getElementById('clock-display');
+    // Support either #clock-display (menu) or #clock (shared header)
+    const clockElement = document.getElementById('clock-display') || document.getElementById('clock');
     const now = new Date();
     if (clockElement) {
         clockElement.innerText = now.toLocaleTimeString('en-US', {
+            hour: '2-digit',
             minute: '2-digit',
             second: '2-digit'
         });
