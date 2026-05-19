@@ -860,7 +860,7 @@ async function sendReceiptEmail(order) {
 'https://res.cloudinary.com/dj7porjaj/image/upload/v1779037888/Mcafe_logo_vvsyja.png',
 
       tracking_url:
-`http://127.0.0.1:5500/tracking.html?orderId=${order.order_id}&token=${order.tracking_token}`,
+`http://127.0.0.1:5503/tracking.html?orderId=54&token=6c01cd39381720925193bd95d9ec2cbf`,
 
       orders:
 
