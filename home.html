@@ -29,54 +29,244 @@
 
   <main>
 
-    <!-- HERO -->
-    <section class="hero-section">
-      <div class="container hero-layout">
+ <!-- HERO -->
+<section class="hero-section">
 
-        <div class="hero-content">
+  <!-- NOISE -->
+  <div class="hero-noise"></div>
 
-          <span class="hero-tagline">
-            <i class="ph ph-sparkle"></i>
-            Your Daily Coffee Companion
-          </span>
+  <!-- FLOATING SHAPES -->
 
-          <h1 class="hero-title">
-          Stay Locked In<br>
-          with M Coffee
-          </h1>
+<!-- CREAM STAR -->
+<div class="shape shape-1">
 
-          <p class="hero-description">
-            Assignment season, group meetings, surprise quizzes! Campus life really testing everyone hmm,
-            Good thing your coffee doesn’t have to slow you down too. Order ahead with M Coffee and enjoy fast, hassle-free pickups at Swinburne Sarawak. 
-            Fresh drinks ready on time, so you can stay caffeinated, productive, and just a little bit delulu.
-          </p>
+  <svg viewBox="0 0 200 200">
 
-          <div class="hero-buttons">
+    <path
+      fill="#F5EDD8"
+      d="
+        M100 10
+        L122 72
+        L188 72
+        L135 112
+        L155 178
+        L100 138
+        L45 178
+        L65 112
+        L12 72
+        L78 72
+        Z
+      "
+    />
 
-            <a href="menu.html" class="btn btn-primary">
-              <i class="ph ph-coffee"></i>
-              Order Now
-            </a>
+  </svg>
 
-            <a href="about.html" class="btn btn-outline btn-outline-white">
-              <i class="ph ph-info"></i>
-              About Us
-            </a>
+</div>
 
-          </div>
-        </div>
+<!-- GOLD STAR -->
+<div class="shape shape-2">
 
-        <div class="hero-image-wrap">
+  <svg viewBox="0 0 200 200">
 
-          <img
-            src="assets/images/homepage_pic.png"
-            alt="Fresh coffee and cafe drinks from M Cafe"
-            class="hero-image"
+    <path
+      fill="#D4BC5A"
+      d="
+        M100 10
+        L122 72
+        L188 72
+        L135 112
+        L155 178
+        L100 138
+        L45 178
+        L65 112
+        L12 72
+        L78 72
+        Z
+      "
+    />
+
+  </svg>
+
+</div>
+
+<!-- OUTLINE STAR -->
+<div class="shape shape-3">
+
+  <svg viewBox="0 0 120 120" fill="none">
+
+    <path
+      d="
+        M60 5
+        L74 42
+        L115 42
+        L82 68
+        L95 110
+        L60 84
+        L25 110
+        L38 68
+        L5 42
+        L46 42
+        Z
+      "
+      stroke="#D4BC5A"
+      stroke-width="2"
+      stroke-linejoin="round"
+    />
+
+  </svg>
+
+</div>
+
+<!-- WAVY LINE -->
+<div class="shape shape-4">
+
+  <svg viewBox="0 0 300 100" fill="none">
+
+    <path
+      d="
+        M0 50
+        Q40 0 80 50
+        T160 50
+        T240 50
+        T320 50
+      "
+      stroke="#1F3428"
+      stroke-width="4"
+      stroke-linecap="round"
+    />
+
+  </svg>
+
+</div>
+
+  <div class="container hero-layout">
+
+    <!-- LEFT -->
+    <div class="hero-content">
+
+      <div class="hero-badge">
+        ✦ Main Character Energy ✦
+      </div>
+
+      <h1 class="hero-title">
+        Stay <br>
+        Locked In
+      </h1>
+
+      <h2 class="hero-subtitle">
+        with M coffee
+      </h2>
+
+      <p class="hero-description">
+
+        <span class="highlight-tag">
+          Assignment season
+        </span>
+
+        got everyone running on survival mode.
+        Between
+
+        <span class="wavy-text">
+          group meetings
+        </span>,
+
+        surprise quizzes and last-minute submissions,
+        campus life really be testing people.
+
+        Good thing your coffee doesn’t have to slow you down too.
+
+        Order ahead with <strong>M COFFEE</strong> and stay
+
+        <span class="highlight-white">
+          caffeinated
+        </span>,
+
+        productive, and just a little bit
+
+        <span class="delulu-text">
+          delulu
+        </span>~~
+
+      </p>
+
+      <div class="hero-buttons">
+
+        <a href="menu.html" class="hero-btn-primary">
+          Order Now
+        </a>
+
+        <a href="about.html" class="hero-btn-secondary">
+          About Us
+        </a>
+
+      </div>
+
+    </div>
+
+    <!-- RIGHT -->
+    <div class="hero-image-wrap">
+
+      <!-- ROTATING STICKER -->
+    <div class="rotating-sticker">
+
+      <svg viewBox="0 0 220 220">
+
+        <defs>
+
+          <path
+            id="circlePath"
+            d="
+              M110,110
+              m-82,0
+              a82,82 0 1,1 164,0
+              a82,82 0 1,1 -164,0
+            "
           />
 
-        </div>
-      </div>
-    </section>
+        </defs>
+
+        <text class="sticker-text">
+
+          <textPath href="#circlePath">
+            FRESH COFFEE • GOOD VIBES • M COFFEE
+          </textPath>
+
+        </text>
+
+        <text
+          x="50%"
+          y="60%"
+          text-anchor="middle"
+          class="sticker-m"
+        >
+          M
+        </text>
+
+      </svg>
+
+    </div>
+
+<!-- EXTRA FLOATING ICONS -->
+
+<div class="floating-dollar">
+  $
+</div>
+
+<div class="floating-sparkle">
+  ✦
+</div>
+
+      <img
+        src="assets/images/homepage_pic.png"
+        alt="Fresh coffee from M Coffee"
+        class="hero-image"
+      />
+
+    </div>
+
+  </div>
+
+</section>
 
     <!-- FEATURES -->
     <section class="section">
