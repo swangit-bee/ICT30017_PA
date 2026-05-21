@@ -1,4 +1,5 @@
 // ========== GLOBAL VARIABLES ==========
+let selectedRating = 0;
 let supabaseClient = null;
 let currentStep = 1;
 let currentOrderId = null;
@@ -114,12 +115,6 @@ function updateOrderStatus(order = null) {
   const estimatedTime =
     document.getElementById('estimatedTime');
 
-  const pickupActionContainer =
-    document.getElementById('pickupActionContainer');
-
-  const thankYouCard =
-    document.getElementById('thankYouCard');
-
   const pickupStatusTitle =
     document.getElementById('pickupStatusTitle');
 
@@ -169,48 +164,41 @@ function updateOrderStatus(order = null) {
   }
 
   // ========= QUEUED =========
-  if (currentStep === 1) {
+if (currentStep === 1) {
 
-    if (statusIcon) {
-      statusIcon.className = 'ph ph-hourglass-high';
-    }
-
-    if (statusMessage) {
-      statusMessage.innerText =
-        'Your order has been successfully placed';
-    }
-
-    if (statusCard) {
-      statusCard.classList.remove('ready-status');
-    }
-
-    if (estimatedTimeContainer) {
-      estimatedTimeContainer.style.display = 'flex';
-    }
-
-    if (estimatedTime) {
-      estimatedTime.innerText =
-        formatEstimatedMessage(estimatedMinutes);
-    }
-
-    if (pickupActionContainer) {
-      pickupActionContainer.style.display = 'none';
-    }
-
-    if (thankYouCard) {
-      thankYouCard.style.display = 'none';
-    }
-    if (pickupStatusTitle) {
-  pickupStatusTitle.innerText =
-    'Order Confirmed';
-}
-
-if (pickupStatusDescription) {
-  pickupStatusDescription.innerText =
-    `Estimated pickup in ${estimatedMinutes} mins`;
-}
-
+  if (statusIcon) {
+    statusIcon.className = 'ph ph-hourglass-high';
   }
+
+  if (statusMessage) {
+    statusMessage.innerText =
+      'Your order is in queue';
+  }
+
+  if (statusCard) {
+    statusCard.classList.remove('ready-status');
+  }
+
+  if (estimatedTimeContainer) {
+    estimatedTimeContainer.style.display = 'flex';
+  }
+
+  if (estimatedTime) {
+    estimatedTime.innerText =
+      formatEstimatedMessage(estimatedMinutes);
+  }
+
+  if (pickupStatusTitle) {
+    pickupStatusTitle.innerText =
+      'Your order is in queue';
+  }
+
+  if (pickupStatusDescription) {
+    pickupStatusDescription.innerText =
+      `Estimated pickup in ${estimatedMinutes} mins`;
+  }
+
+}
 
   // ========= PREPARING =========
   else if (currentStep === 2) {
@@ -237,16 +225,9 @@ if (pickupStatusDescription) {
         formatEstimatedMessage(estimatedMinutes);
     }
 
-    if (pickupActionContainer) {
-      pickupActionContainer.style.display = 'none';
-    }
-
-    if (thankYouCard) {
-      thankYouCard.style.display = 'none';
-    }
     if (pickupStatusTitle) {
   pickupStatusTitle.innerText =
-    'Preparing Your Drinks';
+    'Your order is being prepared by our barista';
 }
 
 if (pickupStatusDescription) {
@@ -276,22 +257,15 @@ if (pickupStatusDescription) {
       estimatedTimeContainer.style.display = 'none';
     }
 
-    if (pickupActionContainer) {
-      pickupActionContainer.style.display = 'block';
-    }
-
-    if (thankYouCard) {
-      thankYouCard.style.display = 'none';
-    }
 
     if (pickupStatusTitle) {
   pickupStatusTitle.innerText =
-    'It is ready!';
+    'It is ready for pickup!';
 }
 
 if (pickupStatusDescription) {
   pickupStatusDescription.innerText =
-    'Your order is ready for pickup.';
+    'Your order is ready for pickup!';
 }
 
 if (statusCard) {
@@ -302,6 +276,11 @@ if (statusCard) {
 
   // ========= COMPLETED =========
   else if (currentStep === 4) {
+    setTimeout(() => {
+
+  showFeedbackModal();
+
+}, 800);
 
     if (statusIcon) {
       statusIcon.className = 'ph ph-check-circle';
@@ -320,23 +299,20 @@ if (statusCard) {
       estimatedTimeContainer.style.display = 'none';
     }
 
-    if (pickupActionContainer) {
-      pickupActionContainer.style.display = 'none';
-    }
-
-    if (thankYouCard) {
-      thankYouCard.style.display = 'block';
-    }
-
     if (pickupStatusTitle) {
       pickupStatusTitle.innerText =
-        'Thank you for your support!';
+        'Order Completed';
     }
 
     if (pickupStatusDescription) {
   pickupStatusDescription.innerText =
-    'Enjoy your drinks and have a great day!';
+    'Thank you for choosing M Coffee! We hope you enjoy your drink.';
 }
+setTimeout(() => {
+
+  showFeedbackModal();
+
+}, 800);
 
   }
 
@@ -603,52 +579,6 @@ async function loadOrderData() {
 }
 
 
-
-// ========== ORDER COLLECTED ==========
-async function markOrderCollected() {
-
-  await completeOrderFlow();
-
-}
-
-// ========== COMPLETE ORDER FLOW ==========
-async function completeOrderFlow() {
-
-  if (!supabaseClient || !currentOrderId) {
-    return;
-  }
-
-  try {
-
-    const { error } =
-      await supabaseClient.rpc(
-        'set_order_status',
-        {
-          p_order_id: currentOrderId,
-          p_status: 'completed',
-          p_note: 'Customer collected order'
-        }
-      );
-
-    if (error) {
-      throw error;
-    }
-
-    currentStep = 4;
-
-    updateOrderStatus();
-
-  } catch (error) {
-
-    console.error(
-      'Failed to complete order:',
-      error
-    );
-
-  }
-
-}
-
 // ========== INITIALIZE PAGE ==========
 document.addEventListener(
   'DOMContentLoaded',
@@ -658,22 +588,270 @@ document.addEventListener(
 
     initializeSupabaseClient();
 
-    // ORDER COLLECTED BUTTON
-    const orderCollectedBtn =
-      document.getElementById(
-        'orderCollectedBtn'
-      );
+    loadOrderData();
+    initializeFeedbackSystem();
 
-    if (orderCollectedBtn) {
+  }
+);
+// ========================================
+// FEEDBACK MODAL
+// ========================================
 
-      orderCollectedBtn.addEventListener(
-        'click',
-        markOrderCollected
-      );
+function showFeedbackModal() {
+
+  const modal =
+    document.getElementById(
+      'feedbackModal'
+    );
+
+  if (!modal) return;
+
+  setTimeout(() => {
+
+    modal.classList.add(
+      'show'
+    );
+
+  }, 1000);
+
+}
+
+// ========================================
+// FEEDBACK SYSTEM
+// ========================================
+
+function initializeFeedbackSystem() {
+
+  const stars =
+    document.querySelectorAll(
+      '#feedbackStars .star'
+    );
+
+  // RESET ACTIVE STARS
+  stars.forEach(star => {
+
+    star.classList.remove(
+      'active'
+    );
+
+  });
+
+  // STAR CLICK
+  stars.forEach(star => {
+
+    star.addEventListener(
+      'click',
+      () => {
+
+        selectedRating =
+          Number(
+            star.dataset.rating
+          );
+
+        // REMOVE ACTIVE
+        stars.forEach(s => {
+
+          s.classList.remove(
+            'active'
+          );
+
+        });
+
+        // ADD ACTIVE
+        stars.forEach(s => {
+
+          if (
+            Number(s.dataset.rating)
+            <= selectedRating
+          ) {
+
+            s.classList.add(
+              'active'
+            );
+
+          }
+
+        });
+
+      }
+    );
+
+  });
+
+  // SUBMIT BUTTON
+const submitBtn =
+  document.getElementById(
+    'submitFeedbackBtn'
+  );
+
+// CLOSE BUTTON
+const closeBtn =
+  document.getElementById(
+    'feedbackCloseBtn'
+  );
+
+// FLOAT BUTTON
+const floatBtn =
+  document.getElementById(
+    'feedbackFloatBtn'
+  );
+
+// CLOSE MODAL
+if (closeBtn) {
+
+  closeBtn.addEventListener(
+    'click',
+    () => {
+
+      const modal =
+        document.getElementById(
+          'feedbackModal'
+        );
+
+      if (modal) {
+
+        modal.classList.remove(
+          'show'
+        );
+
+      }
+
+      // SHOW FLOAT BUTTON
+      if (floatBtn) {
+
+        floatBtn.style.display =
+          'flex';
+
+      }
 
     }
+  );
 
-    loadOrderData();
+}
+
+// REOPEN MODAL
+if (floatBtn) {
+
+  floatBtn.addEventListener(
+    'click',
+    () => {
+
+      const modal =
+        document.getElementById(
+          'feedbackModal'
+        );
+
+      if (modal) {
+
+        modal.classList.add(
+          'show'
+        );
+
+      }
+
+      // HIDE FLOAT BUTTON
+      floatBtn.style.display =
+        'none';
+
+    }
+  );
+
+}
+
+if (!submitBtn) return;
+
+  submitBtn.addEventListener(
+    'click',
+    () => {
+
+      const comment =
+        document.getElementById(
+          'feedbackComment'
+        ).value.trim();
+
+      const feedbacks =
+        JSON.parse(
+          localStorage.getItem(
+            'mcafe_feedbacks'
+          )
+        ) || [];
+
+      // ADD NEW FEEDBACK
+      feedbacks.unshift({
+
+        rating: selectedRating,
+
+        comment:
+          comment || 'Amazing drinks!',
+
+        user:
+          currentOrderData?.customer_email
+            ?.split('@')[0]
+            ?.charAt(0)
+            .toUpperCase()
+          +
+          currentOrderData?.customer_email
+            ?.split('@')[0]
+            ?.slice(1)
+
+          || 'M Coffee Customer',
+
+        createdAt: Date.now()
+
+      });
+
+      // KEEP LATEST 5
+      const latestFive =
+        feedbacks.slice(0, 5);
+
+      // SAVE
+      localStorage.setItem(
+        'mcafe_feedbacks',
+        JSON.stringify(latestFive)
+      );
+
+      // MARK SUBMITTED
+      localStorage.setItem(
+        `feedback_${currentOrderId}`,
+        'submitted'
+      );
+
+      // CLOSE MODAL
+      const modal =
+        document.getElementById(
+          'feedbackModal'
+        );
+
+      if (modal) {
+
+  modal.classList.remove(
+    'show'
+  );
+
+}
+
+// HIDE FLOAT BUTTON
+if (floatBtn) {
+
+  floatBtn.style.display =
+    'none';
+
+}
+
+    }
+  );
+
+}
+
+// ========================================
+// INITIALIZE FEEDBACK
+// ========================================
+
+document.addEventListener(
+  'DOMContentLoaded',
+  () => {
+
+    initializeFeedbackSystem();
 
   }
 );

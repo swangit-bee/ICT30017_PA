@@ -289,3 +289,217 @@ document.addEventListener(
     }
   }
 );
+
+function loadHomepageFeedback() {
+
+  const feedbackScroll =
+    document.getElementById(
+      'feedbackScroll'
+    );
+
+  if (!feedbackScroll) return;
+
+  // GET FEEDBACKS
+  let feedbacks =
+    JSON.parse(
+      localStorage.getItem(
+        'mcafe_feedbacks'
+      )
+    ) || [];
+
+  // REMOVE DUPLICATES
+  const uniqueFeedbacks =
+    [];
+
+  const seen =
+    new Set();
+
+  feedbacks.forEach(feedback => {
+
+    const key =
+      feedback.comment +
+      feedback.user;
+
+    if (!seen.has(key)) {
+
+      seen.add(key);
+
+      uniqueFeedbacks.push(feedback);
+
+    }
+
+  });
+
+  // KEEP ONLY LATEST 5
+  const latestFeedbacks =
+    uniqueFeedbacks.slice(0, 5);
+
+  // UPDATE STORAGE CLEANLY
+  localStorage.setItem(
+    'mcafe_feedbacks',
+    JSON.stringify(latestFeedbacks)
+  );
+
+  // CLEAR OLD CONTENT
+  feedbackScroll.innerHTML = '';
+
+  // RENDER CARDS
+  latestFeedbacks.forEach(
+    feedback => {
+
+      const card =
+        document.createElement('div');
+
+      card.className =
+        'feedback-card';
+
+      card.innerHTML = `
+
+        <div class="feedback-stars">
+          ${'⭐'.repeat(feedback.rating)}
+        </div>
+
+        <div class="feedback-comment">
+          "${feedback.comment}"
+        </div>
+
+        <div class="feedback-user">
+          — ${feedback.user}
+        </div>
+
+      `;
+
+      feedbackScroll.appendChild(card);
+
+    }
+  );
+
+}
+document.addEventListener(
+  'DOMContentLoaded',
+  () => {
+
+    loadHomepageFeedback();
+
+    startFeedbackAutoScroll();
+
+    initializeFeedbackNavigation();
+
+  }
+);
+
+let feedbackAutoScroll;
+
+function startFeedbackAutoScroll() {
+
+  const container =
+    document.getElementById(
+      'feedbackScroll'
+    );
+
+  if (!container) return;
+
+  let scrollPosition = 0;
+
+  feedbackAutoScroll =
+    setInterval(() => {
+
+      const maxScroll =
+        container.scrollWidth -
+        container.clientWidth;
+
+      if (
+        scrollPosition >= maxScroll
+      ) {
+
+        scrollPosition = 0;
+
+      } else {
+
+        scrollPosition += 360;
+
+      }
+
+      container.scrollTo({
+
+        left: scrollPosition,
+
+        behavior: 'smooth'
+
+      });
+
+    }, 3500);
+
+}
+function initializeFeedbackNavigation() {
+
+  const container =
+    document.getElementById(
+      'feedbackScroll'
+    );
+
+  const nextBtn =
+    document.getElementById(
+      'feedbackNext'
+    );
+
+  const prevBtn =
+    document.getElementById(
+      'feedbackPrev'
+    );
+
+  if (
+    !container ||
+    !nextBtn ||
+    !prevBtn
+  ) return;
+
+  function pauseAutoScroll() {
+
+    clearInterval(
+      feedbackAutoScroll
+    );
+
+    setTimeout(() => {
+
+      startFeedbackAutoScroll();
+
+    }, 5000);
+
+  }
+
+  nextBtn.addEventListener(
+    'click',
+    () => {
+
+      pauseAutoScroll();
+
+      container.scrollBy({
+
+        left: 360,
+
+        behavior: 'smooth'
+
+      });
+
+    }
+  );
+
+  prevBtn.addEventListener(
+    'click',
+    () => {
+
+      pauseAutoScroll();
+
+      container.scrollBy({
+
+        left: -360,
+
+        behavior: 'smooth'
+
+      });
+
+    }
+  );
+
+}

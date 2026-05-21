@@ -267,38 +267,6 @@
 
 </section>
 
-      <!-- ========== PICKUP ACTION ========== -->
-      <div
-        class="pickup-action-container"
-        id="pickupActionContainer"
-      >
-
-        <button
-          id="orderCollectedBtn"
-          class="order-collected-btn"
-        >
-          Order Collected
-        </button>
-
-      </div>
-
-<!-- ========== THANK YOU CARD ========== -->
-      <div
-        class="thank-you-card"
-        id="thankYouCard"
-        style="display: none;"
-      >
-
-        <h2>
-          Thank you for your support!
-        </h2>
-
-        <p>
-          Enjoy your drinks and have a great day!
-        </p>
-
-      </div>
-
       <!-- ========== 9. ACTION BUTTONS ========== -->
       <div class="action-buttons">
         <a href="menu.html" class="btn btn-primary btn-full">Continue Browsing</a>
@@ -344,12 +312,88 @@
     }
   </script>
 
- 
-
 </div>
 
   <script src="customer_js/main.js"></script>
   <script src="customer_js/tracking.js"></script>
+  
+  <!-- FEEDBACK MODAL -->
+
+<div
+  class="feedback-modal"
+  id="feedbackModal"
+>
+
+  <div
+  class="feedback-modal-card"
+>
+
+  <button
+    class="feedback-close"
+    id="feedbackCloseBtn"
+  >
+    ✕
+  </button>
+
+    <h2>
+      Enjoyed Your Drink?
+    </h2>
+
+    <p>
+      Share your feedback with us
+    </p>
+
+    <div
+  class="feedback-stars-select"
+  id="feedbackStars"
+>
+
+  <span class="star active" data-rating="1">
+    ★
+  </span>
+
+  <span class="star active" data-rating="2">
+    ★
+  </span>
+
+  <span class="star active" data-rating="3">
+    ★
+  </span>
+
+  <span class="star active" data-rating="4">
+    ★
+  </span>
+
+  <span class="star active" data-rating="5">
+    ★
+  </span>
+
+</div>
+
+    <textarea
+      id="feedbackComment"
+      placeholder="Tell us about your drink..."
+    ></textarea>
+
+    <button
+      id="submitFeedbackBtn"
+      class="submit-feedback-btn"
+    >
+      Submit Feedback
+    </button>
+
+  </div>
+
+</div>
+
+<!-- FLOATING FEEDBACK BUTTON -->
+
+<button
+  class="feedback-float-btn"
+  id="feedbackFloatBtn"
+>
+  ⭐ Leave Feedback
+</button>
   
 </body>
 </html>
