@@ -221,3 +221,71 @@ function initializeMobileMenu() {
     }
   );
 }
+// ================================
+// HERO ANIMATION
+// ================================
+
+document.addEventListener(
+'DOMContentLoaded',
+() => {
+
+const animatedItems =
+  document.querySelectorAll(
+    '.animate-item'
+  );
+
+animatedItems.forEach(item => {
+
+  const delay =
+    parseFloat(
+      item.dataset.delay
+    ) * 1000;
+
+  setTimeout(() => {
+
+    item.classList.add(
+      'is-visible'
+    );
+
+  }, delay);
+});
+
+}
+);
+// ================================
+// HERO SCROLL BUTTON
+// ================================
+
+document.addEventListener(
+  'DOMContentLoaded',
+  () => {
+
+    const scrollBtn =
+      document.getElementById(
+        'scroll-visit-btn'
+      );
+
+    const visitSection =
+      document.getElementById(
+        'visit-content'
+      );
+
+    if (
+      scrollBtn &&
+      visitSection
+    ) {
+
+      scrollBtn.addEventListener(
+        'click',
+        () => {
+
+          visitSection.scrollIntoView({
+
+            behavior: 'smooth',
+            block: 'start'
+          });
+        }
+      );
+    }
+  }
+);
