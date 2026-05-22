@@ -752,6 +752,9 @@ async function sendReceiptEmail(order) {
 
   try {
 
+    const BASE_URL =
+      'https://symptom-musty-rockstar.ngrok-free.dev';
+
     const templateParams = {
 
       customer_name:
@@ -761,7 +764,6 @@ async function sendReceiptEmail(order) {
         order.customer_email || '',
 
       order_id:
-
         order.order_number
         ||
         order.order_code
@@ -774,18 +776,16 @@ async function sendReceiptEmail(order) {
         order.queue_number || '',
 
       pickup_location:
-    'Swinburne University, Borneo Atrium (Below The Junction)',
+      'Swinburne University, Borneo Atrium (Below The Junction)',
 
       total_price:
-        Number(
-          order.total || 0
-        ).toFixed(2),
+        Number(order.total || 0).toFixed(2),
 
       logo_url:
 'https://res.cloudinary.com/dj7porjaj/image/upload/v1779037888/Mcafe_logo_vvsyja.png',
 
       tracking_url:
-`http://127.0.0.1:5503/tracking.html?orderId=54&token=6c01cd39381720925193bd95d9ec2cbf`,
+`${BASE_URL}/tracking.html?orderId=${order.order_id}&token=${order.tracking_token}`,
 
       orders:
 
@@ -796,7 +796,6 @@ async function sendReceiptEmail(order) {
 
           const customization = [];
 
-          // TEMPERATURE
           if (options.temperature) {
 
             customization.push(
@@ -805,7 +804,6 @@ async function sendReceiptEmail(order) {
 
           }
 
-          // MILK
           if (options.milk) {
 
             customization.push(
@@ -814,7 +812,6 @@ async function sendReceiptEmail(order) {
 
           }
 
-          // ADDONS
           if (
             Array.isArray(options.addons)
             &&
@@ -827,7 +824,6 @@ async function sendReceiptEmail(order) {
 
           }
 
-          // NOTES
           if (options.notes) {
 
             customization.push(
@@ -845,9 +841,7 @@ async function sendReceiptEmail(order) {
               item.quantity || 1,
 
             price:
-              Number(
-                item.price || 0
-              ).toFixed(2),
+              Number(item.price || 0).toFixed(2),
 
             customization:
               customization.join(' • ')
