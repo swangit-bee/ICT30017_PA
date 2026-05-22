@@ -572,38 +572,6 @@ window.selectPaymentMethod = function(type) {
 };
 
 
-/* =========================================================
-   PICKUP OPTION
-========================================================= */
-
-window.selectPickupOption = function(type) {
-
-  const asapBtn =
-    document.getElementById('pickup-asap');
-
-  const scheduleBtn =
-    document.getElementById('pickup-schedule');
-
-  const scheduleFields =
-    document.getElementById('schedule-fields');
-
-  asapBtn.classList.remove('active');
-
-  scheduleBtn.classList.remove('active');
-
-  if (type === 'asap') {
-
-    asapBtn.classList.add('active');
-
-    scheduleFields.style.display = 'none';
-
-  } else {
-
-    scheduleBtn.classList.add('active');
-
-    scheduleFields.style.display = 'block';
-  }
-};
 
 
 /* =========================================================
@@ -671,17 +639,6 @@ function validateCheckout() {
   const phone =
     document.getElementById('customer-phone');
 
-  const scheduleSelected =
-    document
-      .getElementById('pickup-schedule')
-      ?.classList
-      .contains('active');
-
-  const pickupDate =
-    document.getElementById('pickup-date');
-
-  const pickupTime =
-    document.getElementById('pickup-time');
 
   /* RESET */
 
@@ -763,38 +720,6 @@ function validateCheckout() {
     phone.classList.add('valid');
   }
 
-  if (scheduleSelected) {
-
-    if (!pickupDate?.value) {
-
-      showError(
-        pickupDate,
-        'date-error',
-        'Please select a pickup date.'
-      );
-
-      valid = false;
-
-    } else {
-
-      pickupDate.classList.add('valid');
-    }
-
-    if (!pickupTime?.value) {
-
-      showError(
-        pickupTime,
-        'time-error',
-        'Please select a pickup time.'
-      );
-
-      valid = false;
-
-    } else {
-
-      pickupTime.classList.add('valid');
-    }
-  }
 
   return valid;
 }

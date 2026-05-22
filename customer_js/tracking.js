@@ -308,11 +308,6 @@ if (statusCard) {
   pickupStatusDescription.innerText =
     'Thank you for choosing M Coffee! We hope you enjoy your drink.';
 }
-setTimeout(() => {
-
-  showFeedbackModal();
-
-}, 800);
 
   }
 
@@ -599,6 +594,21 @@ document.addEventListener(
 
 function showFeedbackModal() {
 
+  // CHECK IF CLOSED
+  const dismissed =
+    localStorage.getItem(
+      `feedback_closed_${currentOrderId}`
+    );
+
+  // CHECK IF ALREADY SUBMITTED
+  const submitted =
+    localStorage.getItem(
+      `feedback_${currentOrderId}`
+    );
+
+  // STOP POPUP
+  if (dismissed || submitted) return;
+
   const modal =
     document.getElementById(
       'feedbackModal'
@@ -679,87 +689,100 @@ function initializeFeedbackSystem() {
   });
 
   // SUBMIT BUTTON
-const submitBtn =
-  document.getElementById(
-    'submitFeedbackBtn'
-  );
+  const submitBtn =
+    document.getElementById(
+      'submitFeedbackBtn'
+    );
 
-// CLOSE BUTTON
-const closeBtn =
-  document.getElementById(
-    'feedbackCloseBtn'
-  );
+  // CLOSE BUTTON
+  const closeBtn =
+    document.getElementById(
+      'feedbackCloseBtn'
+    );
 
-// FLOAT BUTTON
-const floatBtn =
-  document.getElementById(
-    'feedbackFloatBtn'
-  );
+  // FLOAT BUTTON
+  const floatBtn =
+    document.getElementById(
+      'feedbackFloatBtn'
+    );
 
-// CLOSE MODAL
-if (closeBtn) {
+  // STOP IF BUTTON NOT FOUND
+  if (!submitBtn) return;
 
-  closeBtn.addEventListener(
-    'click',
-    () => {
+  // CLOSE MODAL
+  if (closeBtn) {
 
-      const modal =
-        document.getElementById(
-          'feedbackModal'
+    closeBtn.addEventListener(
+      'click',
+      () => {
+
+        const modal =
+          document.getElementById(
+            'feedbackModal'
+          );
+
+        if (modal) {
+
+          modal.classList.remove(
+            'show'
+          );
+
+        }
+
+        // SAVE CLOSED STATE
+        localStorage.setItem(
+          `feedback_closed_${currentOrderId}`,
+          'true'
         );
 
-      if (modal) {
+        // SHOW FLOAT BUTTON
+        if (floatBtn) {
 
-        modal.classList.remove(
-          'show'
-        );
+          floatBtn.style.display =
+            'flex';
+
+        }
 
       }
+    );
 
-      // SHOW FLOAT BUTTON
-      if (floatBtn) {
+  }
 
+  // REOPEN MODAL
+  if (floatBtn) {
+
+    floatBtn.addEventListener(
+      'click',
+      () => {
+
+        const modal =
+          document.getElementById(
+            'feedbackModal'
+          );
+
+        if (modal) {
+
+          modal.classList.add(
+            'show'
+          );
+
+        }
+
+        // REMOVE CLOSED STATE
+        localStorage.removeItem(
+          `feedback_closed_${currentOrderId}`
+        );
+
+        // HIDE FLOAT BUTTON
         floatBtn.style.display =
-          'flex';
+          'none';
 
       }
+    );
 
-    }
-  );
+  }
 
-}
-
-// REOPEN MODAL
-if (floatBtn) {
-
-  floatBtn.addEventListener(
-    'click',
-    () => {
-
-      const modal =
-        document.getElementById(
-          'feedbackModal'
-        );
-
-      if (modal) {
-
-        modal.classList.add(
-          'show'
-        );
-
-      }
-
-      // HIDE FLOAT BUTTON
-      floatBtn.style.display =
-        'none';
-
-    }
-  );
-
-}
-
-if (!submitBtn) return;
-
+  // SUBMIT FEEDBACK
   submitBtn.addEventListener(
     'click',
     () => {
@@ -776,7 +799,7 @@ if (!submitBtn) return;
           )
         ) || [];
 
-      // ADD NEW FEEDBACK
+      // ADD FEEDBACK
       feedbacks.unshift({
 
         rating: selectedRating,
@@ -824,19 +847,19 @@ if (!submitBtn) return;
 
       if (modal) {
 
-  modal.classList.remove(
-    'show'
-  );
+        modal.classList.remove(
+          'show'
+        );
 
-}
+      }
 
-// HIDE FLOAT BUTTON
-if (floatBtn) {
+      // HIDE FLOAT BUTTON
+      if (floatBtn) {
 
-  floatBtn.style.display =
-    'none';
+        floatBtn.style.display =
+          'none';
 
-}
+      }
 
     }
   );
