@@ -117,12 +117,16 @@ function updateCartBadge() {
       localStorage.getItem('cart')
     ) || [];
 
+  // Sanitize stored cart: ignore null/invalid entries
+  const items = Array.isArray(cart)
+    ? cart.filter(i => i && typeof i === 'object')
+    : [];
+
   const totalItems =
-    cart.reduce(
-      (sum, item) =>
-        sum + (item.quantity || 1),
-      0
-    );
+    items.reduce((sum, item) => {
+      const qty = Number(item && item.quantity) || 0;
+      return sum + qty;
+    }, 0);
 
   const badge =
     document.getElementById(
