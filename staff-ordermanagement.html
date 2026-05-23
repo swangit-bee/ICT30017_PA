@@ -77,11 +77,23 @@
                 </table>
             </div>
 
-            <div class="section-header">
-                <h2>Active Orders</h2>
-                
-            </div>
-            <div class="orders-grid" id="ordersGrid"></div>
+<div class="section-header">
+    <h2>Active Orders</h2>
+</div>
+
+<!-- Search Bar -->
+<div class="search-bar-container">
+    <div class="search-input-wrapper">
+        <i class="material-icons search-icon">search</i>
+        <input type="text" id="orderSearchInput" class="order-search-input" placeholder="">
+        <button id="clearSearchBtn" class="clear-search-btn" style="display: none;">
+            <i class="material-icons">close</i>
+        </button>
+    </div>
+    <div class="search-results-count" id="searchResultsCount"></div>
+</div>
+
+<div class="orders-grid" id="ordersGrid"></div>
         </div>
     </div>
 
