@@ -61,12 +61,20 @@ function isAllowedRole() {
 }
 
 async function waitForAllowedRole(maxAttempts = 60) {
-  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-    if (isAllowedRole()) {
-      return true;
-    }
+  if (isAllowedRole()) {
+    return true;
+  }
 
-    await new Promise(resolve => setTimeout(resolve, 100));
+  if (window.supabaseAuthReady && typeof window.supabaseAuthReady.then === 'function') {
+    try {
+      await window.supabaseAuthReady;
+    } catch (error) {
+      console.warn('[Staff Orders] Auth ready wait failed:', error.message);
+    }
+  }
+
+  if (isAllowedRole()) {
+    return true;
   }
 
   const client = getSupabaseClient();

@@ -178,6 +178,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       message.classList.add('success');
       message.textContent = 'Login successful. Redirecting...';
 
+      try {
+        sessionStorage.setItem('mcoffee-staff-session', JSON.stringify({
+          user: {
+            id: data.user.id,
+            email: data.user.email || loginEmail,
+            role: staffProfile.role || 'staff'
+          }
+        }));
+      } catch (storageError) {
+        console.warn('[Login] Unable to cache staff session:', storageError.message);
+      }
+
       setTimeout(() => {
         if (staffProfile.status === 'invited') {
           window.location.href = 'staff-set-password.html';

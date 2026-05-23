@@ -131,7 +131,15 @@ function showToast(message, type = 'success') {
   const color = type === 'success' ? 'var(--success)' : type === 'error' ? 'var(--danger)' : 'var(--info)';
   const toast = document.createElement('div');
   toast.className = `toast ${type}`;
-  toast.innerHTML = `<i class="fas ${icon}" style="color:${color}"></i><span>${message}</span>`;
+  const iconEl = document.createElement('i');
+  iconEl.className = `fas ${icon}`;
+  iconEl.style.color = color;
+
+  const messageEl = document.createElement('span');
+  messageEl.textContent = String(message ?? '');
+
+  toast.appendChild(iconEl);
+  toast.appendChild(messageEl);
   container.appendChild(toast);
   setTimeout(() => toast.remove(), 3500);
 }

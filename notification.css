@@ -54,11 +54,21 @@ body {
 }
 
 .logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   color: white;
   font-size: 23px;
   font-weight: 800;
   letter-spacing: -0.6px;
   white-space: nowrap;
+}
+
+.logo-image {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .nav-links {

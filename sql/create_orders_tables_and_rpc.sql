@@ -650,6 +650,10 @@ begin
 
   update public.orders
   set status = p_status,
+      created_by = case
+        when p_status = 'completed' then coalesce(created_by, auth.uid())
+        else created_by
+      end,
       updated_by = auth.uid(),
       updated_at = now()
   where orders.id = p_order_id;

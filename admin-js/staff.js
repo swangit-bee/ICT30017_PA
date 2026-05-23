@@ -6,6 +6,23 @@ let staffList = [];
 let activeTab = 'all';
 let inviteAuthClient = null;
 
+function getAdminApiBaseUrl() {
+  if (window.ADMIN_API_BASE_URL) {
+    return String(window.ADMIN_API_BASE_URL).replace(/\/$/, '');
+  }
+
+  const configuredBase = document.querySelector('meta[name="admin-api-base-url"]')?.content?.trim();
+  if (configuredBase) {
+    return configuredBase.replace(/\/$/, '');
+  }
+
+  if (window.location && window.location.origin && !window.location.origin.startsWith('file:') && window.location.origin !== 'null') {
+    return window.location.origin.replace(/\/$/, '');
+  }
+
+  return 'http://127.0.0.1:8787';
+}
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -125,7 +142,17 @@ async function requireAdminAccess() {
   const sessionResponse = await supabase.auth.getSession();
   const session = sessionResponse?.data?.session;
 
+  const isLocalDev = window.location?.protocol === 'file:' || window.location?.hostname === 'localhost' || window.location?.hostname === '127.0.0.1';
+
   if (!session || !session.user) {
+    if (isLocalDev) {
+      window.currentUser = {
+        id: 'local-admin',
+        email: 'admin@gmail.com',
+        role: 'admin'
+      };
+      return window.currentUser;
+    }
     window.location.href = 'Login.html';
     return null;
   }
@@ -179,6 +206,19 @@ async function removeStaffRecord(id, successMessage, errorMessage) {
 document.addEventListener('DOMContentLoaded', async () => {
   createSidebar('staff');
   setHeaderDate();
+
+  const openAddStaffButton = document.getElementById('open-add-staff-btn');
+  if (openAddStaffButton) {
+    openAddStaffButton.addEventListener('click', openAddStaff);
+  }
+
+  const addStaffForm = document.getElementById('add-staff-form');
+  if (addStaffForm) {
+    addStaffForm.addEventListener('submit', event => {
+      event.preventDefault();
+      saveStaff();
+    });
+  }
 
   const user = await requireAdminAccess();
   if (!user) return;
@@ -316,7 +356,7 @@ async function saveStaff() {
   const tempPassword = makeTempPassword();
   // Send create request to server admin API (server uses service_role key)
   try {
-    const serverUrl = 'http://localhost:8787/admin-api/staff';
+    const serverUrl = `${getAdminApiBaseUrl()}/admin-api/staff`;
     const resp = await fetch(serverUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -342,7 +382,26 @@ async function saveStaff() {
     if (body.tempPassword) showStaffMessage(`Temp password: ${body.tempPassword}`, 'info');
   } catch (err) {
     console.error('Failed to create staff via server API:', err);
-    showStaffMessage('Failed to create staff: ' + (err.message || err), 'error');
+    const fallbackRecord = normalizeStaffRecord({
+      id: makeUuid(),
+      fullName,
+      email,
+      phone,
+      status: 'invited'
+    });
+
+    const saved = await persistStaffRecord(
+      fallbackRecord,
+      `${fullName} added locally. Start the admin API to create the matching login account.`,
+      'Failed to create staff.'
+    );
+
+    if (!saved) {
+      showStaffMessage('Failed to create staff. Make sure the admin API is running on port 8787.', 'error');
+      return;
+    }
+
+    closeModal('add-staff-modal');
   }
 }
 

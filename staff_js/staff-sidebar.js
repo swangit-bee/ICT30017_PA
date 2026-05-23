@@ -20,16 +20,14 @@ function ensureStaffSidebarToggle() {
     button.id = 'staff-hamburger-btn';
     button.className = 'hamburger-btn';
     button.setAttribute('aria-label', 'Toggle sidebar');
-    // Prefer a custom image if available in the user's machine path; fallback to material icon.
-    // Use a relative path that exists in the repo `assets/Mcafe_logo.png` as a safe default.
-  // Try a project-specific sidebar icon first (put your PNG at assets/sidebar-icon.png),
-  // fall back to the repo logo at assets/Mcafe_logo.png if not present.
-  const preferredIcon = 'assets/sidebar-icon.png';
-  const fallbackIcon = 'assets/Mcafe_logo.png';
-  // Create an img element so CSS can swap to this image on small screens.
-  const img = document.createElement('img');
-  img.src = preferredIcon;
-  img.onerror = () => { img.onerror = null; img.src = fallbackIcon; };
+    const iconSrc = 'assets/Mcafe_logo.png';
+    const img = document.createElement('img');
+    img.src = iconSrc;
+    img.onerror = () => {
+      img.onerror = null;
+      img.style.display = 'none';
+      fallback.style.display = 'inline-flex';
+    };
     img.alt = 'menu';
     img.className = 'hamburger-icon-img';
     // Fallback content (screen-reader friendly)
@@ -62,8 +60,8 @@ async function loadStaffIdentity() {
     return;
   }
 
-  const currentUser = window.currentUser;
-  const client = window.supabase || window.supabaseClient;
+  let currentUser = window.currentUser;
+  let client = window.supabase || window.supabaseClient;
 
   const fallbackName = currentUser?.email || 'Staff Member';
   const fallbackRole = String(currentUser?.role || '').toLowerCase() === 'admin' ? 'Admin' : 'Barista';
@@ -72,14 +70,14 @@ async function loadStaffIdentity() {
     if (staffNameEl) staffNameEl.textContent = fallbackName;
     if (staffRoleEl) staffRoleEl.textContent = fallbackRole;
 
-    // Retry briefly in case auth/session is still initializing.
     try {
-      await waitForAuth(5000, 250);
+      if (window.supabaseAuthReady && typeof window.supabaseAuthReady.then === 'function') {
+        await window.supabaseAuthReady;
+      }
     } catch (e) {
       return;
     }
 
-    // Re-read values after auth becomes available
     const refreshedUser = window.currentUser;
     const refreshedClient = window.supabase || window.supabaseClient;
     if (!refreshedClient || !refreshedUser?.id) {
@@ -110,26 +108,6 @@ async function loadStaffIdentity() {
       ? String(data.role).charAt(0).toUpperCase() + String(data.role).slice(1)
       : fallbackRole;
   }
-}
-
-function waitForAuth(timeoutMs = 5000, intervalMs = 250) {
-  return new Promise((resolve, reject) => {
-    const start = Date.now();
-    const tick = () => {
-      if ((window.currentUser && window.currentUser.id) && (window.supabase || window.supabaseClient)) {
-        resolve();
-        return;
-      }
-
-      if (Date.now() - start > timeoutMs) {
-        reject(new Error('auth timeout'));
-        return;
-      }
-
-      setTimeout(tick, intervalMs);
-    };
-    tick();
-  });
 }
 
 function ensureStaffLogoutButton() {
