@@ -6,6 +6,12 @@ let cart =
   JSON.parse(localStorage.getItem('cart'))
   || [];
 
+cart = Array.isArray(cart)
+  ? cart.filter(item => item && typeof item === 'object')
+  : [];
+
+localStorage.setItem('cart', JSON.stringify(cart));
+
 let supabaseClient = null;
 /* =========================================================
    EMAILJS
@@ -14,7 +20,6 @@ let supabaseClient = null;
 emailjs.init(
   'FVayC4kJwEUoTynMh'
 );
-
 function initializeSupabaseClient() {
 
   if (supabaseClient) {
@@ -24,10 +29,8 @@ function initializeSupabaseClient() {
 
   if (
     typeof window.supabase === 'undefined'
-    ||
-    typeof SUPABASE_URL === 'undefined'
-    ||
-    typeof SUPABASE_ANON_KEY === 'undefined'
+    || typeof SUPABASE_URL === 'undefined'
+    || typeof SUPABASE_ANON_KEY === 'undefined'
   ) {
 
     return null;
@@ -101,12 +104,15 @@ function updateCartBadge() {
 
   if (!badge) return;
 
-  const totalItems =
-    cart.reduce(
-      (sum, item) =>
-        sum + item.quantity,
-      0
-    );
+  // Ensure we only count valid cart items
+  const items = Array.isArray(cart)
+    ? cart.filter(i => i && typeof i === 'object')
+    : [];
+
+  const totalItems = items.reduce(
+    (sum, item) => sum + (Number(item.quantity) || 0),
+    0
+  );
 
   badge.innerText = totalItems;
 }

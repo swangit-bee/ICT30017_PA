@@ -1,8 +1,20 @@
-if (!window.supabase || !window.supabase.createClient) {
-  throw new Error('Supabase library failed to load. Check your network connection and the CDN script URL.');
+// Ensure supabase config is present
+if (typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined') {
+  throw new Error('Supabase configuration missing. Ensure supabase-config.js is loaded before this script.');
 }
 
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Create or reuse a Supabase client depending on how the app initialized the library.
+// Use a local `client` variable to avoid colliding with a global `supabaseClient`
+let client;
+if (window.supabaseClient) {
+  client = window.supabaseClient;
+} else if (window.supabase && typeof window.supabase.from === 'function') {
+  client = window.supabase; // already a client instance
+} else if (window.supabase && typeof window.supabase.createClient === 'function') {
+  client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+} else {
+  throw new Error('Supabase library failed to load. Check your network connection and the CDN script URL.');
+}
 
 function isSupabaseNetworkError(error) {
   const message = String(error?.message || error || '');
@@ -13,22 +25,35 @@ function wait(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-async function signInWithRetry(email, password, attempts = 2) {
+async function signInWithRetry(email, password, attempts = 3) {
   let lastError = null;
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-
-    if (!error) {
-      return { data, error: null };
+    // If the page is served via file:// it's common to hit network issues in some browsers.
+    if (window.location && window.location.protocol === 'file:') {
+      return { data: null, error: new Error('The app is being served from file://. Serve the site over HTTP(S) (e.g. `npx http-server`) and try again.') };
     }
 
-    lastError = error;
-    if (!isSupabaseNetworkError(error) || attempt === attempts) {
-      return { data: null, error };
+    try {
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+
+      if (!error) return { data, error: null };
+
+      lastError = error;
+
+      if (!isSupabaseNetworkError(error) || attempt === attempts) {
+        return { data: null, error };
+      }
+    } catch (err) {
+      // Network-level fetch failures will throw
+      lastError = err;
+      if (!isSupabaseNetworkError(err) || attempt === attempts) {
+        return { data: null, error: err };
+      }
     }
 
-    await wait(500 * attempt);
+    // Exponential backoff between retries
+    await wait(500 * Math.pow(2, attempt - 1));
   }
 
   return { data: null, error: lastError };
@@ -57,7 +82,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const findStaffProfile = async (email, userId) => {
     const lowerEmail = String(email || '').toLowerCase();
 
-    const { data: byId, error: byIdError } = await supabaseClient
+    const { data: byId, error: byIdError } = await client
       .from('employees')
       .select('id, role, status, email')
       .eq('id', userId)
@@ -71,7 +96,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return byId;
     }
 
-    const { data: byEmail, error: byEmailError } = await supabaseClient
+    const { data: byEmail, error: byEmailError } = await client
       .from('employees')
       .select('id, role, status, email')
       .ilike('email', lowerEmail)
@@ -84,7 +109,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     return byEmail || null;
   };
 
-  const { data: sessionData } = await supabaseClient.auth.getSession();
+  const { data: sessionData } = await client.auth.getSession();
   const existingUser = sessionData?.session?.user;
 
   // Keep login page visible for all users, even with existing session
@@ -107,7 +132,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     try {
-      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+      const { error } = await client.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/staff-set-password.html`
       });
       if (error) throw error;
@@ -166,17 +191,29 @@ document.addEventListener('DOMContentLoaded', async () => {
       const staffProfile = await findStaffProfile(loginEmail, data.user.id);
 
       if (!staffProfile) {
-        await supabaseClient.auth.signOut();
+        await client.auth.signOut();
         throw new Error('No employee profile found for this account yet. Ask the admin to add your email in the employees table.');
       }
 
       if (staffProfile.status === 'pending' || staffProfile.status === 'suspended') {
-        await supabaseClient.auth.signOut();
+        await client.auth.signOut();
         throw new Error(`Your staff account is currently ${staffProfile.status}. Please contact the admin.`);
       }
 
       message.classList.add('success');
       message.textContent = 'Login successful. Redirecting...';
+
+      try {
+        sessionStorage.setItem('mcoffee-staff-session', JSON.stringify({
+          user: {
+            id: data.user.id,
+            email: data.user.email || loginEmail,
+            role: staffProfile.role || 'staff'
+          }
+        }));
+      } catch (storageError) {
+        console.warn('[Login] Unable to cache staff session:', storageError.message);
+      }
 
       setTimeout(() => {
         if (staffProfile.status === 'invited') {

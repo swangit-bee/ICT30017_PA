@@ -8,6 +8,10 @@ let currentEstimatedMinutes = 5;
 let currentPaymentDetails = {};
 let realtimeChannel = null;
 
+// ========== SEARCH VARIABLES ==========
+let currentSearchQuery = '';
+let searchDebounceTimer = null;
+
 const modal = document.getElementById('orderModal');
 const modalBody = document.getElementById('modalBody');
 const modalClose = document.getElementById('modalClose');
@@ -57,12 +61,20 @@ function isAllowedRole() {
 }
 
 async function waitForAllowedRole(maxAttempts = 60) {
-  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-    if (isAllowedRole()) {
-      return true;
-    }
+  if (isAllowedRole()) {
+    return true;
+  }
 
-    await new Promise(resolve => setTimeout(resolve, 100));
+  if (window.supabaseAuthReady && typeof window.supabaseAuthReady.then === 'function') {
+    try {
+      await window.supabaseAuthReady;
+    } catch (error) {
+      console.warn('[Staff Orders] Auth ready wait failed:', error.message);
+    }
+  }
+
+  if (isAllowedRole()) {
+    return true;
   }
 
   const client = getSupabaseClient();
@@ -121,7 +133,6 @@ function normalizeEstimatedMinutes(value, order) {
   if (Number.isFinite(minutes) && minutes >= 5) {
     return minutes;
   }
-
   return getDefaultEstimatedMinutes(order);
 }
 
@@ -276,7 +287,7 @@ function renderScheduledOrders() {
   tbody.innerHTML = '';
 
   if (scheduledOrders.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:32px;color:#8A8A8A;">No scheduled orders.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:32px;color:#8A8A8A;">No scheduled orders.  </td></tr>';
     return;
   }
 
@@ -285,7 +296,7 @@ function renderScheduledOrders() {
     const row = document.createElement('tr');
 
     row.innerHTML = `
-      <td style="font-weight:600;">#${order.order_number || order.id}</td>
+      <td style="font-weight:600;">#${order.order_number || order.id} </td>
       <td>${itemsText || '-'}</td>
       <td>${formatScheduledTime(order.pickup_time)}</td>
       <td><span class="status-badge-small">${String(order.status || '').toUpperCase()}</span></td>
@@ -303,30 +314,145 @@ function renderScheduledOrders() {
   });
 }
 
-function renderActiveOrders() {
+// ========== SEARCH FUNCTIONS ==========
+function escapeHtml(str) {
+  if (!str) return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function highlightText(text, query) {
+  if (!query || !text || text === '-') return escapeHtml(text);
+  
+  const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(`(${escapedQuery})`, 'gi');
+  
+  return escapeHtml(text.toString()).replace(regex, '<mark style="background: #FFE4B5; border-radius: 3px; padding: 0 2px;">$1</mark>');
+}
+
+function filterOrdersBySearch(orders, searchQuery) {
+  if (!searchQuery || searchQuery.trim() === '') {
+    return orders;
+  }
+  
+  const query = searchQuery.toLowerCase().trim();
+  
+  return orders.filter(order => {
+    const orderNumber = String(order.order_number || order.id || '').toLowerCase();
+    if (orderNumber.includes(query)) return true;
+    
+    const customerName = String(order.customer_name || '').toLowerCase();
+    if (customerName.includes(query)) return true;
+    
+    const customerEmail = String(order.customer_email || '').toLowerCase();
+    if (customerEmail.includes(query)) return true;
+    
+    const customerPhone = String(order.customer_phone || '').toLowerCase();
+    if (customerPhone.includes(query)) return true;
+    
+    const items = order.items || [];
+    const itemsText = items.map(item => String(item.name || '').toLowerCase()).join(' ');
+    if (itemsText.includes(query)) return true;
+    
+    return false;
+  });
+}
+
+function updateSearchResultsCount(visibleCount, totalCount) {
+  const countElement = document.getElementById('searchResultsCount');
+  if (countElement) {
+    if (currentSearchQuery && currentSearchQuery.trim() !== '') {
+      countElement.innerHTML = `<i class="material-icons" style="font-size:14px; margin-right:4px;">search</i> ${visibleCount} of ${totalCount}`;
+    } else {
+      countElement.innerHTML = `<i class="material-icons" style="font-size:14px; margin-right:4px;">assignment</i> ${totalCount} order${totalCount !== 1 ? 's' : ''}`;
+    }
+  }
+}
+
+function setupSearchListener() {
+  const searchInput = document.getElementById('orderSearchInput');
+  const clearBtn = document.getElementById('clearSearchBtn');
+  
+  if (!searchInput) return;
+  
+  searchInput.addEventListener('input', (e) => {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+      currentSearchQuery = e.target.value || '';
+      renderActiveOrdersWithSearch();
+    }, 300);
+  });
+  
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      currentSearchQuery = '';
+      renderActiveOrdersWithSearch();
+      searchInput.focus();
+    });
+  }
+}
+
+function initializeSearch() {
+  setupSearchListener();
+}
+
+function renderActiveOrdersWithSearch() {
   const container = document.getElementById('ordersGrid');
   if (!container) return;
-
+  
+  // Clear container completely
   container.innerHTML = '';
-
-  const visibleOrders = activeOrders.filter(order => !isCompletedOrder(order));
-
+  
+  // Filter out completed orders
+  let visibleOrders = activeOrders.filter(order => !isCompletedOrder(order));
+  const totalOrders = visibleOrders.length;
+  
+  // Apply search filter - THIS HIDES NON-MATCHING ORDERS
+  const filteredOrders = filterOrdersBySearch(visibleOrders, currentSearchQuery);
+  visibleOrders = filteredOrders;
+  
+  // Update results count
+  updateSearchResultsCount(visibleOrders.length, totalOrders);
+  
+  // Show/hide clear button
+  const clearBtn = document.getElementById('clearSearchBtn');
+  if (clearBtn) {
+    clearBtn.style.display = (currentSearchQuery && currentSearchQuery.trim() !== '') ? 'flex' : 'none';
+  }
+  
+  // Show no results message if needed
   if (visibleOrders.length === 0) {
-    container.innerHTML = '<div style="padding: 40px; text-align: center; color: #999;">No active orders</div>';
+    container.innerHTML = `
+      <div class="no-results">
+        <i class="material-icons">search_off</i>
+        <div>No orders found for "${escapeHtml(currentSearchQuery)}"</div>
+        <div style="font-size: 13px; margin-top: 8px;">Try searching by customer name or order ID</div>
+      </div>
+    `;
     return;
   }
-
+  
+  // Render ONLY the matching orders
   visibleOrders.forEach(order => {
     const card = document.createElement('div');
     card.className = `order-card ${order.status === 'ready' ? 'ready-glow' : ''}`;
     card.style.cursor = 'pointer';
-
+    
     const itemsList = (order.items || []).map(item => `${item.name} x${item.quantity}`).join(', ');
-
+    
+    const orderIdDisplay = `${order.order_number || order.id}`;
+    const highlightedOrderId = highlightText(orderIdDisplay, currentSearchQuery);
+    const highlightedCustomerName = highlightText(order.customer_name || '-', currentSearchQuery);
+    
     card.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px;gap:12px;">
         <div>
-          <div style="font-weight:600;font-size:16px;">Order #${order.order_number || order.id}</div>
+          <div style="font-weight:600;font-size:16px;">Order #${highlightedOrderId}</div>
           <div style="font-size:14px;color:#666;">Queue: ${order.queue_number || '-'}</div>
         </div>
         <div style="background:${getStatusColor(order.status)};color:white;padding:4px 12px;border-radius:4px;font-size:12px;font-weight:600;">
@@ -334,7 +460,7 @@ function renderActiveOrders() {
         </div>
       </div>
       <div style="font-size:13px;color:#666;margin-bottom:8px;">
-        <div><strong>Customer:</strong> ${order.customer_name || '-'}</div>
+        <div><strong>Customer:</strong> ${highlightedCustomerName}</div>
         <div><strong>Email:</strong> ${order.customer_email || '-'}</div>
         <div><strong>Items:</strong> ${itemsList || '-'}</div>
       </div>
@@ -342,15 +468,10 @@ function renderActiveOrders() {
         Ordered: ${new Date(order.created_at).toLocaleString()}
       </div>
     `;
-
+    
     card.addEventListener('click', () => showOrderDetails(order));
     container.appendChild(card);
   });
-}
-
-function renderAll() {
-  renderScheduledOrders();
-  renderActiveOrders();
 }
 
 function getStatusColor(status) {
@@ -361,7 +482,6 @@ function getStatusColor(status) {
     completed: '#808080',
     cancelled: '#B45454'
   };
-
   return colors[String(status || '').toLowerCase()] || '#999';
 }
 
@@ -425,7 +545,7 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
     }
 
     currentEstimatedMinutes = normalizedMinutes;
-  currentPaymentDetails = updatedPaymentDetails;
+    currentPaymentDetails = updatedPaymentDetails;
     syncEstimatedMinutesDisplay(currentEstimatedMinutes);
 
     showToast(`Estimated prep time set to ${currentEstimatedMinutes} min${currentEstimatedMinutes === 1 ? '' : 's'}`);
@@ -510,12 +630,17 @@ function renderStaffIdentity() {
   const staffRole = document.getElementById('staffRole');
 
   if (staffName) {
-    staffName.textContent = window.currentUser?.email || 'Staff Member';
+    staffName.textContent = window.currentUser?.name || window.currentUser?.user_metadata?.full_name || window.currentUser?.email || 'Staff Member';
   }
 
   if (staffRole) {
     staffRole.textContent = String(window.currentUser?.role || 'staff').toLowerCase() === 'admin' ? 'Admin' : 'Barista';
   }
+}
+
+function renderAll() {
+  renderScheduledOrders();
+  renderActiveOrdersWithSearch();
 }
 
 async function initializeOrderManagement() {
@@ -534,6 +659,7 @@ async function initializeOrderManagement() {
 
   renderStaffIdentity();
   await loadOrdersFromSupabase();
+  initializeSearch();
   subscribeToRealtime();
   updateClock();
 

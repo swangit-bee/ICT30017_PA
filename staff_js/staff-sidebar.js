@@ -20,16 +20,14 @@ function ensureStaffSidebarToggle() {
     button.id = 'staff-hamburger-btn';
     button.className = 'hamburger-btn';
     button.setAttribute('aria-label', 'Toggle sidebar');
-    // Prefer a custom image if available in the user's machine path; fallback to material icon.
-    // Use a relative path that exists in the repo `assets/Mcafe_logo.png` as a safe default.
-  // Try a project-specific sidebar icon first (put your PNG at assets/sidebar-icon.png),
-  // fall back to the repo logo at assets/Mcafe_logo.png if not present.
-  const preferredIcon = 'assets/sidebar-icon.png';
-  const fallbackIcon = 'assets/Mcafe_logo.png';
-  // Create an img element so CSS can swap to this image on small screens.
-  const img = document.createElement('img');
-  img.src = preferredIcon;
-  img.onerror = () => { img.onerror = null; img.src = fallbackIcon; };
+    const iconSrc = 'assets/Mcafe_logo.png';
+    const img = document.createElement('img');
+    img.src = iconSrc;
+    img.onerror = () => {
+      img.onerror = null;
+      img.style.display = 'none';
+      fallback.style.display = 'inline-flex';
+    };
     img.alt = 'menu';
     img.className = 'hamburger-icon-img';
     // Fallback content (screen-reader friendly)
@@ -62,8 +60,8 @@ async function loadStaffIdentity() {
     return;
   }
 
-  const currentUser = window.currentUser;
-  const client = window.supabase || window.supabaseClient;
+  let currentUser = window.currentUser;
+  let client = window.supabase || window.supabaseClient;
 
   const fallbackName = currentUser?.email || 'Staff Member';
   const fallbackRole = String(currentUser?.role || '').toLowerCase() === 'admin' ? 'Admin' : 'Barista';
@@ -72,14 +70,14 @@ async function loadStaffIdentity() {
     if (staffNameEl) staffNameEl.textContent = fallbackName;
     if (staffRoleEl) staffRoleEl.textContent = fallbackRole;
 
-    // Retry briefly in case auth/session is still initializing.
     try {
-      await waitForAuth(5000, 250);
+      if (window.supabaseAuthReady && typeof window.supabaseAuthReady.then === 'function') {
+        await window.supabaseAuthReady;
+      }
     } catch (e) {
       return;
     }
 
-    // Re-read values after auth becomes available
     const refreshedUser = window.currentUser;
     const refreshedClient = window.supabase || window.supabaseClient;
     if (!refreshedClient || !refreshedUser?.id) {
@@ -91,18 +89,65 @@ async function loadStaffIdentity() {
     client = refreshedClient; // eslint-disable-line no-unused-vars
   }
 
-  const { data, error } = await client
-    .from('employees')
-    .select('name, role, email')
-    .eq('auth_id', currentUser.id)
-    .maybeSingle();
-
-  if (error) {
-    throw error;
+  // Try to find employee record by auth_id first, then fallback to email lookup
+  let data = null;
+  try {
+    const byId = await client
+      .from('employees')
+      .select('name, role, email')
+      .eq('auth_id', currentUser.id)
+      .maybeSingle();
+    if (byId && !byId.error && byId.data) {
+      data = byId.data;
+    } else {
+      const currentEmail = String(currentUser?.email || '').toLowerCase();
+      // Use exact (case-normalized) email equality to avoid generating malformed REST filters
+      const byEmail = await client
+        .from('employees')
+        .select('name, role, email')
+        .eq('email', currentEmail)
+        .maybeSingle();
+      if (byEmail && !byEmail.error && byEmail.data) data = byEmail.data;
+    }
+  } catch (err) {
+    console.warn('Employee lookup failed:', err?.message || err);
   }
 
+  // Debug: log what we found for troubleshooting
+  try { console.debug('Staff sidebar - currentUser:', currentUser, 'employeeRow:', data); } catch (e) {}
+
+  function extractNameFromEmailLocal(local) {
+    if (!local) return '';
+    let s = String(local || '').toLowerCase();
+    // common Malay name connectors
+    if (s.includes('binti')) {
+      s = s.split('binti')[0];
+    } else if (s.includes('bin')) {
+      s = s.split('bin')[0];
+    }
+    // replace separators with spaces
+    s = s.replace(/[._-]+/g, ' ');
+    // if still concatenated (no spaces), try to split into probable first name by taking prefix up to first vowel cluster after 3-4 letters
+    if (!s.includes(' ') && s.length > 10) {
+      const match = s.match(/^(.{3,8}?)([aeiouy].*)?$/i);
+      if (match && match[1]) s = match[1];
+    }
+    // capitalize words
+    return s.split(' ').filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  }
+
+  // no-op: previously checked an undefined `error` variable here which caused a ReferenceError
+
   if (staffNameEl) {
-    staffNameEl.textContent = currentUser.email || data?.email || data?.name || 'Staff Member';
+    // Prefer the employee name from the employees table, then any profile name, then email as fallback
+    // Resolve display name preference: employees.name or employees.full_name -> user_metadata -> email local-part
+    const nameFromEmployee = data?.name || data?.full_name || null;
+    const metaName = currentUser?.user_metadata?.full_name || null;
+    const emailFallback = data?.email || currentUser?.email || '';
+    const localPart = (emailFallback || '').split('@')[0] || '';
+    const prettyFromEmail = extractNameFromEmailLocal(localPart);
+    const finalName = nameFromEmployee || metaName || (prettyFromEmail ? prettyFromEmail : '') || 'Staff Member';
+    staffNameEl.textContent = finalName;
   }
 
   if (staffRoleEl) {
@@ -110,26 +155,6 @@ async function loadStaffIdentity() {
       ? String(data.role).charAt(0).toUpperCase() + String(data.role).slice(1)
       : fallbackRole;
   }
-}
-
-function waitForAuth(timeoutMs = 5000, intervalMs = 250) {
-  return new Promise((resolve, reject) => {
-    const start = Date.now();
-    const tick = () => {
-      if ((window.currentUser && window.currentUser.id) && (window.supabase || window.supabaseClient)) {
-        resolve();
-        return;
-      }
-
-      if (Date.now() - start > timeoutMs) {
-        reject(new Error('auth timeout'));
-        return;
-      }
-
-      setTimeout(tick, intervalMs);
-    };
-    tick();
-  });
 }
 
 function ensureStaffLogoutButton() {

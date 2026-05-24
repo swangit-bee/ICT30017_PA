@@ -287,7 +287,7 @@ function subscribeToOrderChanges() {
 
 // ========== STAFF METADATA ==========
 function renderStaffIdentity() {
-  const name = window.currentUser?.email || 'Staff Member';
+  const name = window.currentUser?.name || window.currentUser?.user_metadata?.full_name || window.currentUser?.email || 'Staff Member';
   if (staffNameEl) {
     staffNameEl.innerText = name;
   }

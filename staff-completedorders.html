@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart M Coffee - Completed Orders</title>
+    <link rel="icon" type="image/png" href="assets/images/Mcafe_logo.png?v=20260524">
+    <link rel="stylesheet" href="staff_css/staff-common.css">
+    <link rel="stylesheet" href="staff_css/staffcompletedorders.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon-wrap">
+                <img src="images/Mcafe_logo.png" alt="Smart M Coffee" class="logo-image" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <span class="logo-fallback" style="display: none;">☕</span>
+            </div>
+            <div class="logo-name"> M Coffee</div>
+            <div class="logo-sub">Staff Dashboard</div>
+        </div>
+
+        <div class="sidebar-nav">
+            <div class="nav-section-label">MAIN MENU</div>
+            <a href="staff-ordermanagement.html" class="nav-item">
+                <i class="material-icons nav-icon">assignment_turned_in</i>
+                <span>Order Management</span>
+            </a>
+            <a href="staff-menu.html" class="nav-item">
+                <i class="material-icons nav-icon">restaurant</i>
+                <span>Menu Management</span>
+            </a>
+            <a href="staff-completedorders.html" class="nav-item active">
+                <i class="material-icons nav-icon">history</i>
+                <span>Completed Orders</span>
+            </a>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <div class="sidebar-user-avatar" id="staffAvatar">👩‍🍳</div>
+                <div>
+                    <div class="sidebar-user-name" id="staffName">Staff Member</div>
+                    <div class="sidebar-user-role" id="staffRole">Loading...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="top-header">
+            <div class="header-copy">
+                <div class="page-title">Completed Orders</div>
+                <div class="page-subtitle">View completed order history</div>
+            </div>
+            <div class="header-right">
+                <div class="clock" id="clock"></div>
+                <div class="notification-icon"></div>
+            </div>
+        </div>
+
+        <div class="content-area completed-orders-page">
+            <div id="errorMessage" class="page-alert" style="display:none;"></div>
+
+            <div class="filter-panel card-shell">
+                <div class="search-row">
+                    <div class="search-input-wrapper completed-search-wrapper">
+                        <i class="material-icons search-icon">search</i>
+                        <input
+                            type="search"
+                            id="completedOrderSearchInput"
+                            class="completed-search-input"
+                            placeholder="Search by Order ID or Customer Name"
+                            aria-label="Search completed orders"
+                        >
+                        <button id="clearSearchBtn" class="clear-search-btn" style="display:none;" aria-label="Clear search">
+                            <i class="material-icons">close</i>
+                        </button>
+                    </div>
+
+                    <div class="date-filter" id="dateFilterGroup" aria-label="Completed order date filters">
+                        <button class="filter-chip active" data-filter="all">All</button>
+                        <button class="filter-chip" data-filter="today">Today</button>
+                        <button class="filter-chip" data-filter="yesterday">Yesterday</button>
+                        <button class="filter-chip" data-filter="week">This Week</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-card card-shell">
+                <div class="table-card-header">
+                    <div>
+                        <h2>Completed Orders Table</h2>
+                        <p>View history only. No order actions are available on this page.</p>
+                    </div>
+                    <div class="results-count" id="resultsCount"></div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="completed-orders-table">
+                        <thead>
+                            <tr>
+                                <th>Queue Number</th>
+                                <th>Customer Name</th>
+                                <th>Items</th>
+                                <th>Total Price</th>
+                                <th>Completed Time</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="completedOrdersTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="completedOrderModal" class="modal completed-order-modal" aria-hidden="true">
+        <div class="modal-content completed-order-modal-content">
+            <div class="modal-header completed-order-modal-header">
+                <h3>Order Details</h3>
+                <button class="modal-close" id="modalClose" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="admin-js/supabase-config.js"></script>
+    <script src="admin-js/supabase-client.js"></script>
+    <script src="admin-js/supabase-loader.js"></script>
+    <script src="staff_js/staff-sidebar.js"></script>
+    <script src="staff_js/completedorders.js"></script>
+</body>
+</html>

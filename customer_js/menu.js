@@ -2,9 +2,15 @@
    CART STORAGE
 ========================================================= */
 
-let cart =
-  JSON.parse(localStorage.getItem('cart'))
-  || [];
+let cartRaw = JSON.parse(localStorage.getItem('cart')) || [];
+
+// Sanitize cart stored in localStorage — keep only plain objects
+let cart = Array.isArray(cartRaw)
+  ? cartRaw.filter(i => i && typeof i === 'object')
+  : [];
+
+// Persist sanitized cart back to localStorage (fixes older malformed data)
+localStorage.setItem('cart', JSON.stringify(cart));
 
 
 /* =========================================================
@@ -22,7 +28,6 @@ let modalAddonPrice = 0;
 
 let modalQty = 1;
 
-let selectedMilk = 'Fresh Milk';
 
 let selectedAddons = [];
 
@@ -282,9 +287,10 @@ function buildDrinkCard(item) {
 
   return `
     <div
-  class="drink-card${isAvailable ? '' : ' unavailable'}"
-  ${getCardAvailabilityAttributes(item)}
->
+      class="drink-card${isAvailable ? '' : ' unavailable'}"
+      onclick="openDrinkModal(event)"
+      ${getCardAvailabilityAttributes(item)}
+    >
       <div class="drink-image-container">
         ${getCardImageMarkup(item)}
       </div>
@@ -554,26 +560,13 @@ async function initializeMenuPage() {
   initializeSupabaseClient();
 
   if (!supabaseClient) {
-
-    console.warn(
-      '[Menu] Supabase client is unavailable. Falling back to static menu HTML.'
-    );
-
+    console.warn('[Menu] Supabase client is unavailable. Falling back to static menu HTML.');
     return;
   }
 
   try {
 
     await loadMenuItemsFromSupabase();
-
-    /* WAIT UNTIL MENU FULLY RENDERS */
-
-    requestAnimationFrame(() => {
-
-      loadEditingCartItem();
-
-    });
-
     subscribeToMenuChanges();
 
   } catch (error) {
@@ -586,48 +579,85 @@ async function initializeMenuPage() {
   }
 }
 
-document.addEventListener(
-  'DOMContentLoaded',
-  () => {
+document.addEventListener('DOMContentLoaded', () => {
+  initializeMenuPage();
+});
 
-    initializeMenuPage();
-
-  }
-);
 
 /* =========================================================
-   MENU EVENT DELEGATION
+   SEARCH
 ========================================================= */
 
-document.addEventListener(
-  'click',
-  event => {
+const searchInput =
+  document.getElementById('menu-search');
 
-    const button =
-      event.target.closest('.btn-icon');
+const drinkCards =
+  document.querySelectorAll('.drink-card');
 
-    if (button) {
+const menuSections =
+  document.querySelectorAll('.menu-section');
 
-      event.stopPropagation();
+const noResults =
+  document.getElementById('no-results');
 
-      openDrinkModal({
-        target: button
-      });
+if (searchInput) {
 
-      return;
-    }
+  searchInput.addEventListener('input', () => {
 
-    const card =
-      event.target.closest('.drink-card');
+    if (menuLoaded) return;
 
-    if (card) {
+    const keyword =
+      searchInput.value
+        .trim()
+        .toLowerCase();
 
-      openDrinkModal({
-        target: card
-      });
-    }
-  }
-);
+    let visibleCount = 0;
+
+    drinkCards.forEach(card => {
+
+      const drinkName =
+        card.querySelector('.drink-name')
+          ?.innerText
+          .toLowerCase();
+
+      const category =
+        card.querySelector('.drink-category')
+          ?.innerText
+          .toLowerCase();
+
+      const matched =
+        drinkName.includes(keyword)
+        ||
+        category.includes(keyword);
+
+      card.style.display =
+        matched ? '' : 'none';
+
+      if (matched) {
+
+        visibleCount++;
+      }
+    });
+
+    menuSections.forEach(section => {
+
+      const visibleCards =
+        section.querySelectorAll(
+          '.drink-card:not([style*="display: none"])'
+        );
+
+      section.style.display =
+        visibleCards.length > 0
+          ? ''
+          : 'none';
+    });
+
+    noResults.style.display =
+      visibleCount === 0
+        ? 'block'
+        : 'none';
+  });
+}
 
 
 /* =========================================================
@@ -717,7 +747,7 @@ window.openDrinkModal = function(event) {
 
   modalQty = 1;
 
-  selectedMilk = '';
+  selectedMilk = 'Fresh Milk';
 
   selectedAddons = [];
 
@@ -1527,12 +1557,16 @@ function updateFloatingCart() {
 
   let totalPrice = 0;
 
-  cart.forEach(item => {
+  // Ignore null or invalid entries in stored cart
+  const items = Array.isArray(cart) ? cart.filter(i => i && typeof i === 'object') : [];
 
-    totalItems += item.quantity;
+  items.forEach(item => {
+    const qty = Number(item.quantity) || 0;
+    const price = Number(item.price) || 0;
 
-    totalPrice +=
-      item.price * item.quantity;
+    totalItems += qty;
+
+    totalPrice += price * qty;
   });
 
   countText.innerText =
@@ -1617,6 +1651,8 @@ window.confirmAddToCart = function() {
             : 'Blended'
       )
     : '',
+
+    milkSelected: Boolean(selectedMilk),
 
    milk: selectedMilk || '',
 
@@ -1794,12 +1830,14 @@ if (!parsed.fromEdit) {
 
   cards.forEach(card => {
 
-    const name =
-      card.querySelector(
-        '.drink-name'
-      )?.innerText.trim();
+    const menuId = card.dataset.menuId;
+    const name = card.querySelector('.drink-name')?.innerText.trim();
 
-    if (name === item.name) {
+    if (menuId && String(menuId) === String(item.id)) {
+
+      matchedCard = card;
+
+    } else if (!matchedCard && name === item.name) {
 
       matchedCard = card;
     }
@@ -1886,10 +1924,10 @@ if (!parsed.fromEdit) {
 
     /* RESTORE MILK */
 
-selectedMilk =
-  item.milk || '';
+    selectedMilk =
+      item.milk || 'Fresh Milk';
 
-modalMilkPrice = 0;
+    modalMilkPrice = 0;
 
 document
   .querySelectorAll(
@@ -1990,7 +2028,7 @@ document
         item.notes || '';
     }
 
-    /* QUANTITY */
+   /* RESTORE QUANTITY */
 
     modalQty =
       item.quantity || 1;
@@ -2044,3 +2082,4 @@ updateCartBadge();
 
 updateFloatingCart();
 
+loadEditingCartItem();

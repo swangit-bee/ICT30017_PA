@@ -5,10 +5,11 @@ function createSidebar(activePage) {
   if (!sidebarContainer) return;
 
   const pendingOrders = Array.isArray(window.MOCK?.orders)
-    ? window.MOCK.orders.filter(o => o.status === 'pending').length
+    ? window.MOCK.orders.filter(o => String(o.status || '').toLowerCase() === 'pending').length
     : 0;
+  // employees may be marked as 'invited' when awaiting password setup — count those for the badge
   const pendingStaff = Array.isArray(window.MOCK?.staff)
-    ? window.MOCK.staff.filter(s => s.status === 'pending').length
+    ? window.MOCK.staff.filter(s => String(s.status || '').toLowerCase() === 'invited').length
     : 0;
 
   const nav = [
@@ -33,10 +34,10 @@ function createSidebar(activePage) {
     <aside class="sidebar">
       <div class="sidebar-logo">
         <div class="logo-icon-wrap">
-          <img class="logo-image" src="assets/Mcafe_logo.png" alt="M Coffee logo" />
+          <img class="logo-image" src="assets/images/Mcafe_logo.png" alt="M Café logo" />
         </div>
         <div>
-          <div class="logo-name">M Coffee</div>
+          <div class="logo-name">M Café</div>
           <div class="logo-sub">Admin Panel</div>
         </div>
       </div>
@@ -61,16 +62,22 @@ function createSidebar(activePage) {
   `;
   sidebarContainer.innerHTML = html;
 
+  // mark body to indicate sidebar is present (used by CSS to set layout)
+  document.body.classList.add('has-sidebar');
+
   // ── Inject mobile overlay ──
-  const overlay = document.createElement('div');
-  overlay.className = 'sidebar-overlay';
-  overlay.id = 'sidebar-overlay';
-  overlay.addEventListener('click', closeMobileSidebar);
-  document.body.appendChild(overlay);
+  // avoid adding duplicate overlay if sidebar is re-created
+  if (!document.getElementById('sidebar-overlay')) {
+    const overlay = document.createElement('div');
+    overlay.className = 'sidebar-overlay';
+    overlay.id = 'sidebar-overlay';
+    overlay.addEventListener('click', closeMobileSidebar);
+    document.body.appendChild(overlay);
+  }
 
   // ── Inject hamburger into page header ──
   const headerRight = document.querySelector('.page-header-right');
-  if (headerRight) {
+  if (headerRight && !document.getElementById('hamburger-btn')) {
     const btn = document.createElement('button');
     btn.className = 'hamburger-btn';
     btn.id = 'hamburger-btn';
@@ -131,7 +138,15 @@ function showToast(message, type = 'success') {
   const color = type === 'success' ? 'var(--success)' : type === 'error' ? 'var(--danger)' : 'var(--info)';
   const toast = document.createElement('div');
   toast.className = `toast ${type}`;
-  toast.innerHTML = `<i class="fas ${icon}" style="color:${color}"></i><span>${message}</span>`;
+  const iconEl = document.createElement('i');
+  iconEl.className = `fas ${icon}`;
+  iconEl.style.color = color;
+
+  const messageEl = document.createElement('span');
+  messageEl.textContent = String(message ?? '');
+
+  toast.appendChild(iconEl);
+  toast.appendChild(messageEl);
   container.appendChild(toast);
   setTimeout(() => toast.remove(), 3500);
 }
