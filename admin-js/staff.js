@@ -119,7 +119,7 @@ async function sendTemporaryPasswordEmail(staffName, staffEmail, temporaryPasswo
       name: staffName,
       temporary_password_hash: temporaryPassword,
       // include email and temp password in the link so the staff page can auto-login
-      set_password_link: (window.FRONTEND_URL ? `${window.FRONTEND_URL.replace(/\/$/, '')}/staff-set-password.html` : 'http://127.0.0.1:5503/staff-set-password.html') + `?email=${encodeURIComponent(staffEmail)}&temp=${encodeURIComponent(temporaryPassword)}`,
+      set_password_link: (window.FRONTEND_URL ? `${window.FRONTEND_URL.replace(/\/$/, '')}/staff-set-password.html` : 'http://127.0.0.1:5503/Login.html') + `?email=${encodeURIComponent(staffEmail)}&temp=${encodeURIComponent(temporaryPassword)}`,
       // legacy aliases (older templates or dashboard test forms may use these)
       to_email: staffEmail,
       to_name: staffName,
