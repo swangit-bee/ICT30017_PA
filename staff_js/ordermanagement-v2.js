@@ -630,7 +630,7 @@ function renderStaffIdentity() {
   const staffRole = document.getElementById('staffRole');
 
   if (staffName) {
-    staffName.textContent = window.currentUser?.email || 'Staff Member';
+    staffName.textContent = window.currentUser?.name || window.currentUser?.user_metadata?.full_name || window.currentUser?.email || 'Staff Member';
   }
 
   if (staffRole) {

@@ -151,6 +151,17 @@
 <script src="admin-js/supabase-client.js?v=20260524c"></script>
 <script src="admin-js/supabase-loader.js?v=20260524c"></script>
 <script src="admin-js/sidebar.js?v=20260524c"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>
+  // EmailJS initialization — public key (client-safe)
+  emailjs.init({
+    publicKey: "qOw2Q5zNs7jS0zCmQ"
+  });
+  // Expose service/template IDs for admin-js/staff.js
+  window.EMAILJS_PUBLIC_KEY = "qOw2Q5zNs7jS0zCmQ";
+  window.EMAILJS_SERVICE_ID = "service_rj2lief";
+  window.EMAILJS_TEMPLATE_ID = "template_5fuzx45";
+</script>
 <script src="admin-js/staff.js?v=20260524c"></script>
 </body>
 </html>

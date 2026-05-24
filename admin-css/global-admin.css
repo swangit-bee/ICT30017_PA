@@ -96,11 +96,16 @@ p { color: var(--text-secondary); }
 .app-layout { display: flex; min-height: 100vh; }
 .main-content {
   flex: 1;
-  margin-left: var(--sidebar-width);
+  margin-left: 0; /* default when no sidebar */
   min-height: 100vh;
   background: var(--bg-alt);
   display: flex;
   flex-direction: column;
+}
+
+/* Apply left margin only when sidebar exists */
+.has-sidebar .main-content {
+  margin-left: var(--sidebar-width);
 }
 body.sidebar-mobile-open {
   overflow: hidden;

@@ -59,6 +59,20 @@ function normalizeStaffList(data) {
   return source.map(normalizeStaffRecord).filter(item => item.id && item.fullName && item.email);
 }
 
+function toStaffDatabaseRecord(record) {
+  return {
+    id: record.id || makeUuid(),
+    name: record.fullName || record.name || '',
+    email: record.email || '',
+    role: record.role || 'staff',
+    status: record.status || 'invited',
+    phone_number: record.phone || record.phone_number || null,
+    password_setup_required: record.password_setup_required !== undefined ? record.password_setup_required : true,
+    date_added: record.date_added || new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  };
+}
+
 function getStatusUi(status) {
   const normalized = normalizeStatus(status);
   if (normalized === 'active') return { cls: 'badge-success', label: 'Active', details: 'Login Enabled' };
@@ -84,11 +98,62 @@ function makeTempPassword(length = 10) {
   return result;
 }
 
+// Send temporary password email via EmailJS (client-side fallback)
+async function sendTemporaryPasswordEmail(staffName, staffEmail, temporaryPassword) {
+  try {
+    const serviceId = window.EMAILJS_SERVICE_ID || 'service_rj2lief';
+    const templateId = window.EMAILJS_TEMPLATE_ID || 'template_5fuzx45';
+
+    if (!staffEmail) {
+      throw new Error('Recipient email is empty');
+    }
+
+    if (typeof emailjs === 'undefined' || !emailjs.send) {
+      throw new Error('EmailJS not available');
+    }
+
+    // Send both canonical template variables and legacy aliases for compatibility
+    const templateParams = {
+      // canonical (what the current template expects)
+      email: staffEmail,
+      name: staffName,
+      temporary_password_hash: temporaryPassword,
+      // include email and temp password in the link so the staff page can auto-login
+      set_password_link: (window.FRONTEND_URL ? `${window.FRONTEND_URL.replace(/\/$/, '')}/staff-set-password.html` : 'http://127.0.0.1:5503/staff-set-password.html') + `?email=${encodeURIComponent(staffEmail)}&temp=${encodeURIComponent(temporaryPassword)}`,
+      // legacy aliases (older templates or dashboard test forms may use these)
+      to_email: staffEmail,
+      to_name: staffName,
+      staff_email: staffEmail,
+      staff_name: staffName,
+      temporary_password: temporaryPassword
+    };
+
+    console.log('EmailJS sending to:', staffEmail);
+    console.log('EmailJS templateParams (exact):', templateParams);
+
+    await emailjs.send(serviceId || window.EMAILJS_SERVICE_ID || 'service_rj2lief', templateId || window.EMAILJS_TEMPLATE_ID || 'template_5fuzx45', templateParams);
+
+    console.log('Temporary password email sent.');
+    showStaffMessage('Temporary password emailed to staff.', 'success');
+    return true;
+  } catch (error) {
+    // Log full error for debugging (status, text, response)
+    console.error('EmailJS failed - full error object:', error);
+    try { if (error && error.text) console.error('EmailJS response text:', error.text); } catch (e) {}
+    try { if (error && error.status) console.error('EmailJS status:', error.status); } catch (e) {}
+
+    const status = error?.status || (error && error.status) || 'unknown';
+    const text = error?.text || error?.message || String(error);
+    showStaffMessage(`Staff created, but email failed: ${status} ${text}`, 'error');
+    return false;
+  }
+}
+
 function makeUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
-  // Fallback UUID v4
+  // Fallback UUID v4 implementation
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
     const r = Math.random() * 16 | 0;
     const v = c === 'x' ? r : (r & 0x3 | 0x8);
@@ -96,24 +161,13 @@ function makeUuid() {
   });
 }
 
-function toStaffDatabaseRecord(record) {
-  return {
-    id: record.id,
-    name: record.fullName,
-    email: record.email,
-    role: 'staff',
-    status: record.status || 'invited',
-    phone_number: record.phone || null,
-    password_setup_required: true,
-    date_added: new Date().toISOString(),
-    updated_at: new Date().toISOString()
-  };
-}
-
-function getSecondaryAuthClient() {
+// inviteAuthClient factory
+function getInviteAuthClient() {
   if (inviteAuthClient) return inviteAuthClient;
-  if (!window.supabaseLib || !window.supabaseLib.createClient) return null;
-
+  if (!window.supabaseLib || !window.supabaseLib.createClient) {
+    inviteAuthClient = null;
+    return null;
+  }
   inviteAuthClient = window.supabaseLib.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: {
       persistSession: false,
@@ -122,9 +176,9 @@ function getSecondaryAuthClient() {
       storageKey: 'mcoffee-staff-invite-auth'
     }
   });
-
   return inviteAuthClient;
 }
+
 
 function isAwaitingSetup(status) {
   return normalizeStatus(status) === 'invited';
@@ -377,9 +431,33 @@ async function saveStaff() {
       renderStaff();
     });
 
+    // If server returned a temporary password, attempt to email it (client-side fallback)
+    if (body.tempPassword) {
+      showStaffMessage(`${fullName} added. Sending temporary password...`, 'success');
+      let sent = false;
+      if (typeof emailjs !== 'undefined') {
+        sent = await sendTemporaryPasswordEmail(fullName, email, body.tempPassword);
+      }
+
+      if (sent) {
+        alert('Staff created successfully and temporary password was emailed.');
+      } else {
+        alert('Staff created successfully. Temporary password: ' + body.tempPassword + '\n(Email send failed or not configured)');
+      }
+
+      closeModal('add-staff-modal');
+      // reload staff view
+      loadData(STAFF_TABLE, MOCK.staff, () => {
+        staffList = normalizeStaffList(window.DATA[STAFF_TABLE] || MOCK.staff);
+        window.DATA[STAFF_TABLE] = staffList;
+        renderKPIs();
+        renderStaff();
+      });
+      return;
+    }
+
     closeModal('add-staff-modal');
     showStaffMessage(`${fullName} added. Password email sent (or temp password returned for local testing).`, 'success');
-    if (body.tempPassword) showStaffMessage(`Temp password: ${body.tempPassword}`, 'info');
   } catch (err) {
     console.error('Failed to create staff via server API:', err);
     const fallbackRecord = normalizeStaffRecord({

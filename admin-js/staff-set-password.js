@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const { data: { session } } = await supabase.auth.getSession();
 
   if (!session || !session.user) {
+    // No session — require user to sign in first
     window.location.href = 'login.html';
     return;
   }
@@ -106,7 +107,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       msgEl.style.color = 'green';
       msgEl.textContent = 'Password updated. Redirecting...';
       // Redirect by role after successful password set
-      const redirectDest = (employee.role === 'admin') ? 'admin-staff.html' : 'staff-menu.html';
+      const redirectDest = (employee.role === 'admin') ? 'admin-staff.html' : 'staff-ordermanagement.html';
       setTimeout(() => { window.location.href = redirectDest; }, 1200);
     } catch (err) {
       console.error('Unexpected error during password set:', err);

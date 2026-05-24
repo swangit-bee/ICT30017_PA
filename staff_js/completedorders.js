@@ -508,9 +508,9 @@ function renderStaffIdentity() {
     const staffName = document.getElementById('staffName');
     const staffRole = document.getElementById('staffRole');
 
-    if (staffName) {
-        staffName.textContent = window.currentUser?.email || 'Staff Member';
-    }
+        if (staffName) {
+            staffName.textContent = window.currentUser?.name || window.currentUser?.user_metadata?.full_name || window.currentUser?.email || 'Staff Member';
+        }
 
     if (staffRole) {
         staffRole.textContent = String(window.currentUser?.role || 'staff').toLowerCase() === 'admin' ? 'Admin' : 'Barista';
