@@ -287,10 +287,9 @@ function buildDrinkCard(item) {
 
   return `
     <div
-      class="drink-card${isAvailable ? '' : ' unavailable'}"
-      onclick="openDrinkModal(event)"
-      ${getCardAvailabilityAttributes(item)}
-    >
+  class="drink-card${isAvailable ? '' : ' unavailable'}"
+  ${getCardAvailabilityAttributes(item)}
+>
       <div class="drink-image-container">
         ${getCardImageMarkup(item)}
       </div>
@@ -567,7 +566,14 @@ async function initializeMenuPage() {
   try {
 
     await loadMenuItemsFromSupabase();
-    subscribeToMenuChanges();
+
+requestAnimationFrame(() => {
+
+  loadEditingCartItem();
+
+});
+
+subscribeToMenuChanges();
 
   } catch (error) {
 
@@ -583,138 +589,41 @@ document.addEventListener('DOMContentLoaded', () => {
   initializeMenuPage();
 });
 
-
 /* =========================================================
-   SEARCH
+   MENU EVENT DELEGATION
 ========================================================= */
 
-const searchInput =
-  document.getElementById('menu-search');
+document.addEventListener(
+  'click',
+  event => {
 
-const drinkCards =
-  document.querySelectorAll('.drink-card');
+    const button =
+      event.target.closest('.btn-icon');
 
-const menuSections =
-  document.querySelectorAll('.menu-section');
+    if (button) {
 
-const noResults =
-  document.getElementById('no-results');
+      event.stopPropagation();
 
-if (searchInput) {
-
-  searchInput.addEventListener('input', () => {
-
-    if (menuLoaded) return;
-
-    const keyword =
-      searchInput.value
-        .trim()
-        .toLowerCase();
-
-    let visibleCount = 0;
-
-    drinkCards.forEach(card => {
-
-      const drinkName =
-        card.querySelector('.drink-name')
-          ?.innerText
-          .toLowerCase();
-
-      const category =
-        card.querySelector('.drink-category')
-          ?.innerText
-          .toLowerCase();
-
-      const matched =
-        drinkName.includes(keyword)
-        ||
-        category.includes(keyword);
-
-      card.style.display =
-        matched ? '' : 'none';
-
-      if (matched) {
-
-        visibleCount++;
-      }
-    });
-
-    menuSections.forEach(section => {
-
-      const visibleCards =
-        section.querySelectorAll(
-          '.drink-card:not([style*="display: none"])'
-        );
-
-      section.style.display =
-        visibleCards.length > 0
-          ? ''
-          : 'none';
-    });
-
-    noResults.style.display =
-      visibleCount === 0
-        ? 'block'
-        : 'none';
-  });
-}
-
-
-/* =========================================================
-   CATEGORY FILTER
-========================================================= */
-
-const categoryButtons =
-  document.querySelectorAll('.category-btn');
-
-categoryButtons.forEach(btn => {
-
-  btn.addEventListener('click', () => {
-
-    if (menuLoaded) return;
-
-    categoryButtons.forEach(b => {
-
-      b.classList.remove('active');
-    });
-
-    btn.classList.add('active');
-
-    const category =
-      btn.dataset.category;
-
-    if (category === 'all') {
-
-      menuSections.forEach(section => {
-
-        section.style.display = '';
+      openDrinkModal({
+        target: button
       });
 
       return;
     }
 
-    menuSections.forEach(section => {
+    const card =
+      event.target.closest('.drink-card');
 
-      section.style.display =
-        section.id === category
-          ? ''
-          : 'none';
-    });
+    if (card) {
 
-    const targetSection =
-      document.getElementById(category);
-
-    if (targetSection) {
-
-      targetSection.scrollIntoView({
-
-        behavior: 'smooth',
-
-        block: 'start'
+      openDrinkModal({
+        target: card
       });
     }
-  });
-});
+  }
+);
+
+
 
 
 /* =========================================================
@@ -747,7 +656,7 @@ window.openDrinkModal = function(event) {
 
   modalQty = 1;
 
-  selectedMilk = 'Fresh Milk';
+  selectedMilk = '';
 
   selectedAddons = [];
 
@@ -985,21 +894,16 @@ if (milkSection) {
   ).innerText =
     modalQty;
 
-  /* RESET MILK BUTTONS */
+/* RESET MILK BUTTONS */
 
 document
   .querySelectorAll(
-    '.option-section .option-btn'
+    '#milk-container .milk-btn'
   )
   .forEach(btn => {
 
-    if (
-      btn.classList.contains(
-        'toggle-btn'
-      )
-    ) return;
-
     btn.classList.remove('active');
+
   });
 
 /* MILK DEFAULT STATE */
@@ -1010,12 +914,14 @@ modalMilkPrice = 0;
 
   /* RESET ADDONS */
 
-  document
-    .querySelectorAll('.toggle-btn')
-    .forEach(btn => {
+document
+  .querySelectorAll(
+    '#addons-container .toggle-btn'
+  )
+  .forEach(btn => {
 
-      btn.classList.remove('active');
-    });
+    btn.classList.remove('active');
+  });
 
   /* RESET NOTES */
 
@@ -1243,7 +1149,7 @@ function populateMilkOptions() {
       btn.type = 'button';
 
       btn.className =
-        'option-btn toggle-btn';
+      'option-btn milk-btn';
 
       btn.innerText =
         `${escapeHtml(milk.name)} ${priceDisplay}`.trim();
@@ -1304,7 +1210,7 @@ function populateMilkOptions() {
       btn.type = 'button';
 
       btn.className =
-        'option-btn toggle-btn';
+      'option-btn milk-btn';
 
       btn.innerText =
         `${milk.name} ${priceDisplay}`.trim();
@@ -1450,7 +1356,11 @@ window.toggleAddon = function(
         addon => addon !== addonName
       );
 
-    modalAddonPrice -= price;
+   modalAddonPrice =
+  Math.max(
+    0,
+    modalAddonPrice - price
+  );
   }
 
   updateModalPrice();
@@ -1925,7 +1835,7 @@ if (!parsed.fromEdit) {
     /* RESTORE MILK */
 
     selectedMilk =
-      item.milk || 'Fresh Milk';
+    item.milk || '';
 
     modalMilkPrice = 0;
 
@@ -2008,10 +1918,12 @@ document
               /\+RM\s([\d.]+)/
             );
 
-          modalAddonPrice +=
-            match
-              ? parseFloat(match[1])
-              : 0;
+          const addonPrice =
+          match
+            ? parseFloat(match[1])
+            : 0;
+
+        modalAddonPrice += addonPrice;
         }
       });
 
@@ -2081,5 +1993,3 @@ window.addToCart = function() {
 updateCartBadge();
 
 updateFloatingCart();
-
-loadEditingCartItem();
