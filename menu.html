@@ -49,97 +49,323 @@
 
 <body>
 
-  <!-- ================================
-       HEADER
-  ================================= -->
+<!-- ================================
+     HEADER
+================================= -->
 
-  <div id="header-placeholder"></div>
-
-
-  <!-- ================================
-       MENU HERO
-  ================================= -->
-
-  <header class="menu-header">
-
-    <div class="container">
-
-      <div class="menu-header-content">
-
-        <span class="menu-tag">
-          Freshly Brewed Daily
-        </span>
-
-        <h1>
-          Our Menu
-        </h1>
-
-        <p class="menu-header-subtitle">
-          Crafted with quality ingredients
-          and made fresh for every order.
-        </p>
-
-      </div>
-
-    </div>
-
-  </header>
+<div id="header-placeholder"></div>
 
 
-  <!-- ================================
-       SEARCH SECTION
-  ================================= -->
+<!-- ================================
+     MENU HERO CAROUSEL
+================================= -->
 
-  <section class="search-section">
+<header class="menu-hero">
 
-    <div class="container">
+  <div
+    class="hero-carousel"
+    id="hero-carousel"
+  >
 
-      <div class="search-container">
 
-        <div class="search-input-wrapper">
+    <!-- =================================
+         SLIDE 1
+         CAFE + MENU INTRODUCTION
+    ================================== -->
 
-          <i class="ph ph-magnifying-glass"></i>
+    <article
+      class="hero-slide hero-slide-cafe active"
+    >
 
-          <input
-            type="text"
-            id="menu-search"
-            placeholder="Search your favorite drinks..."
-          >
+      <img
+        src="assets/images/m-coffee-shop.jpeg"
+        alt="M Coffee Café"
+        class="hero-slide-image"
+      >
+
+      <div class="hero-overlay"></div>
+
+
+      <!-- EXISTING MENU HEADER -->
+
+      <div class="container">
+
+        <div class="menu-header-content">
+
+          <span class="menu-tag">
+            Freshly Brewed Daily
+          </span>
+
+          <h1>
+            Our Menu
+          </h1>
+
+          <p class="menu-header-subtitle">
+            Crafted with quality ingredients
+            and made fresh for every order.
+          </p>
 
         </div>
 
       </div>
 
+    </article>
+
+
+    <!-- =================================
+         SLIDE 2
+         ENCOURAGING MESSAGE
+    ================================== -->
+
+    <article
+      class="hero-slide hero-slide-message"
+    >
+
+      <img
+        src="assets/images/swinb-junction.jpg"
+        alt="M Coffee drinks"
+        class="hero-slide-image"
+      >
+
+      <div class="hero-overlay"></div>
+
+
+      <div class="hero-content">
+
+        <h2>
+          You're Doing Better Than You Think.
+        </h2>
+
+        <p>
+          Take a breath. Take a sip. Keep going.
+        </p>
+
+      </div>
+
+    </article>
+
+
+    <!-- =================================
+         SLIDE 3
+         LATTE
+    ================================== -->
+
+   <!-- SLIDE 3 - LATTE -->
+<article class="hero-slide hero-slide-drink">
+
+  <!-- DESKTOP IMAGE -->
+  <img
+    src="assets/images/latte-menu.png"
+    alt="Latte"
+    class="hero-slide-image hero-image-desktop"
+  >
+
+  <!-- MOBILE IMAGE -->
+  <img
+    src="assets/images/small-latte-size.png"
+    alt="Latte"
+    class="hero-slide-image hero-image-mobile"
+  >
+
+</article>
+
+
+    <!-- =================================
+         SLIDE 4
+         AMERICANO
+    ================================== -->
+
+    <!-- SLIDE 4 - AMERICANO -->
+<article class="hero-slide hero-slide-drink">
+
+  <!-- DESKTOP IMAGE -->
+  <img
+    src="assets/images/americano-menu.png"
+    alt="Americano"
+    class="hero-slide-image hero-image-desktop"
+  >
+
+  <!-- MOBILE IMAGE -->
+  <img
+    src="assets/images/small-americano-size.png"
+    alt="Americano"
+    class="hero-slide-image hero-image-mobile"
+  >
+
+</article>
+
+    <!-- =================================
+         SLIDE 5
+         MATCHA
+    ================================== -->
+  
+   <!-- SLIDE 5 - MATCHA -->
+<article class="hero-slide hero-slide-drink">
+
+  <!-- DESKTOP IMAGE -->
+  <img
+    src="assets/images/matcha-menu.png"
+    alt="Matcha"
+    class="hero-slide-image hero-image-desktop"
+  >
+
+  <!-- MOBILE IMAGE -->
+  <img
+    src="assets/images/small-matcha-size.png"
+    alt="Matcha"
+    class="hero-slide-image hero-image-mobile"
+  >
+
+</article>
+
+
+    <!-- =================================
+         MAIN CAROUSEL - PREVIOUS BUTTON
+    ================================== -->
+
+    <button
+      type="button"
+      class="hero-arrow hero-prev"
+      id="hero-prev"
+      aria-label="Previous slide"
+    >
+
+      <i class="ph ph-arrow-left"></i>
+
+    </button>
+
+
+    <!-- =================================
+         MAIN CAROUSEL - NEXT BUTTON
+    ================================== -->
+
+    <button
+      type="button"
+      class="hero-arrow hero-next"
+      id="hero-next"
+      aria-label="Next slide"
+    >
+
+      <i class="ph ph-arrow-right"></i>
+
+    </button>
+
+
+    <!-- =================================
+         MAIN CAROUSEL - DOTS
+    ================================== -->
+
+    <div
+      class="hero-dots"
+      id="hero-dots"
+      aria-label="Hero carousel navigation"
+    >
+
+      <button
+        type="button"
+        class="hero-dot active"
+        data-slide="0"
+        aria-label="Go to slide 1"
+      ></button>
+
+      <button
+        type="button"
+        class="hero-dot"
+        data-slide="1"
+        aria-label="Go to slide 2"
+      ></button>
+
+      <button
+        type="button"
+        class="hero-dot"
+        data-slide="2"
+        aria-label="Go to slide 3"
+      ></button>
+
+      <button
+        type="button"
+        class="hero-dot"
+        data-slide="3"
+        aria-label="Go to slide 4"
+      ></button>
+
+      <button
+        type="button"
+        class="hero-dot"
+        data-slide="4"
+        aria-label="Go to slide 5"
+      ></button>
+
     </div>
 
-  </section>
-  
-  <div class="no-search-results" id="no-results">
-  No drinks found.
-</div>
+
+  </div>
+
+</header>
 
 
-  <!-- ================================
-       CATEGORY NAVIGATION
-  ================================= -->
+<!-- ================================
+     SEARCH + CATEGORY SECTION
+================================= -->
 
-  <section class="category-section">
+<section class="menu-tools-section">
 
-    <nav class="category-nav">
+  <div class="menu-tools-container">
+
+
+    <!-- ================================
+         SEARCH BAR
+    ================================= -->
+
+    <div class="search-container">
+
+      <div class="search-input-wrapper">
+
+        <i
+          class="ph ph-magnifying-glass"
+          aria-hidden="true"
+        ></i>
+
+        <input
+          type="text"
+          id="menu-search"
+          placeholder="Search your favorite drinks..."
+          aria-label="Search menu"
+          autocomplete="off"
+        >
+
+      </div>
+
+    </div>
+
+
+    <!-- ================================
+         CATEGORY NAVIGATION
+    ================================= -->
+
+    <nav
+      class="category-nav"
+      aria-label="Menu categories"
+    >
 
       <div class="category-list">
 
+
+        <!-- ALL -->
+
         <button
-          href="#all"
+          type="button"
           class="category-btn active"
           data-category="all"
         >
           All
         </button>
 
-       
-      <button
-          href="#coffee"
+
+        <!-- COFFEE -->
+
+        <button
+          type="button"
           class="category-btn"
           data-category="coffee"
         >
@@ -147,35 +373,64 @@
         </button>
 
 
+        <!-- NON-COFFEE -->
+
         <button
-          href="#non-coffee"
+          type="button"
           class="category-btn"
-          data-category="non-coffee"
+          data-category="noncoffee"
         >
           Non-Coffee
         </button>
 
+
+        <!-- TEA -->
+
         <button
-          href="#tea"
+          type="button"
           class="category-btn"
           data-category="tea"
         >
           Tea
         </button>
 
+
+        <!-- SMOOTHIES -->
+
         <button
-          href="#smoothies"
+          type="button"
           class="category-btn"
           data-category="smoothies"
         >
           Smoothies
         </button>
 
+
       </div>
 
     </nav>
 
-  </section>
+
+  </div>
+
+</section>
+
+
+<!-- ================================
+     NO SEARCH RESULTS
+================================= -->
+
+<div
+  class="no-search-results"
+  id="no-results"
+>
+  No drinks found.
+</div>
+
+
+<!-- ================================
+     MENU CONTENT
+================================= -->
 
 <main class="container menu-content-wrapper">
 

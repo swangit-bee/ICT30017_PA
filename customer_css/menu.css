@@ -1,380 +1,1236 @@
-/* ================================
-   MENU HEADER
-================================ */
+/* =========================================================
+   M COFFEE MENU PAGE
+   ========================================================= */
 
-.menu-header {
 
-  padding: 3rem 0 1.5rem;
+/* =========================================================
+   ROOT VARIABLES
+   Uses the original M Coffee colour system
+========================================================= */
 
-  text-align: center;
+:root {
+
+  --font-size: 16px;
+
+  --font-family: 'Poppins', sans-serif;
+
+  --primary-color: #7A8E6F;
+
+  --secondary-color: #4A5D3F;
+
+  --dark-green: #1F3428;
+
+  --text-muted: #4F6145;
+
+  --coffee-accent: #6B5440;
+
+  --sage-light: #E0E8CC;
+
+  --sage-mid: #CAD8B0;
+
+  --sage-deep-soft: #9FB080;
+
+  --bg-gradient-start: #E2EAD8;
+
+  --bg-gradient-end: #B8C8A0;
+
+  --bg-card: rgba(255, 255, 250, 0.95);
+
+  --accent-color: rgba(122, 142, 111, 0.32);
+
+  --border-radius: 0.75rem;
+
+  --border-radius-lg: 1.25rem;
+
+  --shadow-sm:
+    0 4px 15px rgba(31, 52, 40, 0.08);
+
+  --shadow-md:
+    0 10px 30px rgba(31, 52, 40, 0.14);
+
+  --shadow-lg:
+    0 20px 40px rgba(31, 52, 40, 0.18);
+
+  --max-width: 1200px;
 }
 
-.menu-header-content {
 
-  max-width: 700px;
+/* =========================================================
+   BASE
+========================================================= */
 
-  margin: 0 auto;
+.menu-page,
+.menu-hero,
+.menu-tools-section,
+.menu-content-wrapper {
+
+  box-sizing: border-box;
 }
-
-.menu-tag {
-
-  display: inline-block;
-
-  margin-bottom: 1rem;
-
-  padding: 0.45rem 1.2rem;
-
-  border-radius: 50px;
-
-  background:
-    rgba(255,255,250,0.78);
-
-  color: var(--dark-green);
-
-  font-size: 0.9rem;
-
-  font-weight: 600;
-
-  backdrop-filter: blur(8px);
-}
-
-.menu-header h1 {
-
-  margin-bottom: 0.75rem;
-
-  color: var(--dark-green);
-
-  font-size: 3rem;
-
-  line-height: 1.15;
-}
-
-.menu-header-subtitle {
-
-  color: var(--text-muted);
-
-  font-size: 1.08rem;
-}
-
-/* ================================
-   SEARCH SECTION
-================================ */
-
-.search-section {
-
-  padding-bottom: 1.2rem;
-}
-
-.search-container {
-
-  max-width: 760px;
-
-  margin: 0 auto;
-}
-
-.search-input-wrapper {
-
-  position: relative;
-}
-
-.search-input-wrapper i {
-
-  position: absolute;
-
-  left: 18px;
-
-  top: 50%;
-
-  transform: translateY(-50%);
-
-  color: var(--text-muted);
-
-  font-size: 1.05rem;
-}
-
-#menu-search {
-
-  width: 100%;
-
-  padding:
-    1rem 1.2rem 1rem 3rem;
-
-  border: none;
-
-  border-radius: 999px;
-
-  background:
-    rgba(255,255,250,0.96);
-
-  box-shadow:
-    var(--shadow-sm);
-
-  font-size: 1rem;
-
-  color: var(--dark-green);
-
-  outline: none;
-
-  transition: 0.25s ease;
-}
-
-#menu-search:focus {
-
-  box-shadow:
-    var(--shadow-md);
-}
-
-/* ================================
-   CATEGORY NAVIGATION
-================================ */
-
-.category-section {
-
-  position: relative;
-
-  width: 100%;
-
-  z-index: 10;
-
-  background: #C9D4B5;
-
-  padding: 0.9rem 0;
-
-  margin: 0;
-
-  border-top: 1px solid rgba(74,93,63,0.06);
-
-  border-bottom: 1px solid rgba(74,93,63,0.08);
-
-  box-shadow: 0 2px 8px rgba(31,52,40,0.05);
-}
-
-/* NAV SHOULD NOT BE STICKY */
-.category-nav {
-
-  width: 100%;
-
-  overflow-x: auto;
-
-  overflow-y: hidden;
-
-  background: transparent;
-
-  scrollbar-width: none;
-
-  -ms-overflow-style: none;
-}
-
-.category-nav::-webkit-scrollbar {
-
-  display: none;
-}
-
-.category-nav::-webkit-scrollbar {
-
-  display: none;
-}
-
-.category-list {
-
-  display: flex;
-
-  align-items: center;
-
-  gap: 1rem;
-
-  padding: 0 1.5rem;
-
-  width: max-content;
-
-  min-width: 100%;
-
-  margin: 0 auto;
-}
-
-/* BUTTON */
-.category-btn {
-
-  flex-shrink: 0;
-
-  background-color: rgba(255,255,250,0.96);
-
-  color: var(--text-muted);
-
-  border: 1px solid rgba(74, 93, 63, 0.10);
-
-  padding: 0.65rem 1.3rem;
-
-  border-radius: 999px;
-
-  font-weight: 600;
-
-  font-size: 1rem;
-
-  text-decoration: none;
-
-  display: inline-flex;
-
-  align-items: center;
-
-  justify-content: center;
-
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
-
-  box-shadow: 0 2px 6px rgba(0,0,0,0.03);
-}
-
-.category-btn:hover,
-.category-btn.active {
-
-  background-color: var(--secondary-color);
-
-  color: white;
-
-  border-color: var(--secondary-color);
-
-  box-shadow: 0 5px 14px rgba(74,93,63,0.25);
-}
-
-/* SECTION OFFSET */
-.menu-section {
-
-  scroll-margin-top: 180px;
-}
-
-/* ================================
-   MENU CONTENT
-================================ */
 
 .menu-page {
 
   position: relative;
+
+  background:
+    var(--bg-gradient-start);
+
+  color:
+    var(--dark-green);
+
+  font-family:
+    var(--font-family);
 }
+
+.menu-page *,
+.menu-page *::before,
+.menu-page *::after {
+
+  box-sizing: border-box;
+}
+
+
+/* =========================================================
+   M COFFEE MENU
+   HERO CAROUSEL
+
+   FIXED:
+   - One clean hero definition only
+   - Desktop uses 1920 × 700 banner ratio
+   - Mobile uses 4:5 ratio for 1080 × 1350 artwork
+   - Desktop/mobile image classes are supported
+   - If only .hero-slide-image exists, it still displays
+   - Removed conflicting 55vh / 52vh hero rules
+========================================================= */
+
+.menu-hero {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: var(--dark-green);
+}
+
+.hero-carousel {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1920 / 700;
+  min-height: 400px;
+  overflow: hidden;
+  background: var(--dark-green);
+  isolation: isolate;
+}
+
+.hero-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 1.5s ease, visibility 1.5s ease;
+}
+
+.hero-slide.active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+/* Base image rule: works even when HTML has only .hero-slide-image. */
+.hero-slide-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 1;
+  visibility: visible;
+  object-fit: cover;
+  object-position: center center;
+  transform: scale(1.04);
+  transition: transform 5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hero-slide.active .hero-slide-image {
+  transform: scale(1);
+}
+
+/* Desktop/mobile image switching. */
+.hero-image-desktop {
+  display: block;
+}
+
+.hero-image-mobile {
+  display: none;
+}
+
+/* ---------------------------------------------------------
+   SLIDE 1 — CAFE / MENU INTRODUCTION
+--------------------------------------------------------- */
+
+.hero-slide-cafe {
+  background: #000;
+}
+
+.hero-slide-cafe .hero-slide-image {
+  z-index: 0;
+  object-fit: cover;
+  object-position: center center;
+  opacity: 0.88;
+  filter: blur(0.6px);
+}
+
+.hero-slide-cafe::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #78765cbc;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.hero-slide-cafe::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(to top, #1e1e17bc, transparent 65%);
+  pointer-events: none;
+}
+
+.menu-header-content {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
+  width: min(90%, 800px);
+  transform: translate(-50%, -50%);
+  text-align: center;
+  color: #fff;
+}
+
+.menu-tag {
+  display: inline-block;
+  margin-bottom: 1.2rem;
+  padding: 0.6rem 1.35rem;
+  border: 1px solid rgba(255,255,255,0.55);
+  border-radius: 999px;
+  background: rgba(31,52,40,0.38);
+  color: #fff;
+  font-family: var(--font-family);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  text-shadow: 0 2px 6px rgba(0,0,0,0.35);
+  box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+}
+
+.menu-header-content h1 {
+  margin: 0 0 1rem;
+  color: #fff;
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(3rem, 6vw, 5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  text-shadow: 0 4px 18px rgba(0,0,0,0.55);
+}
+
+.menu-header-subtitle {
+  max-width: 680px;
+  margin: 0 auto;
+  color: #fff;
+  font-family: var(--font-family);
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  font-weight: 500;
+  line-height: 1.7;
+  text-shadow: 0 3px 12px rgba(0,0,0,0.55);
+}
+
+/* ---------------------------------------------------------
+   SLIDE 2 — ENCOURAGING MESSAGE
+--------------------------------------------------------- */
+
+.hero-slide-message .hero-slide-image {
+  z-index: 0;
+  object-fit: cover;
+  object-position: center center;
+}
+
+.hero-slide-message .hero-overlay {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(31,52,40,0.38);
+}
+
+.hero-content {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  width: min(90%, 900px);
+  transform: translate(-50%, -50%);
+  text-align: center;
+  color: #fff;
+}
+
+.hero-content h2 {
+  margin: 0 0 1.2rem;
+  color: #fff;
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.3rem, 5vw, 4.5rem);
+  font-weight: 600;
+  line-height: 1.15;
+  text-shadow: 0 4px 18px rgba(0,0,0,0.55);
+}
+
+.hero-content p {
+  margin: 0;
+  color: #fff;
+  font-family: var(--font-family);
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  font-weight: 500;
+  line-height: 1.7;
+  text-shadow: 0 3px 12px rgba(0,0,0,0.55);
+}
+
+/* ---------------------------------------------------------
+   SLIDES 3–5 — LATTE / AMERICANO / MATCHA
+--------------------------------------------------------- */
+
+.hero-slide-drink {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sage-light);
+}
+
+.hero-slide-drink .hero-slide-image {
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  opacity: 1;
+  visibility: visible;
+  transform: scale(1.04);
+}
+
+.hero-slide-drink.active .hero-slide-image {
+  transform: scale(1);
+}
+
+/* ---------------------------------------------------------
+   HERO ARROWS
+--------------------------------------------------------- */
+
+.hero-arrow {
+  position: absolute;
+  z-index: 10;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  border: 1px solid rgba(255,255,255,0.5);
+  border-radius: 50%;
+  background: rgba(31,52,40,0.45);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+  transition: background 0.25s ease, transform 0.25s ease;
+}
+
+.hero-arrow:hover {
+  background: var(--secondary-color);
+  transform: translateY(-50%) scale(1.08);
+}
+
+.hero-arrow:focus-visible {
+  outline: 3px solid var(--primary-color);
+  outline-offset: 3px;
+}
+
+.hero-prev { left: 1.5rem; }
+.hero-next { right: 1.5rem; }
+
+/* ---------------------------------------------------------
+   HERO DOTS
+--------------------------------------------------------- */
+
+.hero-dots {
+  position: absolute;
+  z-index: 11;
+  left: 50%;
+  bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  transform: translateX(-50%);
+}
+
+.hero-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,0.6);
+  border-radius: 50%;
+  background: rgba(255,255,255,0.5);
+  cursor: pointer;
+  transition: width 0.25s ease, background 0.25s ease, transform 0.25s ease;
+}
+
+.hero-dot:hover {
+  background: #fff;
+  transform: scale(1.15);
+}
+
+.hero-dot.active {
+  width: 30px;
+  border-color: #fff;
+  border-radius: 999px;
+  background: #fff;
+}
+
+/* ---------------------------------------------------------
+   HERO RESPONSIVE RULES — SINGLE SOURCE OF TRUTH
+--------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .hero-carousel {
+    aspect-ratio: 1920 / 700;
+    min-height: 0;
+  }
+
+  .menu-header-content {
+    width: min(88%, 650px);
+  }
+
+  .menu-header-content h1 {
+    font-size: 2.7rem;
+  }
+
+  .menu-header-subtitle {
+    font-size: 1rem;
+  }
+
+  .hero-content {
+    width: min(88%, 700px);
+  }
+
+  .hero-content h2 {
+    font-size: 2.3rem;
+  }
+
+  .hero-arrow {
+    width: 44px;
+    height: 44px;
+  }
+
+  .hero-prev { left: 1rem; }
+  .hero-next { right: 1rem; }
+}
+
+@media (max-width: 768px) {
+  /* 1080 × 1350 artwork = 4:5 mobile hero. */
+  .menu-hero {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+  }
+
+  .hero-carousel {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 4 / 5;
+  }
+
+  .hero-slide {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* When both desktop and mobile files are present. */
+  .hero-image-desktop {
+    display: none !important;
+  }
+
+  .hero-image-mobile {
+    display: block !important;
+  }
+
+  /* If HTML contains only .hero-slide-image, do not hide it. */
+  .hero-slide-drink > .hero-slide-image:not(.hero-image-desktop):not(.hero-image-mobile) {
+    display: block !important;
+  }
+
+  .hero-slide-drink .hero-slide-image,
+  .hero-slide-drink .hero-image-mobile {
+    object-fit: cover;
+    object-position: center center;
+    transform: none;
+  }
+
+  .hero-slide-cafe .hero-slide-image {
+    object-fit: cover;
+    object-position: center center;
+    transform: none;
+  }
+
+  .menu-header-content {
+    width: 88%;
+  }
+
+  .menu-tag {
+    margin-bottom: 0.65rem;
+    padding: 0.42rem 0.9rem;
+    font-size: 0.68rem;
+  }
+
+  .menu-header-content h1 {
+    margin-bottom: 0.45rem;
+    font-size: 2rem;
+  }
+
+  .menu-header-subtitle {
+    max-width: 90%;
+    font-size: 0.72rem;
+    line-height: 1.45;
+  }
+
+  .hero-content {
+    width: 88%;
+  }
+
+  .hero-content h2 {
+    margin-bottom: 0.6rem;
+    font-size: 1.8rem;
+  }
+
+  .hero-content p {
+    font-size: 0.72rem;
+    line-height: 1.45;
+  }
+
+  .hero-arrow {
+    width: 40px;
+    height: 40px;
+  }
+
+  .hero-prev { left: 0.6rem; }
+  .hero-next { right: 0.6rem; }
+
+  .hero-dots {
+    bottom: 0.7rem;
+    gap: 0.4rem;
+  }
+
+  .hero-dot {
+    width: 7px;
+    height: 7px;
+  }
+
+  .hero-dot.active {
+    width: 22px;
+  }
+}
+
+@media (max-width: 420px) {
+  .hero-carousel {
+    aspect-ratio: 4 / 5;
+    min-height: 0;
+  }
+
+  .menu-header-content {
+    width: 86%;
+  }
+
+  .menu-tag {
+    margin-bottom: 0.4rem;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.62rem;
+  }
+
+  .menu-header-content h1 {
+    margin-bottom: 0.3rem;
+    font-size: 1.65rem;
+  }
+
+  .menu-header-subtitle {
+    font-size: 0.62rem;
+    line-height: 1.35;
+  }
+
+  .hero-content {
+    width: 84%;
+  }
+
+  .hero-content h2 {
+    margin-bottom: 0.4rem;
+    font-size: 1.45rem;
+  }
+
+  .hero-content p {
+    font-size: 0.62rem;
+    line-height: 1.35;
+  }
+
+  .hero-arrow {
+    width: 34px;
+    height: 34px;
+  }
+
+  .hero-prev { left: 0.4rem; }
+  .hero-next { right: 0.4rem; }
+
+  .hero-dots {
+    bottom: 0.45rem;
+    gap: 0.35rem;
+  }
+
+  .hero-dot {
+    width: 6px;
+    height: 6px;
+  }
+
+  .hero-dot.active {
+    width: 18px;
+  }
+}
+
+@media (max-width: 360px) {
+  .menu-header-content h1 { font-size: 1.45rem; }
+  .menu-header-subtitle { font-size: 0.56rem; }
+  .hero-content h2 { font-size: 1.25rem; }
+  .hero-content p { font-size: 0.56rem; }
+  .hero-arrow { width: 30px; height: 30px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide,
+  .hero-slide-image,
+  .hero-arrow,
+  .hero-dot {
+    transition: none !important;
+  }
+
+  .hero-slide-image {
+    transform: none !important;
+  }
+}
+
+/* =========================================================
+   SEARCH + CATEGORY AREA
+========================================================= */
+
+.menu-tools-section {
+
+  width:
+    100%;
+
+  padding:
+    1.5rem 1.5rem;
+
+  background:
+    var(--bg-gradient-start);
+
+  border-bottom:
+    1px solid rgba(74,93,63,0.16);
+
+  box-sizing:
+    border-box;
+}
+
+
+/* =========================================================
+   TOOLS CONTAINER
+========================================================= */
+
+.menu-tools-container {
+
+  width:
+    100%;
+
+  max-width:
+    var(--max-width);
+
+  margin:
+    0 auto;
+
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  justify-content:
+    space-between;
+
+  gap:
+    1.5rem;
+}
+
+
+/* =========================================================
+   SEARCH CONTAINER
+========================================================= */
+
+.search-container {
+
+  flex:
+    1 1 520px;
+
+  width:
+    100%;
+
+  max-width:
+    600px;
+}
+
+
+/* =========================================================
+   SEARCH WRAPPER
+========================================================= */
+
+.search-input-wrapper {
+
+  position:
+    relative;
+
+  width:
+    100%;
+}
+
+
+/* =========================================================
+   SEARCH ICON
+========================================================= */
+
+.search-input-wrapper i {
+
+  position:
+    absolute;
+
+  z-index:
+    2;
+
+  left:
+    1.4rem;
+
+  top:
+    50%;
+
+  transform:
+    translateY(-50%);
+
+  color:
+    var(--secondary-color);
+
+  font-size:
+    1.45rem;
+
+  pointer-events:
+    none;
+}
+
+
+/* =========================================================
+   SEARCH INPUT
+========================================================= */
+
+#menu-search {
+
+  width:
+    100%;
+
+  min-height:
+    64px;
+
+  padding:
+    1rem 1.4rem 1rem 3.6rem;
+
+  border:
+    2px solid rgba(74,93,63,0.22);
+
+  border-radius:
+    999px;
+
+  background:
+    var(--bg-card);
+
+  color:
+    var(--dark-green);
+
+  font-family:
+    var(--font-family);
+
+  font-size:
+    1.05rem;
+
+  font-weight:
+    500;
+
+  outline:
+    none;
+
+  box-shadow:
+    var(--shadow-sm);
+
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    background-color 0.25s ease;
+}
+
+
+#menu-search:hover {
+
+  border-color:
+    var(--primary-color);
+}
+
+
+#menu-search:focus {
+
+  border-color:
+    var(--secondary-color);
+
+  background:
+    #fff;
+
+  box-shadow:
+    0 0 0 4px var(--accent-color),
+    var(--shadow-md);
+}
+
+
+#menu-search::placeholder {
+
+  color:
+    var(--text-muted);
+
+  opacity:
+    0.9;
+}
+
+
+/* =========================================================
+   CATEGORY NAVIGATION
+========================================================= */
+
+.category-nav {
+
+  flex:
+    1 1 auto;
+
+  min-width:
+    0;
+
+  overflow-x:
+    auto;
+
+  overflow-y:
+    hidden;
+
+  scrollbar-width:
+    none;
+
+  -ms-overflow-style:
+    none;
+}
+
+
+.category-nav::-webkit-scrollbar {
+
+  display:
+    none;
+}
+
+
+/* =========================================================
+   CATEGORY LIST
+========================================================= */
+
+.category-list {
+
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  justify-content:
+    flex-end;
+
+  gap:
+    0.8rem;
+
+  width:
+    max-content;
+
+  margin-left:
+    auto;
+
+  padding:
+    0.15rem 0.1rem;
+}
+
+
+/* =========================================================
+   CATEGORY BUTTON
+========================================================= */
+
+.category-btn {
+
+  flex-shrink:
+    0;
+
+  min-height:
+    54px;
+
+  padding:
+    0.8rem 1.5rem;
+
+  border:
+    2px solid rgba(74,93,63,0.20);
+
+  border-radius:
+    999px;
+
+  background:
+    var(--bg-card);
+
+  color:
+    var(--text-muted);
+
+  font-family:
+    var(--font-family);
+
+  font-size:
+    1rem;
+
+  font-weight:
+    600;
+
+  line-height:
+    1;
+
+  white-space:
+    nowrap;
+
+  cursor:
+    pointer;
+
+  box-shadow:
+    0 3px 10px rgba(31,52,40,0.08);
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+
+.category-btn:hover {
+
+  background:
+    var(--sage-light);
+
+  color:
+    var(--dark-green);
+
+  border-color:
+    var(--primary-color);
+
+  transform:
+    translateY(-2px);
+
+  box-shadow:
+    var(--shadow-sm);
+}
+
+
+.category-btn.active {
+
+  background:
+    var(--secondary-color);
+
+  border-color:
+    var(--secondary-color);
+
+  color:
+    #fff;
+
+  box-shadow:
+    0 6px 16px rgba(74,93,63,0.28);
+}
+
+
+.category-btn:focus-visible {
+
+  outline:
+    3px solid var(--primary-color);
+
+  outline-offset:
+    3px;
+}
+
+
+/* =========================================================
+   NO SEARCH RESULTS
+========================================================= */
+
+.no-search-results {
+
+  display:
+    none;
+
+  width:
+    100%;
+
+  padding:
+    3rem 1rem;
+
+  text-align:
+    center;
+
+  color:
+    var(--text-muted);
+
+  font-family:
+    var(--font-family);
+
+  font-size:
+    1.05rem;
+
+  font-weight:
+    500;
+
+  background:
+    var(--bg-gradient-start);
+}
+
+
+.no-search-results.show {
+
+  display:
+    block;
+}
+
+
+/* =========================================================
+   MENU CONTENT
+========================================================= */
 
 .menu-content-wrapper {
 
-  max-width: 1450px;
+  width:
+    100%;
 
-  margin: 0 auto;
+  max-width:
+    1450px;
 
-padding: 0rem 1.5rem 4rem;
+  margin:
+    0 auto;
+
+  padding:
+    0 1.5rem 4rem;
+
+  box-sizing:
+    border-box;
 }
 
-/* ================================
+
+/* =========================================================
    MENU SECTION
-================================ */
+========================================================= */
 
 .menu-section {
 
-  padding: 0rem 0 2rem;
+  padding:
+    0 0 2rem;
+
+  scroll-margin-top:
+    30px;
 }
+
+
+/* =========================================================
+   SECTION HEADING
+========================================================= */
 
 .section-heading {
 
-  width: 100%;
+  width:
+    100%;
 
-  max-width: 1380px;
+  max-width:
+    1380px;
 
-  margin: 1rem auto 1.4rem;
+  margin:
+    1.5rem auto 1.5rem;
 
-  padding: 0 0.5rem;
+  padding:
+    0 0.5rem;
 }
+
 
 .section-heading h2 {
 
-  position: relative;
+  position:
+    relative;
 
-  display: inline-block;
+  display:
+    inline-block;
 
-  margin-bottom: 0.5rem;
+  margin:
+    0 0 0.6rem;
 
-  padding-bottom: 0.45rem;
+  padding:
+    0 0 0.5rem;
 
-  color: var(--dark-green);
+  color:
+    var(--dark-green);
 
-  font-size: 2rem;
+  font-family:
+    'Playfair Display',
+    serif;
 
-  line-height: 1.2;
+  font-size:
+    2rem;
 
-  scroll-margin-top: 170px;
+  font-weight:
+    600;
+
+  line-height:
+    1.2;
 }
+
 
 .section-heading h2::after {
 
-  content: '';
+  content:
+    '';
 
-  position: absolute;
+  position:
+    absolute;
 
-  left: 0;
+  left:
+    0;
 
-  bottom: 0;
+  bottom:
+    0;
 
-  width: 55%;
+  width:
+    60%;
 
-  height: 3px;
+  height:
+    3px;
 
-  border-radius: 999px;
+  border-radius:
+    999px;
 
   background:
     var(--primary-color);
 }
 
+
 .section-heading p {
 
-  color: var(--text-muted);
+  color:
+    var(--text-muted);
+
+  font-family:
+    var(--font-family);
 }
 
-/* ================================
+
+/* =========================================================
    DRINK GRID
-================================ */
+========================================================= */
 
 .drinks-grid {
 
-  display: grid;
+  display:
+    grid;
 
   grid-template-columns:
     repeat(auto-fit, minmax(260px, 260px));
 
-  justify-content: center;
+  justify-content:
+    center;
 
-  gap: 1.5rem;
+  gap:
+    1.5rem;
 }
 
 
-/* ================================
+/* =========================================================
    DRINK CARD
-================================ */
+========================================================= */
 
 .drink-card {
 
-  cursor: pointer;
-  overflow: hidden;
+  position:
+    relative;
+
+  overflow:
+    hidden;
 
   border-radius:
     var(--border-radius-lg);
 
   background:
-    rgba(255,255,250,0.96);
+    var(--bg-card);
 
   box-shadow:
     var(--shadow-sm);
 
+  cursor:
+    pointer;
+
   transition:
+    opacity 0.25s ease,
     transform 0.28s ease,
     box-shadow 0.28s ease;
 }
 
+
 .drink-card:hover {
 
-  transform: translateY(-5px);
+  transform:
+    translateY(-5px);
 
   box-shadow:
     var(--shadow-md);
 }
+
+
+.drink-card.hidden {
+
+  display:
+    none !important;
+}
+
 
 /* ================================
    DRINK IMAGE
@@ -394,6 +1250,7 @@ padding: 0rem 1.5rem 4rem;
 
   overflow: hidden;
 
+  /* Only change the container color */
   background-color: #E7DED1;
 }
 
@@ -413,240 +1270,1364 @@ padding: 0rem 1.5rem 4rem;
     transform 0.3s ease;
 }
 
-.drink-card:hover .drink-image-container img {
+.drink-card:hover
+.drink-image-container img {
 
   transform: scale(1.04);
 }
 
-/* ================================
+
+/* =========================================================
+   DRINK FALLBACK
+========================================================= */
+
+.drink-fallback {
+
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  justify-content:
+    center;
+
+  width:
+    100%;
+
+  height:
+    100%;
+
+  color:
+    var(--secondary-color);
+
+  font-size:
+    3rem;
+}
+
+
+/* =========================================================
    DRINK INFO
-================================ */
+========================================================= */
 
 .drink-info {
 
-  padding: 1rem;
+  padding:
+    1rem;
 }
+
 
 .drink-category {
 
-  display: inline-block;
+  display:
+    inline-block;
 
-  margin-bottom: 0.65rem;
+  margin-bottom:
+    0.65rem;
 
-  color: var(--text-muted);
+  color:
+    var(--text-muted);
 
-  font-size: 0.82rem;
+  font-family:
+    var(--font-family);
 
-  font-weight: 600;
+  font-size:
+    0.82rem;
 
-  letter-spacing: 0.05em;
+  font-weight:
+    600;
 
-  text-transform: uppercase;
+  letter-spacing:
+    0.05em;
+
+  text-transform:
+    uppercase;
 }
+
 
 .drink-name {
 
-  margin-bottom: 1rem;
+  margin:
+    0 0 1rem;
 
-  color: var(--dark-green);
+  color:
+    var(--dark-green);
 
-  font-size: 1.15rem;
+  font-family:
+    var(--font-family);
 
-  font-weight: 600;
+  font-size:
+    1.15rem;
 
-  line-height: 1.35;
+  font-weight:
+    600;
+
+  line-height:
+    1.35;
 }
+
+
+/* =========================================================
+   DRINK FOOTER
+========================================================= */
 
 .drink-footer {
 
-  display: flex;
+  display:
+    flex;
 
-  align-items: center;
+  align-items:
+    center;
 
-  justify-content: space-between;
+  justify-content:
+    space-between;
+
+  gap:
+    1rem;
 }
+
 
 .drink-price {
 
-  color: var(--secondary-color);
+  color:
+    var(--secondary-color);
 
-  font-weight: 600;
+  font-family:
+    var(--font-family);
 
-  font-size: 1rem;
+  font-size:
+    1rem;
+
+  font-weight:
+    700;
 }
 
-/* ================================
+
+/* =========================================================
    PLUS BUTTON
-================================ */
+========================================================= */
 
 .btn-icon {
 
-  width: 44px;
+  width:
+    44px;
 
-  height: 44px;
+  height:
+    44px;
 
-  border: none;
+  flex-shrink:
+    0;
 
-  border-radius: 50%;
+  display:
+    flex;
 
-  display: flex;
+  align-items:
+    center;
 
-  align-items: center;
+  justify-content:
+    center;
 
-  justify-content: center;
+  border:
+    none;
 
-  background-color:
+  border-radius:
+    50%;
+
+  background:
     var(--secondary-color);
 
-  color: white;
+  color:
+    #fff;
 
-  cursor: pointer;
+  cursor:
+    pointer;
 
   transition:
     transform 0.25s ease,
     background-color 0.25s ease;
 }
 
+
 .btn-icon:hover {
 
-  transform: scale(1.08);
+  transform:
+    scale(1.08);
 
-  background-color:
+  background:
     var(--dark-green);
 }
 
-/* ================================
-   HELPER
-================================ */
+
+.btn-icon:focus-visible {
+
+  outline:
+    3px solid var(--primary-color);
+
+  outline-offset:
+    3px;
+}
+
+
+/* =========================================================
+   UTILITY
+========================================================= */
 
 .hidden {
 
-  display: none !important;
+  display:
+    none !important;
 }
+
 
 .mb-4 {
 
-  margin-bottom: 2rem;
+  margin-bottom:
+    2rem;
 }
 
-/* ================================
-   RESPONSIVE
-================================ */
 
-@media (max-width: 768px) {
+/* =========================================================
+   TABLET
+========================================================= */
 
-  .menu-header {
+@media (max-width: 1000px) {
 
-    padding: 2.5rem 0 1.5rem;
+  .menu-tools-section {
+
+    padding:
+      1.25rem 1.25rem;
   }
 
-  .menu-header h1 {
 
-    font-size: 2.4rem;
+  .menu-tools-container {
+
+    flex-direction:
+      column;
+
+    align-items:
+      stretch;
+
+    justify-content:
+      flex-start;
+
+    gap:
+      1rem;
   }
 
-  .menu-header-subtitle {
 
-    font-size: 1rem;
+  .search-container {
+
+    width:
+      100%;
+
+    max-width:
+      none;
+
+    flex:
+      none;
   }
+
+
+  .category-nav {
+
+    width:
+      100%;
+
+    flex:
+      none;
+  }
+
 
   .category-list {
 
-    gap: 0.7rem;
-  }
+    justify-content:
+      flex-start;
 
-  .category-btn {
+    width:
+      max-content;
 
-    padding: 0.52rem 1.15rem;
+    min-width:
+      max-content;
 
-    font-size: 0.92rem;
-  }
+    margin:
+      0;
 
-  .drinks-grid {
-
-    grid-template-columns:
-      repeat(2, 1fr);
-
-    gap: 1.2rem;
-  }
-
-  .drink-image-container {
-
-    height: 170px;
-  }
-
-  .section-heading h2 {
-
-    font-size: 1.7rem;
+    gap:
+      0.75rem;
   }
 }
 
-@media (max-width: 420px) {
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 768px) {
+
+
+  /* -------------------------------------------------------
+     HERO
+
+     IMPORTANT:
+     Do NOT use 52vh here.
+
+     Your new promotional images are 1920 × 700.
+     Keeping this ratio means the entire image is visible.
+  ------------------------------------------------------- */
+
+  .menu-hero {
+
+    width:
+      100%;
+
+    height:
+      auto;
+
+    min-height:
+      0;
+  }
+
+
+  .hero-carousel {
+
+    width:
+      100%;
+
+    height:
+      auto;
+
+    min-height:
+      0;
+
+    aspect-ratio:
+      1920 / 700;
+  }
+
+
+  .hero-slide {
+
+    width:
+      100%;
+
+    height:
+      100%;
+  }
+
+
+  .hero-slide-image {
+
+    width:
+      100%;
+
+    height:
+      100%;
+
+    object-fit:
+      cover;
+  }
+
+
+  /* -------------------------------------------------------
+     SLIDE 1 MOBILE
+  ------------------------------------------------------- */
+
+  .menu-header-content {
+
+    width:
+      88%;
+  }
+
+
+  .menu-tag {
+
+    margin-bottom:
+      0.65rem;
+
+    padding:
+      0.42rem 0.9rem;
+
+    font-size:
+      0.68rem;
+  }
+
+
+  .menu-header-content h1 {
+
+    margin-bottom:
+      0.45rem;
+
+    font-size:
+      2rem;
+  }
+
+
+  .menu-header-subtitle {
+
+    font-size:
+      0.72rem;
+
+    line-height:
+      1.45;
+
+    max-width:
+      90%;
+  }
+
+
+  /* -------------------------------------------------------
+     SLIDE 2 MOBILE
+  ------------------------------------------------------- */
+
+  .hero-content {
+
+    width:
+      88%;
+  }
+
+
+  .hero-content h2 {
+
+    margin-bottom:
+      0.6rem;
+
+    font-size:
+      1.8rem;
+  }
+
+
+  .hero-content p {
+
+    font-size:
+      0.72rem;
+
+    line-height:
+      1.45;
+  }
+
+
+  /* -------------------------------------------------------
+     SLIDES 3–5
+
+     Keep the entire 1920 × 700 image visible.
+  ------------------------------------------------------- */
+
+  .hero-slide-drink
+  .hero-slide-image {
+
+    object-fit:
+      cover;
+
+    object-position:
+      center center;
+
+    transform:
+      scale(1);
+  }
+
+
+  /* -------------------------------------------------------
+     HERO ARROWS
+  ------------------------------------------------------- */
+
+  .hero-arrow {
+
+    width:
+      40px;
+
+    height:
+      40px;
+  }
+
+
+  .hero-prev {
+
+    left:
+      0.6rem;
+  }
+
+
+  .hero-next {
+
+    right:
+      0.6rem;
+  }
+
+
+  /* -------------------------------------------------------
+     HERO DOTS
+  ------------------------------------------------------- */
+
+  .hero-dots {
+
+    bottom:
+      0.55rem;
+
+    gap:
+      0.4rem;
+  }
+
+
+  .hero-dot {
+
+    width:
+      7px;
+
+    height:
+      7px;
+  }
+
+
+  .hero-dot.active {
+
+    width:
+      22px;
+  }
+
+
+  /* =======================================================
+     SEARCH + CATEGORY
+
+     No unnecessary vertical gap.
+  ======================================================= */
+
+  .menu-tools-section {
+
+    padding:
+      0.9rem 0.8rem 0.8rem;
+  }
+
+
+  .menu-tools-container {
+
+    width:
+      100%;
+
+    gap:
+      0.65rem;
+  }
+
+
+  /* -------------------------------------------------------
+     SEARCH
+  ------------------------------------------------------- */
+
+  .search-container {
+
+    width:
+      100%;
+
+    max-width:
+      none;
+
+    margin:
+      0;
+  }
+
+
+  .search-input-wrapper {
+
+    width:
+      100%;
+
+    margin:
+      0;
+  }
+
+
+  #menu-search {
+
+    width:
+      100%;
+
+    min-height:
+      58px;
+
+    height:
+      58px;
+
+    padding:
+      0.8rem 1rem 0.8rem 3.1rem;
+
+    font-size:
+      0.9rem;
+  }
+
+
+  .search-input-wrapper i {
+
+    left:
+      1rem;
+
+    font-size:
+      1.2rem;
+  }
+
+
+  /* -------------------------------------------------------
+     CATEGORY
+  ------------------------------------------------------- */
+
+  .category-nav {
+
+    width:
+      100%;
+
+    max-width:
+      100%;
+
+    margin:
+      0;
+
+    padding:
+      0;
+
+    overflow-x:
+      auto;
+
+    overflow-y:
+      hidden;
+  }
+
+
+  .category-list {
+
+    display:
+      flex;
+
+    align-items:
+      center;
+
+    justify-content:
+      flex-start;
+
+    width:
+      max-content;
+
+    min-width:
+      max-content;
+
+    margin:
+      0;
+
+    padding:
+      0.05rem 0.1rem 0.2rem;
+
+    gap:
+      0.55rem;
+  }
+
+
+  .category-btn {
+
+    min-height:
+      48px;
+
+    height:
+      48px;
+
+    padding:
+      0.65rem 1.15rem;
+
+    font-size:
+      0.86rem;
+  }
+
+
+  /* -------------------------------------------------------
+     MENU CONTENT
+  ------------------------------------------------------- */
 
   .menu-content-wrapper {
 
     padding:
-      1.2rem 1rem 3rem;
+      0 0.9rem 3rem;
   }
+
+
+  /* -------------------------------------------------------
+     DRINK GRID
+  ------------------------------------------------------- */
 
   .drinks-grid {
 
-    grid-template-columns: 1fr;
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap:
+      0.9rem;
   }
+
 
   .drink-image-container {
 
-    height: 180px;
+    height:
+      155px;
   }
 
-  .menu-header h1 {
 
-    font-size: 2rem;
+  .drink-info {
+
+    padding:
+      0.8rem;
   }
+
+
+  .drink-name {
+
+    font-size:
+      0.95rem;
+  }
+
+
+  .section-heading {
+
+    margin:
+      1rem auto 1.2rem;
+
+    padding:
+      0;
+  }
+
 
   .section-heading h2 {
 
-    font-size: 1.5rem;
+    font-size:
+      1.7rem;
   }
 }
-/* ================================
-   SEARCH STATES
-================================ */
 
-/* Smooth animation */
-.drink-card {
 
-  transition:
-    opacity 0.25s ease,
-    transform 0.25s ease;
+/* =========================================================
+   SMALL MOBILE
+========================================================= */
+
+@media (max-width: 420px) {
+
+
+  /* -------------------------------------------------------
+     HERO
+  ------------------------------------------------------- */
+
+  .hero-carousel {
+
+    aspect-ratio:
+      1920 / 700;
+
+    min-height:
+      0;
+  }
+
+
+  /* -------------------------------------------------------
+     SLIDE 1
+  ------------------------------------------------------- */
+
+  .menu-header-content {
+
+    width:
+      86%;
+  }
+
+
+  .menu-tag {
+
+    margin-bottom:
+      0.4rem;
+
+    padding:
+      0.35rem 0.75rem;
+
+    font-size:
+      0.62rem;
+  }
+
+
+  .menu-header-content h1 {
+
+    margin-bottom:
+      0.3rem;
+
+    font-size:
+      1.65rem;
+  }
+
+
+  .menu-header-subtitle {
+
+    font-size:
+      0.62rem;
+
+    line-height:
+      1.35;
+  }
+
+
+  /* -------------------------------------------------------
+     SLIDE 2
+  ------------------------------------------------------- */
+
+  .hero-content {
+
+    width:
+      84%;
+  }
+
+
+  .hero-content h2 {
+
+    margin-bottom:
+      0.4rem;
+
+    font-size:
+      1.45rem;
+  }
+
+
+  .hero-content p {
+
+    font-size:
+      0.62rem;
+
+    line-height:
+      1.35;
+  }
+
+
+  /* -------------------------------------------------------
+     ARROWS
+  ------------------------------------------------------- */
+
+  .hero-arrow {
+
+    width:
+      34px;
+
+    height:
+      34px;
+  }
+
+
+  .hero-prev {
+
+    left:
+      0.4rem;
+  }
+
+
+  .hero-next {
+
+    right:
+      0.4rem;
+  }
+
+
+  /* -------------------------------------------------------
+     DOTS
+  ------------------------------------------------------- */
+
+  .hero-dots {
+
+    bottom:
+      0.35rem;
+
+    gap:
+      0.35rem;
+  }
+
+
+  .hero-dot {
+
+    width:
+      6px;
+
+    height:
+      6px;
+  }
+
+
+  .hero-dot.active {
+
+    width:
+      18px;
+  }
+
+
+  /* -------------------------------------------------------
+     SEARCH
+  ------------------------------------------------------- */
+
+  .menu-tools-section {
+
+    padding:
+      0.75rem 0.7rem 0.65rem;
+  }
+
+
+  .menu-tools-container {
+
+    gap:
+      0.55rem;
+  }
+
+
+  #menu-search {
+
+    min-height:
+      56px;
+
+    height:
+      56px;
+
+    padding:
+      0.8rem 0.9rem 0.8rem 3rem;
+
+    font-size:
+      0.88rem;
+  }
+
+
+  .search-input-wrapper i {
+
+    left:
+      0.95rem;
+
+    font-size:
+      1.1rem;
+  }
+
+
+  /* -------------------------------------------------------
+     CATEGORY
+  ------------------------------------------------------- */
+
+  .category-list {
+
+    gap:
+      0.5rem;
+
+    padding:
+      0.05rem 0.1rem 0.15rem;
+  }
+
+
+  .category-btn {
+
+    min-height:
+      46px;
+
+    height:
+      46px;
+
+    padding:
+      0.6rem 1rem;
+
+    font-size:
+      0.82rem;
+  }
+
+
+  /* -------------------------------------------------------
+     CONTENT
+  ------------------------------------------------------- */
+
+  .menu-content-wrapper {
+
+    padding:
+      0 0.85rem 3rem;
+  }
+
+
+  .drinks-grid {
+
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap:
+      0.75rem;
+  }
+
+
+  .drink-image-container {
+
+    height:
+      140px;
+  }
+
+
+  .drink-info {
+
+    padding:
+      0.7rem;
+  }
+
+
+  .drink-category {
+
+    font-size:
+      0.65rem;
+  }
+
+
+  .drink-name {
+
+    margin-bottom:
+      0.6rem;
+
+    font-size:
+      0.88rem;
+  }
+
+
+  .drink-price {
+
+    font-size:
+      0.84rem;
+  }
+
+
+  .btn-icon {
+
+    width:
+      34px;
+
+    height:
+      34px;
+  }
+
+
+  .section-heading h2 {
+
+    font-size:
+      1.45rem;
+  }
+
+
+  .section-heading p {
+
+    font-size:
+      0.82rem;
+  }
 }
 
-/* Hidden card */
-.drink-card.hidden {
 
+/* =========================================================
+   VERY SMALL DEVICES
+========================================================= */
+
+@media (max-width: 360px) {
+
+  .menu-header-content h1 {
+
+    font-size:
+      1.45rem;
+  }
+
+
+  .menu-header-subtitle {
+
+    font-size:
+      0.56rem;
+  }
+
+
+  .hero-content h2 {
+
+    font-size:
+      1.25rem;
+  }
+
+
+  .hero-content p {
+
+    font-size:
+      0.56rem;
+  }
+
+
+  .hero-arrow {
+
+    width:
+      30px;
+
+    height:
+      30px;
+  }
+
+
+  #menu-search {
+
+    height:
+      52px;
+
+    min-height:
+      52px;
+
+    font-size:
+      0.82rem;
+  }
+
+
+  .category-btn {
+
+    min-height:
+      43px;
+
+    height:
+      43px;
+
+    padding:
+      0.55rem 0.85rem;
+
+    font-size:
+      0.76rem;
+  }
+
+
+  .drink-image-container {
+
+    height:
+      125px;
+  }
+}
+
+
+/* =========================================================
+   REDUCED MOTION
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .hero-slide {
+
+    transition:
+      opacity 0.2s ease;
+  }
+
+
+  .hero-slide-image {
+
+    transition:
+      none;
+
+    transform:
+      scale(1);
+  }
+
+
+  .drink-card,
+  .drink-image-container img,
+  .btn-icon,
+  .category-btn,
+  .hero-arrow,
+  .hero-dot {
+
+    transition:
+      none;
+  }
+}
+
+
+
+/* =========================================================
+   FINAL HERO IMAGE FIX
+   This block is intentionally LAST so it overrides any
+   older/duplicate hero rules elsewhere in the stylesheet.
+========================================================= */
+
+.menu-hero,
+.hero-carousel {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.hero-carousel {
+  aspect-ratio: 1920 / 700;
+  min-height: 400px;
+  background: var(--dark-green);
+  isolation: isolate;
+}
+
+.hero-slide {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-slide.active {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  z-index: 1;
+}
+
+/* Every hero image is visible by default. */
+.hero-slide-image {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: scale(1.04);
+}
+
+.hero-slide.active .hero-slide-image {
+  transform: scale(1);
+}
+
+/* If desktop + mobile versions both exist. */
+.hero-image-desktop {
+  display: block !important;
+}
+
+.hero-image-mobile {
   display: none !important;
 }
 
-/* No result message */
-.no-search-results {
+/* ---------------------------------------------------------
+   SLIDES 3–5: DESKTOP FALLBACK BACKGROUNDS
+   These also make the banner visible if an <img> element
+   gets hidden by another rule.
+--------------------------------------------------------- */
 
-  display: none;
-
-  width: 100%;
-
-  text-align: center;
-
-  padding: 3rem 1rem;
-
-  color: var(--text-muted);
-
-  font-size: 1.05rem;
-
-  font-weight: 500;
+.hero-slide-drink:nth-of-type(3) {
+  background:
+    url('../images/latte-menu.png') center center / cover no-repeat,
+    var(--sage-light);
 }
 
-/* Show message */
-.no-search-results.show {
+.hero-slide-drink:nth-of-type(4) {
+  background:
+    url('../images/americano-menu.png') center center / cover no-repeat,
+    var(--sage-light);
+}
 
-  display: block;
+.hero-slide-drink:nth-of-type(5) {
+  background:
+    url('../images/matcha-menu.png') center center / cover no-repeat,
+    var(--sage-light);
+}
+
+/* IMPORTANT:
+   The paths above assume menu.css is inside the css folder.
+   If menu.css is beside the HTML file, use assets/images/... instead. */
+
+/* ---------------------------------------------------------
+   SLIDE 1 TINT MUST STAY ABOVE THE IMAGE
+--------------------------------------------------------- */
+
+.hero-slide-cafe .hero-slide-image {
+  z-index: 0 !important;
+}
+
+.hero-slide-cafe::before,
+.hero-slide-cafe::after {
+  z-index: 1 !important;
+}
+
+.menu-header-content {
+  z-index: 3 !important;
+}
+
+/* ---------------------------------------------------------
+   SLIDE 2 MESSAGE LAYERING
+--------------------------------------------------------- */
+
+.hero-slide-message .hero-slide-image {
+  z-index: 0 !important;
+}
+
+.hero-slide-message .hero-overlay {
+  z-index: 1 !important;
+}
+
+.hero-slide-message .hero-content {
+  z-index: 2 !important;
+}
+
+/* ---------------------------------------------------------
+   MOBILE: 1080 × 1350 = 4:5
+--------------------------------------------------------- */
+
+@media (max-width: 768px) {
+
+  .menu-hero {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .hero-carousel {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    aspect-ratio: 4 / 5 !important;
+  }
+
+  /* Hide desktop artwork only when a separate mobile file exists. */
+  .hero-image-desktop {
+    display: none !important;
+  }
+
+  .hero-image-mobile {
+    display: block !important;
+  }
+
+  /* If the HTML has only one image, keep it visible. */
+  .hero-slide-drink > .hero-slide-image:not(.hero-image-desktop):not(.hero-image-mobile) {
+    display: block !important;
+  }
+
+  .hero-slide-drink .hero-slide-image {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+    transform: none !important;
+  }
+
+  .hero-slide-drink {
+    background-position: center center;
+    background-size: cover;
+    background-repeat: no-repeat;
+  }
+
+  .hero-arrow {
+    width: 40px;
+    height: 40px;
+  }
+
+  .hero-prev { left: 0.6rem; }
+  .hero-next { right: 0.6rem; }
+
+  .hero-dots {
+    bottom: 0.7rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .hero-carousel {
+    aspect-ratio: 4 / 5 !important;
+    min-height: 0 !important;
+  }
+
+  .hero-arrow {
+    width: 34px;
+    height: 34px;
+  }
+
+  .hero-prev { left: 0.4rem; }
+  .hero-next { right: 0.4rem; }
 }

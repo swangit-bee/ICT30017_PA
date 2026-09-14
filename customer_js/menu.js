@@ -586,7 +586,16 @@ subscribeToMenuChanges();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+
+  /* MENU / SUPABASE */
+
   initializeMenuPage();
+
+
+  /* HERO CAROUSEL */
+
+  initializeHeroCarousel();
+
 });
 
 /* =========================================================
@@ -1985,6 +1994,296 @@ window.addToCart = function() {
   confirmAddToCart();
 };
 
+/* =========================================================
+   HERO CAROUSEL
+========================================================= */
+
+function initializeHeroCarousel() {
+
+  const carousel =
+    document.getElementById('hero-carousel');
+
+  if (!carousel) return;
+
+
+  const slides =
+    carousel.querySelectorAll('.hero-slide');
+
+  const dots =
+    carousel.querySelectorAll('.hero-dot');
+
+  const prevButton =
+    document.getElementById('hero-prev');
+
+  const nextButton =
+    document.getElementById('hero-next');
+
+
+  /* STOP IF SLIDES ARE MISSING */
+
+  if (!slides.length) return;
+
+
+  let currentSlide = 0;
+
+  let autoplayTimer = null;
+
+
+  /* =======================================================
+     SHOW SLIDE
+  ======================================================= */
+
+  function showSlide(index) {
+
+    currentSlide =
+      (index + slides.length) % slides.length;
+
+
+    slides.forEach((slide, i) => {
+
+      slide.classList.toggle(
+        'active',
+        i === currentSlide
+      );
+
+    });
+
+
+    dots.forEach((dot, i) => {
+
+      dot.classList.toggle(
+        'active',
+        i === currentSlide
+      );
+
+    });
+
+  }
+
+
+  /* =======================================================
+     NEXT SLIDE
+  ======================================================= */
+
+  function nextSlide() {
+
+    showSlide(currentSlide + 1);
+
+  }
+
+
+  /* =======================================================
+     PREVIOUS SLIDE
+  ======================================================= */
+
+  function previousSlide() {
+
+    showSlide(currentSlide - 1);
+
+  }
+
+
+  /* =======================================================
+     STOP AUTOPLAY
+  ======================================================= */
+
+  function stopAutoplay() {
+
+    if (autoplayTimer !== null) {
+
+      clearInterval(autoplayTimer);
+
+      autoplayTimer = null;
+
+    }
+
+  }
+
+
+  /* =======================================================
+     START AUTOPLAY
+  ======================================================= */
+
+  function startAutoplay() {
+
+    stopAutoplay();
+
+    autoplayTimer =
+      setInterval(() => {
+
+        nextSlide();
+
+      }, 5000);
+
+  }
+
+
+  /* =======================================================
+     NEXT BUTTON
+  ======================================================= */
+
+  if (nextButton) {
+
+    nextButton.addEventListener(
+      'click',
+      event => {
+
+        event.preventDefault();
+
+        nextSlide();
+
+        startAutoplay();
+
+      }
+    );
+
+  }
+
+
+  /* =======================================================
+     PREVIOUS BUTTON
+  ======================================================= */
+
+  if (prevButton) {
+
+    prevButton.addEventListener(
+      'click',
+      event => {
+
+        event.preventDefault();
+
+        previousSlide();
+
+        startAutoplay();
+
+      }
+    );
+
+  }
+
+
+  /* =======================================================
+     DOT NAVIGATION
+  ======================================================= */
+
+  dots.forEach(dot => {
+
+    dot.addEventListener(
+      'click',
+      event => {
+
+        event.preventDefault();
+
+        const slideIndex =
+          Number(dot.dataset.slide);
+
+
+        if (Number.isNaN(slideIndex)) {
+
+          return;
+
+        }
+
+
+        showSlide(slideIndex);
+
+        startAutoplay();
+
+      }
+    );
+
+  });
+
+
+  /* =======================================================
+     PAUSE ON DESKTOP HOVER
+  ======================================================= */
+
+  carousel.addEventListener(
+    'mouseenter',
+    stopAutoplay
+  );
+
+
+  carousel.addEventListener(
+    'mouseleave',
+    startAutoplay
+  );
+
+
+  /* =======================================================
+     MOBILE SWIPE SUPPORT
+  ======================================================= */
+
+  let touchStartX = 0;
+
+  let touchEndX = 0;
+
+
+  carousel.addEventListener(
+    'touchstart',
+    event => {
+
+      touchStartX =
+        event.changedTouches[0].screenX;
+
+    },
+    { passive: true }
+  );
+
+
+  carousel.addEventListener(
+    'touchend',
+    event => {
+
+      touchEndX =
+        event.changedTouches[0].screenX;
+
+
+      const swipeDistance =
+        touchEndX - touchStartX;
+
+
+      /* SWIPE LEFT = NEXT */
+
+      if (swipeDistance < -50) {
+
+        nextSlide();
+
+        startAutoplay();
+
+      }
+
+
+      /* SWIPE RIGHT = PREVIOUS */
+
+      if (swipeDistance > 50) {
+
+        previousSlide();
+
+        startAutoplay();
+
+      }
+
+    },
+    { passive: true }
+  );
+
+
+  /* =======================================================
+     INITIAL SLIDE
+  ======================================================= */
+
+  showSlide(0);
+
+
+  /* =======================================================
+     START AUTOMATIC SLIDE
+  ======================================================= */
+
+  startAutoplay();
+
+}
 
 /* =========================================================
    INIT
