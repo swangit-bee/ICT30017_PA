@@ -83,7 +83,7 @@ const totalPrice =
 ========================================================= */
 
 const SPOONACULAR_API_KEY =
-  '0572bf5ca2a34a6bbf7bc98fc7c15b9b'; // 
+  'YOUR_SPOONACULAR_API_KEY'; // 🔴 REPLACE WITH YOUR KEY
 
 let calorieCache = {};
 
@@ -205,13 +205,6 @@ const ADDON_CALORIES = {
   'whipping cream': 50
 };
 
-const SUGAR_ADJUSTMENTS = {
-
-  'less': -15,
-  'normal': 0,
-  'extra': 30
-};
-
 
 /* =========================================================
    CALCULATE ITEM CALORIES
@@ -222,10 +215,8 @@ async function calculateItemCalories(item) {
   const itemName = item.name || '';
   const qty = Number(item.quantity || 1);
 
-  // Get base calories from API
   let nutrition = await fetchCalories(itemName);
 
-  // Fallback if API fails
   if (!nutrition || nutrition.calories === 0) {
 
     const fallbackMap = {
@@ -264,11 +255,10 @@ async function calculateItemCalories(item) {
   let carbs = nutrition.carbs || 0;
   let fat = nutrition.fat || 0;
 
-  // Helper: normalize string for matching
   const normalize = (str) =>
     str.toLowerCase().replace(/[\s/_-]+/g, '');
 
-  // ========== MILK ADJUSTMENT ==========
+  // ========== MILK ==========
   const milkAdjustment = {
     name: item.milk || 'Fresh Milk',
     calories: 0
@@ -288,7 +278,7 @@ async function calculateItemCalories(item) {
     }
   }
 
-  // ========== ADD-ON ADJUSTMENTS ==========
+  // ========== ADDONS ==========
   const addonBreakdown = [];
 
   if (item.addons && Array.isArray(item.addons)) {
@@ -318,35 +308,12 @@ async function calculateItemCalories(item) {
     });
   }
 
-  // ========== SUGAR ADJUSTMENT ==========
-  let sugarAdjustment = {
-    name: 'Normal',
-    calories: 0
-  };
-
-  if (item.notes) {
-    const notes = item.notes.toLowerCase();
-
-    if (notes.includes('less sugar')) {
-      sugarAdjustment = { name: 'Less Sugar', calories: -15 };
-      calories -= 15;
-      carbs -= 4;
-    }
-
-    if (notes.includes('extra sugar')) {
-      sugarAdjustment = { name: 'Extra Sugar', calories: 30 };
-      calories += 30;
-      carbs += 8;
-    }
-  }
-
   return {
     name: itemName,
     quantity: qty,
     baseCalories: nutrition.calories,
     milk: milkAdjustment,
     addons: addonBreakdown,
-    sugar: sugarAdjustment,
     subtotalCalories: calories,
     totalCalories: calories * qty,
     protein: protein * qty,
@@ -355,8 +322,9 @@ async function calculateItemCalories(item) {
   };
 }
 
+
 /* =========================================================
-   RENDER CALORIE SUMMARY
+   RENDER CALORIE SUMMARY (Just the Button)
 ========================================================= */
 
 async function renderCalorieSummary() {
@@ -376,7 +344,7 @@ async function renderCalorieSummary() {
 
     <div class="calorie-loading">
 
-      <p>Calculating calories...</p>
+      <p>...</p>
 
     </div>
   `;
@@ -399,37 +367,19 @@ async function renderCalorieSummary() {
         0
       );
 
-    container.innerHTML = `
+   container.innerHTML = `
 
-      <div class="calorie-summary-row">
+  <button
+    class="calorie-details-btn"
+    onclick="showCalorieBreakdown()"
+  >
 
-        <div class="calorie-total-display">
+    <i class="ph ph-fire"></i>
 
-          <i class="ph ph-fire calorie-icon"></i>
+    View Calories
 
-          <span class="calorie-label">Total Calories</span>
-
-          <span class="calorie-value">
-
-            ${Math.round(totalCalories)} kcal
-
-          </span>
-
-        </div>
-
-        <button
-          class="calorie-details-btn"
-          onclick="showCalorieBreakdown()"
-        >
-
-          <i class="ph ph-info"></i>
-
-          View Details
-
-        </button>
-
-      </div>
-    `;
+  </button>
+`;
 
   } catch (error) {
 
@@ -549,22 +499,6 @@ window.showCalorieBreakdown = async function() {
                 </div>
 
               `).join('')
-            }
-
-            ${
-
-              breakdown.sugar.calories !== 0
-              ? `
-
-                <div class="breakdown-row">
-
-                  <span>${breakdown.sugar.name}</span>
-
-                  <span>${breakdown.sugar.calories > 0 ? '+' : ''}${breakdown.sugar.calories} kcal</span>
-
-                </div>
-              `
-              : ''
             }
 
           </div>
@@ -732,7 +666,6 @@ function renderCart() {
       </div>
     `;
 
-    // Clear calorie summary
     const calorieContainer =
       document.getElementById('calorie-summary');
 
