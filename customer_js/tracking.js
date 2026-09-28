@@ -5,10 +5,15 @@ let currentStep = 1;
 let currentOrderId = null;
 let currentTrackingToken = null;
 let currentEstimatedMinutes = 5;
+let remainingSeconds = 0;
+
+let countdownStartedMinutes = null;
+let countdownStatus = null;
+
 let statusSubscription = null;
 let progressInterval = null;
 let pollingInterval = null;
-let currentOrderData = null;
+let countdownInterval = null;
 
 // ========== CLIENT INITIALIZATION ==========
 function initializeSupabaseClient() {
@@ -69,7 +74,8 @@ function formatCurrency(value) {
 }
 
 function formatEstimatedMessage(minutes) {
-  const safeMinutes = Math.max(5, Number(minutes) || 5);
+  const safeMinutes = Math.max(1, Number(minutes) || 1);
+
   return `Estimated ready in ${safeMinutes} minute${safeMinutes === 1 ? '' : 's'}`;
 }
 
@@ -80,14 +86,85 @@ function getDefaultEstimatedMinutes(order) {
 }
 
 function getEstimatedMinutesFromOrder(order) {
-  const paymentDetails = order?.payment_details || {};
-  const estimatedFromPayment = Number.parseInt(paymentDetails.estimated_minutes, 10);
+  const estimatedMinutes = Number.parseInt(
+    order?.estimated_minutes,
+    10
+  );
 
-  if (Number.isFinite(estimatedFromPayment) && estimatedFromPayment >= 5) {
-    return estimatedFromPayment;
+  if (
+    Number.isFinite(estimatedMinutes) &&
+    estimatedMinutes >= 1
+  ) {
+    return estimatedMinutes;
   }
 
   return getDefaultEstimatedMinutes(order);
+}
+
+// ========== PREPARATION COUNTDOWN ==========
+
+function stopPreparationCountdown() {
+
+  if (countdownInterval) {
+    clearInterval(countdownInterval);
+    countdownInterval = null;
+  }
+}
+
+function startPreparationCountdown(minutes) {
+
+  stopPreparationCountdown();
+
+  const safeMinutes = Math.max(
+    1,
+    Number(minutes) || 1
+  );
+
+  remainingSeconds = safeMinutes * 60;
+  countdownStartedMinutes = safeMinutes;
+
+  // Show immediately as 5:00
+  updateCountdownDisplay();
+
+  countdownInterval = setInterval(() => {
+
+    if (remainingSeconds > 0) {
+      remainingSeconds -= 1;
+    }
+
+    updateCountdownDisplay();
+
+    if (remainingSeconds <= 0) {
+      stopPreparationCountdown();
+    }
+
+  }, 1000);
+}
+
+function updateCountdownDisplay() {
+
+  const estimatedTime =
+    document.getElementById('estimatedTime');
+
+  const pickupStatusDescription =
+    document.getElementById('pickupStatusDescription');
+
+  const minutes =
+    Math.floor(remainingSeconds / 60);
+
+  const seconds =
+    remainingSeconds % 60;
+
+  const countdownText =
+    `Estimated ready in ${minutes}:${String(seconds).padStart(2, '0')}`;
+
+  if (estimatedTime) {
+    estimatedTime.innerText = countdownText;
+  }
+
+  if (pickupStatusDescription) {
+    pickupStatusDescription.innerText = countdownText;
+  }
 }
 
 // ========== UPDATE ORDER STATUS UI ==========
@@ -163,8 +240,10 @@ function updateOrderStatus(order = null) {
       progressPercent[currentStep - 1] + '%';
   }
 
-  // ========= QUEUED =========
+// ========= QUEUED =========
 if (currentStep === 1) {
+
+  stopPreparationCountdown();
 
   if (statusIcon) {
     statusIcon.className = 'ph ph-hourglass-high';
@@ -185,7 +264,7 @@ if (currentStep === 1) {
 
   if (estimatedTime) {
     estimatedTime.innerText =
-      formatEstimatedMessage(estimatedMinutes);
+      `Estimated ready in ${estimatedMinutes} mins`;
   }
 
   if (pickupStatusTitle) {
@@ -194,122 +273,129 @@ if (currentStep === 1) {
   }
 
   if (pickupStatusDescription) {
-    pickupStatusDescription.innerText =
-      `Estimated pickup in ${estimatedMinutes} mins`;
-  }
+  pickupStatusDescription.innerText =
+    `Estimated ready in ${estimatedMinutes} mins`;
+}
 
 }
 
   // ========= PREPARING =========
-  else if (currentStep === 2) {
+else if (currentStep === 2) {
 
-    if (statusIcon) {
-      statusIcon.className = 'ph ph-coffee';
-    }
-
-    if (statusMessage) {
-      statusMessage.innerText =
-        'Your order is being prepared by our barista';
-    }
-
-    if (statusCard) {
-      statusCard.classList.remove('ready-status');
-    }
-
-    if (estimatedTimeContainer) {
-      estimatedTimeContainer.style.display = 'flex';
-    }
-
-    if (estimatedTime) {
-      estimatedTime.innerText =
-        formatEstimatedMessage(estimatedMinutes);
-    }
-
-    if (pickupStatusTitle) {
-  pickupStatusTitle.innerText =
-    'Your order is being prepared by our barista';
-}
-
-if (pickupStatusDescription) {
-  pickupStatusDescription.innerText =
-    `Estimated pickup in ${estimatedMinutes} mins`;
-}
-
+  if (statusIcon) {
+    statusIcon.className = 'ph ph-coffee';
   }
+
+  if (statusMessage) {
+    statusMessage.innerText =
+      'Your order is being prepared by our barista';
+  }
+
+  if (statusCard) {
+    statusCard.classList.remove('ready-status');
+  }
+
+  if (estimatedTimeContainer) {
+    estimatedTimeContainer.style.display = 'flex';
+  }
+
+  if (
+    countdownStatus !== 'preparing' ||
+    countdownStartedMinutes !== estimatedMinutes
+  ) {
+
+    countdownStatus = 'preparing';
+
+    startPreparationCountdown(estimatedMinutes);
+  }
+
+  if (pickupStatusTitle) {
+    pickupStatusTitle.innerText =
+      'Your order is being prepared by our barista';
+  }
+
+  // DO NOT manually set pickupStatusDescription here.
+  // updateCountdownDisplay() handles it.
+  updateCountdownDisplay();
+}
 
   // ========= READY =========
-  else if (currentStep === 3) {
+else if (currentStep === 3) {
 
-    if (statusIcon) {
-      statusIcon.className = 'ph ph-check-circle';
-    }
+  stopPreparationCountdown();
 
-    if (statusMessage) {
-      statusMessage.innerText =
-        'Your order is ready for pickup!';
-    }
+  countdownStatus = 'ready';
+  countdownStartedMinutes = null;
 
-    if (statusCard) {
-      statusCard.classList.add('ready-status');
-    }
-
-    if (estimatedTimeContainer) {
-      estimatedTimeContainer.style.display = 'none';
-    }
-
-
-    if (pickupStatusTitle) {
-  pickupStatusTitle.innerText =
-    'It is ready for pickup!';
-}
-
-if (pickupStatusDescription) {
-  pickupStatusDescription.innerText =
-    'Your order is ready for pickup!';
-}
-
-if (statusCard) {
-  statusCard.classList.add('ready-status');
-}
-
+  if (statusIcon) {
+    statusIcon.className = 'ph ph-check-circle';
   }
 
-  // ========= COMPLETED =========
-  else if (currentStep === 4) {
-    setTimeout(() => {
+  if (statusMessage) {
+    statusMessage.innerText =
+      'Your order is ready for pickup!';
+  }
 
-  showFeedbackModal();
+  if (statusCard) {
+    statusCard.classList.add('ready-status');
+  }
 
-}, 800);
+  if (estimatedTimeContainer) {
+    estimatedTimeContainer.style.display = 'none';
+  }
 
-    if (statusIcon) {
-      statusIcon.className = 'ph ph-check-circle';
-    }
+  if (pickupStatusTitle) {
+    pickupStatusTitle.innerText =
+      'It is ready for pickup!';
+  }
 
-    if (statusMessage) {
-      statusMessage.innerText =
-        'Order completed! Enjoy your drink!';
-    }
+  if (pickupStatusDescription) {
+    pickupStatusDescription.innerText =
+      'Your order is ready for pickup!';
+  }
 
-    if (statusCard) {
-      statusCard.classList.add('ready-status');
-    }
-
-    if (estimatedTimeContainer) {
-      estimatedTimeContainer.style.display = 'none';
-    }
-
-    if (pickupStatusTitle) {
-      pickupStatusTitle.innerText =
-        'Order Completed';
-    }
-
-    if (pickupStatusDescription) {
-  pickupStatusDescription.innerText =
-    'Thank you for choosing M Coffee! We hope you enjoy your drink.';
 }
 
+// ========= COMPLETED =========
+else if (currentStep === 4) {
+
+  stopPreparationCountdown();
+
+  countdownStatus = 'completed';
+  countdownStartedMinutes = null;
+
+  setTimeout(() => {
+    showFeedbackModal();
+  }, 800);
+
+  if (statusIcon) {
+    statusIcon.className = 'ph ph-check-circle';
   }
+
+  if (statusMessage) {
+    statusMessage.innerText =
+      'Order completed! Enjoy your drink!';
+  }
+
+  if (statusCard) {
+    statusCard.classList.add('ready-status');
+  }
+
+  if (estimatedTimeContainer) {
+    estimatedTimeContainer.style.display = 'none';
+  }
+
+  if (pickupStatusTitle) {
+    pickupStatusTitle.innerText =
+      'Order Completed';
+  }
+
+  if (pickupStatusDescription) {
+    pickupStatusDescription.innerText =
+      'Thank you for choosing M Coffee! We hope you enjoy your drink.';
+  }
+
+}
 
 }
 

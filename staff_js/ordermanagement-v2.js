@@ -130,15 +130,19 @@ function getDefaultEstimatedMinutes(order) {
 
 function normalizeEstimatedMinutes(value, order) {
   const minutes = Number.parseInt(value, 10);
-  if (Number.isFinite(minutes) && minutes >= 5) {
+
+  if (Number.isFinite(minutes) && minutes >= 1) {
     return minutes;
   }
+
   return getDefaultEstimatedMinutes(order);
 }
 
 function getEstimatedMinutesFromOrder(order) {
-  const paymentDetails = order?.payment_details || {};
-  return normalizeEstimatedMinutes(paymentDetails.estimated_minutes, order);
+  return normalizeEstimatedMinutes(
+    order?.estimated_minutes,
+    order
+  );
 }
 
 function syncEstimatedMinutesDisplay(minutes) {
@@ -523,21 +527,27 @@ function showOrderDetails(order) {
 
 async function updateEstimatedMinutes(orderId, newMinutes) {
   const client = getSupabaseClient();
+
   if (!client) {
     showError('Supabase client is unavailable');
     return false;
   }
 
-  const normalizedMinutes = Math.max(5, Number.parseInt(newMinutes, 10) || 5);
-  const updatedPaymentDetails = {
-    ...(currentPaymentDetails || {}),
-    estimated_minutes: normalizedMinutes
-  };
+  // FYP B:
+  // Estimated preparation time is stored directly
+  // in orders.estimated_minutes.
+  const normalizedMinutes = Math.max(
+    1,
+    Number.parseInt(newMinutes, 10) || 1
+  );
 
   try {
     const { error } = await client
       .from('orders')
-      .update({ payment_details: updatedPaymentDetails, updated_at: new Date().toISOString() })
+      .update({
+        estimated_minutes: normalizedMinutes,
+        updated_at: new Date().toISOString()
+      })
       .eq('id', Number(orderId));
 
     if (error) {
@@ -545,15 +555,31 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
     }
 
     currentEstimatedMinutes = normalizedMinutes;
-    currentPaymentDetails = updatedPaymentDetails;
-    syncEstimatedMinutesDisplay(currentEstimatedMinutes);
 
-    showToast(`Estimated prep time set to ${currentEstimatedMinutes} min${currentEstimatedMinutes === 1 ? '' : 's'}`);
+    syncEstimatedMinutesDisplay(
+      currentEstimatedMinutes
+    );
+
+    showToast(
+      `Estimated prep time set to ${currentEstimatedMinutes} min${
+        currentEstimatedMinutes === 1 ? '' : 's'
+      }`
+    );
+
     await loadOrdersFromSupabase();
+
     return true;
+
   } catch (error) {
-    console.error('[Staff Orders] Error updating estimated minutes:', error);
-    showError(`Error updating estimated time: ${error.message}`);
+    console.error(
+      '[Staff Orders] Error updating estimated minutes:',
+      error
+    );
+
+    showError(
+      `Error updating estimated time: ${error.message}`
+    );
+
     return false;
   }
 }
@@ -567,13 +593,17 @@ async function increaseEstimatedMinutes() {
 async function decreaseEstimatedMinutes() {
   if (!currentOrderId) return;
 
-  if (currentEstimatedMinutes <= 5) {
-    showToast('Estimated prep time cannot go below 5 minutes');
+  if (currentEstimatedMinutes <= 1) {
+    showToast('Estimated prep time cannot go below 1 minute');
     return;
   }
 
   currentEstimatedMinutes -= 1;
-  await updateEstimatedMinutes(currentOrderId, currentEstimatedMinutes);
+
+  await updateEstimatedMinutes(
+    currentOrderId,
+    currentEstimatedMinutes
+  );
 }
 
 async function updateOrderStatus(orderId, newStatus) {
