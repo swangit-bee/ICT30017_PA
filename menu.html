@@ -2624,27 +2624,64 @@
      FLOATING CART BUTTON
 ======================================== -->
 
-<a
-  href="cart.html"
-  id="floating-cart-btn"
-  class="floating-cart-btn"
->
+<!-- ========================================
+     FLOATING BOTTOM NAV (BULK ORDER / ORDER NOW / CART)
+======================================== -->
 
-  <div class="floating-cart-left">
+<nav class="bottom-nav" id="bottom-nav">
 
-    <i class="ph ph-shopping-cart"></i>
+  <!-- LEFT: BULK ORDER + ORDER NOW -->
+  <div class="bottom-nav-actions">
 
-    <span id="floating-cart-count">
-      0 Items
-    </span>
+    <!-- BULK ORDER -->
+    <a
+      href="schedule-bulk-order.html"
+      class="bottom-nav-btn"
+      id="nav-bulk-order"
+    >
+      <i class="ph ph-calendar-plus"></i>
+      <span>BULK<br>ORDER</span>
+    </a>
+
+    <!-- ORDER NOW (active on menu) -->
+    <a
+      href="menu.html"
+      class="bottom-nav-btn active"
+      id="nav-order-now"
+    >
+      <i class="ph ph-lightning"></i>
+      <span>ORDER<br>NOW</span>
+    </a>
 
   </div>
 
-  <span id="floating-cart-total">
-    RM 0.00
-  </span>
+  <!-- DIVIDER -->
+  <div class="bottom-nav-divider"></div>
 
-</a>
+  <!-- RIGHT: CART -->
+  <a
+    href="cart.html"
+    class="bottom-nav-cart"
+    id="nav-cart"
+  >
+    <div class="bottom-nav-cart-icon-wrap">
+      <i class="ph ph-shopping-cart"></i>
+      <span
+        class="bottom-nav-cart-badge"
+        id="bottom-nav-cart-count"
+      >0</span>
+    </div>
+
+    <div class="bottom-nav-cart-info">
+      <span class="bottom-nav-cart-label">Cart</span>
+      <span
+        class="bottom-nav-cart-total"
+        id="bottom-nav-cart-total"
+      >RM 0.00</span>
+    </div>
+  </a>
+
+</nav>
 
 
 <!-- =========================================

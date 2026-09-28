@@ -1442,61 +1442,39 @@ function updateModalPrice() {
 
 function updateFloatingCart() {
 
-  const floatingBtn =
+  const badgeCount =
     document.getElementById(
-      'floating-cart-btn'
-    );
-
-  const countText =
-    document.getElementById(
-      'floating-cart-count'
+      'bottom-nav-cart-count'
     );
 
   const totalText =
     document.getElementById(
-      'floating-cart-total'
+      'bottom-nav-cart-total'
     );
 
-  if (
-    !floatingBtn
-    ||
-    !countText
-    ||
-    !totalText
-  ) return;
+  if (!badgeCount || !totalText) return;
 
-  if (cart.length === 0) {
-
-    floatingBtn.classList.remove('show');
-
-    return;
-  }
+  // Ignore null or invalid entries
+  const items = Array.isArray(cart)
+    ? cart.filter(i => i && typeof i === 'object')
+    : [];
 
   let totalItems = 0;
-
   let totalPrice = 0;
 
-  // Ignore null or invalid entries in stored cart
-  const items = Array.isArray(cart) ? cart.filter(i => i && typeof i === 'object') : [];
-
   items.forEach(item => {
+
     const qty = Number(item.quantity) || 0;
     const price = Number(item.price) || 0;
 
     totalItems += qty;
-
     totalPrice += price * qty;
   });
 
-  countText.innerText =
-    `${totalItems} Items`;
-
+  badgeCount.innerText = totalItems;
   totalText.innerText =
     `RM ${totalPrice.toFixed(2)}`;
-
-  floatingBtn.classList.add('show');
 }
-
 
 /* =========================================================
    ADD TO CART

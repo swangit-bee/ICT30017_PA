@@ -622,11 +622,11 @@
   position: fixed;
 
   left: 50%;
-  bottom: 30px;
+  top: 90px;              /* below the sticky navbar */
 
   transform:
     translateX(-50%)
-    translateY(20px);
+    translateY(-20px);
 
   display: flex;
   align-items: center;
@@ -672,6 +672,320 @@
   font-size: 1.25rem;
 
   color: var(--secondary-color);
+}
+
+/* =========================================================
+   FLOATING BOTTOM NAV
+   Bulk Order · Order Now · Cart
+========================================================= */
+
+.bottom-nav {
+
+  position: fixed;
+
+  left: 50%;
+  bottom: 20px;
+
+  transform: translateX(-50%);
+
+  display: flex;
+  align-items: center;
+
+  gap: 6px;
+
+  padding: 8px 10px;
+
+  border-radius: 999px;
+
+  background-color: #1F3428;
+
+  box-shadow:
+    0 14px 32px rgba(31, 52, 40, 0.28);
+
+  z-index: 999;
+
+  max-width: calc(100% - 24px);
+}
+
+/* =========================================================
+   LEFT ACTIONS GROUP
+========================================================= */
+
+.bottom-nav-actions {
+
+  display: flex;
+  align-items: center;
+
+  gap: 4px;
+}
+
+/* =========================================================
+   BUTTONS
+========================================================= */
+
+.bottom-nav-btn {
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 2px;
+
+  padding: 8px 14px;
+
+  min-width: 78px;
+
+  border-radius: 16px;
+
+  color: #FFFFFF;
+
+  text-decoration: none;
+
+  font-family: var(--font-family);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  line-height: 1.15;
+  text-align: center;
+
+  transition:
+    background-color 0.22s ease,
+    color 0.22s ease,
+    transform 0.15s ease;
+}
+
+.bottom-nav-btn i {
+
+  font-size: 18px;
+
+  margin-bottom: 1px;
+}
+
+.bottom-nav-btn:hover {
+
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ACTIVE BUTTON */
+
+.bottom-nav-btn.active {
+
+  background-color: #A8BE9A;
+
+  color: #1F3428;
+
+  box-shadow:
+    0 4px 12px rgba(168, 190, 154, 0.35);
+}
+
+.bottom-nav-btn.active:hover {
+
+  background-color: #B8CCAA;
+}
+
+/* =========================================================
+   DIVIDER
+========================================================= */
+
+.bottom-nav-divider {
+
+  width: 1px;
+  height: 38px;
+
+  background-color: rgba(255, 255, 255, 0.16);
+
+  margin: 0 6px;
+}
+
+/* =========================================================
+   CART PILL
+========================================================= */
+
+.bottom-nav-cart {
+
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+
+  padding: 8px 18px 8px 10px;
+
+  border-radius: 999px;
+
+  color: #FFFFFF;
+
+  text-decoration: none;
+
+  transition: background-color 0.22s ease;
+}
+
+.bottom-nav-cart:hover {
+
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ICON + BADGE WRAPPER */
+
+.bottom-nav-cart-icon-wrap {
+
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 34px;
+  height: 34px;
+}
+
+.bottom-nav-cart-icon-wrap > i {
+
+  font-size: 24px;
+
+  color: #FFFFFF;
+}
+
+/* BADGE */
+
+.bottom-nav-cart-badge {
+
+  position: absolute;
+
+  top: -2px;
+  right: -2px;
+
+  min-width: 16px;
+  height: 16px;
+
+  padding: 0 4px;
+
+  border-radius: 999px;
+
+  background-color: #A8BE9A;
+
+  color: #1F3428;
+
+  font-size: 10px;
+  font-weight: 800;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  line-height: 1;
+}
+
+/* CART INFO */
+
+.bottom-nav-cart-info {
+
+  display: flex;
+  flex-direction: column;
+
+  line-height: 1.15;
+}
+
+.bottom-nav-cart-label {
+
+  font-size: 10px;
+
+  color: #C9D8C4;
+
+  font-weight: 600;
+}
+
+.bottom-nav-cart-total {
+
+  font-size: 14px;
+
+  color: #FFFFFF;
+
+  font-weight: 800;
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 480px) {
+
+  .bottom-nav {
+
+    bottom: 14px;
+
+    padding: 6px 8px;
+
+    gap: 4px;
+  }
+
+  .bottom-nav-btn {
+
+    min-width: 64px;
+
+    padding: 6px 10px;
+
+    font-size: 8px;
+  }
+
+  .bottom-nav-btn i {
+
+    font-size: 16px;
+  }
+
+  .bottom-nav-divider {
+
+    height: 32px;
+
+    margin: 0 4px;
+  }
+
+  .bottom-nav-cart {
+
+    padding: 6px 14px 6px 8px;
+
+    gap: 8px;
+  }
+
+  .bottom-nav-cart-icon-wrap {
+
+    width: 28px;
+    height: 28px;
+  }
+
+  .bottom-nav-cart-icon-wrap > i {
+
+    font-size: 20px;
+  }
+
+  .bottom-nav-cart-total {
+
+    font-size: 12px;
+  }
+
+  .bottom-nav-cart-label {
+
+    font-size: 9px;
+  }
+}
+
+/* =========================================================
+   ADD SPACE BELOW PAGE SO NAV DOES NOT COVER FOOTER
+========================================================= */
+
+body {
+
+  padding-bottom: 100px;
+}
+
+/* =========================================================
+   HIDE OLD FLOATING CART IF STILL PRESENT
+========================================================= */
+
+.floating-cart-btn {
+
+  display: none !important;
 }
 
 
