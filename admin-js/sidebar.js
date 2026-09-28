@@ -12,14 +12,18 @@ function createSidebar(activePage) {
     ? window.MOCK.staff.filter(s => String(s.status || '').toLowerCase() === 'invited').length
     : 0;
 
+  // pending bulk order requests (from localStorage demo)
+  const pendingBulk = getPendingBulkCount();
+
   const nav = [
-    { id: 'dashboard', label: 'Dashboard',        icon: 'fa-chart-line',      href: 'admin-dashboard.html',  badge: null },
-    { id: 'orders',    label: 'Order Approval',   icon: 'fa-clipboard-check', href: 'admin-orders.html',     badge: pendingOrders },
-    { id: 'menu',      label: 'Menu Management',  icon: 'fa-utensils',        href: 'admin-menu.html',       badge: null },
-    { id: 'customers', label: 'Customers',         icon: 'fa-users',           href: 'admin-customers.html',  badge: null },
-    { id: 'reports',   label: 'Reports',           icon: 'fa-chart-bar',       href: 'admin-reports.html',    badge: null },
-    { id: 'staff',     label: 'Staff Management', icon: 'fa-id-badge',        href: 'admin-staff.html',      badge: pendingStaff },
-    { id: 'settings',  label: 'Settings',          icon: 'fa-gear',            href: 'admin-settings.html',   badge: null },
+    { id: 'dashboard',      label: 'Dashboard',        icon: 'fa-chart-line',      href: 'admin-dashboard.html',     badge: null },
+    { id: 'orders',         label: 'Order Approval',   icon: 'fa-clipboard-check', href: 'admin-orders.html',        badge: pendingOrders },
+    { id: 'bulk-approvals', label: 'Bulk Approvals',   icon: 'fa-calendar-check',  href: 'admin-bulk-approval.html', badge: pendingBulk },
+    { id: 'menu',           label: 'Menu Management',  icon: 'fa-utensils',        href: 'admin-menu.html',          badge: null },
+    { id: 'customers',      label: 'Customers',        icon: 'fa-users',           href: 'admin-customers.html',     badge: null },
+    { id: 'reports',        label: 'Reports',          icon: 'fa-chart-bar',       href: 'admin-reports.html',       badge: null },
+    { id: 'staff',          label: 'Staff Management', icon: 'fa-id-badge',        href: 'admin-staff.html',         badge: pendingStaff },
+    { id: 'settings',       label: 'Settings',         icon: 'fa-gear',            href: 'admin-settings.html',      badge: null },
   ];
 
   const navHTML = nav.map(item => `
@@ -85,6 +89,21 @@ function createSidebar(activePage) {
     btn.setAttribute('aria-label', 'Toggle menu');
     btn.addEventListener('click', toggleMobileSidebar);
     headerRight.prepend(btn);
+  }
+}
+
+// ── Pending Bulk Requests Count (demo, from localStorage) ──
+function getPendingBulkCount() {
+  try {
+    const requests = JSON.parse(
+      localStorage.getItem('bulk_order_requests') || '[]'
+    );
+
+    if (!Array.isArray(requests)) return 0;
+
+    return requests.filter(r => r.status === 'pending_approval').length;
+  } catch {
+    return 0;
   }
 }
 
