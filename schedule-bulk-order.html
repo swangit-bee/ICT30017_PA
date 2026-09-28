@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Schedule a Bulk Order - M Coffee</title>
+
+  <link
+    rel="icon"
+    type="image/png"
+    href="assets/images/Mcafe_logo.png"
+  >
+
+  <link rel="stylesheet" href="customer_css/layout.css">
+  <link rel="stylesheet" href="customer_css/components.css">
+  <link rel="stylesheet" href="customer_css/bulk-order.css">
+
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+
+<body class="bulk-order-body">
+
+  <!-- HEADER -->
+  <div id="header-placeholder"></div>
+
+  <main class="bulk-order-page">
+
+    <!-- BACK -->
+    <a href="menu.html" class="bulk-back-link">
+      <i class="ph ph-arrow-left"></i>
+      Back to Menu
+    </a>
+
+    <!-- TITLE -->
+    <div class="bulk-header">
+      <h1>Schedule a Bulk Order</h1>
+      <p>
+        Planning a larger order? Submit your preferred items,
+        quantity, and pickup time for approval.
+      </p>
+    </div>
+
+    <!-- NOTICE -->
+    <div class="bulk-notice">
+      <i class="ph ph-info"></i>
+      <span>Bulk orders require approval before payment and preparation.</span>
+    </div>
+
+    <!-- FORM -->
+    <form id="bulk-order-form" novalidate>
+
+      <!-- CUSTOMER INFORMATION -->
+      <section class="bulk-section">
+        <h2>Customer Information</h2>
+
+        <div class="bulk-field">
+          <input
+            type="text"
+            id="bulk-name"
+            placeholder="Full Name"
+            autocomplete="name"
+            required
+          >
+        </div>
+
+        <div class="bulk-field">
+          <input
+            type="email"
+            id="bulk-email"
+            placeholder="Email Address"
+            autocomplete="email"
+            required
+          >
+        </div>
+
+        <div class="bulk-field">
+          <input
+            type="tel"
+            id="bulk-phone"
+            placeholder="Phone Number"
+            autocomplete="tel"
+            required
+          >
+        </div>
+      </section>
+
+      <!-- PICKUP DETAILS -->
+      <section class="bulk-section">
+        <h2>Pickup Details</h2>
+
+        <div class="bulk-field-row">
+
+          <div class="bulk-field">
+            <input
+              type="date"
+              id="bulk-date"
+              required
+            >
+          </div>
+
+          <div class="bulk-field">
+            <input
+              type="time"
+              id="bulk-time"
+              required
+            >
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ORDER SUMMARY -->
+      <section class="bulk-section">
+        <h2>Order Summary</h2>
+
+        <!-- ITEMS (populated from cart) -->
+        <div id="bulk-items" class="bulk-items">
+          <!-- JS fills this -->
+        </div>
+
+        <!-- EMPTY STATE -->
+        <div id="bulk-empty" class="bulk-empty" style="display:none;">
+          <i class="ph ph-shopping-cart"></i>
+          <p>Your cart is empty.</p>
+          <a href="menu.html" class="bulk-empty-link">
+            Add items from the menu
+          </a>
+        </div>
+
+        <!-- TOTAL -->
+        <div class="bulk-total">
+          <span>Total Estimated Amount</span>
+          <span id="bulk-total-amount">RM 0.00</span>
+        </div>
+      </section>
+
+      <!-- SUBMIT -->
+      <button
+        type="submit"
+        class="bulk-submit-btn"
+        id="bulk-submit-btn"
+      >
+        Submit Booking Request
+      </button>
+
+      <!-- INLINE ERROR -->
+      <p id="bulk-error" class="bulk-error" style="display:none;"></p>
+
+    </form>
+
+  </main>
+
+  <!-- FOOTER -->
+  <div id="footer-placeholder"></div>
+
+  <!-- SUCCESS MODAL -->
+  <div id="bulk-success-modal" class="bulk-modal">
+    <div class="bulk-modal-card">
+
+      <div class="bulk-modal-icon">
+        <i class="ph ph-clock"></i>
+      </div>
+
+      <h2>Booking Request Submitted</h2>
+
+      <p>
+        Your bulk order request has been sent to M Coffee for review.
+      </p>
+
+      <div class="bulk-modal-status">
+        <span class="bulk-status-label">Status</span>
+        <span class="bulk-status-value">PENDING APPROVAL</span>
+      </div>
+
+      <p class="bulk-modal-note">
+        You will be notified once your request has been approved or rejected.
+      </p>
+
+      <div class="bulk-modal-ref">
+        <span>Reference:</span>
+        <strong id="bulk-ref-number">—</strong>
+      </div>
+
+      <a href="menu.html" class="bulk-modal-btn">
+        Back to Menu
+      </a>
+
+    </div>
+  </div>
+
+  <!-- FLOATING BOTTOM NAV -->
+  <nav class="bottom-nav">
+
+    <div class="bottom-nav-actions">
+
+      <a
+        href="schedule-bulk-order.html"
+        class="bottom-nav-btn active"
+        id="nav-bulk-order"
+      >
+        <i class="ph ph-calendar-plus"></i>
+        <span>BULK<br>ORDER</span>
+      </a>
+
+      <a
+        href="menu.html"
+        class="bottom-nav-btn"
+        id="nav-order-now"
+      >
+        <i class="ph ph-lightning"></i>
+        <span>ORDER<br>NOW</span>
+      </a>
+
+    </div>
+
+    <div class="bottom-nav-divider"></div>
+
+    <a
+      href="cart.html"
+      class="bottom-nav-cart"
+      id="nav-cart"
+    >
+      <div class="bottom-nav-cart-icon-wrap">
+        <i class="ph ph-shopping-cart"></i>
+        <span class="bottom-nav-cart-badge" id="bottom-nav-cart-count">0</span>
+      </div>
+
+      <div class="bottom-nav-cart-info">
+        <span class="bottom-nav-cart-label">Cart</span>
+        <span class="bottom-nav-cart-total" id="bottom-nav-cart-total">RM 0.00</span>
+      </div>
+    </a>
+
+  </nav>
+
+  <!-- SCRIPTS -->
+  <script src="customer_js/main.js"></script>
+  <script src="customer_js/bulk-order.js"></script>
+
+</body>
+</html>
