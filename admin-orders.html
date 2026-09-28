@@ -47,6 +47,12 @@
     .stats-row { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
     .stat-pill { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-full); padding: 8px 16px; font-size: 0.8rem; font-weight: 600; display: flex; align-items: center; gap: 7px; }
     .stat-num { font-family: var(--font-heading); font-size: 1rem; font-weight: 800; }
+    .pagination-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; flex-wrap: wrap; }
+    .pagination-summary { color: var(--text-muted); font-size: 0.8rem; }
+    .pagination-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .pagination-btn { min-width: 34px; height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-secondary); cursor: pointer; font-size: 0.78rem; }
+    .pagination-btn:hover:not(:disabled), .pagination-btn.active { border-color: var(--green-accent); background: var(--green-accent); color: #fff; }
+    .pagination-btn:disabled { cursor: not-allowed; opacity: 0.45; }
   </style>
 </head>
 <body>
@@ -71,22 +77,37 @@
       <!-- Tabs + Search -->
       <div class="filter-row fade-in-2" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
         <div class="tab-nav" id="order-tabs">
-          <button class="tab-btn active" onclick="setTab('pending')">Pending</button>
-          <button class="tab-btn" onclick="setTab('approved')">Approved</button>
-          <button class="tab-btn" onclick="setTab('rejected')">Rejected</button>
-          <button class="tab-btn" onclick="setTab('all')">All</button>
+          <button class="tab-btn active" data-status="all" onclick="setTab('all')">All</button>
+          <button class="tab-btn" data-status="queued" onclick="setTab('queued')">Queued</button>
+          <button class="tab-btn" data-status="preparing" onclick="setTab('preparing')">Preparing</button>
+          <button class="tab-btn" data-status="ready" onclick="setTab('ready')">Ready</button>
+          <button class="tab-btn" data-status="completed" onclick="setTab('completed')">Completed</button>
+          <button class="tab-btn" data-status="cancelled" onclick="setTab('cancelled')">Cancelled</button>
         </div>
         <div class="search-wrap">
           <i class="fas fa-search"></i>
-          <input type="text" class="search-input" id="order-search" placeholder="Search by name or ID..." oninput="renderOrders()" />
+          <input type="text" class="search-input" id="order-search" placeholder="Search by name or ID..." oninput="handleOrderSearch()" />
         </div>
       </div>
 
       <!-- Orders Grid -->
       <div class="orders-grid fade-in-3" id="orders-grid"></div>
 
+      <div class="pagination-row" id="orders-pagination" aria-label="Order pages"></div>
+
     </div>
   </main>
+</div>
+
+<!-- Order Details Modal -->
+<div class="modal-overlay" id="order-details-modal">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-header">
+      <div class="modal-title">Order Details</div>
+      <button class="modal-close" onclick="closeModal('order-details-modal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body" id="order-details-body"></div>
+  </div>
 </div>
 
 <!-- Reschedule Modal -->
@@ -122,15 +143,15 @@
       <button class="modal-close" onclick="closeModal('reject-modal')"><i class="fas fa-times"></i></button>
     </div>
     <div class="modal-body">
-      <p style="color:var(--text-secondary);margin-bottom:14px;">Rejecting order <strong id="reject-id" style="color:var(--danger);"></strong>. Please provide a reason.</p>
+      <p style="color:var(--text-secondary);margin-bottom:14px;">Cancelling order <strong id="reject-id" style="color:var(--danger);"></strong>. Please provide a reason.</p>
       <div class="form-group">
-        <label class="form-label">Rejection Reason</label>
+        <label class="form-label">Cancellation Reason</label>
         <textarea class="form-textarea" id="reject-note" placeholder="e.g. Fully booked, item unavailable..."></textarea>
       </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('reject-modal')">Cancel</button>
-      <button class="btn btn-danger" onclick="confirmReject()"><i class="fas fa-times-circle"></i> Reject Order</button>
+      <button class="btn btn-danger" onclick="confirmReject()"><i class="fas fa-times-circle"></i> Cancel Order</button>
     </div>
   </div>
 </div>
@@ -166,8 +187,10 @@
   </div>
 </div>
 
-<script src="admin-js/mock-data.js"></script>
-<script src="admin-js/firebase-shim.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="admin-js/supabase-config.js"></script>
+<script src="admin-js/supabase-client.js"></script>
+<script src="admin-js/supabase-loader.js"></script>
 <script src="admin-js/sidebar.js"></script>
 <script src="admin-js/orders.js"></script>
 </body>

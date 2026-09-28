@@ -624,6 +624,122 @@ revoke all on function public.get_staff_orders() from public;
 grant execute on function public.get_staff_orders() to authenticated;
 
 -- =========================================================
+-- RPC: paginated staff/admin order retrieval for Admin Orders
+-- =========================================================
+drop function if exists public.get_staff_orders(integer, integer, public.order_status, text);
+drop function if exists public.get_staff_orders(integer, integer, text, text);
+
+create or replace function public.get_staff_orders(
+  p_page integer default 1,
+  p_page_size integer default 12,
+  p_search text default null,
+  p_status text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_page integer := greatest(coalesce(p_page, 1), 1);
+  v_page_size integer := least(greatest(coalesce(p_page_size, 12), 1), 100);
+  v_search text := nullif(lower(btrim(coalesce(p_search, ''))), '');
+  v_total_count integer;
+begin
+  if not (
+    public.is_staff()
+    or public.is_admin()
+  ) then
+    raise exception 'Not authorized to view orders';
+  end if;
+
+  select count(*)::integer
+  into v_total_count
+  from public.orders o
+  where (p_status is null or o.status = p_status::public.order_status)
+    and (
+      v_search is null
+      or lower(coalesce(o.order_number, '')) like '%' || v_search || '%'
+      or o.id::text like '%' || v_search || '%'
+      or lower(coalesce(o.customer_name, '')) like '%' || v_search || '%'
+      or lower(coalesce(o.customer_email, '')) like '%' || v_search || '%'
+      or lower(coalesce(o.customer_phone, '')) like '%' || v_search || '%'
+      or exists (
+        select 1
+        from public.order_items search_item
+        where search_item.order_id = o.id
+          and lower(coalesce(search_item.name, '')) like '%' || v_search || '%'
+      )
+    );
+
+  return jsonb_build_object(
+    'page', v_page,
+    'page_size', v_page_size,
+    'total_count', v_total_count,
+    'total_pages', case when v_total_count = 0 then 0 else ceil(v_total_count::numeric / v_page_size)::integer end,
+    'orders', coalesce((
+      select jsonb_agg(order_row order by order_row.created_at desc)
+      from (
+        select
+          o.id,
+          o.order_number,
+          o.queue_number,
+          o.customer_name,
+          o.customer_email,
+          o.customer_phone,
+          o.subtotal,
+          o.tax,
+          o.total,
+          o.payment_method,
+          o.payment_details,
+          o.pickup_mode,
+          o.pickup_time,
+          o.estimated_minutes,
+          o.status,
+          o.tracking_token,
+          o.created_at,
+          o.updated_at,
+          coalesce((
+            select jsonb_agg(jsonb_build_object(
+              'name', i.name,
+              'unit_price', i.unit_price,
+              'quantity', i.quantity,
+              'line_total', i.line_total,
+              'options', i.options,
+              'created_at', i.created_at
+            ) order by i.created_at asc)
+            from public.order_items i
+            where i.order_id = o.id
+          ), '[]'::jsonb) as items
+        from public.orders o
+        where (p_status is null or o.status = p_status::public.order_status)
+          and (
+            v_search is null
+            or lower(coalesce(o.order_number, '')) like '%' || v_search || '%'
+            or o.id::text like '%' || v_search || '%'
+            or lower(coalesce(o.customer_name, '')) like '%' || v_search || '%'
+            or lower(coalesce(o.customer_email, '')) like '%' || v_search || '%'
+            or lower(coalesce(o.customer_phone, '')) like '%' || v_search || '%'
+            or exists (
+              select 1
+              from public.order_items search_item
+              where search_item.order_id = o.id
+                and lower(coalesce(search_item.name, '')) like '%' || v_search || '%'
+            )
+          )
+        order by o.created_at desc
+        limit v_page_size
+        offset (v_page - 1) * v_page_size
+      ) order_row
+    ), '[]'::jsonb)
+  );
+end;
+$$;
+
+revoke all on function public.get_staff_orders(integer, integer, text, text) from public;
+grant execute on function public.get_staff_orders(integer, integer, text, text) to authenticated;
+
+-- =========================================================
 -- RPC: staff/admin update order status
 -- =========================================================
 create or replace function public.set_order_status(
@@ -640,12 +756,23 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_previous_status public.order_status;
 begin
   if not (
     public.is_staff()
     or public.is_admin()
   ) then
     raise exception 'Not authorized to update order status';
+  end if;
+
+  select status
+  into v_previous_status
+  from public.orders
+  where id = p_order_id;
+
+  if not found then
+    raise exception 'Order not found';
   end if;
 
   update public.orders
@@ -658,8 +785,9 @@ begin
       updated_at = now()
   where orders.id = p_order_id;
 
-  if not found then
-    raise exception 'Order not found';
+  if v_previous_status is distinct from p_status then
+    insert into public.order_status_history (order_id, status, note, changed_by)
+    values (p_order_id, p_status, p_note, auth.uid());
   end if;
 
   return query

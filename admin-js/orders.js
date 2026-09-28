@@ -1,142 +1,312 @@
-// ── M Coffee Admin — Order Approval JS ──
-// Only shows SCHEDULED orders (type === 'scheduled')
+// M Coffee Admin - live Supabase order management
 
-let fullOrders = [];
 let orders = [];
-let activeTab = 'pending';
+let activeTab = 'all';
 let reschedulingId = null;
 let rejectingId = null;
+let ordersRealtimeChannel = null;
+let refreshTimeout = null;
+let currentPage = 1;
+let pageSize = 12;
+let totalPages = 0;
+let totalCount = 0;
+let searchRefreshTimeout = null;
 
-function persistOrders(successMsg, errorMsg) {
-  const ordersObj = {};
-  fullOrders.forEach(item => { ordersObj[item.id] = item; });
-  setFirebaseData('orders', ordersObj, ok => {
-    if (ok) showToast(successMsg, 'success');
-    else showToast(errorMsg, 'error');
-  });
+const ORDER_STATUSES = ['queued', 'preparing', 'ready', 'completed', 'cancelled'];
+
+function getSupabaseClient() {
+  if (window.supabaseClient && typeof window.supabaseClient.rpc === 'function') {
+    return window.supabaseClient;
+  }
+  if (window.supabase && typeof window.supabase.rpc === 'function') {
+    return window.supabase;
+  }
+  return null;
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatStatus(status) {
+  return String(status || '').replace(/_/g, ' ').replace(/\b\w/g, character => character.toUpperCase());
+}
+
+function formatOrderId(order) {
+  return order.order_number || `#${order.id}`;
+}
+
+function formatOrderDate(value) {
+  if (!value) return '-';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString('en-MY');
+}
+
+function formatItemOptions(options) {
+  const data = options || {};
+  const parts = [];
+  if (data.temperature) parts.push(data.temperature);
+  if (data.milk) parts.push(data.milk);
+  if (Array.isArray(data.addons) && data.addons.length) parts.push(data.addons.join(', '));
+  if (data.notes) parts.push(data.notes);
+  return parts.join(' • ');
+}
+
+function normalizeOrder(order) {
+  return {
+    ...order,
+    items: Array.isArray(order.items) ? order.items : []
+  };
+}
+
+async function loadOrdersFromSupabase() {
+  const client = getSupabaseClient();
+  if (!client) throw new Error('Supabase client is unavailable');
+
+  const search = document.getElementById('order-search')?.value.trim() || '';
+  const { data, error } = await client.rpc('get_staff_orders', {
+    p_page: currentPage,
+    p_page_size: pageSize,
+    p_status: activeTab === 'all' ? null : activeTab,
+    p_search: search || null
+  });
+  if (error) throw error;
+
+  const result = data && !Array.isArray(data) ? data : {
+    orders: Array.isArray(data) ? data : [],
+    page: currentPage,
+    page_size: pageSize,
+    total_count: Array.isArray(data) ? data.length : 0,
+    total_pages: Array.isArray(data) && data.length ? 1 : 0
+  };
+
+  totalCount = Number(result.total_count || 0);
+  totalPages = Number(result.total_pages || 0);
+
+  if (totalPages > 0 && currentPage > totalPages) {
+    currentPage = totalPages;
+    return loadOrdersFromSupabase();
+  }
+
+  if (totalPages === 0) currentPage = 1;
+  orders = (Array.isArray(result.orders) ? result.orders : []).map(normalizeOrder);
+  renderStats();
+  renderOrders();
+}
+
+function scheduleRefresh() {
+  clearTimeout(refreshTimeout);
+  refreshTimeout = setTimeout(() => {
+    loadOrdersFromSupabase().catch(error => showToast(`Unable to refresh orders: ${error.message}`, 'error'));
+  }, 250);
+}
+
+function subscribeToOrderChanges() {
+  const client = getSupabaseClient();
+  if (!client?.channel) return;
+
+  if (ordersRealtimeChannel) client.removeChannel(ordersRealtimeChannel);
+  ordersRealtimeChannel = client
+    .channel('admin-order-management-live')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, scheduleRefresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'order_items' }, scheduleRefresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'order_status_history' }, scheduleRefresh)
+    .subscribe();
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
   createSidebar('orders');
   setHeaderDate();
-  
-  // Load orders from Firebase
-  loadFirebaseData('orders', MOCK.orders, () => {
-    const allOrders = window.DATA.orders || MOCK.orders;
-    fullOrders = Array.isArray(allOrders) ? allOrders : Object.values(allOrders || {});
-    orders = fullOrders.filter(o => o.type === 'scheduled');
-    renderStats();
-    renderOrders();
 
-    // Watch for real-time updates
-    watchFirebaseData('orders', data => {
-      const updated = data || MOCK.orders;
-      fullOrders = Array.isArray(updated) ? updated : Object.values(updated || {});
-      orders = fullOrders.filter(o => o.type === 'scheduled');
-      renderStats();
-      renderOrders();
-    });
-  });
+  try {
+    await loadOrdersFromSupabase();
+    subscribeToOrderChanges();
+  } catch (error) {
+    console.error('[Admin Orders] Failed to load orders:', error);
+    showToast(`Failed to load live orders: ${error.message}`, 'error');
+    document.getElementById('orders-grid').innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><div class="empty-title">Unable to load orders</div><div class="empty-desc">Check the Supabase session and try again.</div></div>';
+  }
 });
 
 // ── Stats Pills ────────────────────────────────
 function renderStats() {
-  const counts = { pending: 0, approved: 0, rejected: 0 };
-  orders.forEach(o => { if (counts[o.status] !== undefined) counts[o.status]++; });
+  const counts = Object.fromEntries(ORDER_STATUSES.map(status => [status, 0]));
+  orders.forEach(order => {
+    if (counts[order.status] !== undefined) counts[order.status]++;
+  });
   document.getElementById('stats-row').innerHTML = `
-    <div class="stat-pill"><span class="stat-num" style="color:var(--warning)">${counts.pending}</span> Pending Approval</div>
-    <div class="stat-pill"><span class="stat-num" style="color:var(--success)">${counts.approved}</span> Approved</div>
-    <div class="stat-pill"><span class="stat-num" style="color:var(--danger)">${counts.rejected}</span> Rejected</div>
-    <div class="stat-pill"><span class="stat-num" style="color:var(--text-primary)">${orders.length}</span> Total Scheduled</div>
+    <div class="stat-pill"><span class="stat-num" style="color:var(--warning)">${counts.queued}</span> Queued</div>
+    <div class="stat-pill"><span class="stat-num" style="color:var(--info)">${counts.preparing}</span> Preparing</div>
+    <div class="stat-pill"><span class="stat-num" style="color:var(--success)">${counts.ready}</span> Ready</div>
+    <div class="stat-pill"><span class="stat-num" style="color:var(--text-primary)">${counts.completed}</span> Completed</div>
+    <div class="stat-pill"><span class="stat-num" style="color:var(--danger)">${counts.cancelled}</span> Cancelled</div>
   `;
 }
 
 // ── Tab ────────────────────────────────────────
 function setTab(tab) {
   activeTab = tab;
-  document.querySelectorAll('.tab-btn').forEach((b, i) => {
-    b.classList.toggle('active', ['pending','approved','rejected','all'][i] === tab);
+  currentPage = 1;
+  document.querySelectorAll('.tab-btn').forEach(button => {
+    button.classList.toggle('active', button.dataset.status === tab);
   });
-  renderOrders();
+  loadOrdersFromSupabase().catch(error => showToast(`Unable to load orders: ${error.message}`, 'error'));
+}
+
+function handleOrderSearch() {
+  clearTimeout(searchRefreshTimeout);
+  currentPage = 1;
+  searchRefreshTimeout = setTimeout(() => {
+    loadOrdersFromSupabase().catch(error => showToast(`Unable to search orders: ${error.message}`, 'error'));
+  }, 250);
+}
+
+function goToOrderPage(page) {
+  const nextPage = Number(page);
+  if (!Number.isInteger(nextPage) || nextPage < 1 || nextPage > totalPages || nextPage === currentPage) return;
+  currentPage = nextPage;
+  loadOrdersFromSupabase().catch(error => showToast(`Unable to load order page: ${error.message}`, 'error'));
+}
+
+function renderPagination() {
+  const container = document.getElementById('orders-pagination');
+  if (!container) return;
+  if (totalPages <= 1) {
+    container.innerHTML = totalCount ? `<span class="pagination-summary">Showing 1–${totalCount} of ${totalCount} orders</span>` : '';
+    return;
+  }
+
+  const start = ((currentPage - 1) * pageSize) + 1;
+  const end = Math.min(currentPage * pageSize, totalCount);
+  const pageButtons = Array.from({ length: totalPages }, (_, index) => {
+    const page = index + 1;
+    return `<button class="pagination-btn ${page === currentPage ? 'active' : ''}" onclick="goToOrderPage(${page})" aria-label="Page ${page}" ${page === currentPage ? 'aria-current="page"' : ''}>${page}</button>`;
+  }).join('');
+
+  container.innerHTML = `
+    <span class="pagination-summary">Showing ${start}–${end} of ${totalCount} orders</span>
+    <div class="pagination-controls">
+      <button class="pagination-btn" onclick="goToOrderPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>← Previous</button>
+      ${pageButtons}
+      <button class="pagination-btn" onclick="goToOrderPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Next →</button>
+    </div>
+  `;
 }
 
 // ── Render Cards ───────────────────────────────
 function renderOrders() {
-  const search = document.getElementById('order-search').value.toLowerCase();
-  let filtered = orders.filter(o => {
-    const matchTab = activeTab === 'all' || o.status === activeTab;
-    const matchSearch = o.customerName.toLowerCase().includes(search) || o.id.toLowerCase().includes(search);
-    return matchTab && matchSearch;
-  });
+  const filtered = orders;
 
   const grid = document.getElementById('orders-grid');
   if (filtered.length === 0) {
-    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">📋</div><div class="empty-title">No orders found</div><div class="empty-desc">No ${activeTab === 'all' ? '' : activeTab} scheduled orders at the moment.</div></div>`;
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon"><i class="fas fa-clipboard-list"></i></div><div class="empty-title">No orders found</div><div class="empty-desc">No ${activeTab === 'all' ? '' : formatStatus(activeTab)} orders at the moment.</div></div>`;
+    renderPagination();
     return;
   }
 
   const statusMap = {
-    pending:   { cls: 'badge-warning', label: 'Pending' },
-    approved:  { cls: 'badge-success', label: 'Approved' },
-    rejected:  { cls: 'badge-danger',  label: 'Rejected' }
+    queued:    { cls: 'badge-warning', label: 'Queued' },
+    preparing: { cls: 'badge-info', label: 'Preparing' },
+    ready:     { cls: 'badge-success', label: 'Ready' },
+    completed: { cls: 'badge-success', label: 'Completed' },
+    cancelled: { cls: 'badge-danger', label: 'Cancelled' }
   };
 
-  grid.innerHTML = filtered.map(o => {
-    const s = statusMap[o.status] || { cls: 'badge-muted', label: o.status };
-    const initials = o.customerName.split(' ').map(n => n[0]).slice(0,2).join('');
-    const itemsHTML = o.items.map(i => `
+  grid.innerHTML = filtered.map(order => {
+    const status = statusMap[order.status] || { cls: 'badge-muted', label: formatStatus(order.status) };
+    const initials = String(order.customer_name || '?').split(' ').map(name => name[0]).slice(0, 2).join('').toUpperCase();
+    const itemsHTML = order.items.map(item => `
       <div class="order-item-row">
-        <span class="order-item-name">${i.name} × ${i.qty}</span>
-        <span class="order-item-price">RM ${(i.price * i.qty).toFixed(2)}</span>
+        <span class="order-item-name">${escapeHtml(item.name)} × ${Number(item.quantity || 0)}</span>
+        <span class="order-item-price">RM ${Number(item.line_total || 0).toFixed(2)}</span>
       </div>`).join('');
 
-    const actionsHTML = o.status === 'pending' ? `
-      <button class="btn btn-success btn-sm" onclick="approveOrder('${o.id}')"><i class="fas fa-check"></i> Approve</button>
-      <button class="btn btn-ghost btn-sm" onclick="openReschedule('${o.id}')"><i class="fas fa-clock"></i></button>
-      <button class="btn btn-danger btn-sm" onclick="openReject('${o.id}')"><i class="fas fa-times"></i></button>
-    ` : `<span class="badge ${s.cls}" style="font-size:0.78rem;padding:5px 12px;">Order ${s.label}</span>`;
+    const actionsHTML = `
+      <button class="btn btn-secondary btn-sm" onclick="openOrderDetails(${order.id})"><i class="fas fa-eye"></i> Details</button>
+      ${order.status === 'queued' ? `<button class="btn btn-success btn-sm" onclick="updateOrderStatus(${order.id}, 'preparing')"><i class="fas fa-play"></i> Prepare</button>` : ''}
+      ${order.status === 'preparing' ? `<button class="btn btn-success btn-sm" onclick="updateOrderStatus(${order.id}, 'ready')"><i class="fas fa-check"></i> Ready</button>` : ''}
+      ${order.status === 'ready' ? `<button class="btn btn-success btn-sm" onclick="updateOrderStatus(${order.id}, 'completed')"><i class="fas fa-check-double"></i> Complete</button>` : ''}
+      ${order.status === 'queued' ? `<button class="btn btn-ghost btn-sm" onclick="openReschedule(${order.id})"><i class="fas fa-clock"></i></button><button class="btn btn-danger btn-sm" onclick="openReject(${order.id})"><i class="fas fa-times"></i></button>` : ''}
+    `;
 
-    const noteHTML = o.note ? `<div class="note-box"><i class="fas fa-info-circle"></i> ${o.note}</div>` : '';
+    const pickup = order.pickup_time ? formatOrderDate(order.pickup_time) : String(order.pickup_mode || '-');
 
     return `
-      <div class="order-card">
+      <div class="order-card" onclick="openOrderDetails(${order.id})">
         <div class="order-card-header">
-          <span class="order-id">${o.id}</span>
-          <span class="badge ${s.cls}">${s.label}</span>
+          <span class="order-id">${escapeHtml(formatOrderId(order))}</span>
+          <span class="badge ${status.cls}">${status.label}</span>
         </div>
         <div class="order-card-body">
           <div class="order-customer">
             <div class="order-avatar">${initials}</div>
             <div>
-              <div class="order-cust-name">${o.customerName}</div>
-              <div class="order-cust-phone"><i class="fas fa-phone" style="font-size:0.65rem;margin-right:4px;"></i>${o.phone}</div>
+              <div class="order-cust-name">${escapeHtml(order.customer_name || '-')}</div>
+              <div class="order-cust-phone"><i class="fas fa-phone" style="font-size:0.65rem;margin-right:4px;"></i>${escapeHtml(order.customer_phone || '-')}</div>
             </div>
           </div>
-          <div class="order-meta-row"><i class="fas fa-calendar-clock"></i> Pickup: ${formatDateTime(o.scheduledTime)}</div>
-          <div class="order-meta-row"><i class="fas fa-calendar-day"></i> Ordered: ${formatDate(o.orderDate)}</div>
-          <div class="order-items-list" style="margin-top:12px;">${itemsHTML}</div>
+          <div class="order-meta-row"><i class="fas fa-calendar-clock"></i> Pickup: ${escapeHtml(pickup)}</div>
+          <div class="order-meta-row"><i class="fas fa-calendar-day"></i> Ordered: ${escapeHtml(formatOrderDate(order.created_at))}</div>
+          <div class="order-items-list" style="margin-top:12px;">${itemsHTML || '<div class="order-item-name">No items</div>'}</div>
           <div class="order-total-row">
             <span class="order-total-label">Total</span>
-            <span class="order-total-val">${formatRM(o.total)}</span>
+            <span class="order-total-val">${formatRM(order.total)}</span>
           </div>
-          ${noteHTML}
         </div>
-        <div class="order-card-footer">${actionsHTML}</div>
+        <div class="order-card-footer" onclick="event.stopPropagation()">${actionsHTML}</div>
       </div>`;
   }).join('');
+  renderPagination();
 }
 
-// ── Approve ────────────────────────────────────
-function approveOrder(id) {
-  const o = orders.find(x => x.id === id);
-  if (!o) return;
-  // update local and fullOrders
-  o.status = 'approved';
-  const idx = fullOrders.findIndex(x => x.id === id);
-  if (idx !== -1) fullOrders[idx] = o;
-  persistOrders(`Order ${id} approved! Notification sent to ${o.customerName}.`, 'Failed to update order status.');
-  renderStats();
-  renderOrders();
+function openOrderDetails(id) {
+  const order = orders.find(item => String(item.id) === String(id));
+  if (!order) return;
+
+  const itemsHTML = order.items.map(item => `
+    <div class="order-item-row">
+      <span class="order-item-name">${escapeHtml(item.name)} × ${Number(item.quantity || 0)}${formatItemOptions(item.options) ? `<br><small>${escapeHtml(formatItemOptions(item.options))}</small>` : ''}</span>
+      <span class="order-item-price">RM ${Number(item.line_total || 0).toFixed(2)}</span>
+    </div>`).join('');
+
+  document.getElementById('order-details-body').innerHTML = `
+    <div class="order-meta-row"><i class="fas fa-hashtag"></i> ${escapeHtml(formatOrderId(order))} (ID ${escapeHtml(order.id)})</div>
+    <div class="order-meta-row"><i class="fas fa-user"></i> ${escapeHtml(order.customer_name || '-')}</div>
+    <div class="order-meta-row"><i class="fas fa-envelope"></i> ${escapeHtml(order.customer_email || '-')}</div>
+    <div class="order-meta-row"><i class="fas fa-phone"></i> ${escapeHtml(order.customer_phone || '-')}</div>
+    <div class="order-meta-row"><i class="fas fa-info-circle"></i> Status: ${escapeHtml(formatStatus(order.status))}</div>
+    <div class="order-meta-row"><i class="fas fa-clock"></i> Pickup: ${escapeHtml(order.pickup_mode || '-')} ${order.pickup_time ? `(${escapeHtml(formatOrderDate(order.pickup_time))})` : ''}</div>
+    <div class="order-meta-row"><i class="fas fa-credit-card"></i> Payment: ${escapeHtml(order.payment_method || '-')}</div>
+    <div class="order-items-list" style="margin-top:16px;">${itemsHTML || '<div class="order-item-name">No items</div>'}</div>
+    <div class="order-total-row"><span class="order-total-label">Total</span><span class="order-total-val">${formatRM(order.total)}</span></div>
+  `;
+  openModal('order-details-modal');
+}
+
+async function updateOrderStatus(id, status, note = null) {
+  if (!ORDER_STATUSES.includes(status)) return;
+  const client = getSupabaseClient();
+  const order = orders.find(item => String(item.id) === String(id));
+  if (!client || !order) return;
+
+  try {
+    const { error } = await client.rpc('set_order_status', {
+      p_order_id: Number(id),
+      p_status: status,
+      p_note: note || `Admin updated order to ${status}.`
+    });
+    if (error) throw error;
+    showToast(`Order ${formatOrderId(order)} updated to ${formatStatus(status)}.`, 'success');
+    await loadOrdersFromSupabase();
+  } catch (error) {
+    console.error('[Admin Orders] Status update failed:', error);
+    showToast(`Failed to update order: ${error.message}`, 'error');
+  }
 }
 
 // ── Reschedule ─────────────────────────────────
@@ -151,17 +321,14 @@ function confirmReschedule() {
   const newTime = document.getElementById('new-pickup-time').value;
   const note    = document.getElementById('reschedule-note').value.trim();
   if (!newTime) { showToast('Please select a new pickup time.', 'error'); return; }
-  const o = orders.find(x => x.id === reschedulingId);
-  if (!o) return;
-  o.scheduledTime = newTime;
-  o.status = 'approved';
-  if (note) o.note = 'Rescheduled: ' + note;
-  const idx = fullOrders.findIndex(x => x.id === reschedulingId);
-  if (idx !== -1) fullOrders[idx] = o;
-  persistOrders(`Order ${reschedulingId} rescheduled and approved.`, 'Failed to reschedule order.');
-  closeModal('reschedule-modal');
-  renderStats();
-  renderOrders();
+  const client = getSupabaseClient();
+  if (!client) return;
+  client.from('orders').update({ pickup_time: new Date(newTime).toISOString() }).eq('id', Number(reschedulingId)).then(({ error }) => {
+    if (error) throw error;
+    closeModal('reschedule-modal');
+    showToast(`Order ${reschedulingId} rescheduled${note ? `: ${note}` : ''}.`, 'success');
+    return loadOrdersFromSupabase();
+  }).catch(error => showToast(`Failed to reschedule order: ${error.message}`, 'error'));
 }
 
 // ── Reject ─────────────────────────────────────
@@ -173,14 +340,6 @@ function openReject(id) {
 }
 function confirmReject() {
   const note = document.getElementById('reject-note').value.trim();
-  const o = orders.find(x => x.id === rejectingId);
-  if (!o) return;
-  o.status = 'rejected';
-  o.note = note || 'Order rejected by admin.';
-  const idx = fullOrders.findIndex(x => x.id === rejectingId);
-  if (idx !== -1) fullOrders[idx] = o;
-  persistOrders(`Order ${rejectingId} rejected. Customer notified.`, 'Failed to update order.');
   closeModal('reject-modal');
-  renderStats();
-  renderOrders();
+  updateOrderStatus(rejectingId, 'cancelled', note || 'Order cancelled by admin.');
 }
