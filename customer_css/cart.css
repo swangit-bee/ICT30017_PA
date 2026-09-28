@@ -1456,3 +1456,213 @@
     max-width: 260px;
   }
 }
+
+/* =========================================================
+   CALORIE SUMMARY
+========================================================= */
+
+#calorie-summary {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 2px dashed rgba(88, 129, 87, 0.2);
+}
+
+.calorie-loading {
+  text-align: center;
+  padding: 1rem;
+  color: #777;
+  font-size: 0.9rem;
+}
+
+.calorie-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.calorie-total-display {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.calorie-icon {
+  font-size: 1.4rem;
+  color: #E67E22;
+}
+
+.calorie-label {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--dark-green);
+}
+
+.calorie-value {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--secondary-color);
+}
+
+.calorie-details-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.2rem;
+  border-radius: 999px;
+  border: none;
+  background: rgba(88, 129, 87, 0.12);
+  color: var(--secondary-color);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.25s ease;
+}
+
+.calorie-details-btn:hover {
+  background: var(--secondary-color);
+  color: white;
+}
+
+/* =========================================================
+   CALORIE MODAL
+========================================================= */
+
+.calorie-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  z-index: 9999;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+}
+
+.calorie-modal.active {
+  display: flex;
+}
+
+.calorie-modal-content {
+  background: #FDFCF8;
+  border-radius: 24px;
+  max-width: 500px;
+  width: 100%;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+  animation: modalSlide 0.3s ease;
+}
+
+@keyframes modalSlide {
+  from {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.calorie-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  position: sticky;
+  top: 0;
+  background: #FDFCF8;
+  z-index: 1;
+}
+
+.calorie-modal-header h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--dark-green);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.calorie-modal-header h3 i {
+  color: #E67E22;
+}
+
+.calorie-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.05);
+  color: #666;
+  font-size: 1.3rem;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.calorie-modal-close:hover {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.calorie-modal-body {
+  padding: 1.5rem;
+}
+
+.breakdown-item {
+  margin-bottom: 1.25rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.breakdown-item:last-child {
+  border-bottom: none;
+}
+
+.breakdown-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.breakdown-item-name {
+  font-weight: 700;
+  color: var(--dark-green);
+}
+
+.breakdown-item-total {
+  font-weight: 700;
+  color: var(--secondary-color);
+}
+
+.breakdown-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.35rem 0 0.35rem 1rem;
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.breakdown-total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 1rem;
+  margin-top: 1rem;
+  border-top: 2px solid rgba(88, 129, 87, 0.2);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--dark-green);
+}
+
+.breakdown-note {
+  margin-top: 1rem;
+  font-size: 0.75rem;
+  color: #999;
+  text-align: center;
+  font-style: italic;
+}
