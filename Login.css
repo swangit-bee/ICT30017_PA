@@ -1,0 +1,490 @@
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap");
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", Arial, sans-serif;
+}
+
+:root {
+  --dark: #1f3a2d;
+  --dark2: #254832;
+  --green: #548356;
+  --light-bg: #f7f6f1;
+  --card: #ffffff;
+  --cream: #efeee8;
+  --muted: #657365;
+  --border: #d8dfd2;
+  --error: #c62828;
+  --success: #2e7d32;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--light-bg);
+  color: var(--dark);
+}
+
+/* HEADER */
+.internal-header {
+  height: 64px;
+  background: linear-gradient(90deg, #183324, #254832);
+  display: flex;
+  align-items: center;
+  box-shadow: 0 4px 18px rgba(31, 58, 45, 0.18);
+}
+
+.header-container {
+  width: 100%;
+  max-width: 1380px;
+  margin: auto;
+  padding: 0 42px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.brand-logo {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.brand {
+  color: white;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.7px;
+}
+
+.divider {
+  width: 1px;
+  height: 28px;
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.system-name {
+  color: #e4ebe0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.secure-badge strong {
+  display: block;
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.secure-badge span {
+  display: block;
+  color: #d5ddcf;
+  font-size: 12px;
+  margin-top: 1px;
+}
+
+/* MAIN */
+.login-section {
+  height: calc(100vh - 64px);
+  padding: 24px 38px 14px;
+  background:
+    radial-gradient(circle at 15% 12%, rgba(84, 131, 86, 0.09), transparent 28%),
+    radial-gradient(circle at 90% 30%, rgba(31, 58, 45, 0.07), transparent 24%),
+    linear-gradient(135deg, #fbfaf6, #f1f0e8);
+  display: flex;
+  flex-direction: column;
+}
+
+.main-layout {
+  width: 100%;
+  max-width: 1320px;
+  height: calc(100% - 28px);
+  margin: auto;
+  display: grid;
+  grid-template-columns: 0.95fr 1fr;
+  gap: 44px;
+  align-items: center;
+}
+
+/* IMAGE */
+.image-card {
+  position: relative;
+  height: min(620px, calc(100vh - 130px));
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 20px 42px rgba(31, 58, 45, 0.18);
+}
+
+.image-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.62);
+}
+
+.image-overlay {
+  position: absolute;
+  left: 38px;
+  right: 38px;
+  bottom: 38px;
+  color: white;
+}
+
+.tag {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(232, 239, 228, 0.92);
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.image-overlay h2 {
+  font-size: clamp(36px, 3.1vw, 50px);
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  margin-bottom: 14px;
+}
+
+.image-overlay p {
+  max-width: 480px;
+  font-size: 14px;
+  line-height: 1.65;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.94);
+}
+
+/* LOGIN CARD */
+
+/* Ensure brand headings have no decorative underline */
+.brand, .login-logo {
+  text-decoration: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  background-image: none !important;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 560px;
+  margin: auto;
+  background: rgba(255, 255, 255, 0.98);
+  border-radius: 18px;
+  padding: 30px 38px;
+  box-shadow: 0 20px 48px rgba(31, 58, 45, 0.13);
+  border: 1px solid rgba(216, 223, 210, 0.85);
+  text-align: center;
+}
+
+.login-logo {
+  font-size: 25px;
+  font-weight: 800;
+  color: var(--dark);
+  margin-bottom: 10px;
+}
+
+.center-tag {
+  margin-bottom: 14px;
+}
+
+.login-card h1 {
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 800;
+  color: var(--dark);
+  margin-bottom: 8px;
+  letter-spacing: -1px;
+}
+
+.subtitle {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+  line-height: 1.55;
+  margin-bottom: 22px;
+}
+
+/* FORM */
+.form-group {
+  text-align: left;
+  margin-bottom: 13px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--dark);
+}
+
+.form-group input {
+  width: 100%;
+  height: 48px;
+  padding: 0 15px;
+  border-radius: 11px;
+  border: 1.5px solid var(--border);
+  background: #fcfcfa;
+  color: var(--dark);
+  font-size: 13px;
+  font-weight: 500;
+  outline: none;
+  transition: 0.2s ease;
+}
+
+.form-group input:focus {
+  border-color: var(--green);
+  background: white;
+  box-shadow: 0 0 0 4px rgba(84, 131, 86, 0.13);
+}
+
+.form-group input::placeholder {
+  color: #9ca79a;
+}
+
+.password-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-wrapper input {
+  padding-right: 78px;
+}
+
+.toggle-password {
+  position: absolute;
+  right: 13px;
+  border: none;
+  background: transparent;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.forgot-container {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 14px;
+}
+
+.forgot-link {
+  color: var(--green);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.login-btn {
+  width: 100%;
+  height: 48px;
+  border: none;
+  border-radius: 11px;
+  background: var(--green);
+  color: white;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 22px rgba(84, 131, 86, 0.2);
+  transition: 0.2s ease;
+}
+
+.login-btn:hover {
+  background: var(--dark);
+  transform: translateY(-1px);
+}
+
+.login-btn.loading {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+#message {
+  min-height: 16px;
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.success {
+  color: var(--success);
+}
+
+.error {
+  color: var(--error);
+}
+
+/* SEPARATOR */
+.separator {
+  position: relative;
+  margin: 14px 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--dark);
+}
+
+.separator::before,
+.separator::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 42%;
+  height: 1px;
+  background: var(--border);
+}
+
+.separator::before {
+  left: 0;
+}
+
+.separator::after {
+  right: 0;
+}
+
+.separator span {
+  padding: 0 12px;
+  background: white;
+  position: relative;
+  z-index: 2;
+}
+
+.contact-admin {
+  margin-bottom: 16px;
+}
+
+.contact-admin strong {
+  display: block;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.contact-admin p {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.system-note {
+  background: var(--cream);
+  border-radius: 12px;
+  padding: 13px 15px;
+  text-align: left;
+}
+
+.system-note strong {
+  display: block;
+  font-size: 13px;
+  color: var(--dark);
+  font-weight: 700;
+}
+
+.system-note span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.45;
+  margin-top: 2px;
+}
+
+.footer {
+  height: 20px;
+  text-align: center;
+  color: #8b9289;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* RESPONSIVE */
+@media (max-width: 1000px) {
+  html,
+  body {
+    overflow: auto;
+  }
+
+  .login-section {
+    height: auto;
+    min-height: calc(100vh - 64px);
+  }
+
+  .main-layout {
+    height: auto;
+    grid-template-columns: 1fr;
+    max-width: 620px;
+    gap: 24px;
+  }
+
+  .image-card {
+    height: 360px;
+  }
+
+  .login-card {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  .internal-header {
+    height: auto;
+  }
+
+  .header-container {
+    padding: 14px 18px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .secure-badge {
+    display: none;
+  }
+
+  .brand {
+    font-size: 22px;
+  }
+
+  .system-name {
+    font-size: 13px;
+  }
+
+  .login-section {
+    padding: 18px 14px;
+  }
+
+  .image-card {
+    height: 280px;
+  }
+
+  .image-overlay {
+    left: 22px;
+    right: 22px;
+    bottom: 22px;
+  }
+
+  .image-overlay h2 {
+    font-size: 27px;
+  }
+
+  .image-overlay p {
+    font-size: 12px;
+  }
+
+  .login-card {
+    padding: 26px 20px;
+  }
+}
