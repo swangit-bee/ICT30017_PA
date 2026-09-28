@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Menu Management — M Coffee Admin</title>
+  <meta name="description" content="Manage M Coffee menu items — add, edit, delete, and toggle availability." />
+  <link rel="icon" type="image/png" href="assets/images/Mcafe_logo.png?v=20260524" />
+  <link rel="stylesheet" href="admin-css/global-admin.css" />
+  <link rel="stylesheet" href="admin-css/sidebar-admin.css" />
+  <link rel="stylesheet" href="admin-css/component-admin.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; align-items: stretch; }
+    .menu-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      transition: var(--transition);
+      position: relative;
+    }
+    .menu-card:hover { border-color: var(--border-bright); transform: translateY(-2px); box-shadow: var(--shadow-green); }
+    .menu-card.unavailable { opacity: 0.6; }
+    .menu-card-top { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+    .menu-img { width: 52px; height: 52px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px dashed var(--border-bright); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: var(--text-muted); flex-shrink: 0; overflow: hidden; }
+    .menu-img img { width: 100%; height: 100%; object-fit: cover; }
+    .menu-info { flex: 1; min-width: 0; }
+    .menu-name { font-size: 0.92rem; font-weight: 700; color: var(--text-primary); line-height: 1.2; }
+    .menu-category { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+    .menu-desc { font-size: 0.77rem; color: var(--text-secondary); line-height: 1.4; margin-bottom: 14px; display: -webkit-box; line-clamp: 2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1; }
+    .menu-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .menu-price { font-family: var(--font-heading); font-size: 1rem; font-weight: 800; color: var(--green-accent); }
+    .menu-price-stack { display: flex; flex-direction: column; gap: 2px; }
+    .menu-price-line { font-size: 0.9rem; color: var(--text-secondary); }
+    .menu-actions { display: flex; gap: 6px; }
+    .icon-btn { width: 30px; height: 30px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; transition: var(--transition); border: 1px solid var(--border); color: var(--text-muted); background: var(--surface-2); }
+    .icon-btn:hover.edit { background: var(--info-pale); color: var(--info); border-color: rgba(76,201,240,0.3); }
+    .icon-btn:hover.delete { background: var(--danger-pale); color: var(--danger); border-color: rgba(230,57,70,0.3); }
+    .avail-badge { position: absolute; top: 14px; right: 14px; }
+    .category-filter { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-chip { padding: 5px 14px; border-radius: var(--radius-full); font-size: 0.78rem; font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); cursor: pointer; transition: var(--transition); }
+    .filter-chip:hover { border-color: var(--border-bright); color: var(--text-secondary); }
+    .filter-chip.active { background: var(--green-pale); border-color: var(--border-bright); color: var(--green-accent); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .price-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    #menu-count { font-size: 0.8rem; color: var(--text-muted); }
+    .filter-row {
+      display: grid;
+      grid-template-columns: minmax(260px, 1fr) minmax(0, 1.6fr) auto auto auto;
+      align-items: end;
+      gap: 12px;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+    .search-wrap { width: 100%; }
+    .search-input { width: 100%; }
+    .category-filter { align-items: center; overflow-x: auto; padding-bottom: 2px; }
+    #menu-count {
+      justify-self: end;
+      white-space: nowrap;
+      padding: 8px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-full);
+    }
+    @media (max-width: 1100px) {
+      .filter-row { grid-template-columns: 1fr 1fr; }
+      .category-filter, #menu-count { grid-column: 1 / -1; }
+      #menu-count { justify-self: start; }
+      .filter-row .btn-primary { justify-self: start; }
+    }
+    @media (max-width: 640px) {
+      .filter-row { grid-template-columns: 1fr; }
+      .filter-row .btn-primary, .filter-row .btn-secondary,
+      #menu-count { width: 100%; justify-self: stretch; }
+      .price-grid { grid-template-columns: 1fr; }
+    }
+    .pagination-container { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 32px; padding: 20px 0; }
+    .pagination-btn { padding: 8px 14px; border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); cursor: pointer; transition: var(--transition); }
+    .pagination-btn:hover:not(:disabled) { border-color: var(--border-bright); color: var(--text-secondary); background: var(--surface-2); }
+    .pagination-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .pagination-info { font-size: 0.85rem; color: var(--text-secondary); padding: 0 12px; white-space: nowrap; }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebar-container"></div>
+  <main class="main-content">
+    <header class="page-header">
+      <div class="page-header-left">
+        <h2>Menu Management</h2>
+        <span class="page-subtitle">Add, edit, and manage drink & food availability</span>
+      </div>
+      <div class="page-header-right">
+        <span class="header-date" id="header-date"></span>
+        <div class="header-user"><div class="header-avatar">AD</div> Admin</div>
+      </div>
+    </header>
+    <div class="page-body">
+
+      <!-- Toolbar -->
+      <div class="filter-row fade-in-1">
+        <div class="search-wrap">
+          <i class="fas fa-search"></i>
+          <input type="text" class="search-input" id="menu-search" placeholder="Search menu..." oninput="filterMenu()" />
+        </div>
+        <div class="category-filter" id="category-filter"></div>
+        <span id="menu-count" style="margin-left:auto;"></span>
+        <button class="btn btn-primary" onclick="openAddModal()">
+          <i class="fas fa-plus"></i> Add Item
+        </button>
+      </div>
+
+      <!-- Menu Grid -->
+      <div class="menu-grid fade-in-2" id="menu-grid"></div>
+
+      <!-- Pagination Controls -->
+      <div class="pagination-container fade-in-2" id="pagination-container" style="display: none;">
+        <button class="pagination-btn" onclick="prevPage()" id="pagination-prev"><i class="fas fa-chevron-left"></i> Previous</button>
+        <span class="pagination-info" id="pagination-info"></span>
+        <button class="pagination-btn" onclick="nextPage()" id="pagination-next">Next <i class="fas fa-chevron-right"></i></button>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="item-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Add New Item</div>
+      <button class="modal-close" onclick="closeModal('item-modal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Item Name *</label>
+          <input type="text" class="form-input" id="f-name" placeholder="e.g. Caramel Latte" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category *</label>
+          <select class="form-select" id="f-category" onchange="syncPriceInputs()">
+            <option value="">Select category</option>
+            <option value="Coffee">Coffee</option>
+            <option value="Non-Coffee">Non Coffee</option>
+            <option value="Tea">Tea</option>
+            <option value="Smoothies">Smoothies</option>
+            <option value="Add On">Add On</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" id="single-price-row">
+        <label class="form-label">Price (RM) *</label>
+        <input type="number" class="form-input" id="f-price" placeholder="e.g. 8.50" step="0.50" min="0" />
+      </div>
+      <div class="form-group" id="dual-price-row" style="display:none;">
+        <label class="form-label">Price (RM) *</label>
+        <div class="price-grid">
+          <div class="form-group" style="gap:4px;">
+            <label class="form-label" for="f-price-hot">Hot</label>
+            <input type="number" class="form-input" id="f-price-hot" placeholder="e.g. 8.50" step="0.50" min="0" />
+          </div>
+          <div class="form-group" style="gap:4px;">
+            <label class="form-label" for="f-price-cold">Cold</label>
+            <input type="number" class="form-input" id="f-price-cold" placeholder="e.g. 9.50" step="0.50" min="0" />
+          </div>
+          <div class="form-group" style="gap:4px;">
+            <label class="form-label" for="f-price-blended">Blended</label>
+            <input type="number" class="form-input" id="f-price-blended" placeholder="e.g. 12.50" step="0.50" min="0" />
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Drink Image</label>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div id="image-preview" style="width:40px; height:40px; border-radius:var(--radius-sm); background:var(--surface-2); border:1px dashed var(--border-bright); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0;">
+            <i class="fas fa-camera" style="color:var(--text-muted); font-size:0.9rem;"></i>
+          </div>
+          <input type="file" class="form-input" id="f-image-upload" accept="image/*" style="padding: 6px; font-size: 0.75rem;" onchange="handleImageUpload(event)" />
+        </div>
+        <input type="hidden" id="f-image-data" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Availability</label>
+        <label class="toggle-wrap">
+          <label class="toggle">
+            <input type="checkbox" id="f-available" checked />
+            <span class="toggle-slider"></span>
+          </label>
+          <span class="toggle-label">Available for ordering</span>
+        </label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('item-modal')">Cancel</button>
+      <button class="btn btn-primary" id="modal-save-btn" onclick="saveItem()"><i class="fas fa-check"></i> Save Item</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirm Modal -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-header">
+      <div class="modal-title">Delete Item</div>
+      <button class="modal-close" onclick="closeModal('delete-modal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-secondary);">Are you sure you want to delete <strong id="delete-item-name" style="color:var(--text-primary);"></strong>? This action cannot be undone.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('delete-modal')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDelete()"><i class="fas fa-trash"></i> Delete</button>
+    </div>
+  </div>
+</div>
+
+
+
+<script src="admin-js/mock-data.js"></script>
+<!-- Supabase Library -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Configuration & Client -->
+<script src="admin-js/supabase-config.js"></script>
+<script src="admin-js/supabase-client.js"></script>
+<script src="admin-js/supabase-loader.js"></script>
+<!-- Image Upload -->
+<script src="admin-js/cloudinary-uploader.js"></script>
+<!-- App -->
+<script src="admin-js/sidebar.js"></script>
+<script src="admin-js/menu-admin.js"></script>
+
+</body>
+</html>

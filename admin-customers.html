@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customers — M Coffee Admin</title>
+  <meta name="description" content="View M Coffee customer order history and contact information." />
+  <link rel="icon" type="image/png" href="assets/images/Mcafe_logo.png?v=20260524" />
+  <link rel="stylesheet" href="admin-css/global-admin.css" />
+  <link rel="stylesheet" href="admin-css/sidebar-admin.css" />
+  <link rel="stylesheet" href="admin-css/component-admin.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    .cust-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--green-primary), var(--green-accent)); display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .expand-row { background: var(--surface-2); }
+    .expand-inner { padding: 0 16px 14px; }
+    .mini-orders-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 8px; }
+    .mini-orders-table th { padding: 7px 12px; text-align: left; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 600; border-bottom: 1px solid var(--border); }
+    .mini-orders-table td { padding: 8px 12px; color: var(--text-secondary); border-bottom: 1px solid var(--border); }
+    .mini-orders-table tr:last-child td { border-bottom: none; }
+    .expand-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; transition: var(--transition); padding: 4px; border-radius: var(--radius-sm); }
+    .expand-btn:hover { color: var(--green-accent); background: var(--green-pale); }
+    .expand-btn.open i { transform: rotate(180deg); }
+    .expand-btn i { transition: var(--transition); display: block; }
+    .summary-cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 24px; }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebar-container"></div>
+  <main class="main-content">
+    <header class="page-header">
+      <div class="page-header-left">
+        <h2>Customers</h2>
+        <span class="page-subtitle">View customer profiles and full order history</span>
+      </div>
+      <div class="page-header-right">
+        <span class="header-date" id="header-date"></span>
+        <div class="header-user"><div class="header-avatar">AD</div> Admin</div>
+      </div>
+    </header>
+    <div class="page-body">
+
+      <!-- Summary Cards -->
+      <div class="summary-cards fade-in-1">
+        <div class="kpi-card green" style="padding:16px;">
+          <div class="kpi-icon"><i class="fas fa-users"></i></div>
+          <div class="kpi-value" id="total-customers">0</div>
+          <div class="kpi-label">Total Customers</div>
+        </div>
+        <div class="kpi-card gold" style="padding:16px;">
+          <div class="kpi-icon"><i class="fas fa-receipt"></i></div>
+          <div class="kpi-value" id="total-orders-kpi">0</div>
+          <div class="kpi-label">Total Orders</div>
+        </div>
+        <div class="kpi-card blue" style="padding:16px;">
+          <div class="kpi-icon"><i class="fas fa-wallet"></i></div>
+          <div class="kpi-value" id="total-revenue-kpi">RM 0</div>
+          <div class="kpi-label">Total Revenue</div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="filter-row fade-in-2">
+        <div class="search-wrap">
+          <i class="fas fa-search"></i>
+          <input type="text" class="search-input" id="cust-search" placeholder="Search by name or phone..." oninput="renderCustomers()" />
+        </div>
+        <span id="cust-count" style="font-size:0.8rem;color:var(--text-muted);margin-left:auto;"></span>
+      </div>
+
+      <!-- Table -->
+      <div class="card fade-in-3" style="padding:0;overflow:hidden;">
+        <div class="table-wrapper" style="border:none;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Customer</th>
+                <th>Phone</th>
+                <th>Total Orders</th>
+                <th>Total Spent</th>
+                <th>Last Order</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="customers-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+<script src="admin-js/mock-data.js"></script>
+<script src="admin-js/firebase-shim.js"></script>
+<script src="admin-js/sidebar.js"></script>
+<script src="admin-js/customers-admin.js"></script>
+</body>
+</html>
