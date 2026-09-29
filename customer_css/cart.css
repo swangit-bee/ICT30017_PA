@@ -1,14 +1,14 @@
 /* =========================================================
    CART & CHECKOUT
+   Background inherits sage gradient from layout.css
 ========================================================= */
 
 .cart-body {
-  background: #F7F7F3;
-  padding-bottom: 120px;
+  padding-bottom: 100px; /* matches components.css for bottom nav */
 }
 
 /* =========================================================
-   BACK LINK (replaces old top bar)
+   BACK LINK
 ========================================================= */
 
 .ck-back-link {
@@ -19,17 +19,17 @@
 
   margin-bottom: 1.25rem;
 
-  color: #556B4F;
+  color: var(--dark-green);
   text-decoration: none;
 
   font-size: 0.92rem;
-  font-weight: 500;
+  font-weight: 600;
 
   transition: color 0.2s ease;
 }
 
 .ck-back-link:hover {
-  color: #2F4A32;
+  color: var(--secondary-color);
 }
 
 .ck-back-link i {
@@ -57,10 +57,10 @@
 
 .ck-label {
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #5C6E5A;
+  color: var(--dark-green);
   margin-bottom: 0.75rem;
 }
 
@@ -81,9 +81,11 @@
 
   padding: 0.85rem 1rem;
 
-  background: #FFFFFF;
-  border: 1px solid #E3E6DC;
+  background: rgba(255, 255, 250, 0.96);
+  border: 1px solid rgba(74, 93, 63, 0.12);
   border-radius: 12px;
+
+  box-shadow: 0 4px 12px rgba(31, 52, 40, 0.04);
 }
 
 .ck-item-img {
@@ -102,8 +104,8 @@
 
 .ck-item-name {
   font-size: 0.92rem;
-  font-weight: 600;
-  color: #2F4A32;
+  font-weight: 700;
+  color: var(--dark-green);
   margin-bottom: 2px;
   white-space: nowrap;
   overflow: hidden;
@@ -112,7 +114,7 @@
 
 .ck-item-meta {
   font-size: 0.75rem;
-  color: #7A8574;
+  color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -121,8 +123,8 @@
 .ck-item-qty {
   font-size: 0.78rem;
   font-weight: 700;
-  color: #556B4F;
-  background: #EAF1DF;
+  color: var(--dark-green);
+  background: rgba(74, 93, 63, 0.12);
   padding: 0.35rem 0.7rem;
   border-radius: 999px;
   flex-shrink: 0;
@@ -130,8 +132,8 @@
 
 .ck-item-price {
   font-size: 0.85rem;
-  font-weight: 700;
-  color: #2F4A32;
+  font-weight: 800;
+  color: var(--dark-green);
   min-width: 70px;
   text-align: right;
   flex-shrink: 0;
@@ -144,19 +146,19 @@
 .ck-empty {
   padding: 1.5rem 1.25rem;
 
-  background: #FFFFFF;
-  border: 1px solid #E3E6DC;
+  background: rgba(255, 255, 250, 0.96);
+  border: 1px solid rgba(74, 93, 63, 0.12);
   border-radius: 12px;
 
   text-align: center;
-  color: #7A8574;
+  color: var(--text-muted);
   font-size: 0.9rem;
 }
 
 .ck-empty i {
   display: block;
   font-size: 1.6rem;
-  color: #A8BE9A;
+  color: var(--secondary-color);
   margin-bottom: 0.5rem;
 }
 
@@ -165,7 +167,7 @@
 }
 
 .ck-empty-link {
-  color: #556B4F;
+  color: var(--dark-green);
   font-weight: 700;
   text-decoration: underline;
   font-size: 0.85rem;
@@ -191,14 +193,14 @@
 
   padding: 1rem 0.5rem;
 
-  background: #FFFFFF;
-  border: 1.5px solid #E3E6DC;
+  background: rgba(255, 255, 250, 0.96);
+  border: 1.5px solid rgba(74, 93, 63, 0.15);
   border-radius: 12px;
 
-  color: #5C6E5A;
+  color: var(--text-muted);
   font-family: inherit;
   font-size: 0.82rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 
@@ -212,21 +214,21 @@
 
 .ck-pickup-btn i {
   font-size: 1.15rem;
-  color: #7A8E6F;
+  color: var(--secondary-color);
 }
 
 .ck-pickup-btn:hover {
-  border-color: #A8BE9A;
+  border-color: var(--primary-color);
 }
 
 .ck-pickup-btn.active {
-  background: #EAF1DF;
-  border-color: #A8BE9A;
-  color: #2F4A32;
+  background: rgba(74, 93, 63, 0.12);
+  border-color: var(--secondary-color);
+  color: var(--dark-green);
 }
 
 .ck-pickup-btn.active i {
-  color: #456A4C;
+  color: var(--dark-green);
 }
 
 /* =========================================================
@@ -238,8 +240,8 @@
 
   padding: 1rem 1.1rem;
 
-  background: #FFFFFF;
-  border: 1.5px solid #E3E6DC;
+  background: rgba(255, 255, 250, 0.96);
+  border: 1.5px solid rgba(74, 93, 63, 0.12);
   border-radius: 12px;
 
   display: grid;
@@ -255,8 +257,8 @@
 
 .ck-schedule-field label {
   font-size: 0.78rem;
-  font-weight: 600;
-  color: #2F4A32;
+  font-weight: 700;
+  color: var(--dark-green);
 }
 
 .ck-schedule-field input {
@@ -265,10 +267,10 @@
   font-family: inherit;
   font-size: 0.88rem;
 
-  color: #2F4A32;
+  color: var(--dark-green);
   background: #FFFFFF;
 
-  border: 1.5px solid #D8DFD2;
+  border: 1.5px solid rgba(74, 93, 63, 0.2);
   border-radius: 10px;
 
   outline: none;
@@ -277,8 +279,8 @@
 }
 
 .ck-schedule-field input:focus {
-  border-color: #556B4F;
-  box-shadow: 0 0 0 3px rgba(85, 107, 79, 0.12);
+  border-color: var(--secondary-color);
+  box-shadow: 0 0 0 3px rgba(74, 93, 63, 0.12);
 }
 
 @media (max-width: 420px) {
@@ -293,11 +295,13 @@
 
 .ck-payment-card {
 
-  background: #FFFFFF;
-  border: 1.5px solid #E3E6DC;
+  background: rgba(255, 255, 250, 0.96);
+  border: 1.5px solid rgba(74, 93, 63, 0.12);
   border-radius: 12px;
 
   overflow: hidden;
+
+  box-shadow: 0 4px 12px rgba(31, 52, 40, 0.04);
 }
 
 /* HEAD */
@@ -320,8 +324,8 @@
   align-items: center;
   justify-content: center;
 
-  background: #EAF1DF;
-  color: #456A4C;
+  background: rgba(74, 93, 63, 0.12);
+  color: var(--secondary-color);
 
   border-radius: 10px;
 
@@ -340,13 +344,13 @@
 
   font-size: 0.92rem;
   font-weight: 700;
-  color: #2F4A32;
+  color: var(--dark-green);
 }
 
 .ck-payment-desc {
 
   font-size: 0.78rem;
-  color: #7A8574;
+  color: var(--text-muted);
 }
 
 /* BODY */
@@ -355,9 +359,9 @@
 
   padding: 0.9rem 1.1rem 1.1rem;
 
-  border-top: 1px solid #E3E6DC;
+  border-top: 1px solid rgba(74, 93, 63, 0.1);
 
-  background: #FAFAF7;
+  background: rgba(244, 249, 246, 0.6);
 }
 
 .ck-payment-label {
@@ -367,7 +371,7 @@
   font-size: 0.78rem;
   font-weight: 700;
 
-  color: #2F4A32;
+  color: var(--dark-green);
 
   margin-bottom: 0.45rem;
 }
@@ -381,10 +385,10 @@
   font-family: inherit;
   font-size: 0.88rem;
 
-  color: #2F4A32;
+  color: var(--dark-green);
   background: #FFFFFF;
 
-  border: 1.5px solid #D8DFD2;
+  border: 1.5px solid rgba(74, 93, 63, 0.2);
   border-radius: 10px;
 
   outline: none;
@@ -392,7 +396,7 @@
   appearance: none;
   -webkit-appearance: none;
 
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23556B4F' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234A5D3F' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.9rem center;
   padding-right: 2.4rem;
@@ -404,13 +408,13 @@
 
 .ck-bank-select:hover {
 
-  border-color: #A8BE9A;
+  border-color: var(--primary-color);
 }
 
 .ck-bank-select:focus {
 
-  border-color: #556B4F;
-  box-shadow: 0 0 0 3px rgba(85, 107, 79, 0.12);
+  border-color: var(--secondary-color);
+  box-shadow: 0 0 0 3px rgba(74, 93, 63, 0.12);
 }
 
 .ck-bank-select.invalid {
@@ -431,18 +435,19 @@
   padding: 0.65rem 0;
 
   font-size: 0.88rem;
-  color: #5C6E5A;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
 .ck-summary-total {
   padding-top: 1rem;
   margin-top: 0.5rem;
 
-  border-top: 1.5px solid #E3E6DC;
+  border-top: 1.5px solid rgba(74, 93, 63, 0.15);
 
   font-size: 1.05rem;
   font-weight: 800;
-  color: #2F4A32;
+  color: var(--dark-green);
 }
 
 .ck-summary-total span:last-child {
@@ -460,7 +465,7 @@
 
   padding: 1.1rem;
 
-  background: #7A8E6F;
+  background: var(--secondary-color);
   color: #FFFFFF;
 
   border: none;
@@ -480,13 +485,13 @@
     opacity 0.2s ease,
     box-shadow 0.2s ease;
 
-  box-shadow: 0 6px 18px rgba(122, 142, 111, 0.28);
+  box-shadow: 0 6px 18px rgba(74, 93, 63, 0.28);
 }
 
 .ck-place-btn:hover:not(:disabled) {
-  background: #556B4F;
+  background: var(--dark-green);
   transform: translateY(-1px);
-  box-shadow: 0 10px 24px rgba(85, 107, 79, 0.32);
+  box-shadow: 0 10px 24px rgba(31, 52, 40, 0.32);
 }
 
 .ck-place-btn:disabled {
@@ -512,7 +517,7 @@
   border: 1px solid rgba(176, 58, 58, 0.2);
 
   font-size: 0.85rem;
-  font-weight: 500;
+  font-weight: 600;
 
   text-align: center;
 }
@@ -584,7 +589,7 @@
   background: transparent;
   border: none;
 
-  color: #7A8574;
+  color: var(--text-muted);
 
   border-radius: 50%;
 
@@ -594,21 +599,21 @@
 }
 
 .ck-modal-close:hover {
-  background: #EFEAE0;
-  color: #2F4A32;
+  background: rgba(74, 93, 63, 0.1);
+  color: var(--dark-green);
 }
 
 .ck-modal-card h2 {
   font-size: 1.35rem;
   font-weight: 800;
-  color: #2F4A32;
+  color: var(--dark-green);
 
   margin-bottom: 0.35rem;
 }
 
 .ck-modal-desc {
   font-size: 0.85rem;
-  color: #7A8574;
+  color: var(--text-muted);
 
   margin-bottom: 1.25rem;
 }
@@ -623,8 +628,8 @@
   display: block;
 
   font-size: 0.8rem;
-  font-weight: 600;
-  color: #2F4A32;
+  font-weight: 700;
+  color: var(--dark-green);
 
   margin-bottom: 0.4rem;
 }
@@ -637,10 +642,10 @@
   font-family: inherit;
   font-size: 0.9rem;
 
-  color: #2F4A32;
+  color: var(--dark-green);
   background: #FFFFFF;
 
-  border: 1.5px solid #D8DFD2;
+  border: 1.5px solid rgba(74, 93, 63, 0.2);
   border-radius: 10px;
 
   outline: none;
@@ -653,8 +658,8 @@
 }
 
 .ck-field input:focus {
-  border-color: #556B4F;
-  box-shadow: 0 0 0 3px rgba(85, 107, 79, 0.12);
+  border-color: var(--secondary-color);
+  box-shadow: 0 0 0 3px rgba(74, 93, 63, 0.12);
 }
 
 .ck-field input.invalid {
@@ -670,7 +675,7 @@
   margin-top: 0.3rem;
 
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: 600;
   color: #D32F2F;
 }
 
@@ -706,25 +711,25 @@
 
 .ck-btn-cancel {
   background: #FFFFFF;
-  color: #556B4F;
-  border: 1.5px solid #D8DFD2;
+  color: var(--secondary-color);
+  border: 1.5px solid rgba(74, 93, 63, 0.2);
 }
 
 .ck-btn-cancel:hover {
-  background: #F7F7F3;
-  border-color: #A8BE9A;
+  background: rgba(74, 93, 63, 0.06);
+  border-color: var(--primary-color);
 }
 
 .ck-btn-continue {
-  background: #7A8E6F;
+  background: var(--secondary-color);
   color: #FFFFFF;
   border: none;
 
-  box-shadow: 0 6px 16px rgba(122, 142, 111, 0.28);
+  box-shadow: 0 6px 16px rgba(74, 93, 63, 0.28);
 }
 
 .ck-btn-continue:hover {
-  background: #556B4F;
+  background: var(--dark-green);
   transform: translateY(-1px);
 }
 
