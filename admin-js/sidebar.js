@@ -14,7 +14,7 @@ function createSidebar(activePage) {
 
   const nav = [
     { id: 'dashboard', label: 'Dashboard',        icon: 'fa-chart-line',      href: 'admin-dashboard.html',  badge: null },
-    { id: 'orders',    label: 'Order Approval',   icon: 'fa-clipboard-check', href: 'admin-orders.html',     badge: pendingOrders },
+    { id: 'orders',    label: 'Order Management',   icon: 'fa-clipboard-check', href: 'admin-orders.html',     badge: pendingOrders },
     { id: 'menu',      label: 'Menu Management',  icon: 'fa-utensils',        href: 'admin-menu.html',       badge: null },
     { id: 'customers', label: 'Customers',         icon: 'fa-users',           href: 'admin-customers.html',  badge: null },
     { id: 'reports',   label: 'Reports',           icon: 'fa-chart-bar',       href: 'admin-reports.html',    badge: null },

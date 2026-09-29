@@ -740,6 +740,166 @@ revoke all on function public.get_staff_orders(integer, integer, text, text) fro
 grant execute on function public.get_staff_orders(integer, integer, text, text) to authenticated;
 
 -- =========================================================
+-- RPC: paginated customer aggregation for Admin Customers
+-- =========================================================
+drop function if exists public.get_admin_customers(integer, integer, text);
+
+create or replace function public.get_admin_customers(
+  p_page integer default 1,
+  p_page_size integer default 12,
+  p_search text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_page integer := greatest(coalesce(p_page, 1), 1);
+  v_page_size integer := least(greatest(coalesce(p_page_size, 12), 1), 100);
+  v_search text := nullif(lower(btrim(coalesce(p_search, ''))), '');
+  v_total_count integer;
+  v_total_orders integer;
+  v_total_revenue numeric(12,2);
+begin
+  if not public.is_admin() then
+    raise exception 'Not authorized to view customers';
+  end if;
+
+  with customer_groups as (
+    select case
+      when nullif(btrim(o.customer_email), '') is not null then 'email:' || lower(btrim(o.customer_email))
+      when nullif(btrim(o.customer_phone), '') is not null then 'phone:' || btrim(o.customer_phone)
+      else 'order:' || o.id::text
+    end as customer_key,
+    o.customer_name,
+    o.customer_email,
+    o.customer_phone,
+    o.total,
+    o.created_at
+    from public.orders o
+  )
+  select count(*)::integer
+  into v_total_count
+  from (
+    select customer_key
+    from customer_groups
+    group by customer_key
+    having v_search is null or bool_or(
+      lower(coalesce(customer_name, '')) like '%' || v_search || '%'
+      or lower(coalesce(customer_email, '')) like '%' || v_search || '%'
+      or lower(coalesce(customer_phone, '')) like '%' || v_search || '%'
+    )
+  ) grouped_customers;
+
+  select count(*)::integer, coalesce(sum(o.total), 0)::numeric(12,2)
+  into v_total_orders, v_total_revenue
+  from public.orders o;
+
+  return jsonb_build_object(
+    'page', v_page,
+    'page_size', v_page_size,
+    'total_count', v_total_count,
+    'total_pages', case when v_total_count = 0 then 0 else ceil(v_total_count::numeric / v_page_size)::integer end,
+    'total_orders', v_total_orders,
+    'total_revenue', v_total_revenue,
+    'customers', coalesce((
+      with customer_groups as (
+        select case
+          when nullif(btrim(o.customer_email), '') is not null then 'email:' || lower(btrim(o.customer_email))
+          when nullif(btrim(o.customer_phone), '') is not null then 'phone:' || btrim(o.customer_phone)
+          else 'order:' || o.id::text
+        end as customer_key,
+        o.customer_name,
+        o.customer_email,
+        o.customer_phone,
+        o.total,
+        o.created_at
+        from public.orders o
+      )
+      select jsonb_agg(customer_row order by customer_row.last_order_at desc)
+      from (
+        select
+          customer_key,
+          (array_agg(customer_name order by created_at desc))[1] as name,
+          (array_agg(nullif(customer_email, '') order by created_at desc))[1] as email,
+          (array_agg(nullif(customer_phone, '') order by created_at desc))[1] as phone,
+          count(*)::integer as order_count,
+          coalesce(sum(total), 0)::numeric(12,2) as total_spent,
+          max(created_at) as last_order_at
+        from customer_groups
+        group by customer_key
+        having v_search is null or bool_or(
+          lower(coalesce(customer_name, '')) like '%' || v_search || '%'
+          or lower(coalesce(customer_email, '')) like '%' || v_search || '%'
+          or lower(coalesce(customer_phone, '')) like '%' || v_search || '%'
+        )
+        order by last_order_at desc
+        limit v_page_size
+        offset (v_page - 1) * v_page_size
+      ) customer_row
+    ), '[]'::jsonb)
+  );
+end;
+$$;
+
+revoke all on function public.get_admin_customers(integer, integer, text) from public;
+grant execute on function public.get_admin_customers(integer, integer, text) to authenticated;
+
+-- =========================================================
+-- RPC: customer order history for Admin Customers
+-- =========================================================
+drop function if exists public.get_admin_customer_orders(text);
+
+create or replace function public.get_admin_customer_orders(p_customer_key text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Not authorized to view customer orders';
+  end if;
+
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id', o.id,
+      'order_number', o.order_number,
+      'customer_name', o.customer_name,
+      'customer_email', o.customer_email,
+      'customer_phone', o.customer_phone,
+      'total', o.total,
+      'payment_method', o.payment_method,
+      'pickup_mode', o.pickup_mode,
+      'pickup_time', o.pickup_time,
+      'status', o.status,
+      'created_at', o.created_at,
+      'items', coalesce((
+        select jsonb_agg(jsonb_build_object(
+          'name', i.name,
+          'quantity', i.quantity,
+          'line_total', i.line_total
+        ) order by i.created_at asc)
+        from public.order_items i
+        where i.order_id = o.id
+      ), '[]'::jsonb)
+    ) order by o.created_at desc)
+    from public.orders o
+    where case
+      when p_customer_key like 'email:%' then 'email:' || lower(btrim(o.customer_email)) = p_customer_key
+      when p_customer_key like 'phone:%' then 'phone:' || btrim(o.customer_phone) = p_customer_key
+      when p_customer_key like 'order:%' then 'order:' || o.id::text = p_customer_key
+      else false
+    end
+  ), '[]'::jsonb);
+end;
+$$;
+
+revoke all on function public.get_admin_customer_orders(text) from public;
+grant execute on function public.get_admin_customer_orders(text) to authenticated;
+
+-- =========================================================
 -- RPC: staff/admin update order status
 -- =========================================================
 create or replace function public.set_order_status(
