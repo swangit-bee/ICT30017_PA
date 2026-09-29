@@ -83,7 +83,7 @@ const totalPrice =
 ========================================================= */
 
 const SPOONACULAR_API_KEY =
-  'YOUR_SPOONACULAR_API_KEY'; // 🔴 REPLACE WITH YOUR KEY
+  '0572bf5ca2a34a6bbf7bc98fc7c15b9b'; 
 
 let calorieCache = {};
 
@@ -186,9 +186,9 @@ async function fetchCalories(itemName) {
 }
 
 
-/* =========================================================
+/* 
    CALORIE ADJUSTMENTS
-========================================================= */
+*/
 
 const MILK_CALORIES = {
 
@@ -206,9 +206,9 @@ const ADDON_CALORIES = {
 };
 
 
-/* =========================================================
+/* 
    CALCULATE ITEM CALORIES
-========================================================= */
+*/
 
 async function calculateItemCalories(item) {
 
