@@ -10,6 +10,102 @@ let progressInterval = null;
 let pollingInterval = null;
 let currentOrderData = null;
 
+/* =========================================================
+   CONFIRMATION BANNER — populate from sessionStorage (demo)
+========================================================= */
+
+function populateConfirmationBanner() {
+
+  const numEl   = document.getElementById('confirm-order-num');
+  const pickEl  = document.getElementById('confirm-pickup-label');
+  const noteEl  = document.getElementById('confirm-pickup-note');
+  const bannerEl = document.getElementById('confirm-banner');
+
+  if (!bannerEl) return;
+
+  const orderNumber =
+    sessionStorage.getItem('last_order_number') || '';
+
+  const pickupMode =
+    sessionStorage.getItem('checkout_pickup_mode') || 'asap';
+
+  const pickupDate =
+    sessionStorage.getItem('checkout_pickup_date') || '';
+
+  const pickupTime =
+    sessionStorage.getItem('checkout_pickup_time') || '';
+
+  /* If no order number in session, hide banner (direct visit) */
+
+  if (!orderNumber) {
+    bannerEl.style.display = 'none';
+    return;
+  }
+
+  /* Set order number */
+
+  if (numEl) numEl.textContent = orderNumber;
+
+  /* Pickup label */
+
+  if (pickEl) {
+    pickEl.textContent =
+      pickupMode === 'schedule' ? 'Scheduled Pickup' : 'Ready Now';
+  }
+
+  /* Pickup note */
+
+  if (noteEl) {
+
+    if (pickupMode === 'schedule' && pickupDate && pickupTime) {
+
+      const d = new Date(`${pickupDate}T${pickupTime}`);
+
+      noteEl.textContent = `Scheduled for ${d.toLocaleString('en-MY', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      })}`;
+
+    } else {
+
+      noteEl.textContent = 'Estimated preparation: 5–10 minutes';
+    }
+  }
+
+  /* Also try to fill existing #orderId and #queueNumberHero if present */
+
+  const trackingOrderId = document.getElementById('orderId');
+
+  if (trackingOrderId && orderNumber) {
+    trackingOrderId.textContent = orderNumber;
+  }
+
+  const queueNumber = sessionStorage.getItem('last_queue_number');
+
+  const heroQueue = document.getElementById('queueNumberHero');
+
+  if (heroQueue && queueNumber) {
+    heroQueue.textContent = `#${String(queueNumber).padStart(3, '0')}`;
+  }
+
+  const smallQueue = document.getElementById('queueNumber');
+
+  if (smallQueue && queueNumber) {
+    smallQueue.textContent = `#${String(queueNumber).padStart(3, '0')}`;
+  }
+
+  /* Clear cart now that order is placed */
+
+  localStorage.removeItem('cart');
+}
+
+/* Run the banner population first thing */
+
+document.addEventListener('DOMContentLoaded', populateConfirmationBanner);
+
 // ========== CLIENT INITIALIZATION ==========
 function initializeSupabaseClient() {
   if (supabaseClient) {

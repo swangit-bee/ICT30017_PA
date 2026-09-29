@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Confirmed - M Coffee</title>
+
+  <link rel="icon" type="image/png" href="assets/images/Mcafe_logo.png">
+
+  <link rel="stylesheet" href="customer_css/layout.css">
+  <link rel="stylesheet" href="customer_css/components.css">
+  <link rel="stylesheet" href="customer_css/order-confirm.css">
+
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+
+<body class="confirm-body">
+
+  <!-- TOP BAR -->
+  <div class="confirm-topbar">
+    <a href="menu.html" class="confirm-back">
+      <i class="ph ph-arrow-left"></i>
+      <span>Home</span>
+    </a>
+  </div>
+
+  <main class="confirm-page">
+
+    <!-- GREEN CHECK ICON -->
+    <div class="confirm-icon-wrap">
+      <div class="confirm-icon">
+        <i class="ph ph-check"></i>
+      </div>
+    </div>
+
+    <!-- TITLE -->
+    <h1 class="confirm-title">Order Confirmed!</h1>
+
+    <p class="confirm-subtitle">
+      Order Number <strong id="confirm-order-num">#MC-0000</strong>
+    </p>
+
+    <!-- INFO CARD -->
+    <div class="confirm-card">
+
+      <div class="confirm-row">
+        <span class="confirm-label">Status</span>
+        <span class="confirm-status-pill" id="confirm-status">QUEUED</span>
+      </div>
+
+      <div class="confirm-divider"></div>
+
+      <div class="confirm-row confirm-row-col">
+        <span class="confirm-label">Pickup</span>
+        <span class="confirm-value" id="confirm-pickup">Ready Now</span>
+        <span class="confirm-note" id="confirm-pickup-note">
+          Estimated preparation: 5–10 minutes
+        </span>
+      </div>
+
+    </div>
+
+    <!-- TRACK BUTTON -->
+    <a href="tracking.html" class="confirm-track-btn">
+      Track My Order
+    </a>
+
+  </main>
+
+  <!-- SCRIPTS -->
+  <script src="customer_js/order-confirm.js"></script>
+
+</body>
+</html>

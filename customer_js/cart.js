@@ -1,1137 +1,455 @@
 /* =========================================================
-   CART SYSTEM
+   CART & CHECKOUT
+   Cart → Place Order → Contact Modal → Tracking
 ========================================================= */
 
-let cart =
-  JSON.parse(localStorage.getItem('cart'))
-  || [];
+let cart = JSON.parse(localStorage.getItem('cart')) || [];
 
 cart = Array.isArray(cart)
-  ? cart.filter(item => item && typeof item === 'object')
+  ? cart.filter(i => i && typeof i === 'object')
   : [];
 
 localStorage.setItem('cart', JSON.stringify(cart));
 
-let supabaseClient = null;
 /* =========================================================
-   EMAILJS
+   STATE
 ========================================================= */
 
-emailjs.init(
-  'FVayC4kJwEUoTynMh'
-);
-function initializeSupabaseClient() {
+let pickupMode = 'asap';
+let pickupDate = '';
+let pickupTime = '';
 
-  if (supabaseClient) {
+/* =========================================================
+   NAV CART BADGE
+========================================================= */
 
-    return supabaseClient;
-  }
+function updateNavCart() {
 
-  if (
-    typeof window.supabase === 'undefined'
-    || typeof SUPABASE_URL === 'undefined'
-    || typeof SUPABASE_ANON_KEY === 'undefined'
-  ) {
+  const badge = document.getElementById('bottom-nav-cart-count');
+  const total = document.getElementById('bottom-nav-cart-total');
 
-    return null;
-  }
+  if (!badge || !total) return;
 
-  if (typeof window.supabase.createClient === 'function') {
+  let items = 0;
+  let price = 0;
 
-    supabaseClient =
-      window.supabase.createClient(
-        SUPABASE_URL,
-        SUPABASE_ANON_KEY
-      );
+  cart.forEach(item => {
+    const qty = Number(item.quantity) || 0;
+    const unit = Number(item.price) || 0;
+    items += qty;
+    price += qty * unit;
+  });
 
-  } else {
-
-    supabaseClient =
-      window.supabaseClient || null;
-  }
-
-  if (supabaseClient) {
-
-    window.supabaseClient = supabaseClient;
-  }
-
-  return supabaseClient;
+  badge.textContent = items;
+  total.textContent = `RM ${price.toFixed(2)}`;
 }
 
-
 /* =========================================================
-   DOM
-========================================================= */
-
-const cartItemsContainer =
-  document.getElementById('cart-items');
-
-const subtotalPrice =
-  document.getElementById('subtotal-price');
-
-const sstPrice =
-  document.getElementById('sst-price');
-
-const totalPrice =
-  document.getElementById('total-price');
-
-
-/* =========================================================
-   SAVE CART
-========================================================= */
-
-function saveCart() {
-
-  localStorage.setItem(
-    'cart',
-    JSON.stringify(cart)
-  );
-
-  updateCartBadge();
-}
-
-
-/* =========================================================
-   UPDATE BADGE
-========================================================= */
-
-function updateCartBadge() {
-
-  const badge =
-    document.getElementById(
-      'global-cart-count'
-    );
-
-  if (!badge) return;
-
-  // Ensure we only count valid cart items
-  const items = Array.isArray(cart)
-    ? cart.filter(i => i && typeof i === 'object')
-    : [];
-
-  const totalItems = items.reduce(
-    (sum, item) => sum + (Number(item.quantity) || 0),
-    0
-  );
-
-  badge.innerText = totalItems;
-}
-
-
-/* =========================================================
-   RENDER CART
+   RENDER ITEMS
 ========================================================= */
 
 function renderCart() {
 
-  if (!cartItemsContainer) return;
+  const container = document.getElementById('cart-items');
+  const emptyBox  = document.getElementById('cart-empty');
+  const subtotalEl = document.getElementById('ck-subtotal');
+  const totalEl    = document.getElementById('ck-total');
+  const placeBtn   = document.getElementById('ck-place-btn');
 
-  /* =========================================================
-     EMPTY CART
-  ========================================================= */
+  if (!container || !emptyBox) return;
+
+  container.innerHTML = '';
 
   if (cart.length === 0) {
 
-    /* HIDE CHECKOUT SECTIONS */
+    emptyBox.style.display = 'block';
 
-    const cartBoxes =
-      document.querySelectorAll(
-        '.cart-left .cart-box'
-      );
-
-    cartBoxes.forEach((box, index) => {
-
-      /* KEEP ONLY FIRST BOX */
-
-      if (index !== 0) {
-
-        box.style.display = 'none';
-      }
-    });
-
-    /* HIDE SUMMARY */
-
-    const summary =
-      document.querySelector(
-        '.cart-right'
-      );
-
-    if (summary) {
-
-      summary.style.display = 'none';
-    }
-
-    /* EMPTY STATE */
-
-    cartItemsContainer.innerHTML = `
-
-      <div class="empty-cart">
-
-        <div class="empty-cart-icon">
-
-          <i class="ph ph-shopping-cart"></i>
-
-        </div>
-
-        <h3>Your cart is empty</h3>
-
-        <p>
-          Add your favorite drinks from our menu to start your order!
-        </p>
-
-        <a
-          href="menu.html"
-          class="btn btn-primary"
-        >
-
-          <i class="ph ph-coffee"></i>
-
-          Browse Menu
-
-        </a>
-
-      </div>
-    `;
-
-    updateSummary();
+    if (subtotalEl) subtotalEl.textContent = 'RM 0.00';
+    if (totalEl) totalEl.textContent = 'RM 0.00';
+    if (placeBtn) placeBtn.disabled = true;
 
     return;
   }
 
-  /* =========================================================
-     SHOW CHECKOUT SECTIONS
-  ========================================================= */
-
-  const cartBoxes =
-    document.querySelectorAll(
-      '.cart-left .cart-box'
-    );
-
-  cartBoxes.forEach(box => {
-
-    box.style.display = '';
-  });
-
-  const summary =
-    document.querySelector(
-      '.cart-right'
-    );
-
-  if (summary) {
-
-    summary.style.display = '';
-  }
-
-  /* ITEMS */
-
-  cartItemsContainer.innerHTML =
-    cart.map((item, index) => {
-
-      const itemPrice =
-  Number(item.price || 0);
-
-const itemQty =
-  Number(item.quantity || 1);
-
-const itemTotal =
-  itemPrice * itemQty;
-
-      return `
-
-        <div class="cart-item">
-
-          <!-- IMAGE -->
-          <img
-            src="${item.image}"
-            alt="${item.name}"
-            class="cart-item-image"
-          >
-
-          <!-- INFO -->
-          <div class="cart-item-info">
-
-            <h3 class="cart-item-name">
-              ${item.name}
-            </h3>
-
-            <p class="cart-item-price">
-              RM ${Number(item.price || 0).toFixed(2)}
-            </p>
-
-            <!-- TAGS -->
-            <div class="cart-tags">
-
-              ${
-                item.temperature
-                ? `
-                  <span class="cart-tag">
-                    ${item.temperature}
-                  </span>
-                `
-                : ''
-              }
-
-              ${
-                item.milk
-                ? `
-                  <span class="cart-tag">
-                    ${item.milk}
-                  </span>
-                `
-                : ''
-              }
-
-              ${
-                item.addons?.map(addon => `
-
-                  <span class="cart-tag addon-tag">
-
-                    ${addon}
-
-                    <button
-                      class="addon-remove-btn"
-                      onclick="removeAddon(${index}, '${addon}')"
-                    >
-
-                      <i class="ph ph-x"></i>
-
-                    </button>
-
-                  </span>
-
-                `).join('')
-              }
-
-            </div>
-
-            <!-- NOTES -->
-            ${
-              item.notes
-              ? `
-                <p class="cart-notes">
-                  "${item.notes}"
-                </p>
-              `
-              : ''
-            }
-
-          </div>
-
-          <!-- ACTIONS -->
-          <div class="cart-item-actions">
-
-            <!-- QUANTITY -->
-            <div class="modal-qty-control">
-
-              <button
-                class="modal-qty-btn"
-                onclick="changeCartQty(${index}, -1)"
-              >
-
-                <i class="ph ph-minus"></i>
-
-              </button>
-
-              <span class="modal-qty-val">
-                ${item.quantity}
-              </span>
-
-              <button
-                class="modal-qty-btn"
-                onclick="changeCartQty(${index}, 1)"
-              >
-
-                <i class="ph ph-plus"></i>
-
-              </button>
-
-            </div>
-
-            <!-- TOTAL -->
-            <div class="item-total">
-
-              RM ${Number(itemTotal || 0).toFixed(2)}
-
-            </div>
-
-            <!-- EDIT -->
-            <button
-              class="edit-btn"
-              onclick="editCartItem(${index})"
-            >
-
-              <i class="ph ph-pencil-simple"></i>
-
-              Edit
-
-            </button>
-
-            <!-- REMOVE -->
-            <button
-              class="remove-btn"
-              onclick="removeCartItem(${index})"
-            >
-
-              <i class="ph ph-trash"></i>
-
-              Remove
-
-            </button>
-
-          </div>
-
-        </div>
-      `;
-    }).join('');
-
-  updateSummary();
-}
-/* =========================================================
-   REMOVE ADDON
-========================================================= */
-
-window.removeAddon = function(index, addonName) {
-
-  const addonPrices = {
-
-    'Choco chip': 2,
-    'Sauce / syrup': 2,
-    'Coffee shot': 2.5,
-    'Whipping Cream': 2.5
-  };
-
-  const item = cart[index];
-
-  item.addons =
-    item.addons.filter(
-      addon => addon !== addonName
-    );
-
-  const addonPrice =
-    addonPrices[addonName] || 0;
-
-  item.price =
-    Math.max(
-      0,
-      item.price - addonPrice
-    );
-
-  saveCart();
-
-  renderCart();
-};
-
-/* =========================================================
-   EDIT ITEM
-========================================================= */
-
-window.editCartItem = function(index) {
-
-  localStorage.setItem(
-    'editingCartItem',
-    JSON.stringify({
-
-      item: cart[index],
-
-      index: index,
-
-      fromEdit: true
-    })
-  );
-
-  window.location.href =
-    'menu.html';
-};
-
-
-/* =========================================================
-   UPDATE SUMMARY
-========================================================= */
-
-function updateSummary() {
+  emptyBox.style.display = 'none';
+  if (placeBtn) placeBtn.disabled = false;
 
   let subtotal = 0;
 
   cart.forEach(item => {
 
-   subtotal +=
-  Number(item.price || 0)
-  *
-  Number(item.quantity || 1);
+    const qty = Number(item.quantity) || 1;
+    const unit = Number(item.price) || 0;
+    const line = qty * unit;
+
+    subtotal += line;
+
+    const metaParts = [];
+    if (item.temperature) metaParts.push(item.temperature);
+    if (item.milk) metaParts.push(item.milk);
+    if (item.addons?.length) metaParts.push(item.addons.join(', '));
+
+    const card = document.createElement('div');
+    card.className = 'ck-item';
+
+    card.innerHTML = `
+      <img
+        src="${item.image || ''}"
+        alt="${item.name || 'Item'}"
+        class="ck-item-img"
+        onerror="this.style.display='none'"
+      >
+      <div class="ck-item-info">
+        <div class="ck-item-name">${item.name || 'Item'}</div>
+        <div class="ck-item-meta">
+          ${metaParts.join(' • ') || 'No customization'}
+        </div>
+      </div>
+      <div class="ck-item-qty">×${qty}</div>
+      <div class="ck-item-price">RM ${line.toFixed(2)}</div>
+    `;
+
+    container.appendChild(card);
   });
 
-  const total =
-  subtotal;
-
-subtotalPrice.innerText =
-  `RM ${Number(subtotal || 0).toFixed(2)}`;
-
-if (sstPrice) {
-
-  sstPrice.innerText = 'RM 0.00';
+  if (subtotalEl) subtotalEl.textContent = `RM ${subtotal.toFixed(2)}`;
+  if (totalEl)    totalEl.textContent    = `RM ${subtotal.toFixed(2)}`;
 }
 
-totalPrice.innerText =
-  `RM ${Number(total || 0).toFixed(2)}`;
+/* =========================================================
+   PICKUP OPTIONS
+========================================================= */
+
+function setPickupMode(mode) {
+
+  pickupMode = mode;
+
+  const readyBtn = document.getElementById('ck-pickup-ready');
+  const scheduleBtn = document.getElementById('ck-pickup-schedule');
+  const scheduleBox = document.getElementById('ck-schedule');
+
+  if (!readyBtn || !scheduleBtn || !scheduleBox) return;
+
+  readyBtn.classList.toggle('active', mode === 'asap');
+  scheduleBtn.classList.toggle('active', mode === 'schedule');
+
+  scheduleBox.style.display = mode === 'schedule' ? 'grid' : 'none';
+
+  if (mode === 'asap') {
+    pickupDate = '';
+    pickupTime = '';
+  }
 }
 
+function setMinPickupDate() {
+
+  const dateEl = document.getElementById('ck-pickup-date');
+
+  if (!dateEl) return;
+
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+
+  dateEl.min = `${year}-${month}-${day}`;
+}
 
 /* =========================================================
-   CHANGE QUANTITY
+   ERROR HELPERS
 ========================================================= */
 
-window.changeCartQty = function(index, change) {
+function showCartError(message) {
 
-  cart[index].quantity += change;
+  const el = document.getElementById('ck-cart-error');
 
-  if (cart[index].quantity <= 0) {
+  if (!el) return;
 
-    cart.splice(index, 1);
-  }
+  el.textContent = message;
+  el.style.display = 'block';
 
-  saveCart();
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
 
-  renderCart();
-};
+function hideCartError() {
 
+  const el = document.getElementById('ck-cart-error');
+  if (el) el.style.display = 'none';
+}
 
 /* =========================================================
-   REMOVE ITEM
+   CONTACT MODAL
 ========================================================= */
 
-window.removeCartItem = function(index) {
+function openContactModal() {
 
-  cart.splice(index, 1);
+  const modal = document.getElementById('ck-contact-modal');
+  if (!modal) return;
 
-  saveCart();
+  modal.classList.add('open');
 
-  renderCart();
-};
+  const nameEl = document.getElementById('ck-name');
+  const emailEl = document.getElementById('ck-email');
+  const phoneEl = document.getElementById('ck-phone');
 
+  if (nameEl) nameEl.value = sessionStorage.getItem('checkout_name') || '';
+  if (emailEl) emailEl.value = sessionStorage.getItem('checkout_email') || '';
+  if (phoneEl) phoneEl.value = sessionStorage.getItem('checkout_phone') || '';
 
-/* =========================================================
-   PAYMENT METHOD
-========================================================= */
+  clearFieldErrors();
+}
 
-window.selectPaymentMethod = function(type) {
+function closeContactModal() {
 
-  const fpxBtn =
-    document.getElementById(
-      'payment-fpx'
-    );
+  const modal = document.getElementById('ck-contact-modal');
+  if (modal) modal.classList.remove('open');
+}
 
-  const ewalletBtn =
-    document.getElementById(
-      'payment-ewallet'
-    );
+function clearFieldErrors() {
 
-  const bankWrapper =
-    document.getElementById(
-      'bank-select-wrapper'
-    );
+  ['ck-name', 'ck-email', 'ck-phone'].forEach(id => {
 
-  const ewalletWrapper =
-    document.getElementById(
-      'ewallet-select-wrapper'
-    );
+    const input = document.getElementById(id);
+    const errId = `${id}-error`;
+    const err = document.getElementById(errId);
 
-  /* RESET */
-
-  fpxBtn.classList.remove(
-    'active'
-  );
-
-  ewalletBtn.classList.remove(
-    'active'
-  );
-
-  bankWrapper.classList.remove(
-    'active'
-  );
-
-  ewalletWrapper.classList.remove(
-    'active'
-  );
-
-  /* SHOW SELECTED */
-
-  if (type === 'fpx') {
-
-    fpxBtn.classList.add(
-      'active'
-    );
-
-    bankWrapper.classList.add(
-      'active'
-    );
-
-  } else {
-
-    ewalletBtn.classList.add(
-      'active'
-    );
-
-    ewalletWrapper.classList.add(
-      'active'
-    );
-  }
-};
-
-
-
-
-/* =========================================================
-   TIME OPTIONS
-========================================================= */
-
-function generateTimeOptions() {
-
-  const select =
-    document.getElementById('pickup-time');
-
-  if (!select) return;
-
-  const times = [];
-
-  for (let hour = 8; hour <= 16; hour++) {
-
-    ['00', '30'].forEach(min => {
-
-      if (
-        hour === 16
-        &&
-        min === '30'
-      ) return;
-
-      const formatted =
-        `${hour.toString().padStart(2,'0')}:${min}`;
-
-      times.push(formatted);
-    });
-  }
-
-  select.innerHTML =
-    `
-      <option value="">
-        Choose a time...
-      </option>
-    `;
-
-  times.forEach(time => {
-
-    select.innerHTML += `
-      <option value="${time}">
-        ${time}
-      </option>
-    `;
+    if (input) input.classList.remove('invalid');
+    if (err) err.textContent = '';
   });
 }
 
+function showFieldError(fieldId, message) {
 
-/* =========================================================
-   VALIDATION
-========================================================= */
+  const input = document.getElementById(fieldId);
+  const err = document.getElementById(`${fieldId}-error`);
 
-function validateCheckout() {
+  if (input) input.classList.add('invalid');
+  if (err) err.textContent = message;
+}
+
+function validateContact() {
+
+  clearFieldErrors();
 
   let valid = true;
 
-  const name =
-    document.getElementById('customer-name');
+  const name  = document.getElementById('ck-name')?.value.trim() || '';
+  const email = document.getElementById('ck-email')?.value.trim() || '';
+  const phone = document.getElementById('ck-phone')?.value.trim() || '';
 
-  const email =
-    document.getElementById('customer-email');
-
-  const phone =
-    document.getElementById('customer-phone');
-
-
-  /* RESET */
-
-  document
-    .querySelectorAll('.form-error')
-    .forEach(error => {
-
-      error.innerText = '';
-    });
-
-  document
-    .querySelectorAll('.form-control')
-    .forEach(input => {
-
-      input.classList.remove(
-        'invalid',
-        'valid'
-      );
-    });
-
-  /* NAME */
-
-  if (name.value.trim() === '') {
-
-    showError(
-      name,
-      'name-error',
-      'Please enter your name.'
-    );
-
+  if (!name) {
+    showFieldError('ck-name', 'Please enter your full name.');
     valid = false;
-
-  } else {
-
-    name.classList.add('valid');
   }
 
-  /* EMAIL */
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  const emailRegex =
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-  if (
-    !emailRegex.test(email.value)
-  ) {
-
-    showError(
-      email,
-      'email-error',
-      'Enter a valid email.'
-    );
-
+  if (!email || !emailRegex.test(email)) {
+    showFieldError('ck-email', 'Please enter a valid email address.');
     valid = false;
-
-  } else {
-
-    email.classList.add('valid');
   }
 
-  /* PHONE */
+  const phoneRegex = /^[0-9]{9,12}$/;
 
-  const phoneRegex =
-    /^[0-9]{9,12}$/;
-
-  if (
-    !phoneRegex.test(phone.value)
-  ) {
-
-    showError(
-      phone,
-      'phone-error',
-      'Enter a valid phone number.'
-    );
-
+  if (!phone || !phoneRegex.test(phone)) {
+    showFieldError('ck-phone', 'Please enter a valid phone number (9–12 digits).');
     valid = false;
-
-  } else {
-
-    phone.classList.add('valid');
   }
 
+  if (!valid) return null;
 
-  return valid;
-}
-
-
-/* =========================================================
-   SHOW ERROR
-========================================================= */
-
-function showError(
-  input,
-  errorId,
-  message
-) {
-
-  input.classList.add('invalid');
-
-  document.getElementById(
-    errorId
-  ).innerText = message;
+  return { name, email, phone };
 }
 
 /* =========================================================
-   SEND RECEIPT EMAIL
+   PLACE ORDER — validates cart + pickup + bank
 ========================================================= */
 
-async function sendReceiptEmail(order) {
+function handlePlaceOrder() {
 
-  if (!order) return;
+  hideCartError();
 
-  try {
-
-    const BASE_URL =
-      'https://symptom-musty-rockstar.ngrok-free.dev';
-
-    const templateParams = {
-
-      customer_name:
-        order.customer_name || 'Customer',
-
-      email:
-        order.customer_email || '',
-
-      order_id:
-        order.order_number
-        ||
-        order.order_code
-        ||
-        order.order_id
-        ||
-        '',
-
-      queue_number:
-        order.queue_number || '',
-
-      pickup_location:
-      'Swinburne University, Borneo Atrium (Below The Junction)',
-
-      total_price:
-        Number(order.total || 0).toFixed(2),
-
-      logo_url:
-'https://res.cloudinary.com/dj7porjaj/image/upload/v1779037888/Mcafe_logo_vvsyja.png',
-
-      tracking_url:
-`${BASE_URL}/tracking.html?orderId=${order.order_id}&token=${order.tracking_token}`,
-
-      orders:
-
-        order.items?.map(item => {
-
-          const options =
-            item.options || {};
-
-          const customization = [];
-
-          if (options.temperature) {
-
-            customization.push(
-              options.temperature
-            );
-
-          }
-
-          if (options.milk) {
-
-            customization.push(
-              options.milk
-            );
-
-          }
-
-          if (
-            Array.isArray(options.addons)
-            &&
-            options.addons.length
-          ) {
-
-            customization.push(
-              options.addons.join(', ')
-            );
-
-          }
-
-          if (options.notes) {
-
-            customization.push(
-              `Note: ${options.notes}`
-            );
-
-          }
-
-          return {
-
-            name:
-              item.name || '',
-
-            units:
-              item.quantity || 1,
-
-            price:
-              Number(item.price || 0).toFixed(2),
-
-            customization:
-              customization.join(' • ')
-              || 'No customization'
-
-          };
-
-        }) || []
-
-    };
-
-    await emailjs.send(
-      'service_eex1gag',
-      'template_63k3bbr',
-      templateParams
-    );
-
-    console.log(
-      'Receipt email sent'
-    );
-
-  } catch (error) {
-
-    console.error(
-      'EmailJS Error:',
-      error
-    );
-
-  }
-
-}
-
-
-/* =========================================================
-   CHECKOUT
-========================================================= */
-
-window.confirmCheckout = function() {
-
-  const checkoutBtn =
-    document.querySelector(
-      '.btn.btn-primary.btn-block'
-    );
-
-  const client =
-    initializeSupabaseClient();
+  /* 1. Cart must not be empty */
 
   if (cart.length === 0) {
-
-    alert(
-      'Your cart is empty.'
-    );
-
+    showCartError('Your cart is empty. Add items before placing an order.');
     return;
   }
 
-  if (!validateCheckout()) {
+  /* 2. Pickup validation */
 
-    return;
-  }
+  if (pickupMode === 'schedule') {
 
-  if (!client) {
+    const dateEl = document.getElementById('ck-pickup-date');
+    const timeEl = document.getElementById('ck-pickup-time');
 
-    alert(
-      'Checkout service is not available. Please try again later.'
-    );
+    const date = dateEl?.value || '';
+    const time = timeEl?.value || '';
 
-    return;
-  }
-
-  const name =
-    document.getElementById('customer-name')
-      ?.value
-      .trim();
-
-  const email =
-    document.getElementById('customer-email')
-      ?.value
-      .trim();
-
-  const phone =
-    document.getElementById('customer-phone')
-      ?.value
-      .trim();
-
-  const pickupMode =
-    document
-      .getElementById('pickup-schedule')
-      ?.classList
-      .contains('active')
-      ? 'schedule'
-      : 'asap';
-
-  const pickupDate =
-    document.getElementById('pickup-date')
-      ?.value;
-
-  const pickupTime =
-    document.getElementById('pickup-time')
-      ?.value;
-
-  let pickupDateTime = null;
-
-  if (
-    pickupMode === 'schedule'
-    &&
-    pickupDate
-    &&
-    pickupTime
-  ) {
-
-    pickupDateTime =
-      new Date(
-        `${pickupDate}T${pickupTime}:00`
-      ).toISOString();
-  }
-
-  const paymentMethod =
-    document
-      .getElementById('payment-fpx')
-      ?.classList
-      .contains('active')
-      ? 'fpx'
-      : 'ewallet';
-
-  const bank =
-    document.getElementById('bank-select')
-      ?.value
-      ?.trim();
-
-  const ewallet =
-    document.getElementById('ewallet-select')
-      ?.value
-      ?.trim();
-
-  const paymentDetails =
-    paymentMethod === 'fpx'
-      ? { bank }
-      : { ewallet };
-
-
-  const itemsPayload =
-    cart.map(item => ({
-      name: item.name,
-      price: Number(item.price || 0),
-      quantity: Number(item.quantity || 1),
-      options: {
-        temperature: item.temperature || null,
-        milk: item.milk || null,
-        addons: item.addons || [],
-        notes: item.notes || ''
-      }
-    }));
-
-  if (checkoutBtn) {
-
-    checkoutBtn.disabled = true;
-    checkoutBtn.dataset.originalText =
-      checkoutBtn.innerHTML;
-    checkoutBtn.innerHTML = 'Placing order...';
-  }
-
-  (async () => {
-
-    try {
-
-      const { data, error } =
-        await client.rpc(
-          'create_customer_order',
-          {
-            p_customer_name: name,
-            p_customer_email: email,
-            p_customer_phone: phone,
-            p_pickup_mode: pickupMode,
-            p_pickup_time: pickupDateTime,
-            p_payment_method: paymentMethod,
-            p_payment_details: paymentDetails,
-            p_items: itemsPayload
-          }
-        );
-
-      if (error) {
-
-        throw error;
-      }
-
-      const orderResult =
-        Array.isArray(data)
-          ? data[0]
-          : data;
-
-      if (!orderResult?.order_id) {
-
-        throw new Error(
-          'Order creation returned an empty response.'
-        );
-      }
-
-      localStorage.removeItem('cart');
-      
-      // SEND EMAIL RECEIPT
-      await sendReceiptEmail({
-
-        order_id:
-          orderResult.order_id,
-
-        order_number:
-          orderResult.order_number,
-
-        tracking_token:
-          orderResult.tracking_token,
-
-        customer_name:
-          name,
-
-        customer_email:
-          email,
-
-        queue_number:
-          orderResult.queue_number,
-
-        total:
-          cart.reduce(
-            (sum, item) =>
-              sum +
-              (
-                Number(item.price || 0)
-                *
-                Number(item.quantity || 1)
-              ),
-            0
-          ),
-
-        items:
-          itemsPayload
-
-      });
-
-      const params =
-        new URLSearchParams({
-          orderId: orderResult.order_id,
-          token: orderResult.tracking_token || ''
-        });
-
-      window.location.replace(
-        `tracking.html?${params.toString()}`
-      );
+    if (!date) {
+      showCartError('Please choose a pickup date.');
       return;
-
-    } catch (err) {
-
-      console.error('Checkout failed:', err);
-
-      alert(
-        err?.message
-        ||
-        'Unable to place order right now. Please try again.'
-      );
-
-      if (checkoutBtn) {
-
-        checkoutBtn.disabled = false;
-        checkoutBtn.innerHTML =
-          checkoutBtn.dataset.originalText
-          ||
-          'Place Order';
-      }
     }
-  })();
-};
 
+    if (!time) {
+      showCartError('Please choose a pickup time.');
+      return;
+    }
+
+    pickupDate = date;
+    pickupTime = time;
+  } else {
+    pickupDate = '';
+    pickupTime = '';
+  }
+
+  /* 3. Bank must be selected */
+
+  const bankEl = document.getElementById('ck-bank-select');
+  const bankErr = document.getElementById('ck-bank-error');
+
+  const bank = bankEl?.value || '';
+
+  if (!bank) {
+
+    if (bankEl) bankEl.classList.add('invalid');
+    if (bankErr) bankErr.textContent = 'Please select your bank.';
+
+    showCartError('Please select your bank before placing the order.');
+    return;
+  }
+
+  if (bankEl) bankEl.classList.remove('invalid');
+  if (bankErr) bankErr.textContent = '';
+
+  /* 4. Save pickup + bank to sessionStorage */
+
+  sessionStorage.setItem('checkout_pickup_mode', pickupMode);
+  sessionStorage.setItem('checkout_pickup_date', pickupDate);
+  sessionStorage.setItem('checkout_pickup_time', pickupTime);
+  sessionStorage.setItem('checkout_bank', bank);
+
+  /* 5. Open contact modal */
+
+  openContactModal();
+}
 
 /* =========================================================
-   INITIALIZE
+   CONTINUE — save contact + redirect to tracking
 ========================================================= */
 
-document.addEventListener(
-  'DOMContentLoaded',
-  () => {
+function handleContactContinue() {
 
-    generateTimeOptions();
+  const contact = validateContact();
 
-    renderCart();
+  if (!contact) return;
 
-    updateCartBadge();
+  /* Save contact */
+
+  sessionStorage.setItem('checkout_name', contact.name);
+  sessionStorage.setItem('checkout_email', contact.email.toLowerCase());
+  sessionStorage.setItem('checkout_phone', contact.phone);
+
+  /* Generate demo order number */
+
+  const orderNumber =
+    `#MC-${String(Math.floor(Math.random() * 9000) + 1000)}`;
+
+  sessionStorage.setItem('last_order_number', orderNumber);
+
+  /* Generate demo queue number */
+
+  const queueNumber = String(
+    Math.floor(Math.random() * 90) + 10
+  );
+
+  sessionStorage.setItem('last_queue_number', queueNumber);
+
+  /* Redirect to tracking page */
+
+  window.location.href = 'tracking.html';
+}
+
+/* =========================================================
+   INIT
+========================================================= */
+
+document.addEventListener('DOMContentLoaded', () => {
+
+  renderCart();
+  updateNavCart();
+  setMinPickupDate();
+
+  /* Pickup buttons */
+
+  const readyBtn    = document.getElementById('ck-pickup-ready');
+  const scheduleBtn = document.getElementById('ck-pickup-schedule');
+
+  if (readyBtn) {
+    readyBtn.addEventListener('click', () => setPickupMode('asap'));
   }
-);
+
+  if (scheduleBtn) {
+    scheduleBtn.addEventListener('click', () => setPickupMode('schedule'));
+  }
+
+  /* Schedule pickers */
+
+  const dateEl = document.getElementById('ck-pickup-date');
+  const timeEl = document.getElementById('ck-pickup-time');
+
+  if (dateEl) {
+    dateEl.addEventListener('change', () => {
+      pickupDate = dateEl.value;
+    });
+  }
+
+  if (timeEl) {
+    timeEl.addEventListener('change', () => {
+      pickupTime = timeEl.value;
+    });
+  }
+
+  /* Bank change listener — clears error when a bank is picked */
+
+  const bankEl = document.getElementById('ck-bank-select');
+
+  if (bankEl) {
+    bankEl.addEventListener('change', () => {
+      if (bankEl.value) {
+        bankEl.classList.remove('invalid');
+        const err = document.getElementById('ck-bank-error');
+        if (err) err.textContent = '';
+      }
+    });
+  }
+
+  /* Place Order */
+
+  const placeBtn = document.getElementById('ck-place-btn');
+
+  if (placeBtn) {
+    placeBtn.addEventListener('click', handlePlaceOrder);
+  }
+
+  /* Contact modal */
+
+  const contactClose    = document.getElementById('ck-contact-close');
+  const contactCancel   = document.getElementById('ck-contact-cancel');
+  const contactContinue = document.getElementById('ck-contact-continue');
+  const contactModal    = document.getElementById('ck-contact-modal');
+
+  if (contactClose)    contactClose.addEventListener('click', closeContactModal);
+  if (contactCancel)   contactCancel.addEventListener('click', closeContactModal);
+  if (contactContinue) contactContinue.addEventListener('click', handleContactContinue);
+
+  if (contactModal) {
+    contactModal.addEventListener('click', (e) => {
+      if (e.target === contactModal) closeContactModal();
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeContactModal();
+  });
+});

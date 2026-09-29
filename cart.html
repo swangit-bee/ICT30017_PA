@@ -1,370 +1,299 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cart & Checkout - M Coffee</title>
 
-  <title>Cart & Checkout - M Coffee-Swinburne University</title>
-  
   <link
-  rel="icon"
-  type="image/png"
-  href="assets/images/Mcafe_logo.png"
-/>
+    rel="icon"
+    type="image/png"
+    href="assets/images/Mcafe_logo.png"
+  >
 
   <link rel="stylesheet" href="customer_css/layout.css">
   <link rel="stylesheet" href="customer_css/components.css">
   <link rel="stylesheet" href="customer_css/cart.css">
-
 
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
 </head>
 
 <body class="cart-body">
 
-  <!-- HEADER -->
-  <div id="header-placeholder"></div>
+  <!-- =========================================
+       TOP BAR
+  ========================================== -->
+  <div class="ck-topbar">
+    <a href="menu.html" class="ck-back">
+      <i class="ph ph-arrow-left"></i>
+      <span>Back</span>
+    </a>
 
-  <main class="container">
-
-    <div class="cart-page-header">
-
-      <a href="menu.html" class="btn btn-outline nav-back-btn">
-        <i class="ph ph-arrow-left"></i>
-        Back to Menu
-      </a>
-
-      <h1>Cart & Checkout</h1>
-
-      <p>
-        Review your order and complete your purchase
-      </p>
-
+    <div class="ck-topbar-title">
+      CART &amp; CHECKOUT
     </div>
+  </div>
 
-   <div class="cart-container">
+  <!-- =========================================
+       BODY
+  ========================================== -->
+  <div class="ck-body">
 
-  <!-- LEFT CONTENT -->
-  <div class="cart-left">
+    <!-- YOUR ORDER -->
+    <section class="ck-section">
+      <div class="ck-label">Your Order</div>
 
-    <!-- CART ITEMS -->
-    <section class="cart-box">
+      <div id="cart-items" class="ck-items"></div>
 
-      <h2 class="section-title">
-        <i class="ph ph-coffee"></i>
-        Your Order
-      </h2>
-
-      <div id="cart-items"></div>
-
+      <div id="cart-empty" class="ck-empty">
+        <i class="ph ph-shopping-cart"></i>
+        <p>Your cart is empty.</p>
+        <a href="menu.html" class="ck-empty-link">Add items from the menu</a>
+      </div>
     </section>
 
-    <!-- CONTACT -->
-    <section class="cart-box">
+    <!-- PICKUP OPTIONS -->
+    <section class="ck-section">
+      <div class="ck-label">Pickup Options</div>
 
-      <h2 class="section-title">
-        <i class="ph ph-user"></i>
-        Contact Information
-      </h2>
+      <div class="ck-pickup-row">
 
-      <p class="contact-info-text">
-        We'll notify you when your order is ready.
-      </p>
-
-      <!-- NAME -->
-      <div class="form-group">
-
-        <label class="form-label">
-          Name *
-        </label>
-
-        <input
-          type="text"
-          class="form-control"
-          id="customer-name"
-          placeholder="Your name"
-        >
-
-        <small
-          id="name-error"
-          class="form-error"
-        ></small>
-
-      </div>
-
-      <!-- EMAIL -->
-      <div class="form-group">
-
-        <label class="form-label">
-          Email Address *
-        </label>
-
-        <input
-          type="email"
-          class="form-control"
-          id="customer-email"
-          placeholder="your@email.com"
-        >
-
-        <small
-          id="email-error"
-          class="form-error"
-        ></small>
-
-      </div>
-
-      <!-- PHONE -->
-      <div class="form-group">
-
-        <label class="form-label">
-          Phone Number *
-        </label>
-
-        <input
-          type="tel"
-          class="form-control"
-          id="customer-phone"
-          placeholder="0123456789"
-        >
-
-        <small
-          id="phone-error"
-          class="form-error"
-        ></small>
-
-      </div>
-
-    </section>
-
-    <!-- PICKUP -->
-    <section class="cart-box">
-
-      <h2 class="section-title">
-        <i class="ph ph-clock"></i>
-        Quick Pickup
-      </h2>
-
-      <div class="pickup-options">
-
-        <!-- ASAP -->
         <button
-          class="pickup-card active"
-          id="pickup-asap"
-          onclick="selectPickupOption('asap')"
+          type="button"
+          class="ck-pickup-btn active"
+          id="ck-pickup-ready"
+          data-mode="asap"
         >
-
           <i class="ph ph-lightning"></i>
+          <span>Ready Now</span>
+        </button>
 
-          <div>
-
-            <h4>Ready Now</h4>
-
-            <p>Prepared in 5–10 minutes</p>
-
-          </div>
-
+        <button
+          type="button"
+          class="ck-pickup-btn"
+          id="ck-pickup-schedule"
+          data-mode="schedule"
+        >
+          <i class="ph ph-calendar"></i>
+          <span>Schedule Pickup</span>
         </button>
 
       </div>
 
+      <!-- SCHEDULE PICKER (hidden by default) -->
+      <div class="ck-schedule" id="ck-schedule" style="display:none;">
+        <div class="ck-schedule-field">
+          <label>Date</label>
+          <input type="date" id="ck-pickup-date">
+        </div>
+        <div class="ck-schedule-field">
+          <label>Time</label>
+          <input type="time" id="ck-pickup-time">
+        </div>
+      </div>
     </section>
 
-    <!-- PAYMENT -->
-<section class="cart-box payment-section">
+    <!-- PAYMENT METHOD -->
+    <section class="ck-section">
+      <div class="ck-label">Payment Method</div>
 
-  <h2 class="section-title">
+      <div class="ck-payment-card">
 
-    <i class="ph ph-credit-card"></i>
+        <!-- HEADER -->
+        <div class="ck-payment-head">
+          <div class="ck-payment-icon">
+            <i class="ph ph-buildings"></i>
+          </div>
+          <div class="ck-payment-text">
+            <div class="ck-payment-name">ToyyibPay</div>
+            <div class="ck-payment-desc">Online Banking (FPX)</div>
+          </div>
+        </div>
 
-    Payment Method
+        <!-- BODY -->
+        <div class="ck-payment-body">
+          <label class="ck-payment-label" for="ck-bank-select">
+            Select Bank
+          </label>
 
-  </h2>
+          <select id="ck-bank-select" class="ck-bank-select">
+            <option value="">Choose your bank...</option>
+            <option value="Maybank">Maybank</option>
+            <option value="CIMB Bank">CIMB Bank</option>
+            <option value="Public Bank">Public Bank</option>
+            <option value="RHB Bank">RHB Bank</option>
+            <option value="Hong Leong Bank">Hong Leong Bank</option>
+            <option value="AmBank">AmBank</option>
+            <option value="Bank Islam">Bank Islam</option>
+            <option value="Bank Rakyat">Bank Rakyat</option>
+            <option value="OCBC Bank">OCBC Bank</option>
+            <option value="HSBC Bank">HSBC Bank</option>
+            <option value="UOB Bank">UOB Bank</option>
+            <option value="Affin Bank">Affin Bank</option>
+            <option value="Alliance Bank">Alliance Bank</option>
+            <option value="BSN">BSN</option>
+            <option value="Kuwait Finance House">Kuwait Finance House</option>
+          </select>
 
-  <!-- PAYMENT TYPE -->
-
-  <div class="payment-select-group">
-
-  <!-- FPX -->
-
-  <div class="payment-method-group">
-
-    <button
-      class="payment-method-btn active"
-      onclick="selectPaymentMethod('fpx')"
-      id="payment-fpx"
-      type="button"
-    >
-
-      <div class="payment-method-left">
-
-        <i class="ph ph-bank"></i>
-
-        <span>FPX Online Banking</span>
-
-      </div>
-
-      <i class="ph ph-caret-down"></i>
-
-    </button>
-
-    <!-- BANK SELECT -->
-
-    <div
-      id="bank-select-wrapper"
-      class="payment-dropdown-wrapper active"
-    >
-
-      <select
-        class="payment-dropdown"
-        id="bank-select"
-      >
-
-        <option value="">
-          Choose your bank...
-        </option>
-
-        <option>Maybank</option>
-        <option>CIMB Bank</option>
-        <option>Public Bank</option>
-        <option>RHB Bank</option>
-        <option>Hong Leong Bank</option>
-        <option>AmBank</option>
-        <option>Bank Islam</option>
-        <option>Bank Rakyat</option>
-        <option>OCBC Bank</option>
-        <option>HSBC Bank</option>
-        <option>UOB Bank</option>
-        <option>Affin Bank</option>
-        <option>Alliance Bank</option>
-        <option>BSN</option>
-        <option>Kuwait Finance House</option>
-
-      </select>
-
-    </div>
-
-  </div>
-
-  <!-- EWALLET -->
-
-  <div class="payment-method-group">
-
-    <button
-      class="payment-method-btn"
-      onclick="selectPaymentMethod('ewallet')"
-      id="payment-ewallet"
-      type="button"
-    >
-
-      <div class="payment-method-left">
-
-        <i class="ph ph-wallet"></i>
-
-        <span>E-Wallet</span>
+          <span class="ck-field-error" id="ck-bank-error"></span>
+        </div>
 
       </div>
+    </section>
 
-      <i class="ph ph-caret-down"></i>
+    <!-- ORDER SUMMARY -->
+    <section class="ck-section">
+      <div class="ck-label">Order Summary</div>
 
-    </button>
-
-    <!-- EWALLET SELECT -->
-
-    <div
-      id="ewallet-select-wrapper"
-      class="payment-dropdown-wrapper"
-    >
-
-      <select
-        class="payment-dropdown"
-        id="ewallet-select"
-      >
-
-        <option value="">
-          Choose your e-wallet...
-        </option>
-
-        <option>
-          Touch 'n Go eWallet
-        </option>
-
-        <option>
-          SPay Global
-        </option>
-
-      </select>
-
-    </div>
-
-  </div>
-
-</div>
-</section>
-
-</div>
-
-  <!-- RIGHT SUMMARY -->
-  <aside class="cart-right">
-
-    <div class="cart-box cart-summary cart-sticky">
-
-      <h2 class="section-title">
-
-        <i class="ph ph-receipt"></i>
-
-        Order Summary
-
-      </h2>
-
-      <div class="summary-row">
-
+      <div class="ck-summary-row">
         <span>Subtotal</span>
-
-        <span id="subtotal-price">
-          RM 0.00
-        </span>
-
+        <span id="ck-subtotal">RM 0.00</span>
       </div>
 
-      <div class="summary-total">
-
+      <div class="ck-summary-row ck-summary-total">
         <span>Total</span>
-
-        <span id="total-price">
-          RM 0.00
-        </span>
-
+        <span id="ck-total">RM 0.00</span>
       </div>
+    </section>
+
+    <!-- PLACE ORDER -->
+    <button
+      type="button"
+      class="ck-place-btn"
+      id="ck-place-btn"
+    >
+      Place Order
+    </button>
+
+    <!-- ERROR -->
+    <p id="ck-cart-error" class="ck-error" style="display:none;"></p>
+
+  </div>
+
+  <!-- =========================================
+       CONTACT INFO MODAL
+  ========================================== -->
+  <div class="ck-modal" id="ck-contact-modal">
+    <div class="ck-modal-card">
 
       <button
-        class="btn btn-primary btn-block"
-        onclick="confirmCheckout()"
+        type="button"
+        class="ck-modal-close"
+        id="ck-contact-close"
+        aria-label="Close"
       >
-
-        <i class="ph ph-coffee"></i>
-
-        Place Order
-
+        <i class="ph ph-x"></i>
       </button>
+
+      <h2>Contact Information</h2>
+
+      <p class="ck-modal-desc">
+        Please enter your details to continue with your order.
+      </p>
+
+      <div class="ck-field">
+        <label>Full Name</label>
+        <input
+          type="text"
+          id="ck-name"
+          placeholder="Enter your full name"
+          autocomplete="name"
+        >
+        <span class="ck-field-error" id="ck-name-error"></span>
+      </div>
+
+      <div class="ck-field">
+        <label>Email Address</label>
+        <input
+          type="email"
+          id="ck-email"
+          placeholder="Enter your email address"
+          autocomplete="email"
+        >
+        <span class="ck-field-error" id="ck-email-error"></span>
+      </div>
+
+      <div class="ck-field">
+        <label>Phone Number</label>
+        <input
+          type="tel"
+          id="ck-phone"
+          placeholder="Enter your phone number"
+          autocomplete="tel"
+        >
+        <span class="ck-field-error" id="ck-phone-error"></span>
+      </div>
+
+      <div class="ck-modal-actions">
+        <button
+          type="button"
+          class="ck-btn ck-btn-cancel"
+          id="ck-contact-cancel"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          class="ck-btn ck-btn-continue"
+          id="ck-contact-continue"
+        >
+          Continue
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- =========================================
+       FLOATING BOTTOM NAV
+  ========================================== -->
+  <nav class="bottom-nav">
+
+    <div class="bottom-nav-actions">
+
+      <a
+        href="schedule-bulk-order.html"
+        class="bottom-nav-btn"
+        id="nav-bulk-order"
+      >
+        <i class="ph ph-calendar-plus"></i>
+        <span>BULK<br>ORDER</span>
+      </a>
+
+      <a
+        href="menu.html"
+        class="bottom-nav-btn active"
+        id="nav-order-now"
+      >
+        <i class="ph ph-lightning"></i>
+        <span>ORDER<br>NOW</span>
+      </a>
 
     </div>
 
-  </aside>
+    <div class="bottom-nav-divider"></div>
 
-</div>
+    <a
+      href="cart.html"
+      class="bottom-nav-cart"
+      id="nav-cart"
+    >
+      <div class="bottom-nav-cart-icon-wrap">
+        <i class="ph ph-shopping-cart"></i>
+        <span class="bottom-nav-cart-badge" id="bottom-nav-cart-count">0</span>
+      </div>
 
-  </main>
+      <div class="bottom-nav-cart-info">
+        <span class="bottom-nav-cart-label">Cart</span>
+        <span class="bottom-nav-cart-total" id="bottom-nav-cart-total">RM 0.00</span>
+      </div>
+    </a>
 
-  <!-- FOOTER -->
-  <div id="footer-placeholder"></div>
+  </nav>
 
-  
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="admin-js/supabase-config.js"></script>
+  <!-- SCRIPTS -->
   <script src="customer_js/main.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script src="customer_js/cart.js"></script>
 
 </body>

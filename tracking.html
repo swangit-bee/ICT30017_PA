@@ -27,14 +27,40 @@
   <main>
     <div class="tracking-container">
       
-      <!-- ========== 1. HEADER SECTION ========== -->
-      <div class="tracking-header">
-        <a href="menu.html" class="back-btn">
-          <i class="ph ph-arrow-left"></i>
-        </a>
-        <h1 class="tracking-title">Track Your Order</h1>
-        <div class="placeholder-icon"></div>
-      </div>
+            <!-- ========== 1. CONFIRMATION BANNER ========== -->
+      <section class="confirm-banner" id="confirm-banner">
+
+        <div class="confirm-banner-icon">
+          <i class="ph ph-check"></i>
+        </div>
+
+        <h1 class="confirm-banner-title">Order Confirmed!</h1>
+
+        <p class="confirm-banner-subtitle">
+          Order Number
+          <strong id="confirm-order-num">#MC-0000</strong>
+        </p>
+
+        <div class="confirm-banner-card">
+
+          <div class="confirm-banner-row">
+            <span class="confirm-banner-label">Status</span>
+            <span class="confirm-status-pill">QUEUED</span>
+          </div>
+
+          <div class="confirm-banner-divider"></div>
+
+          <div class="confirm-banner-row confirm-banner-row-col">
+            <span class="confirm-banner-label">Pickup</span>
+            <span class="confirm-banner-value" id="confirm-pickup-label">Ready Now</span>
+            <span class="confirm-banner-note" id="confirm-pickup-note">
+              Estimated preparation: 5–10 minutes
+            </span>
+          </div>
+
+        </div>
+
+      </section>
 
      <!-- ========== TRACKING HERO IMAGE ========== -->
 

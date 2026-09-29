@@ -724,3 +724,55 @@
 
   transform: translateY(-2px);
 }
+
+/* =========================================================
+   MODAL ACTION ROW (Track Status + Back to Menu)
+========================================================= */
+
+.bulk-modal-actions {
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 0.6rem;
+}
+
+/* OUTLINE BUTTON (Track Status) */
+
+.bulk-modal-btn-outline {
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 0.5rem;
+
+  background: #FFFFFF;
+
+  color: #456A4C;
+
+  border: 1.5px solid #C5D2B3;
+
+  box-shadow: none;
+
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.bulk-modal-btn-outline i {
+
+  font-size: 1rem;
+}
+
+.bulk-modal-btn-outline:hover {
+
+  background: #EAF1DF;
+
+  border-color: #A8BE9A;
+
+  color: #2F4A32;
+
+  transform: translateY(-2px);
+}

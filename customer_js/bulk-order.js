@@ -348,6 +348,13 @@ function submitBulkOrder(event) {
     JSON.stringify(existing)
   );
 
+  /* REMEMBER LAST REFERENCE FOR STATUS PAGE */
+
+  localStorage.setItem(
+    'last_bulk_request_ref',
+    requestNumber
+  );
+
   /* DISABLE BUTTON WHILE SHOWING MODAL */
 
   if (btn) {
@@ -366,12 +373,20 @@ function submitBulkOrder(event) {
     bulkCart = [];
     updateBulkNavCart();
 
-    /* SET REFERENCE */
+    /* SET REFERENCE IN MODAL */
 
     const refEl = document.getElementById('bulk-ref-number');
 
     if (refEl) {
       refEl.textContent = requestNumber;
+    }
+
+    /* SET TRACK BUTTON LINK */
+
+    const trackBtn = document.getElementById('bulk-track-btn');
+
+    if (trackBtn) {
+      trackBtn.href = `bulk-status.html?ref=${encodeURIComponent(requestNumber)}`;
     }
 
     /* OPEN MODAL */
