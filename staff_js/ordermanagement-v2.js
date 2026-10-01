@@ -4,9 +4,17 @@ let staffSupabaseClient = null;
 let activeOrders = [];
 let scheduledOrders = [];
 let currentOrderId = null;
+
 let currentEstimatedMinutes = 5;
+
+let currentEstimatedReadyAt = null;
+
 let currentPaymentDetails = {};
+
 let realtimeChannel = null;
+
+// Preparation warning
+let preparationWarningOrders = new Set();
 
 // ========== SEARCH VARIABLES ==========
 let currentSearchQuery = '';
@@ -143,6 +151,109 @@ function getEstimatedMinutesFromOrder(order) {
     order?.estimated_minutes,
     order
   );
+}
+
+function getEstimatedReadyAtFromOrder(order) {
+  return order?.estimated_ready_at || null;
+}
+// ========== STAFF PREPARATION COUNTDOWN ==========
+
+function stopStaffCountdown() {
+  if (staffCountdownInterval) {
+    clearInterval(staffCountdownInterval);
+    staffCountdownInterval = null;
+  }
+
+  staffCountdownWarningShown = false;
+}
+
+function getStaffRemainingSeconds() {
+  if (!currentEstimatedReadyAt) {
+    return null;
+  }
+
+  const remainingMilliseconds =
+    new Date(currentEstimatedReadyAt).getTime() - Date.now();
+
+  return Math.max(
+    0,
+    Math.ceil(remainingMilliseconds / 1000)
+  );
+}
+
+function startStaffCountdown(order) {
+
+  stopStaffCountdown();
+
+  if (!order) {
+    return;
+  }
+
+  currentOrderStatus =
+    String(order.status || '').toLowerCase();
+
+  if (currentOrderStatus !== 'preparing') {
+    return;
+  }
+
+  currentEstimatedReadyAt =
+    getEstimatedReadyAtFromOrder(order);
+
+  if (!currentEstimatedReadyAt) {
+    console.warn(
+      '[Staff Orders] No estimated_ready_at found.'
+    );
+    return;
+  }
+
+  staffCountdownInterval =
+    setInterval(() => {
+
+      const remainingSeconds =
+        getStaffRemainingSeconds();
+
+      if (remainingSeconds === null) {
+        stopStaffCountdown();
+        return;
+      }
+
+      const minutes =
+        Math.floor(remainingSeconds / 60);
+
+      const seconds =
+        remainingSeconds % 60;
+
+      console.log(
+        `[Staff Countdown] ${minutes}:${String(seconds).padStart(2, '0')}`
+      );
+
+      // ===== 1 MINUTE WARNING =====
+      if (
+        remainingSeconds <= 60 &&
+        remainingSeconds > 0 &&
+        !staffCountdownWarningShown
+      ) {
+
+        staffCountdownWarningShown = true;
+
+        showToast(
+          `Order ${order.order_number || order.id} has 1 minute remaining.`
+        );
+      }
+
+      // ===== TIME EXPIRED =====
+      if (remainingSeconds <= 0) {
+
+        stopStaffCountdown();
+
+        showToast(
+          `Preparation time is up for order ${order.order_number || order.id}.`
+        );
+
+        return;
+      }
+
+    }, 1000);
 }
 
 function syncEstimatedMinutesDisplay(minutes) {
@@ -494,9 +605,17 @@ function showOrderDetails(order) {
 
   if (!modal || !modalBody) return;
 
-  currentPaymentDetails = { ...(order.payment_details || {}) };
-  currentEstimatedMinutes = getEstimatedMinutesFromOrder(order);
-  syncEstimatedMinutesDisplay(currentEstimatedMinutes);
+currentPaymentDetails = { ...(order.payment_details || {}) };
+
+currentEstimatedMinutes =
+  getEstimatedMinutesFromOrder(order);
+
+currentEstimatedReadyAt =
+  getEstimatedReadyAtFromOrder(order);
+
+syncEstimatedMinutesDisplay(
+  currentEstimatedMinutes
+);
 
   const itemsHtml = (order.items || []).map(item => `
     <div style="padding:10px 0;border-bottom:1px solid rgba(0,0,0,0.08);">
@@ -537,51 +656,59 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
   // Estimated preparation time is stored directly
   // in orders.estimated_minutes.
   const normalizedMinutes = Math.max(
-    1,
-    Number.parseInt(newMinutes, 10) || 1
+  1,
+  Number.parseInt(newMinutes, 10) || 1
+);
+
+const newReadyAt = new Date(
+  Date.now() + normalizedMinutes * 60 * 1000
+).toISOString();
+
+try {
+
+  const { error } = await client
+    .from('orders')
+    .update({
+      estimated_minutes: normalizedMinutes,
+      estimated_ready_at: newReadyAt,
+      updated_at: new Date().toISOString()
+    })
+    .eq('id', Number(orderId));
+
+  if (error) {
+    throw error;
+  }
+
+  currentEstimatedMinutes = normalizedMinutes;
+  currentEstimatedReadyAt = newReadyAt;
+
+  syncEstimatedMinutesDisplay(
+    currentEstimatedMinutes
   );
 
-  try {
-    const { error } = await client
-      .from('orders')
-      .update({
-        estimated_minutes: normalizedMinutes,
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', Number(orderId));
+  showToast(
+    `Estimated prep time set to ${currentEstimatedMinutes} min${
+      currentEstimatedMinutes === 1 ? '' : 's'
+    }`
+  );
 
-    if (error) {
-      throw error;
-    }
+  await loadOrdersFromSupabase();
 
-    currentEstimatedMinutes = normalizedMinutes;
+  return true;
 
-    syncEstimatedMinutesDisplay(
-      currentEstimatedMinutes
-    );
+} catch (error) {
 
-    showToast(
-      `Estimated prep time set to ${currentEstimatedMinutes} min${
-        currentEstimatedMinutes === 1 ? '' : 's'
-      }`
-    );
+  console.error(
+    '[Staff Orders] Error updating estimated minutes:',
+    error
+  );
 
-    await loadOrdersFromSupabase();
+  showError(
+    `Error updating estimated time: ${error.message}`
+  );
 
-    return true;
-
-  } catch (error) {
-    console.error(
-      '[Staff Orders] Error updating estimated minutes:',
-      error
-    );
-
-    showError(
-      `Error updating estimated time: ${error.message}`
-    );
-
-    return false;
-  }
+  return false;
+}
 }
 
 async function increaseEstimatedMinutes() {
@@ -604,6 +731,68 @@ async function decreaseEstimatedMinutes() {
     currentOrderId,
     currentEstimatedMinutes
   );
+}
+
+
+// ADD THIS BELOW
+
+function checkPreparationTimeWarnings() {
+
+  const now = Date.now();
+
+  activeOrders.forEach(order => {
+
+    if (
+      String(order.status || '').toLowerCase() !== 'preparing'
+    ) {
+      return;
+    }
+
+    if (!order.estimated_ready_at) {
+      return;
+    }
+
+    const readyTime =
+      new Date(order.estimated_ready_at).getTime();
+
+    if (!Number.isFinite(readyTime)) {
+      return;
+    }
+
+    const remainingSeconds =
+      Math.floor((readyTime - now) / 1000);
+
+    // Warn staff when 1 minute or less remains
+    if (
+      remainingSeconds > 0 &&
+      remainingSeconds <= 60
+    ) {
+
+      const orderKey = String(order.id);
+
+      if (!preparationWarningOrders.has(orderKey)) {
+
+        preparationWarningOrders.add(orderKey);
+
+        showToast(
+          `Order #${order.order_number || order.id} has 1 minute remaining.`
+        );
+
+        console.warn(
+          `[Staff Orders] Order #${order.order_number || order.id} has 1 minute remaining.`
+        );
+      }
+    }
+
+    // Remove warning state if staff adds more time
+    if (remainingSeconds > 60) {
+
+      preparationWarningOrders.delete(
+        String(order.id)
+      );
+    }
+
+  });
 }
 
 async function updateOrderStatus(orderId, newStatus) {
@@ -743,6 +932,8 @@ async function initializeOrderManagement() {
   }
 
   setInterval(updateClock, 1000);
+
+  setInterval(checkPreparationTimeWarnings, 1000);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
