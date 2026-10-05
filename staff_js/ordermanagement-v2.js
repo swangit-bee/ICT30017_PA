@@ -6,15 +6,19 @@ let scheduledOrders = [];
 let currentOrderId = null;
 
 let currentEstimatedMinutes = 5;
-
 let currentEstimatedReadyAt = null;
-
 let currentPaymentDetails = {};
 
 let realtimeChannel = null;
 
 // Preparation warning
 let preparationWarningOrders = new Set();
+let dismissedPreparationWarningOrders = new Set();
+let currentStaffAlertOrderKey = null;
+
+// Staff countdown
+let staffCountdownInterval = null;
+let staffCountdownWarningShown = false;
 
 // ========== SEARCH VARIABLES ==========
 let currentSearchQuery = '';
@@ -227,19 +231,6 @@ function startStaffCountdown(order) {
         `[Staff Countdown] ${minutes}:${String(seconds).padStart(2, '0')}`
       );
 
-      // ===== 1 MINUTE WARNING =====
-      if (
-        remainingSeconds <= 60 &&
-        remainingSeconds > 0 &&
-        !staffCountdownWarningShown
-      ) {
-
-        staffCountdownWarningShown = true;
-
-        showToast(
-          `Order ${order.order_number || order.id} has 1 minute remaining.`
-        );
-      }
 
       // ===== TIME EXPIRED =====
       if (remainingSeconds <= 0) {
@@ -363,11 +354,20 @@ async function loadOrdersFromSupabase() {
     if (!rpcError && Array.isArray(rpcRows)) {
       const normalized = rpcRows.map(normalizeRpcOrder);
       const split = splitOrdersBySchedule(normalized);
-      activeOrders = split.active;
-      scheduledOrders = split.scheduled;
-      console.log('[Staff Orders] Loaded from RPC:', { active: activeOrders.length, scheduled: scheduledOrders.length });
-      renderAll();
-      return;
+     activeOrders = split.active;
+scheduledOrders = split.scheduled;
+
+console.log('[Staff Orders] Loaded from RPC:', {
+  active: activeOrders.length,
+  scheduled: scheduledOrders.length
+});
+
+renderAll();
+
+// Check urgent notifications immediately after loading
+checkPreparationTimeWarnings();
+
+return;
     }
 
     if (rpcError) {
@@ -385,10 +385,17 @@ async function loadOrdersFromSupabase() {
     const combined = mergeOrderRows(ordersResult.data, itemsResult.data);
     const split = splitOrdersBySchedule(combined);
     activeOrders = split.active;
-    scheduledOrders = split.scheduled;
+scheduledOrders = split.scheduled;
 
-    console.log('[Staff Orders] Loaded from tables:', { active: activeOrders.length, scheduled: scheduledOrders.length });
-    renderAll();
+console.log('[Staff Orders] Loaded from tables:', {
+  active: activeOrders.length,
+  scheduled: scheduledOrders.length
+});
+
+renderAll();
+
+// Check urgent notifications immediately after loading
+checkPreparationTimeWarnings();
   } catch (error) {
     console.error('[Staff Orders] Error loading orders:', error);
     showError(`Failed to load orders: ${error.message}`);
@@ -645,154 +652,372 @@ syncEstimatedMinutesDisplay(
 }
 
 async function updateEstimatedMinutes(orderId, newMinutes) {
-  const client = getSupabaseClient();
+    const client = getSupabaseClient();
 
-  if (!client) {
-    showError('Supabase client is unavailable');
-    return false;
-  }
+    if (!client) {
+        showError('Supabase client is unavailable');
+        return false;
+    }
 
-  // FYP B:
-  // Estimated preparation time is stored directly
-  // in orders.estimated_minutes.
-  const normalizedMinutes = Math.max(
-  1,
-  Number.parseInt(newMinutes, 10) || 1
-);
+    const normalizedMinutes = Math.max(
+        1,
+        Number.parseInt(newMinutes, 10) || 1
+    );
 
-const newReadyAt = new Date(
-  Date.now() + normalizedMinutes * 60 * 1000
-).toISOString();
+    // New countdown starts from NOW
+    const newReadyAt = new Date(
+        Date.now() + normalizedMinutes * 60 * 1000
+    ).toISOString();
 
-try {
+    const orderKey = String(orderId);
 
-  const { error } = await client
-    .from('orders')
-    .update({
-      estimated_minutes: normalizedMinutes,
-      estimated_ready_at: newReadyAt,
-      updated_at: new Date().toISOString()
-    })
-    .eq('id', Number(orderId));
+    console.log('[Staff Orders] RESETTING TIMER:', {
+        orderId: orderId,
+        newMinutes: normalizedMinutes,
+        newReadyAt: newReadyAt
+    });
 
-  if (error) {
-    throw error;
-  }
+    try {
+        const { error } = await client
+            .from('orders')
+            .update({
+                estimated_minutes: normalizedMinutes,
+                estimated_ready_at: newReadyAt,
+                updated_at: new Date().toISOString()
+            })
+            .eq('id', Number(orderId));
 
-  currentEstimatedMinutes = normalizedMinutes;
-  currentEstimatedReadyAt = newReadyAt;
+        if (error) {
+            throw error;
+        }
 
-  syncEstimatedMinutesDisplay(
-    currentEstimatedMinutes
-  );
+        // ==========================================
+        // IMPORTANT: RESET WARNING STATE
+        // ==========================================
 
-  showToast(
-    `Estimated prep time set to ${currentEstimatedMinutes} min${
-      currentEstimatedMinutes === 1 ? '' : 's'
-    }`
-  );
+        preparationWarningOrders.delete(orderKey);
 
-  await loadOrdersFromSupabase();
+        if (typeof dismissedPreparationWarningOrders !== 'undefined') {
+            dismissedPreparationWarningOrders.delete(orderKey);
+        }
 
-  return true;
+        // Update current modal state
+        currentEstimatedMinutes = normalizedMinutes;
+        currentEstimatedReadyAt = newReadyAt;
 
-} catch (error) {
+        syncEstimatedMinutesDisplay(
+            currentEstimatedMinutes
+        );
 
-  console.error(
-    '[Staff Orders] Error updating estimated minutes:',
-    error
-  );
+        console.log('[Staff Orders] Warning state reset:', orderKey);
 
-  showError(
-    `Error updating estimated time: ${error.message}`
-  );
+        showToast(
+            `Estimated prep time set to ${currentEstimatedMinutes} min${
+                currentEstimatedMinutes === 1 ? '' : 's'
+            }`
+        );
 
-  return false;
-}
+        // Reload orders from Supabase
+        await loadOrdersFromSupabase();
+
+        // ==========================================
+        // CHECK WARNING IMMEDIATELY
+        // ==========================================
+
+        console.log(
+            '[Staff Orders] Checking warning immediately after timer update...'
+        );
+
+        checkPreparationTimeWarnings();
+
+        return true;
+
+    } catch (error) {
+
+        console.error(
+            '[Staff Orders] Error updating estimated minutes:',
+            error
+        );
+
+        showError(
+            `Error updating estimated time: ${error.message}`
+        );
+
+        return false;
+    }
 }
 
 async function increaseEstimatedMinutes() {
-  if (!currentOrderId) return;
-  currentEstimatedMinutes += 1;
-  await updateEstimatedMinutes(currentOrderId, currentEstimatedMinutes);
+    if (!currentOrderId) return;
+
+    const newMinutes =
+        currentEstimatedMinutes + 1;
+
+    await updateEstimatedMinutes(
+        currentOrderId,
+        newMinutes
+    );
 }
 
 async function decreaseEstimatedMinutes() {
-  if (!currentOrderId) return;
+    if (!currentOrderId) return;
 
-  if (currentEstimatedMinutes <= 1) {
-    showToast('Estimated prep time cannot go below 1 minute');
-    return;
-  }
+    if (currentEstimatedMinutes <= 1) {
+        showToast(
+            'Estimated prep time cannot go below 1 minute'
+        );
+        return;
+    }
 
-  currentEstimatedMinutes -= 1;
+    const newMinutes =
+        currentEstimatedMinutes - 1;
 
-  await updateEstimatedMinutes(
-    currentOrderId,
-    currentEstimatedMinutes
-  );
+    await updateEstimatedMinutes(
+        currentOrderId,
+        newMinutes
+    );
 }
 
-
-// ADD THIS BELOW
-
 function checkPreparationTimeWarnings() {
+    const now = Date.now();
 
-  const now = Date.now();
+    const staffTimeAlert =
+        document.getElementById('staffTimeAlert');
 
-  activeOrders.forEach(order => {
+    const staffTimeAlertMessage =
+        document.getElementById('staffTimeAlertMessage');
 
-    if (
-      String(order.status || '').toLowerCase() !== 'preparing'
-    ) {
-      return;
+    const notificationBadge =
+        document.getElementById('notificationBadge');
+
+    if (!staffTimeAlert || !staffTimeAlertMessage) {
+        return;
     }
 
-    if (!order.estimated_ready_at) {
-      return;
+    // =====================================================
+    // FIND ALL ORDERS WITH 1 MINUTE OR LESS REMAINING
+    // =====================================================
+
+    const urgentOrders = [];
+
+    activeOrders.forEach(order => {
+      console.log('[WARNING CHECK]', {
+    id: order.id,
+    orderNumber: order.order_number,
+    status: order.status,
+    estimatedMinutes: order.estimated_minutes,
+    estimatedReadyAt: order.estimated_ready_at,
+    now: new Date(now).toISOString()
+});
+        const status =
+            String(order.status || '').toLowerCase();
+
+        const orderKey = String(order.id);
+
+        // Only monitor preparing orders
+        if (status !== 'preparing') {
+            preparationWarningOrders.delete(orderKey);
+            dismissedPreparationWarningOrders.delete(orderKey);
+            return;
+        }
+
+
+        // Order must have estimated_ready_at
+        if (!order.estimated_ready_at) {
+            return;
+        }
+
+        const readyTime =
+            new Date(order.estimated_ready_at).getTime();
+
+        if (!Number.isFinite(readyTime)) {
+            return;
+        }
+
+        const remainingSeconds =
+            Math.floor((readyTime - now) / 1000);
+
+        // More than 1 minute remaining
+        if (remainingSeconds > 60) {
+            preparationWarningOrders.delete(orderKey);
+            dismissedPreparationWarningOrders.delete(orderKey);
+            return;
+        }
+
+        // Time already expired
+        if (remainingSeconds <= 0) {
+            preparationWarningOrders.delete(orderKey);
+
+            console.warn(
+                `[Staff Orders] Preparation time is up for order #${
+                    order.order_number || order.id
+                }.`
+            );
+
+            return;
+        }
+
+        // 1 minute or less remaining
+        if (remainingSeconds <= 60) {
+
+            urgentOrders.push({
+                order,
+                remainingSeconds,
+                orderKey
+            });
+        }
+    });
+
+    // =====================================================
+    // SORT URGENT ORDERS
+    // SOONEST ORDER FIRST
+    // =====================================================
+
+    urgentOrders.sort(
+        (a, b) => a.remainingSeconds - b.remainingSeconds
+    );
+
+    // =====================================================
+    // REGISTER NEW WARNING ORDERS
+    // =====================================================
+
+    urgentOrders.forEach(item => {
+
+        const {
+            order,
+            orderKey
+        } = item;
+
+        if (!preparationWarningOrders.has(orderKey)) {
+
+            preparationWarningOrders.add(orderKey);
+
+            const orderNumber =
+                order.order_number || order.id;
+
+            showToast(
+                `Order #${orderNumber} has 1 minute remaining.`
+            );
+
+            console.warn(
+                `[Staff Orders] Order #${orderNumber} has 1 minute remaining.`
+            );
+        }
+    });
+
+    // =====================================================
+    // UPDATE NOTIFICATION BADGE
+    // =====================================================
+
+    const warningCount = urgentOrders.length;
+
+    if (notificationBadge) {
+
+        if (warningCount > 0) {
+
+            notificationBadge.textContent =
+                String(warningCount);
+
+            notificationBadge.style.display = 'flex';
+
+        } else {
+
+            notificationBadge.textContent = '0';
+            notificationBadge.style.display = 'none';
+        }
     }
 
-    const readyTime =
-      new Date(order.estimated_ready_at).getTime();
+    // =====================================================
+    // NO URGENT ORDERS
+    // =====================================================
 
-    if (!Number.isFinite(readyTime)) {
-      return;
+    if (urgentOrders.length === 0) {
+
+        staffTimeAlert.style.display = 'none';
+
+        staffTimeAlert.classList.remove('urgent');
+
+        currentStaffAlertOrderKey = null;
+
+        return;
     }
 
-    const remainingSeconds =
-      Math.floor((readyTime - now) / 1000);
+    // =====================================================
+    // FIND AN ORDER THAT SHOULD BE DISPLAYED
+    // =====================================================
 
-    // Warn staff when 1 minute or less remains
-    if (
-      remainingSeconds > 0 &&
-      remainingSeconds <= 60
-    ) {
-
-      const orderKey = String(order.id);
-
-      if (!preparationWarningOrders.has(orderKey)) {
-
-        preparationWarningOrders.add(orderKey);
-
-        showToast(
-          `Order #${order.order_number || order.id} has 1 minute remaining.`
+    let alertOrderData =
+        urgentOrders.find(
+            item =>
+                !dismissedPreparationWarningOrders.has(
+                    item.orderKey
+                )
         );
 
-        console.warn(
-          `[Staff Orders] Order #${order.order_number || order.id} has 1 minute remaining.`
-        );
-      }
+    // If all urgent alerts were dismissed,
+    // don't keep reopening the same alert.
+    if (!alertOrderData) {
+
+        staffTimeAlert.style.display = 'none';
+
+        staffTimeAlert.classList.remove('urgent');
+
+        return;
     }
 
-    // Remove warning state if staff adds more time
-    if (remainingSeconds > 60) {
+    const {
+        order: alertOrder,
+        remainingSeconds
+    } = alertOrderData;
 
-      preparationWarningOrders.delete(
-        String(order.id)
-      );
+    currentStaffAlertOrderKey =
+        String(alertOrder.id);
+
+    // =====================================================
+    // FORMAT QUEUE NUMBER
+    // =====================================================
+
+    const queueNumber =
+        alertOrder.queue_number
+            ? `#${String(alertOrder.queue_number).padStart(3, '0')}`
+            : '-';
+
+    // =====================================================
+    // FORMAT REMAINING TIME
+    // =====================================================
+
+    const remainingMinutes =
+        Math.ceil(remainingSeconds / 60);
+
+    let remainingText;
+
+    if (remainingSeconds <= 60) {
+        remainingText = '1 minute remaining';
+    } else {
+        remainingText =
+            `${remainingMinutes} minutes remaining`;
     }
 
-  });
+    // =====================================================
+    // UPDATE STAFF ALERT
+    // =====================================================
+
+    staffTimeAlertMessage.innerHTML = `
+        <div class="staff-time-alert-queue">
+            Queue ${queueNumber}
+        </div>
+
+        <div class="staff-time-alert-order">
+            Order #${escapeHtml(
+                String(alertOrder.order_number || alertOrder.id)
+            )}
+            has ${remainingText}.
+        </div>
+    `;
+
+    staffTimeAlert.style.display = 'flex';
+
+    staffTimeAlert.classList.add('urgent');
 }
 
 async function updateOrderStatus(orderId, newStatus) {
@@ -934,6 +1159,95 @@ async function initializeOrderManagement() {
   setInterval(updateClock, 1000);
 
   setInterval(checkPreparationTimeWarnings, 1000);
+}
+
+const staffTimeAlertClose =
+    document.getElementById('staffTimeAlertClose');
+
+if (staffTimeAlertClose) {
+
+    staffTimeAlertClose.addEventListener('click', () => {
+
+        const staffTimeAlert =
+            document.getElementById('staffTimeAlert');
+
+        const notificationBadge =
+            document.getElementById('notificationBadge');
+
+        // Remember which alert the staff dismissed
+        if (currentStaffAlertOrderKey) {
+
+            dismissedPreparationWarningOrders.add(
+                currentStaffAlertOrderKey
+            );
+        }
+
+        // Hide current alert
+        if (staffTimeAlert) {
+
+            staffTimeAlert.style.display = 'none';
+
+            staffTimeAlert.classList.remove('urgent');
+        }
+
+        currentStaffAlertOrderKey = null;
+
+        // IMPORTANT:
+        // Do NOT reset the badge here.
+        // The badge must still show how many urgent orders exist.
+
+        if (notificationBadge) {
+
+            const urgentCount =
+                activeOrders.filter(order => {
+
+                    const status =
+                        String(order.status || '').toLowerCase();
+
+                    if (
+                        status !== 'preparing' ||
+                        !order.estimated_ready_at
+                    ) {
+                        return false;
+                    }
+
+                    const readyTime =
+                        new Date(
+                            order.estimated_ready_at
+                        ).getTime();
+
+                    if (!Number.isFinite(readyTime)) {
+                        return false;
+                    }
+
+                    const remainingSeconds =
+                      Math.floor((readyTime - now) / 1000);
+
+                  console.log('[WARNING TIMER]', {
+                      order: order.order_number || order.id,
+                      remainingSeconds: remainingSeconds,
+                      remainingMinutes: (remainingSeconds / 60).toFixed(2)
+                  });
+                    return (
+                        remainingSeconds > 0 &&
+                        remainingSeconds <= 60
+                    );
+                }).length;
+
+            if (urgentCount > 0) {
+
+                notificationBadge.textContent =
+                    String(urgentCount);
+
+                notificationBadge.style.display = 'flex';
+
+            } else {
+
+                notificationBadge.textContent = '0';
+                notificationBadge.style.display = 'none';
+            }
+        }
+    });
 }
 
 document.addEventListener('DOMContentLoaded', () => {

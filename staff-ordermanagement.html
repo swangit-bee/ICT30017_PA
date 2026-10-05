@@ -49,24 +49,55 @@
     </div>
 
     <div class="main-content">
-        <div class="top-header">
-            <div class="header-copy">
-                <div class="page-title">Order Management</div>
-                <div class="page-subtitle">Manage Live Order</div>
-            </div>
-            <div class="header-right">
-                <div class="clock" id="clock"></div>
-                <div class="notification-icon"></div>
-            </div>
+
+    <div class="top-header">
+        <div class="header-copy">
+            <div class="page-title">Order Management</div>
+            <div class="page-subtitle">Manage Live Order</div>
         </div>
 
-        <div class="content-area">
-            <div id="errorMessage" style="display:none; background:#f44336; color:white; padding:16px; border-radius:4px; margin-bottom:16px;"></div>
-            
-            <div class="section-header">
-                <h2>Scheduled Orders</h2>
-                
+        <div class="header-right">
+            <div class="clock" id="clock"></div>
+
+            <div class="notification-wrapper" id="notificationWrapper">
+                <button class="notification-icon" id="notificationBell" type="button" aria-label="Order notifications">
+                    <i class="material-icons">notifications</i>
+                    <span class="notification-badge" id="notificationBadge">0</span>
+                </button>
             </div>
+        </div>
+    </div>
+
+    <!-- URGENT ORDER NOTIFICATION -->
+    <div class="staff-time-alert" id="staffTimeAlert">
+        <div class="staff-time-alert-icon">
+            <i class="material-icons">access_time</i>
+        </div>
+
+     <div class="staff-time-alert-content">
+    <div class="staff-time-alert-title">
+        Order Almost Ready
+    </div>
+
+   
+
+    <div class="staff-time-alert-message" id="staffTimeAlertMessage">
+        Order #A-261005-01106 has 1 minute remaining.
+    </div>
+</div>
+
+        <button class="staff-time-alert-close" id="staffTimeAlertClose" type="button">
+            <i class="material-icons">close</i>
+        </button>
+    </div>
+
+    <div class="content-area">
+        <div id="errorMessage" style="display:none; background:#f44336; color:white; padding:16px; border-radius:4px; margin-bottom:16px;"></div>
+        
+        <div class="section-header">
+            <h2>Scheduled Orders</h2>
+        </div>
+
             <div class="queue-table">
                 <table>
                     <thead>
