@@ -675,18 +675,18 @@
 }
 
 /* =========================================================
-   FLOATING BOTTOM NAV
-   Bulk Order · Order Now · Cart
+   FLOATING BOTTOM NAV — pinned to bottom-right
 ========================================================= */
 
 .bottom-nav {
 
   position: fixed;
 
-  left: 50%;
+  right: 20px;
   bottom: 20px;
 
-  transform: translateX(-50%);
+  left: auto;
+  transform: none;
 
   display: flex;
   align-items: center;
@@ -704,7 +704,7 @@
 
   z-index: 999;
 
-  max-width: calc(100% - 24px);
+  max-width: calc(100% - 40px);
 }
 
 /* =========================================================
@@ -906,18 +906,23 @@
 }
 
 /* =========================================================
-   RESPONSIVE
+   RESPONSIVE — bottom nav on mobile (pinned right)
 ========================================================= */
 
 @media (max-width: 480px) {
 
   .bottom-nav {
 
+    right: 12px;
     bottom: 14px;
+
+    left: auto;
 
     padding: 6px 8px;
 
     gap: 4px;
+
+    max-width: calc(100% - 24px);
   }
 
   .bottom-nav-btn {
@@ -987,13 +992,3 @@ body {
 
   display: none !important;
 }
-
-
-
-
-
-
-
-
-
-
