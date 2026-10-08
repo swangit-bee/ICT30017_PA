@@ -25,6 +25,7 @@
     .peak-label { font-size: 0.62rem; color: var(--text-muted); }
     .best-tag { font-size: 0.6rem; background: var(--success-pale); color: var(--success); padding: 1px 5px; border-radius: 3px; font-weight: 700; }
     #report-period-label { font-family: var(--font-heading); font-size: 0.85rem; font-weight: 700; color: var(--green-accent); }
+    #reports-error { margin-bottom: 16px; color: var(--danger); background: var(--danger-pale); border: 1px solid rgba(180,84,84,0.2); border-radius: var(--radius-sm); padding: 10px 14px; }
   </style>
 </head>
 <body>
@@ -42,6 +43,8 @@
       </div>
     </header>
     <div class="page-body">
+      <div id="reports-loading" class="report-data" style="color:var(--text-muted);margin-bottom:16px;">Loading live report data...</div>
+      <div id="reports-error" role="alert" hidden></div>
 
       <!-- Report Controls -->
       <div class="report-header-row fade-in-1">
@@ -61,22 +64,22 @@
 
       <!-- Revenue Summary KPIs -->
       <div class="revenue-summary fade-in-2">
-        <div class="kpi-card green" style="padding:16px;">
+        <div class="kpi-card green report-data" style="padding:16px;">
           <div class="kpi-icon"><i class="fas fa-wallet"></i></div>
           <div class="kpi-value" id="rpt-total-revenue">—</div>
           <div class="kpi-label">Total Revenue</div>
         </div>
-        <div class="kpi-card gold" style="padding:16px;">
+        <div class="kpi-card gold report-data" style="padding:16px;">
           <div class="kpi-icon"><i class="fas fa-receipt"></i></div>
           <div class="kpi-value" id="rpt-total-orders">—</div>
           <div class="kpi-label">Total Orders</div>
         </div>
-        <div class="kpi-card blue" style="padding:16px;">
+        <div class="kpi-card blue report-data" style="padding:16px;">
           <div class="kpi-icon"><i class="fas fa-divide"></i></div>
           <div class="kpi-value" id="rpt-avg-order">—</div>
           <div class="kpi-label">Avg. Order Value</div>
         </div>
-        <div class="kpi-card red" style="padding:16px;">
+        <div class="kpi-card red report-data" style="padding:16px;">
           <div class="kpi-icon"><i class="fas fa-fire"></i></div>
           <div class="kpi-value" id="rpt-top-item">—</div>
           <div class="kpi-label">Top-Selling Item</div>
@@ -84,7 +87,7 @@
       </div>
 
       <!-- Charts -->
-      <div class="report-charts fade-in-3">
+      <div class="report-charts fade-in-3 report-data">
         <div class="card">
           <div class="card-header">
             <div class="card-title">Revenue Trend</div>
@@ -106,11 +109,11 @@
       </div>
 
       <!-- Monthly Comparison Chart -->
-      <div class="card fade-in-5" style="margin-bottom:24px;">
+      <div class="card fade-in-5 report-data" style="margin-bottom:24px;">
         <div class="card-header">
           <div>
             <div class="card-title"><i class="fas fa-calendar-alt" style="color:var(--green-accent);margin-right:7px;"></i>Monthly Comparison</div>
-            <div class="card-subtitle">This month vs last month — revenue by week</div>
+            <div class="card-subtitle">Selected period vs previous period — revenue by segment</div>
           </div>
         </div>
         <div class="chart-container" style="height:220px;">
@@ -119,7 +122,7 @@
       </div>
 
 
-      <div class="card fade-in-4" style="margin-bottom:24px;">
+      <div class="card fade-in-4 report-data" style="margin-bottom:24px;">
         <div class="card-header">
           <div class="card-title">Sales by Item</div>
         </div>
@@ -132,7 +135,7 @@
       </div>
 
       <!-- Order History -->
-      <div class="card fade-in-5">
+      <div class="card fade-in-5 report-data">
         <div class="card-header">
           <div class="card-title">Order History</div>
           <span id="order-history-count" style="font-size:0.78rem;color:var(--text-muted);"></span>
@@ -148,8 +151,10 @@
     </div>
   </main>
 </div>
-<script src="admin-js/mock-data.js"></script>
-<script src="admin-js/firebase-shim.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="admin-js/supabase-config.js"></script>
+<script src="admin-js/supabase-client.js"></script>
+<script src="admin-js/supabase-loader.js"></script>
 <script src="admin-js/sidebar.js"></script>
 <script src="admin-js/reports.js"></script>
 </body>
