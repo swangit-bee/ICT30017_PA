@@ -65,7 +65,7 @@
 }
 
 /* =========================================================
-   ITEMS — bigger card
+   ITEMS — card with Edit / Remove buttons
 ========================================================= */
 
 .ck-items {
@@ -76,7 +76,7 @@
 
 .ck-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 1.25rem;
 
   padding: 1.35rem 1.5rem;
@@ -89,54 +89,220 @@
 }
 
 .ck-item-img {
-  width: 80px;
-  height: 80px;
+  width: 90px;
+  height: 90px;
   border-radius: 14px;
   object-fit: cover;
   background: #EFEAE0;
   flex-shrink: 0;
 }
 
+/* MIDDLE COLUMN — name, base price, tags */
+
 .ck-item-info {
   flex: 1;
   min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .ck-item-name {
   font-size: 1.15rem;
   font-weight: 800;
   color: var(--dark-green);
-  margin-bottom: 4px;
+  margin: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.ck-item-meta {
-  font-size: 0.92rem;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ck-item-qty {
+.ck-item-price-label {
   font-size: 0.95rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* TAGS ROW */
+
+.ck-item-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.ck-item-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+
+  padding: 0.35rem 0.85rem;
+
+  background: rgba(74, 93, 63, 0.1);
+  color: var(--dark-green);
+
+  border-radius: 999px;
+
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.ck-item-tag button {
+  background: transparent;
+  border: none;
+
+  color: var(--dark-green);
+
+  cursor: pointer;
+
+  padding: 0;
+  margin: 0;
+
+  display: flex;
+  align-items: center;
+
+  font-size: 0.85rem;
+}
+
+.ck-item-tag button:hover {
+  color: #D32F2F;
+}
+
+/* RIGHT COLUMN — quantity, total, actions */
+
+.ck-item-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+
+  gap: 0.75rem;
+
+  flex-shrink: 0;
+
+  min-width: 150px;
+}
+
+/* QUANTITY CONTROL */
+
+.ck-qty-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  background: rgba(74, 93, 63, 0.08);
+
+  padding: 0.35rem 0.5rem;
+  border-radius: 999px;
+}
+
+.ck-qty-btn {
+  width: 32px;
+  height: 32px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: #FFFFFF;
+  border: none;
+  border-radius: 50%;
+
+  color: var(--dark-green);
+
+  font-size: 1.05rem;
+  font-weight: 800;
+
+  cursor: pointer;
+
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.ck-qty-btn:hover {
+  background: var(--secondary-color);
+  color: #FFFFFF;
+}
+
+.ck-qty-value {
+  min-width: 22px;
+  text-align: center;
+
+  font-size: 1rem;
   font-weight: 800;
   color: var(--dark-green);
-  background: rgba(74, 93, 63, 0.12);
-  padding: 0.55rem 1.05rem;
-  border-radius: 999px;
-  flex-shrink: 0;
 }
 
-.ck-item-price {
+/* LINE TOTAL */
+
+.ck-item-total {
   font-size: 1.15rem;
   font-weight: 800;
   color: var(--dark-green);
-  min-width: 105px;
-  text-align: right;
-  flex-shrink: 0;
+}
+
+/* ACTION BUTTONS (Edit / Remove) */
+
+.ck-item-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  width: 100%;
+}
+
+.ck-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 0.4rem;
+
+  padding: 0.6rem 1rem;
+
+  border: none;
+  border-radius: 999px;
+
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    transform 0.15s ease,
+    color 0.2s ease;
+
+  min-width: 110px;
+}
+
+.ck-action-btn i {
+  font-size: 0.95rem;
+}
+
+/* EDIT */
+
+.ck-edit-btn {
+  background: rgba(74, 93, 63, 0.1);
+  color: var(--dark-green);
+}
+
+.ck-edit-btn:hover {
+  background: var(--secondary-color);
+  color: #FFFFFF;
+}
+
+/* REMOVE */
+
+.ck-remove-btn {
+  background: rgba(211, 47, 47, 0.1);
+  color: #D32F2F;
+}
+
+.ck-remove-btn:hover {
+  background: #D32F2F;
+  color: #FFFFFF;
 }
 
 /* =========================================================
@@ -304,8 +470,6 @@
   box-shadow: 0 4px 12px rgba(31, 52, 40, 0.04);
 }
 
-/* HEAD */
-
 .ck-payment-head {
 
   display: flex;
@@ -335,25 +499,20 @@
 }
 
 .ck-payment-text {
-
   display: flex;
   flex-direction: column;
 }
 
 .ck-payment-name {
-
   font-size: 0.95rem;
   font-weight: 700;
   color: var(--dark-green);
 }
 
 .ck-payment-desc {
-
   font-size: 0.8rem;
   color: var(--text-muted);
 }
-
-/* BODY */
 
 .ck-payment-body {
 
@@ -407,18 +566,15 @@
 }
 
 .ck-bank-select:hover {
-
   border-color: var(--primary-color);
 }
 
 .ck-bank-select:focus {
-
   border-color: var(--secondary-color);
   box-shadow: 0 0 0 3px rgba(74, 93, 63, 0.12);
 }
 
 .ck-bank-select.invalid {
-
   border-color: #D32F2F;
   box-shadow: 0 0 0 3px rgba(211, 47, 47, 0.08);
 }
@@ -618,8 +774,6 @@
   margin-bottom: 1.35rem;
 }
 
-/* FIELDS */
-
 .ck-field {
   margin-bottom: 1rem;
 }
@@ -678,8 +832,6 @@
   font-weight: 600;
   color: #D32F2F;
 }
-
-/* MODAL ACTIONS */
 
 .ck-modal-actions {
   display: grid;
@@ -741,6 +893,31 @@
   .ck-body {
     padding: 1.75rem 1.25rem 2.75rem;
   }
+
+  .ck-item {
+    flex-wrap: wrap;
+  }
+
+  .ck-item-right {
+    width: 100%;
+    align-items: stretch;
+
+    min-width: 0;
+  }
+
+  .ck-item-actions {
+    flex-direction: row;
+    gap: 0.5rem;
+  }
+
+  .ck-action-btn {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ck-qty-control {
+    align-self: flex-start;
+  }
 }
 
 @media (max-width: 480px) {
@@ -750,30 +927,39 @@
 
   .ck-item {
     padding: 1rem 1.1rem;
-    gap: 0.95rem;
+    gap: 1rem;
   }
 
   .ck-item-img {
-    width: 64px;
-    height: 64px;
+    width: 70px;
+    height: 70px;
   }
 
   .ck-item-name {
     font-size: 1rem;
   }
 
-  .ck-item-meta {
+  .ck-item-price-label {
     font-size: 0.85rem;
   }
 
-  .ck-item-qty {
-    font-size: 0.85rem;
-    padding: 0.4rem 0.8rem;
+  .ck-item-tag {
+    font-size: 0.75rem;
+    padding: 0.3rem 0.7rem;
   }
 
-  .ck-item-price {
+  .ck-item-total {
     font-size: 1rem;
-    min-width: 80px;
+  }
+
+  .ck-qty-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 0.95rem;
+  }
+
+  .ck-qty-value {
+    font-size: 0.92rem;
   }
 
   .ck-pickup-btn {

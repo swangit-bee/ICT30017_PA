@@ -76,7 +76,7 @@ function renderCart() {
 
   let subtotal = 0;
 
-  cart.forEach(item => {
+  cart.forEach((item, index) => {
 
     const qty = Number(item.quantity) || 1;
     const unit = Number(item.price) || 0;
@@ -84,10 +84,56 @@ function renderCart() {
 
     subtotal += line;
 
-    const metaParts = [];
-    if (item.temperature) metaParts.push(item.temperature);
-    if (item.milk) metaParts.push(item.milk);
-    if (item.addons?.length) metaParts.push(item.addons.join(', '));
+    /* BUILD TAGS */
+
+    const tags = [];
+
+    if (item.temperature) {
+      tags.push({
+        label: item.temperature,
+        addon: null
+      });
+    }
+
+    if (item.milk) {
+      tags.push({
+        label: item.milk,
+        addon: null
+      });
+    }
+
+    if (Array.isArray(item.addons)) {
+      item.addons.forEach(addon => {
+        tags.push({
+          label: addon,
+          addon: addon
+        });
+      });
+    }
+
+    const tagsHTML = tags.map(tag => {
+
+      if (tag.addon) {
+        return `
+          <span class="ck-item-tag">
+            ${tag.label}
+            <button
+              type="button"
+              onclick="removeAddon(${index}, '${tag.addon}')"
+              aria-label="Remove ${tag.addon}"
+            >
+              <i class="ph ph-x"></i>
+            </button>
+          </span>
+        `;
+      }
+
+      return `
+        <span class="ck-item-tag">${tag.label}</span>
+      `;
+    }).join('');
+
+    /* BUILD CARD */
 
     const card = document.createElement('div');
     card.className = 'ck-item';
@@ -99,14 +145,64 @@ function renderCart() {
         class="ck-item-img"
         onerror="this.style.display='none'"
       >
+
       <div class="ck-item-info">
-        <div class="ck-item-name">${item.name || 'Item'}</div>
-        <div class="ck-item-meta">
-          ${metaParts.join(' • ') || 'No customization'}
+
+        <h3 class="ck-item-name">${item.name || 'Item'}</h3>
+
+        <div class="ck-item-price-label">
+          RM ${unit.toFixed(2)}
         </div>
+
+        ${tagsHTML ? `<div class="ck-item-tags">${tagsHTML}</div>` : ''}
+
       </div>
-      <div class="ck-item-qty">×${qty}</div>
-      <div class="ck-item-price">RM ${line.toFixed(2)}</div>
+
+      <div class="ck-item-right">
+
+        <div class="ck-qty-control">
+          <button
+            type="button"
+            class="ck-qty-btn"
+            onclick="changeCartQty(${index}, -1)"
+            aria-label="Decrease quantity"
+          >−</button>
+
+          <span class="ck-qty-value">${qty}</span>
+
+          <button
+            type="button"
+            class="ck-qty-btn"
+            onclick="changeCartQty(${index}, 1)"
+            aria-label="Increase quantity"
+          >+</button>
+        </div>
+
+        <div class="ck-item-total">
+          RM ${line.toFixed(2)}
+        </div>
+
+        <div class="ck-item-actions">
+          <button
+            type="button"
+            class="ck-action-btn ck-edit-btn"
+            onclick="editCartItem(${index})"
+          >
+            <i class="ph ph-pencil-simple"></i>
+            Edit
+          </button>
+
+          <button
+            type="button"
+            class="ck-action-btn ck-remove-btn"
+            onclick="removeCartItem(${index})"
+          >
+            <i class="ph ph-trash"></i>
+            Remove
+          </button>
+        </div>
+
+      </div>
     `;
 
     container.appendChild(card);
@@ -114,6 +210,114 @@ function renderCart() {
 
   if (subtotalEl) subtotalEl.textContent = `RM ${subtotal.toFixed(2)}`;
   if (totalEl)    totalEl.textContent    = `RM ${subtotal.toFixed(2)}`;
+}
+
+/* =========================================================
+   CHANGE QUANTITY
+========================================================= */
+
+function changeCartQty(index, delta) {
+
+  if (!cart[index]) return;
+
+  const current = Number(cart[index].quantity) || 1;
+  const next = current + delta;
+
+  if (next <= 0) {
+    cart.splice(index, 1);
+  } else {
+    cart[index].quantity = next;
+  }
+
+  saveCart();
+  renderCart();
+  updateNavCart();
+}
+
+/* =========================================================
+   REMOVE ITEM
+========================================================= */
+
+function removeCartItem(index) {
+
+  if (!cart[index]) return;
+
+  const name = cart[index].name || 'Item';
+
+  const confirmed = confirm(`Remove "${name}" from your cart?`);
+
+  if (!confirmed) return;
+
+  cart.splice(index, 1);
+
+  saveCart();
+  renderCart();
+  updateNavCart();
+}
+
+/* =========================================================
+   REMOVE SINGLE ADDON
+========================================================= */
+
+function removeAddon(index, addonName) {
+
+  if (!cart[index]) return;
+
+  const item = cart[index];
+
+  /* ADDON PRICES — must match menu.js */
+
+  const addonPrices = {
+    'Choco Chip': 2,
+    'Choco chip': 2,
+    'Coffee Shot': 2.5,
+    'Coffee shot': 2.5,
+    'Sauce/Syrup': 2,
+    'Sauce / syrup': 2,
+    'Whipping Cream': 2.5
+  };
+
+  const addonPrice = addonPrices[addonName] || 0;
+
+  item.addons = (item.addons || []).filter(a => a !== addonName);
+
+  item.price = Math.max(0, (Number(item.price) || 0) - addonPrice);
+
+  saveCart();
+  renderCart();
+  updateNavCart();
+}
+
+/* =========================================================
+   EDIT ITEM → REDIRECT TO MENU
+========================================================= */
+
+function editCartItem(index) {
+
+  if (!cart[index]) return;
+
+  /* Save the item + index so menu.js can restore it */
+
+  localStorage.setItem(
+    'editingCartItem',
+    JSON.stringify({
+      item: cart[index],
+      index: index,
+      fromEdit: true
+    })
+  );
+
+  /* Redirect to menu — menu.js will open the modal */
+
+  window.location.href = 'menu.html';
+}
+
+/* =========================================================
+   SAVE CART
+========================================================= */
+
+function saveCart() {
+  localStorage.setItem('cart', JSON.stringify(cart));
 }
 
 /* =========================================================
@@ -262,21 +466,17 @@ function validateContact() {
 }
 
 /* =========================================================
-   PLACE ORDER — validates cart + pickup + bank
+   PLACE ORDER
 ========================================================= */
 
 function handlePlaceOrder() {
 
   hideCartError();
 
-  /* 1. Cart must not be empty */
-
   if (cart.length === 0) {
     showCartError('Your cart is empty. Add items before placing an order.');
     return;
   }
-
-  /* 2. Pickup validation */
 
   if (pickupMode === 'schedule') {
 
@@ -303,8 +503,6 @@ function handlePlaceOrder() {
     pickupTime = '';
   }
 
-  /* 3. Bank must be selected */
-
   const bankEl = document.getElementById('ck-bank-select');
   const bankErr = document.getElementById('ck-bank-error');
 
@@ -322,20 +520,16 @@ function handlePlaceOrder() {
   if (bankEl) bankEl.classList.remove('invalid');
   if (bankErr) bankErr.textContent = '';
 
-  /* 4. Save pickup + bank to sessionStorage */
-
   sessionStorage.setItem('checkout_pickup_mode', pickupMode);
   sessionStorage.setItem('checkout_pickup_date', pickupDate);
   sessionStorage.setItem('checkout_pickup_time', pickupTime);
   sessionStorage.setItem('checkout_bank', bank);
 
-  /* 5. Open contact modal */
-
   openContactModal();
 }
 
 /* =========================================================
-   CONTINUE — save contact + redirect to tracking
+   CONTINUE → SAVE + REDIRECT TO TRACKING
 ========================================================= */
 
 function handleContactContinue() {
@@ -344,28 +538,20 @@ function handleContactContinue() {
 
   if (!contact) return;
 
-  /* Save contact */
-
   sessionStorage.setItem('checkout_name', contact.name);
   sessionStorage.setItem('checkout_email', contact.email.toLowerCase());
   sessionStorage.setItem('checkout_phone', contact.phone);
-
-  /* Generate demo order number */
 
   const orderNumber =
     `#MC-${String(Math.floor(Math.random() * 9000) + 1000)}`;
 
   sessionStorage.setItem('last_order_number', orderNumber);
 
-  /* Generate demo queue number */
-
   const queueNumber = String(
     Math.floor(Math.random() * 90) + 10
   );
 
   sessionStorage.setItem('last_queue_number', queueNumber);
-
-  /* Redirect to tracking page */
 
   window.location.href = 'tracking.html';
 }
@@ -410,7 +596,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  /* Bank change listener — clears error when a bank is picked */
+  /* Bank change listener */
 
   const bankEl = document.getElementById('ck-bank-select');
 
