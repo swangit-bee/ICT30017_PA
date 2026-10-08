@@ -11,10 +11,12 @@ let currentPaymentDetails = {};
 
 let realtimeChannel = null;
 
-// Preparation warning
+// Preparation warnings
 let preparationWarningOrders = new Set();
+let preparationTimeUpOrders = new Set();
 let dismissedPreparationWarningOrders = new Set();
 let currentStaffAlertOrderKey = null;
+let currentStaffAlertOrderId = null;
 
 // Staff countdown
 let staffCountdownInterval = null;
@@ -160,6 +162,13 @@ function getEstimatedMinutesFromOrder(order) {
 function getEstimatedReadyAtFromOrder(order) {
   return order?.estimated_ready_at || null;
 }
+
+function getPreparationCountdownKey(order) {
+  if (!order) return null;
+
+  return `${order.id}-${order.estimated_ready_at || 'no-time'}`;
+}
+
 // ========== STAFF PREPARATION COUNTDOWN ==========
 
 function stopStaffCountdown() {
@@ -192,6 +201,8 @@ function startStaffCountdown(order) {
   if (!order) {
     return;
   }
+  
+  currentStaffAlertOrderId = order.id;
 
   currentOrderStatus =
     String(order.status || '').toLowerCase();
@@ -669,8 +680,6 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
         Date.now() + normalizedMinutes * 60 * 1000
     ).toISOString();
 
-    const orderKey = String(orderId);
-
     console.log('[Staff Orders] RESETTING TIMER:', {
         orderId: orderId,
         newMinutes: normalizedMinutes,
@@ -690,16 +699,33 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
         if (error) {
             throw error;
         }
+      // ==========================================
+      // IMPORTANT: RESET WARNING STATE
+      // ==========================================
 
-        // ==========================================
-        // IMPORTANT: RESET WARNING STATE
-        // ==========================================
+      // A new estimated_ready_at means a new countdown.
+      // Clear all previous warning/time-up states for this order.
 
-        preparationWarningOrders.delete(orderKey);
+      for (const key of preparationWarningOrders) {
+          if (key.startsWith(`${orderId}-`)) {
+              preparationWarningOrders.delete(key);
+          }
+      }
 
-        if (typeof dismissedPreparationWarningOrders !== 'undefined') {
-            dismissedPreparationWarningOrders.delete(orderKey);
-        }
+      for (const key of preparationTimeUpOrders) {
+          if (key.startsWith(`${orderId}-`)) {
+              preparationTimeUpOrders.delete(key);
+          }
+      }
+
+      for (const key of dismissedPreparationWarningOrders) {
+          if (key.startsWith(`${orderId}-`)) {
+              dismissedPreparationWarningOrders.delete(key);
+          }
+      }
+
+     currentStaffAlertOrderKey = null;
+    currentStaffAlertOrderId = null;
 
         // Update current modal state
         currentEstimatedMinutes = normalizedMinutes;
@@ -709,7 +735,10 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
             currentEstimatedMinutes
         );
 
-        console.log('[Staff Orders] Warning state reset:', orderKey);
+       console.log(
+    '[Staff Orders] Warning state reset for order:',
+    orderId
+);
 
         showToast(
             `Estimated prep time set to ${currentEstimatedMinutes} min${
@@ -787,6 +816,12 @@ function checkPreparationTimeWarnings() {
     const staffTimeAlertMessage =
         document.getElementById('staffTimeAlertMessage');
 
+    const staffTimeAlertTitle =
+        document.getElementById('staffTimeAlertTitle');
+
+    const staffTimeAlertActions =
+        document.getElementById('staffTimeAlertActions');
+
     const notificationBadge =
         document.getElementById('notificationBadge');
 
@@ -795,34 +830,21 @@ function checkPreparationTimeWarnings() {
     }
 
     // =====================================================
-    // FIND ALL ORDERS WITH 1 MINUTE OR LESS REMAINING
+    // FIND ALL ORDERS THAT NEED STAFF ATTENTION
     // =====================================================
 
-    const urgentOrders = [];
+    const alertOrders = [];
 
     activeOrders.forEach(order => {
-      console.log('[WARNING CHECK]', {
-    id: order.id,
-    orderNumber: order.order_number,
-    status: order.status,
-    estimatedMinutes: order.estimated_minutes,
-    estimatedReadyAt: order.estimated_ready_at,
-    now: new Date(now).toISOString()
-});
         const status =
             String(order.status || '').toLowerCase();
 
-        const orderKey = String(order.id);
-
-        // Only monitor preparing orders
+        // Only monitor Preparing orders
         if (status !== 'preparing') {
-            preparationWarningOrders.delete(orderKey);
-            dismissedPreparationWarningOrders.delete(orderKey);
             return;
         }
 
-
-        // Order must have estimated_ready_at
+        // Order must have a countdown timestamp
         if (!order.estimated_ready_at) {
             return;
         }
@@ -837,170 +859,286 @@ function checkPreparationTimeWarnings() {
         const remainingSeconds =
             Math.floor((readyTime - now) / 1000);
 
-        // More than 1 minute remaining
+        const countdownKey =
+            getPreparationCountdownKey(order);
+
+        // =================================================
+        // MORE THAN 1 MINUTE
+        // =================================================
+
         if (remainingSeconds > 60) {
-            preparationWarningOrders.delete(orderKey);
-            dismissedPreparationWarningOrders.delete(orderKey);
-            return;
-        }
-
-        // Time already expired
-        if (remainingSeconds <= 0) {
-            preparationWarningOrders.delete(orderKey);
-
-            console.warn(
-                `[Staff Orders] Preparation time is up for order #${
-                    order.order_number || order.id
-                }.`
+            preparationWarningOrders.delete(countdownKey);
+            preparationTimeUpOrders.delete(countdownKey);
+            dismissedPreparationWarningOrders.delete(
+                countdownKey
             );
 
             return;
         }
 
-        // 1 minute or less remaining
+        // =================================================
+        // TIME IS UP — 0:00
+        // =================================================
+
+        if (remainingSeconds <= 0) {
+
+            if (!preparationTimeUpOrders.has(countdownKey)) {
+
+                preparationTimeUpOrders.add(
+                    countdownKey
+                );
+
+                preparationWarningOrders.delete(
+                    countdownKey
+                );
+
+                const orderNumber =
+                    order.order_number || order.id;
+
+                console.warn(
+                    `[Staff Orders] Preparation time is up for order #${orderNumber}.`
+                );
+
+                showToast(
+                    `Preparation time is up for order #${orderNumber}.`
+                );
+            }
+
+            alertOrders.push({
+                order: order,
+                remainingSeconds: 0,
+                countdownKey: countdownKey,
+                alertType: 'time-up'
+            });
+
+            return;
+        }
+
+        // =================================================
+        // 1 MINUTE WARNING
+        // =================================================
+
         if (remainingSeconds <= 60) {
 
-            urgentOrders.push({
-                order,
-                remainingSeconds,
-                orderKey
+            if (!preparationWarningOrders.has(countdownKey)) {
+
+                preparationWarningOrders.add(
+                    countdownKey
+                );
+
+                const orderNumber =
+                    order.order_number || order.id;
+
+                console.warn(
+                    `[Staff Orders] Order #${orderNumber} has 1 minute remaining.`
+                );
+
+                showToast(
+                    `Order #${orderNumber} has 1 minute remaining.`
+                );
+            }
+
+            alertOrders.push({
+                order: order,
+                remainingSeconds: remainingSeconds,
+                countdownKey: countdownKey,
+                alertType: 'warning'
             });
         }
     });
 
     // =====================================================
-    // SORT URGENT ORDERS
-    // SOONEST ORDER FIRST
+    // SORT
+    // TIME-UP ORDERS FIRST
     // =====================================================
 
-    urgentOrders.sort(
-        (a, b) => a.remainingSeconds - b.remainingSeconds
-    );
+    alertOrders.sort((a, b) => {
 
-    // =====================================================
-    // REGISTER NEW WARNING ORDERS
-    // =====================================================
-
-    urgentOrders.forEach(item => {
-
-        const {
-            order,
-            orderKey
-        } = item;
-
-        if (!preparationWarningOrders.has(orderKey)) {
-
-            preparationWarningOrders.add(orderKey);
-
-            const orderNumber =
-                order.order_number || order.id;
-
-            showToast(
-                `Order #${orderNumber} has 1 minute remaining.`
-            );
-
-            console.warn(
-                `[Staff Orders] Order #${orderNumber} has 1 minute remaining.`
-            );
+        if (
+            a.alertType === 'time-up' &&
+            b.alertType !== 'time-up'
+        ) {
+            return -1;
         }
+
+        if (
+            a.alertType !== 'time-up' &&
+            b.alertType === 'time-up'
+        ) {
+            return 1;
+        }
+
+        return (
+            a.remainingSeconds -
+            b.remainingSeconds
+        );
     });
 
     // =====================================================
     // UPDATE NOTIFICATION BADGE
     // =====================================================
 
-    const warningCount = urgentOrders.length;
+    const alertCount = alertOrders.length;
 
     if (notificationBadge) {
 
-        if (warningCount > 0) {
+        if (alertCount > 0) {
 
             notificationBadge.textContent =
-                String(warningCount);
+                String(alertCount);
 
-            notificationBadge.style.display = 'flex';
+            notificationBadge.style.display =
+                'flex';
 
         } else {
 
             notificationBadge.textContent = '0';
-            notificationBadge.style.display = 'none';
+
+            notificationBadge.style.display =
+                'none';
         }
     }
 
     // =====================================================
-    // NO URGENT ORDERS
+    // NO ALERTS
     // =====================================================
 
-    if (urgentOrders.length === 0) {
+    if (alertOrders.length === 0) {
 
         staffTimeAlert.style.display = 'none';
 
         staffTimeAlert.classList.remove('urgent');
+        staffTimeAlert.classList.remove('time-up');
+
+        if (staffTimeAlertActions) {
+            staffTimeAlertActions.style.display =
+                'none';
+        }
 
         currentStaffAlertOrderKey = null;
+        currentStaffAlertOrderId = null;
 
         return;
     }
 
     // =====================================================
-    // FIND AN ORDER THAT SHOULD BE DISPLAYED
+    // FIND FIRST NON-DISMISSED ALERT
     // =====================================================
 
-    let alertOrderData =
-        urgentOrders.find(
+    const alertOrderData =
+        alertOrders.find(
             item =>
                 !dismissedPreparationWarningOrders.has(
-                    item.orderKey
+                    item.countdownKey
                 )
         );
 
-    // If all urgent alerts were dismissed,
-    // don't keep reopening the same alert.
+    // If all alerts were dismissed,
+    // hide the large alert but keep the badge.
     if (!alertOrderData) {
 
         staffTimeAlert.style.display = 'none';
 
         staffTimeAlert.classList.remove('urgent');
+        staffTimeAlert.classList.remove('time-up');
+
+        if (staffTimeAlertActions) {
+            staffTimeAlertActions.style.display =
+                'none';
+        }
+
+        currentStaffAlertOrderKey = null;
+        currentStaffAlertOrderId = null;
 
         return;
     }
 
     const {
         order: alertOrder,
-        remainingSeconds
+        remainingSeconds,
+        countdownKey,
+        alertType
     } = alertOrderData;
 
     currentStaffAlertOrderKey =
-        String(alertOrder.id);
+        countdownKey;
 
-    // =====================================================
-    // FORMAT QUEUE NUMBER
-    // =====================================================
+    currentStaffAlertOrderId =
+        alertOrder.id;
 
     const queueNumber =
-        alertOrder.queue_number
-            ? `#${String(alertOrder.queue_number).padStart(3, '0')}`
+        alertOrder.queue_number != null
+            ? `#${String(
+                alertOrder.queue_number
+            ).padStart(3, '0')}`
             : '-';
 
+    const orderNumber =
+        alertOrder.order_number ||
+        alertOrder.id;
+
     // =====================================================
-    // FORMAT REMAINING TIME
+    // 0:00 — TIME IS UP
     // =====================================================
 
-    const remainingMinutes =
-        Math.ceil(remainingSeconds / 60);
+    if (alertType === 'time-up') {
 
-    let remainingText;
+        if (staffTimeAlertTitle) {
+            staffTimeAlertTitle.textContent =
+                'Preparation Time Is Up';
+        }
 
-    if (remainingSeconds <= 60) {
-        remainingText = '1 minute remaining';
-    } else {
-        remainingText =
-            `${remainingMinutes} minutes remaining`;
+        staffTimeAlertMessage.innerHTML = `
+            <div class="staff-time-alert-queue">
+                Queue ${queueNumber}
+            </div>
+
+            <div class="staff-time-alert-order">
+                Order #${escapeHtml(
+                    String(orderNumber)
+                )}
+                preparation time is up.
+            </div>
+
+            <div class="staff-time-alert-action-note">
+                Staff action required.
+            </div>
+        `;
+
+        if (staffTimeAlertActions) {
+            staffTimeAlertActions.style.display =
+                'flex';
+        }
+
+        staffTimeAlert.classList.remove('urgent');
+        staffTimeAlert.classList.add('time-up');
+
+        staffTimeAlert.style.display = 'flex';
+
+        return;
     }
 
     // =====================================================
-    // UPDATE STAFF ALERT
+    // 1-MINUTE WARNING
     // =====================================================
+
+    if (staffTimeAlertTitle) {
+        staffTimeAlertTitle.textContent =
+            'Order Almost Ready';
+    }
+
+    const remainingMinutes =
+        Math.max(
+            1,
+            Math.ceil(
+                remainingSeconds / 60
+            )
+        );
+
+    const remainingText =
+        remainingMinutes === 1
+            ? '1 minute remaining'
+            : `${remainingMinutes} minutes remaining`;
 
     staffTimeAlertMessage.innerHTML = `
         <div class="staff-time-alert-queue">
@@ -1009,15 +1147,21 @@ function checkPreparationTimeWarnings() {
 
         <div class="staff-time-alert-order">
             Order #${escapeHtml(
-                String(alertOrder.order_number || alertOrder.id)
+                String(orderNumber)
             )}
             has ${remainingText}.
         </div>
     `;
 
-    staffTimeAlert.style.display = 'flex';
+    if (staffTimeAlertActions) {
+        staffTimeAlertActions.style.display =
+            'none';
+    }
 
-    staffTimeAlert.classList.add('urgent');
+    staffTimeAlert.classList.remove('urgent');
+    staffTimeAlert.classList.remove('time-up');
+
+    staffTimeAlert.style.display = 'flex';
 }
 
 async function updateOrderStatus(orderId, newStatus) {
@@ -1163,6 +1307,18 @@ async function initializeOrderManagement() {
 
 const staffTimeAlertClose =
     document.getElementById('staffTimeAlertClose');
+   
+    const staffTimeAlertTitle =
+    document.getElementById('staffTimeAlertTitle');
+
+const staffTimeAlertActions =
+    document.getElementById('staffTimeAlertActions');
+
+const staffAlertAddTimeBtn =
+    document.getElementById('staffAlertAddTimeBtn');
+
+const staffAlertReadyBtn =
+    document.getElementById('staffAlertReadyBtn');
 
 if (staffTimeAlertClose) {
 
@@ -1183,14 +1339,14 @@ if (staffTimeAlertClose) {
         }
 
         // Hide current alert
-        if (staffTimeAlert) {
-
-            staffTimeAlert.style.display = 'none';
-
-            staffTimeAlert.classList.remove('urgent');
-        }
+       if (staffTimeAlert) {
+    staffTimeAlert.style.display = 'none';
+    staffTimeAlert.classList.remove('urgent');
+    staffTimeAlert.classList.remove('time-up');
+}
 
         currentStaffAlertOrderKey = null;
+        currentStaffAlertOrderId = null;
 
         // IMPORTANT:
         // Do NOT reset the badge here.
@@ -1220,18 +1376,15 @@ if (staffTimeAlertClose) {
                         return false;
                     }
 
-                    const remainingSeconds =
-                      Math.floor((readyTime - now) / 1000);
+                     const remainingSeconds =
+        Math.floor((readyTime - Date.now()) / 1000);
 
                   console.log('[WARNING TIMER]', {
                       order: order.order_number || order.id,
                       remainingSeconds: remainingSeconds,
                       remainingMinutes: (remainingSeconds / 60).toFixed(2)
                   });
-                    return (
-                        remainingSeconds > 0 &&
-                        remainingSeconds <= 60
-                    );
+                    return remainingSeconds <= 60;
                 }).length;
 
             if (urgentCount > 0) {
@@ -1248,6 +1401,649 @@ if (staffTimeAlertClose) {
             }
         }
     });
+}
+if (staffAlertAddTimeBtn) {
+    staffAlertAddTimeBtn.addEventListener(
+        'click',
+        async () => {
+
+            if (!currentStaffAlertOrderId) {
+                return;
+            }
+
+            currentOrderId =
+                currentStaffAlertOrderId;
+
+            const order =
+                activeOrders.find(
+                    item =>
+                        String(item.id) ===
+                        String(currentStaffAlertOrderId)
+                );
+
+            if (order) {
+                currentEstimatedMinutes =
+                    getEstimatedMinutesFromOrder(order);
+            }
+
+            await increaseEstimatedMinutes();
+        }
+    );
+}
+
+if (staffAlertReadyBtn) {
+    staffAlertReadyBtn.addEventListener(
+        'click',
+        async () => {
+
+            if (!currentStaffAlertOrderId) {
+                return;
+            }
+
+            const orderId =
+                currentStaffAlertOrderId;
+
+            // Hide alert immediately
+            if (staffTimeAlertActions) {
+                staffTimeAlertActions.style.display = 'none';
+            }
+
+            const staffTimeAlert =
+                document.getElementById('staffTimeAlert');
+
+            if (staffTimeAlert) {
+                staffTimeAlert.style.display = 'none';
+                staffTimeAlert.classList.remove('urgent');
+                staffTimeAlert.classList.remove('time-up');
+            }
+
+            // Clear notification state
+            preparationWarningOrders.forEach(key => {
+                if (key.startsWith(`${orderId}-`)) {
+                    preparationWarningOrders.delete(key);
+                }
+            });
+
+            preparationTimeUpOrders.forEach(key => {
+                if (key.startsWith(`${orderId}-`)) {
+                    preparationTimeUpOrders.delete(key);
+                }
+            });
+
+            dismissedPreparationWarningOrders.forEach(key => {
+                if (key.startsWith(`${orderId}-`)) {
+                    dismissedPreparationWarningOrders.delete(key);
+                }
+            });
+
+            currentStaffAlertOrderId = null;
+            currentStaffAlertOrderKey = null;
+
+            // Change actual order status to Ready
+            await updateOrderStatus(
+                orderId,
+                'ready'
+            );
+        }
+    );
+}
+
+// =====================================================
+// MULTIPLE ORDER NOTIFICATION PANEL
+// =====================================================
+
+// Get the notification bell
+const notificationBell =
+    document.getElementById('notificationBell');
+
+// Get the notification panel
+const staffNotificationPanel =
+    document.getElementById(
+        'staffNotificationPanel'
+    );
+
+// Get the notification list
+const staffNotificationList =
+    document.getElementById(
+        'staffNotificationList'
+    );
+
+// Get the notification count text
+const staffNotificationCount =
+    document.getElementById(
+        'staffNotificationCount'
+    );
+
+// Get the close button inside notification panel
+const staffNotificationClose =
+    document.getElementById(
+        'staffNotificationClose'
+    );
+
+
+// =====================================================
+// GET ALL ORDERS THAT NEED STAFF ATTENTION
+// =====================================================
+
+function getStaffAlertOrders() {
+
+    const now = Date.now();
+
+    const alertOrders = [];
+
+    activeOrders.forEach(order => {
+
+        const status =
+            String(
+                order.status || ''
+            ).toLowerCase();
+
+
+        // -------------------------------------------------
+        // ONLY MONITOR PREPARING ORDERS
+        // -------------------------------------------------
+
+        if (status !== 'preparing') {
+            return;
+        }
+
+
+        // -------------------------------------------------
+        // ORDER MUST HAVE A COUNTDOWN
+        // -------------------------------------------------
+
+        if (!order.estimated_ready_at) {
+            return;
+        }
+
+
+        const readyTime =
+            new Date(
+                order.estimated_ready_at
+            ).getTime();
+
+
+        if (!Number.isFinite(readyTime)) {
+            return;
+        }
+
+
+        // -------------------------------------------------
+        // CALCULATE REMAINING TIME
+        // -------------------------------------------------
+
+        const remainingSeconds =
+            Math.floor(
+                (readyTime - now) / 1000
+            );
+
+
+        // -------------------------------------------------
+        // ONLY SHOW:
+        // 1 MINUTE OR LESS
+        // OR
+        // 0:00 / TIME UP
+        // -------------------------------------------------
+
+        if (remainingSeconds <= 60) {
+
+            alertOrders.push({
+
+                order: order,
+
+                remainingSeconds:
+                    Math.max(
+                        0,
+                        remainingSeconds
+                    ),
+
+                alertType:
+                    remainingSeconds <= 0
+                        ? 'time-up'
+                        : 'warning'
+
+            });
+
+        }
+
+    });
+
+
+    // =====================================================
+    // SORT ORDERS
+    // TIME-UP ORDERS FIRST
+    // =====================================================
+
+    alertOrders.sort((a, b) => {
+
+        // Time-up first
+        if (
+            a.alertType === 'time-up' &&
+            b.alertType !== 'time-up'
+        ) {
+            return -1;
+        }
+
+        if (
+            a.alertType !== 'time-up' &&
+            b.alertType === 'time-up'
+        ) {
+            return 1;
+        }
+
+
+        // If both are the same type,
+        // show the soonest order first
+        return (
+            a.remainingSeconds -
+            b.remainingSeconds
+        );
+
+    });
+
+
+    return alertOrders;
+}
+
+
+// =====================================================
+// RENDER ALL NOTIFICATIONS
+// =====================================================
+
+function renderStaffNotificationPanel() {
+
+    // Make sure the list exists
+    if (!staffNotificationList) {
+        return;
+    }
+
+
+    // Get all urgent orders
+    const alertOrders =
+        getStaffAlertOrders();
+
+
+    // =================================================
+    // UPDATE PANEL COUNT
+    // =================================================
+
+    if (staffNotificationCount) {
+
+        staffNotificationCount.textContent =
+            `${alertOrders.length} ${
+                alertOrders.length === 1
+                    ? 'order'
+                    : 'orders'
+            }`;
+
+    }
+
+
+    // =================================================
+    // NO ORDERS
+    // =================================================
+
+    if (alertOrders.length === 0) {
+
+        staffNotificationList.innerHTML = `
+            <div class="staff-notification-empty">
+                No orders require attention.
+            </div>
+        `;
+
+        return;
+    }
+
+
+    // =================================================
+    // DISPLAY ALL ORDERS
+    // =================================================
+
+    staffNotificationList.innerHTML =
+        alertOrders.map(item => {
+
+            const order =
+                item.order;
+
+
+            const orderId =
+                String(order.id);
+
+
+            const orderNumber =
+                order.order_number ||
+                order.id;
+
+
+            const queueNumber =
+                order.queue_number != null
+                    ? `#${String(
+                        order.queue_number
+                    ).padStart(3, '0')}`
+                    : '-';
+
+
+            const isTimeUp =
+                item.remainingSeconds <= 0;
+
+
+            // -----------------------------------------
+            // CREATE ONE NOTIFICATION CARD
+            // -----------------------------------------
+
+            return `
+                <div
+                    class="staff-notification-item"
+                    data-order-id="${escapeHtml(
+                        orderId
+                    )}"
+                >
+
+                    <!-- Order number + status -->
+                    <div
+                        class="staff-notification-item-header"
+                    >
+
+                        <span
+                            class="staff-notification-order"
+                        >
+                            Order #${escapeHtml(
+                                String(orderNumber)
+                            )}
+                        </span>
+
+
+                        <span
+                            class="staff-notification-status"
+                        >
+                            ${
+                                isTimeUp
+                                    ? 'TIME UP'
+                                    : '1 MIN LEFT'
+                            }
+                        </span>
+
+                    </div>
+
+
+                    <!-- Queue number -->
+                    <div
+                        class="staff-notification-queue"
+                    >
+                        Queue ${queueNumber}
+                    </div>
+
+
+                    <!-- Message -->
+                    <div
+                        class="staff-notification-message"
+                    >
+
+                        ${
+                            isTimeUp
+                                ? 'Preparation time has ended.'
+                                : 'Preparation time is almost complete.'
+                        }
+
+                    </div>
+
+
+                    <!-- Buttons -->
+                    <div
+                        class="staff-notification-actions"
+                    >
+
+                        <!-- Add Time -->
+                        <button
+                            type="button"
+                            class="
+                                staff-notification-action-btn
+                                staff-notification-add-time
+                            "
+                            data-action="add-time"
+                            data-order-id="${escapeHtml(
+                                orderId
+                            )}"
+                        >
+                            + Add Time
+                        </button>
+
+
+                        <!-- Mark Ready -->
+                        ${
+                            isTimeUp
+                                ? `
+                                    <button
+                                        type="button"
+                                        class="
+                                            staff-notification-action-btn
+                                            staff-notification-ready
+                                        "
+                                        data-action="ready"
+                                        data-order-id="${escapeHtml(
+                                            orderId
+                                        )}"
+                                    >
+                                        ✓ Mark Ready
+                                    </button>
+                                `
+                                : ''
+                        }
+
+                    </div>
+
+                </div>
+            `;
+
+        }).join('');
+}
+
+
+// =====================================================
+// OPEN NOTIFICATION PANEL
+// =====================================================
+
+function openStaffNotificationPanel() {
+
+    if (!staffNotificationPanel) {
+        return;
+    }
+
+
+    // Refresh the orders first
+    renderStaffNotificationPanel();
+
+
+    // Show panel
+    staffNotificationPanel.style.display =
+        'block';
+}
+
+
+// =====================================================
+// CLOSE NOTIFICATION PANEL
+// =====================================================
+
+function closeStaffNotificationPanel() {
+
+    if (!staffNotificationPanel) {
+        return;
+    }
+
+
+    staffNotificationPanel.style.display =
+        'none';
+}
+
+
+// =====================================================
+// CLICK NOTIFICATION BELL
+// =====================================================
+
+if (notificationBell) {
+
+    notificationBell.addEventListener(
+        'click',
+        event => {
+
+            // Prevent click from triggering
+            // other header elements
+            event.stopPropagation();
+
+
+            // If panel is already open,
+            // close it
+            if (
+                staffNotificationPanel &&
+                staffNotificationPanel.style.display ===
+                    'block'
+            ) {
+
+                closeStaffNotificationPanel();
+
+            }
+
+            // Otherwise open it
+            else {
+
+                openStaffNotificationPanel();
+
+            }
+
+        }
+    );
+
+}
+
+
+// =====================================================
+// CLOSE BUTTON
+// =====================================================
+
+if (staffNotificationClose) {
+
+    staffNotificationClose.addEventListener(
+        'click',
+        event => {
+
+            event.stopPropagation();
+
+            closeStaffNotificationPanel();
+
+        }
+    );
+
+}
+
+
+// =====================================================
+// ADD TIME / MARK READY
+// =====================================================
+
+if (staffNotificationList) {
+
+    staffNotificationList.addEventListener(
+        'click',
+        async event => {
+
+            // Find the button that was clicked
+            const button =
+                event.target.closest(
+                    '[data-action]'
+                );
+
+
+            // If user clicked somewhere else,
+            // do nothing
+            if (!button) {
+                return;
+            }
+
+
+            // Get order ID
+            const orderId =
+                button.dataset.orderId;
+
+
+            // Get requested action
+            const action =
+                button.dataset.action;
+
+
+            if (!orderId) {
+                return;
+            }
+
+
+            // Find the order in activeOrders
+            const order =
+                activeOrders.find(
+                    item =>
+                        String(item.id) ===
+                        String(orderId)
+                );
+
+
+            if (!order) {
+                return;
+            }
+
+
+            // =================================================
+            // ADD TIME
+            // =================================================
+
+            if (action === 'add-time') {
+
+                // Set current order
+                // to the selected notification
+                currentOrderId =
+                    order.id;
+
+
+                // Get its current preparation time
+                currentEstimatedMinutes =
+                    getEstimatedMinutesFromOrder(
+                        order
+                    );
+
+
+                // Add 1 minute
+                await increaseEstimatedMinutes();
+
+
+                // Refresh notification list
+                renderStaffNotificationPanel();
+
+
+                return;
+            }
+
+
+            // =================================================
+            // MARK READY
+            // =================================================
+
+            if (action === 'ready') {
+
+                // Change this specific order
+                // to Ready
+                await updateOrderStatus(
+                    order.id,
+                    'ready'
+                );
+
+
+                // Refresh notification list
+                renderStaffNotificationPanel();
+
+
+                return;
+            }
+
+        }
+    );
+
 }
 
 document.addEventListener('DOMContentLoaded', () => {

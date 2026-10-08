@@ -796,7 +796,7 @@ mark {
 
     padding: 14px 16px;
 
-    align-items: center;
+    align-items: flex-start;
     gap: 14px;
 
     box-shadow: 0 6px 18px rgba(120, 90, 0, 0.12);
@@ -843,6 +843,79 @@ mark {
     color: #725D22;
     line-height: 1.4;
 }
+/* =========================================================
+   STAFF TIME ALERT ACTION BUTTONS
+   Shown only when preparation time reaches 0:00
+   ========================================================= */
+
+.staff-time-alert-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.staff-alert-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    border: none;
+    border-radius: 999px;
+
+    padding: 8px 14px;
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition:
+        transform var(--transition-fast),
+        filter var(--transition-fast),
+        box-shadow var(--transition-fast);
+}
+
+.staff-alert-action-btn:hover {
+    transform: translateY(-1px);
+    filter: brightness(0.97);
+}
+
+.staff-alert-action-btn:active {
+    transform: translateY(0);
+}
+
+.staff-alert-action-btn .material-icons {
+    font-size: 17px;
+}
+
+/* Add Time */
+.staff-alert-action-btn.add-time-btn {
+    background: #F4E8C1;
+    color: #684F00;
+    border: 1px solid #D9BE63;
+}
+
+.staff-alert-action-btn.add-time-btn:hover {
+    background: #EEDFAE;
+    box-shadow: 0 4px 10px rgba(104, 79, 0, 0.12);
+}
+
+/* Mark Ready */
+.staff-alert-action-btn.mark-ready-btn {
+    background: #5E8C61;
+    color: white;
+    border: 1px solid #4A7A4D;
+}
+
+.staff-alert-action-btn.mark-ready-btn:hover {
+    background: #4A7A4D;
+    box-shadow: 0 4px 10px rgba(74, 122, 77, 0.18);
+}
+
 .staff-time-alert-close {
     width: 32px;
     height: 32px;
@@ -904,6 +977,41 @@ mark {
 
 .staff-time-alert.urgent .staff-time-alert-message {
     color: #7A342C;
+}
+/* =========================================================
+   TIME-UP STATE
+   ========================================================= */
+
+.staff-time-alert.time-up {
+    background: #FFF1EF;
+    border-color: #D98278;
+    border-left-color: #B83227;
+
+    box-shadow:
+        0 6px 18px rgba(184, 50, 39, 0.18),
+        0 0 0 2px rgba(184, 50, 39, 0.06);
+}
+
+.staff-time-alert.time-up .staff-time-alert-icon {
+    background: #C94F45;
+    color: white;
+}
+
+.staff-time-alert.time-up .staff-time-alert-title {
+    color: #8E261C;
+}
+
+.staff-time-alert.time-up .staff-time-alert-message {
+    color: #6F302A;
+}
+
+.staff-time-alert-action-note {
+    margin-top: 6px;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    color: #8E261C;
 }
 /* =========================================================
    STAFF TIME ALERT - RESPONSIVE
@@ -973,6 +1081,21 @@ mark {
     .staff-time-alert-message {
         font-size: 11px;
     }
+    .staff-time-alert-actions {
+    width: 100%;
+    gap: 6px;
+}
+
+.staff-alert-action-btn {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    font-size: 11px;
+}
+
+.staff-alert-action-btn .material-icons {
+    font-size: 15px;
+}
 
     .staff-time-alert-close {
         width: 28px;
@@ -988,4 +1111,272 @@ mark {
         height: 16px;
         font-size: 9px;
     }
+}
+/* =========================================================
+   STAFF NOTIFICATION PANEL
+   ========================================================= */
+
+.staff-notification-panel {
+    position: absolute;
+
+    top: calc(100% + 12px);
+    right: 0;
+
+    width: 380px;
+    max-width: calc(100vw - 30px);
+
+    background: #FFFFFF;
+
+    border-radius: 16px;
+
+    border: 1px solid rgba(94, 140, 97, 0.15);
+
+    box-shadow:
+        0 12px 30px rgba(0, 0, 0, 0.18);
+
+    overflow: hidden;
+
+    z-index: 9999;
+}
+
+
+/* =========================================================
+   PANEL HEADER
+   ========================================================= */
+
+.staff-notification-header {
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 16px 18px;
+
+    background: #F4F7F1;
+
+    border-bottom: 1px solid rgba(94, 140, 97, 0.12);
+}
+
+
+.staff-notification-header h3 {
+    margin: 0;
+
+    font-size: 15px;
+
+    font-weight: 700;
+
+    color: #2D4A33;
+}
+
+
+.staff-notification-header span {
+    display: block;
+
+    margin-top: 3px;
+
+    font-size: 12px;
+
+    color: #7A8A7A;
+}
+
+
+/* =========================================================
+   CLOSE BUTTON
+   ========================================================= */
+
+.staff-notification-close {
+    width: 32px;
+    height: 32px;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    padding: 0;
+
+    border: none;
+
+    border-radius: 50%;
+
+    background: transparent;
+
+    color: #6F7D70;
+
+    cursor: pointer;
+
+    transition: all 0.2s ease;
+}
+
+
+.staff-notification-close:hover {
+    background: rgba(94, 140, 97, 0.10);
+
+    color: #2D4A33;
+}
+
+
+.staff-notification-close .material-icons {
+    font-size: 20px;
+}
+
+
+/* =========================================================
+   NOTIFICATION LIST
+   ========================================================= */
+
+.staff-notification-list {
+    max-height: 420px;
+
+    overflow-y: auto;
+
+    padding: 8px;
+}
+
+
+/* =========================================================
+   INDIVIDUAL NOTIFICATION
+   ========================================================= */
+
+.staff-notification-item {
+    padding: 14px;
+
+    margin-bottom: 8px;
+
+    background: #FAFCF8;
+
+    border: 1px solid rgba(94, 140, 97, 0.12);
+
+    border-radius: 12px;
+}
+
+
+.staff-notification-item:last-child {
+    margin-bottom: 0;
+}
+
+
+.staff-notification-item-header {
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 10px;
+
+    margin-bottom: 6px;
+}
+
+
+.staff-notification-order {
+    font-size: 13px;
+
+    font-weight: 700;
+
+    color: #2D4A33;
+}
+
+
+.staff-notification-status {
+    padding: 4px 8px;
+
+    border-radius: 999px;
+
+    background: #FFF0CC;
+
+    color: #765600;
+
+    font-size: 10px;
+
+    font-weight: 700;
+}
+
+
+.staff-notification-queue {
+    margin-bottom: 5px;
+
+    font-size: 12px;
+
+    font-weight: 600;
+
+    color: #6F7D70;
+}
+
+
+.staff-notification-message {
+    margin-bottom: 10px;
+
+    font-size: 12px;
+
+    color: #5F6B60;
+
+    line-height: 1.4;
+}
+
+
+/* =========================================================
+   NOTIFICATION ACTION BUTTONS
+   ========================================================= */
+
+.staff-notification-actions {
+    display: flex;
+
+    gap: 8px;
+
+    flex-wrap: wrap;
+}
+
+
+.staff-notification-action-btn {
+    border: none;
+
+    border-radius: 999px;
+
+    padding: 7px 12px;
+
+    font-size: 11px;
+
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition: all 0.2s ease;
+}
+
+
+.staff-notification-action-btn:hover {
+    transform: translateY(-1px);
+}
+
+
+.staff-notification-add-time {
+    background: #F4E8C1;
+
+    color: #684F00;
+
+    border: 1px solid #D9BE63;
+}
+
+
+.staff-notification-ready {
+    background: #5E8C61;
+
+    color: white;
+
+    border: 1px solid #4A7A4D;
+}
+
+
+/* =========================================================
+   EMPTY STATE
+   ========================================================= */
+
+.staff-notification-empty {
+    padding: 28px 16px;
+
+    text-align: center;
+
+    font-size: 13px;
+
+    color: #8A9A8A;
 }
