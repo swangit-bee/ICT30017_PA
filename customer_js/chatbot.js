@@ -41,6 +41,9 @@ function openChatbot() {
 
   chatbotPopup.classList.add('active');
 
+  /* hide the ripple rings */
+  chatbotToggle?.classList.add('active');
+
   setTimeout(() => {
 
     chatbotInput.focus();
@@ -51,6 +54,9 @@ function openChatbot() {
 function closeChatbot() {
 
   chatbotPopup.classList.remove('active');
+
+  /* show the ripple rings again */
+  chatbotToggle?.classList.remove('active');
 }
 
 chatbotToggle?.addEventListener('click', () => {
@@ -79,15 +85,21 @@ function addMessage(text, sender = 'bot') {
 
   messageDiv.className = `chat-message ${sender}`;
 
-  const avatarIcon =
+  /* Different avatar for bot vs user */
+
+  const avatarHTML =
     sender === 'user'
-      ? 'ph-user'
-      : 'ph-coffee';
+      ? `<i class="ph ph-user"></i>`
+      : `<img
+           src="assets/images/Mcafe_logo.png"
+           alt="M Coffee"
+           class="chat-avatar-logo"
+         />`;
 
   messageDiv.innerHTML = `
 
     <div class="chat-avatar">
-      <i class="ph ${avatarIcon}"></i>
+      ${avatarHTML}
     </div>
 
     <div class="chat-bubble">
@@ -117,8 +129,13 @@ function showTypingIndicator() {
   typingDiv.innerHTML = `
 
     <div class="chat-avatar">
-      <i class="ph ph-coffee"></i>
+      <img
+        src="assets/images/Mcafe_logo.png"
+        alt="M Coffee"
+        class="chat-avatar-logo"
+      />
     </div>
+  
 
     <div class="chat-bubble">
 

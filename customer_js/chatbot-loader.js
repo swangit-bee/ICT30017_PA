@@ -15,13 +15,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
   placeholder.innerHTML = `
 
-    <button
-      id="chatbot-toggle"
-      class="chatbot-toggle"
-      aria-label="Open chat"
-    >
-      <i class="ph ph-coffee"></i>
-    </button>
+ <button
+  id="chatbot-toggle"
+  class="chatbot-toggle"
+  aria-label="Open chat"
+>
+
+  <!-- RIPPLE RINGS -->
+  <span class="chatbot-ripple ripple-1"></span>
+  <span class="chatbot-ripple ripple-2"></span>
+
+  <!-- LOGO ICON -->
+  <img
+    src="assets/images/Mcafe_logo.png"
+    alt="M Coffee"
+    class="chatbot-logo"
+  />
+
+</button>
 
     <div
       id="chatbot-popup"
@@ -32,9 +43,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         <div class="chatbot-header-info">
 
-          <div class="chatbot-avatar">
-            <i class="ph ph-coffee"></i>
-          </div>
+       <div class="chatbot-avatar">
+        <img
+    src="assets/images/Mcafe_logo.png"
+    alt="M Coffee"
+    class="chatbot-avatar-logo"
+                />
+    </div>
 
           <div>
             <h3>M Coffee Assistant</h3>
@@ -58,18 +73,22 @@ document.addEventListener('DOMContentLoaded', () => {
         class="chatbot-messages"
       >
 
-        <div class="chat-message bot">
+<div class="chat-message bot">
 
-          <div class="chat-avatar">
-            <i class="ph ph-coffee"></i>
-          </div>
+  <div class="chat-avatar">
+    <img
+      src="assets/images/Mcafe_logo.png"
+      alt="M Coffee"
+      class="chat-avatar-logo"
+    />
+  </div>
 
-          <div class="chat-bubble">
-            Hi there! ☕ I'm your M Coffee assistant.
-            Ask me about our menu, drinks, opening hours, or anything else!
-          </div>
+  <div class="chat-bubble">
+    Hi there! ☕ I'm your M Coffee assistant.
+    Ask me about our menu, drinks, opening hours, or anything else!
+  </div>
 
-        </div>
+</div>
 
       </div>
 
