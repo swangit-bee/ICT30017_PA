@@ -1,5 +1,5 @@
 /* =========================================================
-   AI CHATBOT WIDGET
+   AI CHATBOT WIDGET (with Groq AI)
 ========================================================= */
 
 const chatbotToggle =
@@ -19,6 +19,18 @@ const chatbotSend =
 
 const chatbotMessages =
   document.getElementById('chatbot-messages');
+
+
+/* =========================================================
+   CONFIGURATION
+========================================================= */
+
+
+
+const CHATBOT_API_URL =
+  'https://mcoffee-chatbot.sitihasya05.workers.dev';
+
+let conversationHistory = [];
 
 
 /* =========================================================
@@ -57,7 +69,7 @@ chatbotClose?.addEventListener('click', closeChatbot);
 
 
 /* =========================================================
-   ADD MESSAGE TO CHAT
+   ADD MESSAGE
 ========================================================= */
 
 function addMessage(text, sender = 'bot') {
@@ -91,7 +103,7 @@ function addMessage(text, sender = 'bot') {
 
 
 /* =========================================================
-   SHOW TYPING INDICATOR
+   TYPING INDICATOR
 ========================================================= */
 
 function showTypingIndicator() {
@@ -140,36 +152,84 @@ function removeTypingIndicator() {
 
 
 /* =========================================================
-   SEND MESSAGE
+   SEND MESSAGE (with AI)
 ========================================================= */
 
-function sendMessage() {
+async function sendMessage() {
 
   const text =
     chatbotInput.value.trim();
 
   if (!text) return;
 
-  // Add user message
   addMessage(text, 'user');
 
-  // Clear input
+  conversationHistory.push({
+    role: 'user',
+    content: text
+  });
+
   chatbotInput.value = '';
 
-  // Simulate bot typing (will connect to AI later)
   showTypingIndicator();
 
-  setTimeout(() => {
+  chatbotInput.disabled = true;
+  chatbotSend.disabled = true;
+
+  try {
+
+    const response = await fetch(CHATBOT_API_URL, {
+
+      method: 'POST',
+
+      headers: {
+        'Content-Type': 'application/json'
+      },
+
+      body: JSON.stringify({
+        message: text,
+        history: conversationHistory.slice(-6)
+      })
+    });
+
+    const data = await response.json();
 
     removeTypingIndicator();
 
-    // Placeholder response (to be replaced by AI)
+    const reply =
+      data.reply
+      || 'Sorry, I could not respond.';
+
+    addMessage(reply, 'bot');
+
+    conversationHistory.push({
+      role: 'assistant',
+      content: reply
+    });
+
+    if (conversationHistory.length > 12) {
+
+      conversationHistory =
+        conversationHistory.slice(-12);
+    }
+
+  } catch (error) {
+
+    removeTypingIndicator();
+
     addMessage(
-      'Thanks for your message! Our AI assistant will be connected soon. In the meantime, feel free to browse our menu! ☕',
+      'Sorry, I am having trouble connecting. Please try again ☕',
       'bot'
     );
 
-  }, 1500);
+    console.error('Chatbot error:', error);
+
+  } finally {
+
+    chatbotInput.disabled = false;
+    chatbotSend.disabled = false;
+    chatbotInput.focus();
+  }
 }
 
 

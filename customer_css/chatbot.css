@@ -1,6 +1,6 @@
-/* =========================================================
+/* 
    AI CHATBOT WIDGET
-========================================================= */
+ */
 
 /* ---------- Floating Coffee Cup Button ---------- */
 .chatbot-toggle {
@@ -41,7 +41,6 @@
   font-size: 1.8rem;
 }
 
-/* Pulse animation to attract attention */
 .chatbot-toggle::after {
   content: '';
   position: absolute;

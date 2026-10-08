@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
           <div>
             <h3>M Coffee Assistant</h3>
-            
+            <p>Online • Ask me anything</p>
           </div>
 
         </div>
