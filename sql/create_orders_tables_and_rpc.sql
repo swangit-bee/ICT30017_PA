@@ -743,11 +743,14 @@ grant execute on function public.get_staff_orders(integer, integer, text, text) 
 -- RPC: paginated customer aggregation for Admin Customers
 -- =========================================================
 drop function if exists public.get_admin_customers(integer, integer, text);
+drop function if exists public.get_admin_customers(integer, integer, text, timestamptz, timestamptz);
 
 create or replace function public.get_admin_customers(
   p_page integer default 1,
   p_page_size integer default 12,
-  p_search text default null
+  p_search text default null,
+  p_start_date timestamptz default null,
+  p_end_date timestamptz default null
 )
 returns jsonb
 language plpgsql
@@ -759,6 +762,7 @@ declare
   v_page_size integer := least(greatest(coalesce(p_page_size, 12), 1), 100);
   v_search text := nullif(lower(btrim(coalesce(p_search, ''))), '');
   v_total_count integer;
+  v_global_customer_count integer;
   v_total_orders integer;
   v_total_revenue numeric(12,2);
 begin
@@ -766,18 +770,42 @@ begin
     raise exception 'Not authorized to view customers';
   end if;
 
+  if p_start_date is not null and p_end_date is not null and p_end_date <= p_start_date then
+    raise exception 'Invalid customer activity date range';
+  end if;
+
+  with customer_groups as (
+    select case
+      when nullif(btrim(o.customer_email), '') is not null then 'email:' || lower(btrim(o.customer_email))
+      when nullif(btrim(o.customer_phone), '') is not null then 'phone:' || btrim(o.customer_phone)
+      else 'order:' || o.id::text
+    end as customer_key
+    from public.orders o
+  )
+  select count(*)::integer
+  into v_global_customer_count
+  from (
+    select customer_key
+    from customer_groups
+    group by customer_key
+  ) grouped_customers;
+
   with customer_groups as (
     select case
       when nullif(btrim(o.customer_email), '') is not null then 'email:' || lower(btrim(o.customer_email))
       when nullif(btrim(o.customer_phone), '') is not null then 'phone:' || btrim(o.customer_phone)
       else 'order:' || o.id::text
     end as customer_key,
+    o.id,
     o.customer_name,
     o.customer_email,
     o.customer_phone,
     o.total,
+    o.status,
     o.created_at
     from public.orders o
+    where (p_start_date is null or o.created_at >= p_start_date)
+      and (p_end_date is null or o.created_at < p_end_date)
   )
   select count(*)::integer
   into v_total_count
@@ -792,13 +820,14 @@ begin
     )
   ) grouped_customers;
 
-  select count(*)::integer, coalesce(sum(o.total), 0)::numeric(12,2)
+  select count(*)::integer, coalesce(sum(case when o.status = 'completed' then o.total else 0 end), 0)::numeric(12,2)
   into v_total_orders, v_total_revenue
   from public.orders o;
 
   return jsonb_build_object(
     'page', v_page,
     'page_size', v_page_size,
+    'global_customer_count', v_global_customer_count,
     'total_count', v_total_count,
     'total_pages', case when v_total_count = 0 then 0 else ceil(v_total_count::numeric / v_page_size)::integer end,
     'total_orders', v_total_orders,
@@ -810,22 +839,26 @@ begin
           when nullif(btrim(o.customer_phone), '') is not null then 'phone:' || btrim(o.customer_phone)
           else 'order:' || o.id::text
         end as customer_key,
+        o.id,
         o.customer_name,
         o.customer_email,
         o.customer_phone,
         o.total,
+        o.status,
         o.created_at
         from public.orders o
+        where (p_start_date is null or o.created_at >= p_start_date)
+          and (p_end_date is null or o.created_at < p_end_date)
       )
-      select jsonb_agg(customer_row order by customer_row.last_order_at desc)
+      select jsonb_agg(customer_row order by customer_row.last_order_at desc, customer_row.customer_key asc)
       from (
         select
           customer_key,
-          (array_agg(customer_name order by created_at desc))[1] as name,
-          (array_agg(nullif(customer_email, '') order by created_at desc))[1] as email,
-          (array_agg(nullif(customer_phone, '') order by created_at desc))[1] as phone,
+          (array_agg(customer_name order by created_at desc, id desc))[1] as name,
+          (array_agg(nullif(customer_email, '') order by created_at desc, id desc))[1] as email,
+          (array_agg(nullif(customer_phone, '') order by created_at desc, id desc))[1] as phone,
           count(*)::integer as order_count,
-          coalesce(sum(total), 0)::numeric(12,2) as total_spent,
+          coalesce(sum(case when status = 'completed' then total else 0 end), 0)::numeric(12,2) as total_spent,
           max(created_at) as last_order_at
         from customer_groups
         group by customer_key
@@ -834,7 +867,7 @@ begin
           or lower(coalesce(customer_email, '')) like '%' || v_search || '%'
           or lower(coalesce(customer_phone, '')) like '%' || v_search || '%'
         )
-        order by last_order_at desc
+        order by last_order_at desc, customer_key asc
         limit v_page_size
         offset (v_page - 1) * v_page_size
       ) customer_row
@@ -843,8 +876,8 @@ begin
 end;
 $$;
 
-revoke all on function public.get_admin_customers(integer, integer, text) from public;
-grant execute on function public.get_admin_customers(integer, integer, text) to authenticated;
+revoke all on function public.get_admin_customers(integer, integer, text, timestamptz, timestamptz) from public;
+grant execute on function public.get_admin_customers(integer, integer, text, timestamptz, timestamptz) to authenticated;
 
 -- =========================================================
 -- RPC: customer order history for Admin Customers
@@ -884,7 +917,7 @@ begin
         from public.order_items i
         where i.order_id = o.id
       ), '[]'::jsonb)
-    ) order by o.created_at desc)
+    ) order by o.created_at desc, o.id desc)
     from public.orders o
     where case
       when p_customer_key like 'email:%' then 'email:' || lower(btrim(o.customer_email)) = p_customer_key
