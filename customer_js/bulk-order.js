@@ -105,6 +105,7 @@ function renderBulkItems() {
 
     card.className = 'bulk-item';
 
+    // Added onfocus="this.select()" to highlight number on click
     card.innerHTML = `
       <img
         src="${item.image || ''}"
@@ -128,7 +129,15 @@ function renderBulkItems() {
           data-index="${index}"
         >−</button>
 
-        <span class="bulk-qty-value">${qty}</span>
+        <input
+          type="number"
+          class="bulk-qty-input"
+          data-index="${index}"
+          value="${qty}"
+          min="1"
+          max="${MAX_BULK_QTY}"
+          onfocus="this.select()"
+        />
 
         <button
           type="button"
@@ -144,6 +153,9 @@ function renderBulkItems() {
 
   totalEl.textContent = `RM ${grandTotal.toFixed(2)}`;
 
+  /* =========================================================
+     HANDLE +/- BUTTONS
+  ========================================================= */
   container.querySelectorAll('.bulk-qty-btn').forEach(btn => {
 
     btn.addEventListener('click', () => {
@@ -153,12 +165,10 @@ function renderBulkItems() {
 
       if (Number.isNaN(idx) || !bulkCart[idx]) return;
 
-      /* PLUS */
       if (action === 'plus') {
         
         const currentQty = Number(bulkCart[idx].quantity) || 1;
 
-        // 👇 CHECK LIMIT
         if (currentQty >= MAX_BULK_QTY) {
           showBulkError(`Maximum quantity per item is ${MAX_BULK_QTY}. Please contact us for larger orders.`);
           return;
@@ -166,26 +176,60 @@ function renderBulkItems() {
 
         bulkCart[idx].quantity = currentQty + 1;
 
-      /* MINUS */
       } else if (action === 'minus') {
 
         const current = Number(bulkCart[idx].quantity) || 1;
 
         if (current <= 1) {
-
           bulkCart.splice(idx, 1);
-
         } else {
-
           bulkCart[idx].quantity = current - 1;
         }
       }
       
-      // Hide any previous error when user clicks
       hideBulkError(); 
-
       saveBulkCart();
       renderBulkItems();
+    });
+  });
+
+  /* =========================================================
+     HANDLE MANUAL NUMBER INPUT
+  ========================================================= */
+  container.querySelectorAll('.bulk-qty-input').forEach(input => {
+
+    // 1. When they click away (blur) or press Enter
+    input.addEventListener('change', () => {
+      
+      const idx = Number(input.dataset.index);
+      if (Number.isNaN(idx) || !bulkCart[idx]) return;
+
+      let newVal = parseInt(input.value, 10);
+
+      // If empty or invalid, reset to 1
+      if (isNaN(newVal) || newVal < 1) {
+        newVal = 1;
+      }
+
+      // If over the limit
+      if (newVal > MAX_BULK_QTY) {
+        showBulkError(`Maximum quantity per item is ${MAX_BULK_QTY}. Please contact us for larger orders.`);
+        newVal = MAX_BULK_QTY; // Force it to the max
+      } else {
+        hideBulkError();
+      }
+
+      // Update data and re-render
+      bulkCart[idx].quantity = newVal;
+      saveBulkCart();
+      renderBulkItems();
+    });
+
+    // 2. Press Enter to confirm
+    input.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        input.blur(); // Triggers the change event above
+      }
     });
   });
 }

@@ -759,6 +759,39 @@
 
   font-size: 1rem;
 }
+/* Style the input to look like the old text */
+.bulk-qty-input {
+  width: 36px;
+  min-width: 24px;
+  
+  border: none;
+  background: transparent;
+  
+  text-align: center;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #2F4A32;
+  
+  outline: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* Hide the up/down arrows in the input */
+.bulk-qty-input::-webkit-outer-spin-button,
+.bulk-qty-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.bulk-qty-input[type=number] {
+  -moz-appearance: textfield;
+}
+
+/* Focus state */
+.bulk-qty-input:focus {
+  border-bottom: 2px solid #556B4F;
+}
 
 .bulk-modal-btn-outline:hover {
 
@@ -769,4 +802,52 @@
   color: #2F4A32;
 
   transform: translateY(-2px);
+}
+
+/* =========================================================
+   EDITABLE QUANTITY INPUT
+========================================================= */
+
+.bulk-qty-input {
+  width: 32px;
+  min-width: 24px;
+  
+  border: none;
+  background: transparent;
+  
+  text-align: center;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #2F4A32;
+  
+  outline: none;
+  padding: 4px 0;
+  margin: 0;
+  
+  border-radius: 6px;
+  cursor: text; /* Shows text cursor on hover */
+  
+  transition: background 0.2s ease;
+}
+
+/* Hover state so they know it's clickable */
+.bulk-qty-input:hover {
+  background: rgba(74, 93, 63, 0.1);
+}
+
+/* Focus state (when they click it) */
+.bulk-qty-input:focus {
+  background: rgba(74, 93, 63, 0.15);
+  box-shadow: inset 0 0 0 1px #556B4F;
+}
+
+/* Hide the up/down arrows in the input */
+.bulk-qty-input::-webkit-outer-spin-button,
+.bulk-qty-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.bulk-qty-input[type=number] {
+  -moz-appearance: textfield;
 }
