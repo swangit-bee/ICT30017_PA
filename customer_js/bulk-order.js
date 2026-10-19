@@ -5,6 +5,12 @@
 
 let bulkCart = [];
 
+// ---------------------------------------------------------
+// TEMPORARY LIMIT FOR DEMO
+// Change this number once the client confirms the actual max.
+// ---------------------------------------------------------
+const MAX_BULK_QTY = 50; 
+
 /* =========================================================
    LOAD CART
 ========================================================= */
@@ -147,11 +153,20 @@ function renderBulkItems() {
 
       if (Number.isNaN(idx) || !bulkCart[idx]) return;
 
+      /* PLUS */
       if (action === 'plus') {
+        
+        const currentQty = Number(bulkCart[idx].quantity) || 1;
 
-        bulkCart[idx].quantity =
-          (Number(bulkCart[idx].quantity) || 1) + 1;
+        // 👇 CHECK LIMIT
+        if (currentQty >= MAX_BULK_QTY) {
+          showBulkError(`Maximum quantity per item is ${MAX_BULK_QTY}. Please contact us for larger orders.`);
+          return;
+        }
 
+        bulkCart[idx].quantity = currentQty + 1;
+
+      /* MINUS */
       } else if (action === 'minus') {
 
         const current = Number(bulkCart[idx].quantity) || 1;
@@ -165,6 +180,9 @@ function renderBulkItems() {
           bulkCart[idx].quantity = current - 1;
         }
       }
+      
+      // Hide any previous error when user clicks
+      hideBulkError(); 
 
       saveBulkCart();
       renderBulkItems();
@@ -204,6 +222,13 @@ function validateBulkForm(payload) {
 
   if (bulkCart.length === 0) {
     return 'Please add at least one item to your bulk order.';
+  }
+
+  /* CHECK LIMIT BEFORE SUBMIT */
+  for (const item of bulkCart) {
+    if (item.quantity > MAX_BULK_QTY) {
+      return `Maximum quantity for ${item.name} is ${MAX_BULK_QTY}. Please adjust your cart.`;
+    }
   }
 
   return null;
