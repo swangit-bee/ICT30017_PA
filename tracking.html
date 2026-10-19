@@ -50,46 +50,55 @@
 
 
 
-      <!-- ========== PICKUP HERO CARD ========== -->
-<div class="pickup-status-header">
-  <h2 id="pickupStatusTitle">Your order is in queue</h2>
-  <p id="pickupStatusDescription">
-    Your order is being processed.
-  </p>
-</div>
+<!-- ========== PICKUP HERO CARD ========== -->
+<section class="pickup-hero-card">
 
-  <!-- PICKUP NUMBER -->
-  <div class="pickup-number-box">
+    <!-- Pickup Status -->
+    <div class="pickup-status-header">
 
-    <span class="pickup-label">
-      Your Pickup No:
-    </span>
+        <h2 id="pickupStatusTitle">
+            Your order is in queue
+        </h2>
 
-    <h1 id="queueNumberHero">
-      #000
-    </h1>
+        <p id="pickupStatusDescription">
+            Your order is being processed.
+        </p>
 
-  </div>
-
-  <!-- OUTLET -->
-  <div class="pickup-outlet-box">
-
-    <div class="pickup-outlet-icon">
-      <i class="ph ph-map-pin"></i>
     </div>
 
-    <div class="pickup-outlet-info">
-      <strong>M Coffee</strong>
+    <!-- Pickup Number -->
+    <div class="pickup-number-box">
 
-      <p>
-        Swinburne University,
-        Borneo Atrium
-      </p>
+        <span class="pickup-label">
+            Your Pickup No:
+        </span>
+
+        <h1 id="queueNumberHero">
+            #000
+        </h1>
+
     </div>
 
-  </div>
+    <!-- Outlet Information -->
+    <div class="pickup-outlet-box">
 
-</div>
+        <div class="pickup-outlet-icon">
+            <i class="ph ph-map-pin"></i>
+        </div>
+
+        <div class="pickup-outlet-info">
+
+            <strong>M Coffee</strong>
+
+            <p>
+                Swinburne University, Borneo Atrium
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
 
       <!-- ========== 3. PROCESSING / STATUS INDICATOR ========== -->
       <div class="status-card" id="statusCard">
@@ -308,9 +317,7 @@
         icon.classList.add('ph-caret-up');
       }
     }
-  </script>
-
-</div>
+    </script>
 
   <script src="customer_js/main.js"></script>
   <script src="customer_js/tracking.js"></script>
