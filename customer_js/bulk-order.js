@@ -1,15 +1,15 @@
 /* =========================================================
-   BULK ORDER PAGE - DEMO VERSION
+   BULK ORDER PAGE
    Stores requests in localStorage for progress demo.
 ========================================================= */
 
 let bulkCart = [];
 
 // ---------------------------------------------------------
-// TEMPORARY LIMIT FOR DEMO
-// Change this number once the client confirms the actual max.
+// BULK ORDER RULES (Updated based on client meeting)
+// Minimum 20 cups required. No maximum limit.
 // ---------------------------------------------------------
-const MAX_BULK_QTY = 50; 
+const MIN_BULK_QTY = 20; 
 
 /* =========================================================
    LOAD CART
@@ -105,7 +105,7 @@ function renderBulkItems() {
 
     card.className = 'bulk-item';
 
-    // Added onfocus="this.select()" to highlight number on click
+    // Using onfocus="this.select()" to highlight the number when clicked
     card.innerHTML = `
       <img
         src="${item.image || ''}"
@@ -135,7 +135,6 @@ function renderBulkItems() {
           data-index="${index}"
           value="${qty}"
           min="1"
-          max="${MAX_BULK_QTY}"
           onfocus="this.select()"
         />
 
@@ -168,12 +167,6 @@ function renderBulkItems() {
       if (action === 'plus') {
         
         const currentQty = Number(bulkCart[idx].quantity) || 1;
-
-        if (currentQty >= MAX_BULK_QTY) {
-          showBulkError(`Maximum quantity per item is ${MAX_BULK_QTY}. Please contact us for larger orders.`);
-          return;
-        }
-
         bulkCart[idx].quantity = currentQty + 1;
 
       } else if (action === 'minus') {
@@ -211,13 +204,8 @@ function renderBulkItems() {
         newVal = 1;
       }
 
-      // If over the limit
-      if (newVal > MAX_BULK_QTY) {
-        showBulkError(`Maximum quantity per item is ${MAX_BULK_QTY}. Please contact us for larger orders.`);
-        newVal = MAX_BULK_QTY; // Force it to the max
-      } else {
-        hideBulkError();
-      }
+      // No maximum limit, so we only check the minimum of 1 per item.
+      hideBulkError();
 
       // Update data and re-render
       bulkCart[idx].quantity = newVal;
@@ -235,7 +223,7 @@ function renderBulkItems() {
 }
 
 /* =========================================================
-   VALIDATION
+   VALIDATION (Min 20 cups, 1 week advance, No Max)
 ========================================================= */
 
 function validateBulkForm(payload) {
@@ -264,15 +252,26 @@ function validateBulkForm(payload) {
     return 'Please choose a pickup time.';
   }
 
-  if (bulkCart.length === 0) {
-    return 'Please add at least one item to your bulk order.';
+  // 1. Check Minimum 20 Cups rule
+  const totalCups = bulkCart.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+  if (totalCups < MIN_BULK_QTY) {
+    return `Bulk orders require a minimum of ${MIN_BULK_QTY} cups. You currently have ${totalCups} cups.`;
   }
 
-  /* CHECK LIMIT BEFORE SUBMIT */
-  for (const item of bulkCart) {
-    if (item.quantity > MAX_BULK_QTY) {
-      return `Maximum quantity for ${item.name} is ${MAX_BULK_QTY}. Please adjust your cart.`;
-    }
+  // 2. Check 1 Week Advance Rule
+  const selectedDate = new Date(payload.pickup_date);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0); // Normalize time to midnight for accurate day comparison
+
+  const diffTime = selectedDate - today;
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+  if (diffDays < 7) {
+    return 'Bulk order pickup date must be at least 1 week (7 days) in advance.';
+  }
+
+  if (bulkCart.length === 0) {
+    return 'Please add at least one item to your bulk order.';
   }
 
   return null;
@@ -384,6 +383,14 @@ function submitBulkOrder(event) {
 
   const requestNumber = generateBulkRefNumber();
 
+  // Format phone number for Twilio (Ensure it starts with +60)
+  let formattedPhone = payload.customer_phone.trim();
+  if (formattedPhone.startsWith('0')) {
+    formattedPhone = '+6' + formattedPhone; // Converts 012... to +6012...
+  } else if (!formattedPhone.startsWith('+')) {
+    formattedPhone = '+60' + formattedPhone; // Converts 12... to +6012...
+  }
+
   /* BUILD REQUEST OBJECT (DEMO) */
 
   const request = {
@@ -392,7 +399,7 @@ function submitBulkOrder(event) {
 
     customer_name:  payload.customer_name,
     customer_email: payload.customer_email.toLowerCase(),
-    customer_phone: payload.customer_phone,
+    customer_phone: formattedPhone, // <--- SAVED AS +60...
 
     pickup_date: payload.pickup_date,
     pickup_time: payload.pickup_time,
@@ -475,7 +482,7 @@ function submitBulkOrder(event) {
 }
 
 /* =========================================================
-   MIN DATE (today)
+   MIN DATE (1 week from today)
 ========================================================= */
 
 function setMinPickupDate() {
@@ -484,7 +491,9 @@ function setMinPickupDate() {
 
   if (!dateEl) return;
 
+  // Set minimum date to 1 week (7 days) from today
   const today = new Date();
+  today.setDate(today.getDate() + 7);
 
   const year  = today.getFullYear();
   const month = String(today.getMonth() + 1).padStart(2, '0');

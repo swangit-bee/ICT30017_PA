@@ -1,5 +1,5 @@
 // =========================================================
-// BULK APPROVAL — reads from localStorage (demo)
+// BULK APPROVAL — reads from localStorage & triggers Twilio
 // =========================================================
 
 let bulkRequests = [];
@@ -182,7 +182,7 @@ function escapeAttr(value) {
 }
 
 /* =========================================================
-   APPROVE
+   APPROVE + TWILIO WHATSAPP
 ========================================================= */
 
 function openApprove(ref) {
@@ -192,29 +192,55 @@ function openApprove(ref) {
   openModal('approve-modal');
 }
 
-function confirmApprove() {
+async function confirmApprove() {
   if (!pendingApproveId) return;
 
   const req = bulkRequests.find(
     r => (r.request_number || r.id) === pendingApproveId
   );
 
-  if (req) {
-    req.status = 'approved';
-    req.reviewed_at = new Date().toISOString();
-    saveBulkRequests();
-    showToast(`Bulk request ${pendingApproveId} approved.`, 'success');
-  }
+  if (!req) return;
 
+  // 1. Update local UI immediately
+  req.status = 'approved';
+  req.reviewed_at = new Date().toISOString();
+  saveBulkRequests();
+  
   closeModal('approve-modal');
-  pendingApproveId = null;
-
+  showToast(`Request ${pendingApproveId} approved. Sending WhatsApp...`, 'success');
+  
   renderStats();
   renderRequests();
+
+  // 2. Trigger Twilio WhatsApp via Supabase Edge Function
+  const payload = {
+    phone: req.customer_phone,
+    status: 'approved',
+    reference: req.request_number || req.id,
+    reason: ''
+  };
+
+  try {
+    await fetch('YOUR_SUPABASE_URL/functions/v1/send-whatsapp-notification', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer YOUR_SUPABASE_ANON_KEY'
+      },
+      body: JSON.stringify(payload)
+    });
+    
+    showToast(`WhatsApp sent to ${req.customer_name}.`, 'success');
+  } catch (err) {
+    console.error('Twilio error:', err);
+    showToast(`Approved, but WhatsApp failed to send.`, 'error');
+  }
+
+  pendingApproveId = null;
 }
 
 /* =========================================================
-   REJECT
+   REJECT + TWILIO WHATSAPP
 ========================================================= */
 
 function openReject(ref) {
@@ -226,30 +252,55 @@ function openReject(ref) {
   openModal('reject-modal');
 }
 
-function confirmReject() {
+async function confirmReject() {
   if (!pendingRejectId) return;
 
   const reasonEl = document.getElementById('reject-reason');
-  const reason = (reasonEl?.value || '').trim()
-    || 'No reason provided.';
+  const reason = (reasonEl?.value || '').trim() || 'No reason provided.';
 
   const req = bulkRequests.find(
     r => (r.request_number || r.id) === pendingRejectId
   );
 
-  if (req) {
-    req.status = 'rejected';
-    req.rejection_reason = reason;
-    req.reviewed_at = new Date().toISOString();
-    saveBulkRequests();
-    showToast(`Bulk request ${pendingRejectId} rejected.`, 'error');
-  }
+  if (!req) return;
+
+  // 1. Update local UI immediately
+  req.status = 'rejected';
+  req.rejection_reason = reason;
+  req.reviewed_at = new Date().toISOString();
+  saveBulkRequests();
 
   closeModal('reject-modal');
-  pendingRejectId = null;
+  showToast(`Request ${pendingRejectId} rejected. Sending WhatsApp...`, 'error');
 
   renderStats();
   renderRequests();
+
+  // 2. Trigger Twilio WhatsApp via Supabase Edge Function
+  const payload = {
+    phone: req.customer_phone,
+    status: 'rejected',
+    reference: req.request_number || req.id,
+    reason: reason
+  };
+
+  try {
+    await fetch('YOUR_SUPABASE_URL/functions/v1/send-whatsapp-notification', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer YOUR_SUPABASE_ANON_KEY'
+      },
+      body: JSON.stringify(payload)
+    });
+    
+    showToast(`WhatsApp sent to ${req.customer_name}.`, 'success');
+  } catch (err) {
+    console.error('Twilio error:', err);
+    showToast(`Rejected, but WhatsApp failed to send.`, 'error');
+  }
+
+  pendingRejectId = null;
 }
 
 /* =========================================================

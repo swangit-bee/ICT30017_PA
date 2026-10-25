@@ -1,6 +1,6 @@
 /* =========================================================
    CART & CHECKOUT
-   Cart → Place Order → Contact Modal → Tracking
+   Cart → Place Order → Contact Modal → ToyyibPay -> Tracking
 ========================================================= */
 
 let cart = JSON.parse(localStorage.getItem('cart')) || [];
@@ -529,31 +529,77 @@ function handlePlaceOrder() {
 }
 
 /* =========================================================
-   CONTINUE → SAVE + REDIRECT TO TRACKING
+   CONTINUE → CALL TOYYIBPAY BACKEND + REDIRECT
 ========================================================= */
 
-function handleContactContinue() {
+async function handleContactContinue() {
 
   const contact = validateContact();
 
   if (!contact) return;
 
-  sessionStorage.setItem('checkout_name', contact.name);
-  sessionStorage.setItem('checkout_email', contact.email.toLowerCase());
-  sessionStorage.setItem('checkout_phone', contact.phone);
+  const btn = document.getElementById('ck-contact-continue');
+  const originalText = btn.textContent;
 
-  const orderNumber =
-    `#MC-${String(Math.floor(Math.random() * 9000) + 1000)}`;
+  // Show loading state
+  btn.textContent = 'Redirecting to ToyyibPay...';
+  btn.disabled = true;
 
+  // Prepare data
+  const bank = sessionStorage.getItem('checkout_bank') || 'FPX';
+  const pickupMode = sessionStorage.getItem('checkout_pickup_mode') || 'asap';
+  const totalString = document.getElementById('ck-total').textContent;
+  const totalAmount = parseFloat(totalString.replace('RM ', '')) || 0;
+
+  const orderNumber = `#MC-${String(Math.floor(Math.random() * 9000) + 1000)}`;
   sessionStorage.setItem('last_order_number', orderNumber);
 
-  const queueNumber = String(
-    Math.floor(Math.random() * 90) + 10
-  );
+  const orderPayload = {
+    order_number: orderNumber,
+    customer_name: contact.name,
+    customer_email: contact.email.toLowerCase(),
+    customer_phone: contact.phone,
+    amount: totalAmount,
+    bank: bank,
+    pickup_mode: pickupMode,
+    cart_items: cart
+  };
 
-  sessionStorage.setItem('last_queue_number', queueNumber);
+  try {
+    // CALL SUPABASE EDGE FUNCTION
+    // Replace YOUR_SUPABASE_URL and YOUR_SUPABASE_ANON_KEY later!
+    const response = await fetch('YOUR_SUPABASE_URL/functions/v1/create-toyyibpay-bill', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer YOUR_SUPABASE_ANON_KEY'
+      },
+      body: JSON.stringify(orderPayload)
+    });
 
-  window.location.href = 'tracking.html';
+    const data = await response.json();
+
+    if (response.ok && data.payment_url) {
+      
+      // Success: Clear cart
+      localStorage.removeItem('cart');
+      cart = [];
+      
+      // Redirect to ToyyibPay
+      window.location.href = data.payment_url;
+      
+    } else {
+      alert('Failed to create payment bill. Please try again.');
+      btn.textContent = originalText;
+      btn.disabled = false;
+    }
+
+  } catch (error) {
+    console.error('Payment error:', error);
+    alert('Network error. Please check your internet connection.');
+    btn.textContent = originalText;
+    btn.disabled = false;
+  }
 }
 
 /* =========================================================
