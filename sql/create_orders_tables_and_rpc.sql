@@ -995,16 +995,23 @@ grant execute on function public.set_order_status(bigint, public.order_status, t
 
 -- =========================================================
 -- RPC: staff/admin reports and analytics
--- Revenue follows the existing order/customer reporting rule and sums
--- orders.total for every order in the selected range. The schema has no
--- refund/payment-settlement field, so cancelled orders are reported
--- separately rather than silently excluded from revenue.
+-- Completed order value sums orders.total for completed orders only. The
+-- schema has no refund/payment-settlement field, so this is not net collected revenue.
 -- =========================================================
 drop function if exists public.get_admin_reports(timestamptz, timestamptz);
+drop function if exists public.get_admin_reports(timestamptz, timestamptz, timestamptz, timestamptz, integer, integer, text, text, text, text);
 
 create or replace function public.get_admin_reports(
   p_start_date timestamptz,
-  p_end_date timestamptz
+  p_end_date timestamptz,
+  p_previous_start_date timestamptz default null,
+  p_previous_end_date timestamptz default null,
+  p_page integer default 1,
+  p_page_size integer default 25,
+  p_search text default null,
+  p_status text default null,
+  p_sort_by text default 'created_at',
+  p_sort_direction text default 'desc'
 )
 returns jsonb
 language plpgsql
@@ -1020,6 +1027,15 @@ declare
   v_orders jsonb;
   v_comparison jsonb;
   v_duration interval;
+  v_peak_start time := time '08:30';
+  v_peak_end time := time '16:30';
+  v_page integer := greatest(coalesce(p_page, 1), 1);
+  v_page_size integer := least(greatest(coalesce(p_page_size, 25), 1), 100);
+  v_search text := nullif(lower(btrim(coalesce(p_search, ''))), '');
+  v_status text := nullif(lower(btrim(coalesce(p_status, ''))), '');
+  v_sort_by text := case when p_sort_by in ('order_number', 'customer_name', 'total', 'created_at', 'status') then p_sort_by else 'created_at' end;
+  v_sort_direction text := case when lower(p_sort_direction) = 'asc' then 'asc' else 'desc' end;
+  v_filtered_order_count integer;
 begin
   if not (public.is_staff() or public.is_admin()) then
     raise exception 'Not authorized to view reports';
@@ -1031,6 +1047,14 @@ begin
 
   v_duration := p_end_date - p_start_date;
 
+  if v_status is not null and v_status not in ('queued', 'preparing', 'ready', 'completed', 'cancelled') then
+    raise exception 'Invalid report status';
+  end if;
+
+  if p_previous_start_date is not null and (p_previous_end_date is null or p_previous_end_date <= p_previous_start_date) then
+    raise exception 'Invalid previous report date range';
+  end if;
+
   with filtered_orders as (
     select o.*
     from public.orders o
@@ -1038,39 +1062,46 @@ begin
       and o.created_at < p_end_date
   ),
   item_totals as (
-    select i.name,
+    select coalesce(i.menu_item_id, 'name:' || lower(i.name)) as product_key,
+      i.name,
       coalesce(sum(i.quantity), 0)::integer as quantity,
       coalesce(sum(i.line_total), 0)::numeric(12,2) as revenue
     from public.order_items i
     join filtered_orders o on o.id = i.order_id
-    group by i.name
+    where o.status = 'completed'
+    group by coalesce(i.menu_item_id, 'name:' || lower(i.name)), i.name
   )
   select jsonb_build_object(
-    'total_revenue', coalesce(sum(o.total), 0)::numeric(12,2),
+    'total_revenue', coalesce(sum(o.total) filter (where o.status = 'completed'), 0)::numeric(12,2),
     'total_orders', count(*)::integer,
     'completed_orders', count(*) filter (where o.status = 'completed')::integer,
     'cancelled_orders', count(*) filter (where o.status = 'cancelled')::integer,
-    'average_order_value', coalesce(avg(o.total), 0)::numeric(12,2),
-    'top_item', coalesce((select name from item_totals order by revenue desc, quantity desc, name limit 1), null)
+    'average_order_value', coalesce(
+      sum(o.total) filter (where o.status = 'completed')
+      / nullif(count(*) filter (where o.status = 'completed'), 0),
+      0
+    )::numeric(12,2),
+    'top_item', coalesce((select name from item_totals order by quantity desc, revenue desc, name limit 1), null),
+    'top_item_revenue', coalesce((select revenue from item_totals order by quantity desc, revenue desc, name limit 1), 0)
   )
   into v_summary
   from filtered_orders o;
 
   with days as (
     select generate_series(
-      date_trunc('day', p_start_date),
-      date_trunc('day', p_end_date - interval '1 microsecond'),
+      date_trunc('day', p_start_date at time zone 'Asia/Kuching'),
+      date_trunc('day', (p_end_date - interval '1 microsecond') at time zone 'Asia/Kuching'),
       interval '1 day'
     ) as day
   ),
   day_totals as (
     select days.day,
-      coalesce(sum(o.total), 0)::numeric(12,2) as revenue,
+      coalesce(sum(o.total) filter (where o.status = 'completed'), 0)::numeric(12,2) as revenue,
       count(o.id)::integer as orders
     from days
     left join public.orders o
-      on o.created_at >= days.day
-     and o.created_at < days.day + interval '1 day'
+      on (o.created_at at time zone 'Asia/Kuching') >= days.day
+     and (o.created_at at time zone 'Asia/Kuching') < days.day + interval '1 day'
      and o.created_at >= p_start_date
      and o.created_at < p_end_date
     group by days.day
@@ -1097,61 +1128,90 @@ begin
   ) statuses(status, sort_order);
 
   with hours as (
-    select generate_series(8, 18) as hour
+    select generate_series(
+      0,
+      extract(epoch from (v_peak_end - v_peak_start))::integer / 3600 - 1
+    ) as hour_offset
   ),
   hour_totals as (
-     select hours.hour, count(o.id)::integer as orders
+     select hours.hour_offset, count(o.id)::integer as orders
      from hours
      left join public.orders o
-       on extract(hour from o.created_at)::integer = hours.hour
+       on (o.created_at at time zone 'Asia/Kuching')::time >= v_peak_start + make_interval(hours => hours.hour_offset)
+      and (o.created_at at time zone 'Asia/Kuching')::time < v_peak_start + make_interval(hours => hours.hour_offset + 1)
       and o.created_at >= p_start_date
       and o.created_at < p_end_date
-     group by hours.hour
+     group by hours.hour_offset
   )
   select coalesce(jsonb_agg(jsonb_build_object(
-     'hour', hour_totals.hour,
-     'label', case when hour_totals.hour < 12 then hour_totals.hour || 'am' when hour_totals.hour = 12 then '12pm' else (hour_totals.hour - 12) || 'pm' end,
+     'hour', hour_totals.hour_offset,
+     'label', to_char(v_peak_start + make_interval(hours => hour_totals.hour_offset), 'FMHH:MIam'),
      'orders', hour_totals.orders
-  ) order by hour_totals.hour), '[]'::jsonb)
+  ) order by hour_totals.hour_offset), '[]'::jsonb)
   into v_peak_hours
   from hour_totals;
 
   with item_totals as (
-    select i.name,
+    select coalesce(i.menu_item_id, 'name:' || lower(i.name)) as product_key,
+      i.name,
       coalesce(sum(i.quantity), 0)::integer as quantity,
       coalesce(sum(i.line_total), 0)::numeric(12,2) as revenue
     from public.order_items i
     join public.orders o on o.id = i.order_id
     where o.created_at >= p_start_date
       and o.created_at < p_end_date
-    group by i.name
+      and o.status = 'completed'
+    group by coalesce(i.menu_item_id, 'name:' || lower(i.name)), i.name
   )
   select coalesce(jsonb_agg(jsonb_build_object(
+    'product_key', item_totals.product_key,
     'name', item_totals.name,
     'quantity', item_totals.quantity,
     'revenue', item_totals.revenue,
     'category', null
-  ) order by item_totals.revenue desc, item_totals.quantity desc, item_totals.name), '[]'::jsonb)
+  ) order by item_totals.quantity desc, item_totals.revenue desc, item_totals.name), '[]'::jsonb)
   into v_top_items
   from item_totals;
 
   select coalesce(jsonb_agg(jsonb_build_object(
-    'label', 'Week ' || buckets.bucket_no,
+    'label', 'Selected period',
     'selected_revenue', coalesce((
       select sum(o.total)
       from public.orders o
-      where o.created_at >= p_start_date + (v_duration * (buckets.bucket_no - 1) / 4)
-        and o.created_at < p_start_date + (v_duration * buckets.bucket_no / 4)
+      where o.status = 'completed'
+        and o.created_at >= p_start_date
+        and o.created_at < p_end_date
     ), 0)::numeric(12,2),
     'previous_revenue', coalesce((
       select sum(o.total)
       from public.orders o
-      where o.created_at >= p_start_date - v_duration + (v_duration * (buckets.bucket_no - 1) / 4)
-        and o.created_at < p_start_date - v_duration + (v_duration * buckets.bucket_no / 4)
+      where o.status = 'completed'
+        and o.created_at >= coalesce(p_previous_start_date, p_start_date - v_duration)
+        and o.created_at < coalesce(p_previous_end_date, p_start_date)
     ), 0)::numeric(12,2)
-  ) order by buckets.bucket_no), '[]'::jsonb)
+  )), '[]'::jsonb)
   into v_comparison
-  from generate_series(1, 4) buckets(bucket_no);
+  ;
+
+  select count(*)::integer
+  into v_filtered_order_count
+  from public.orders o
+  where o.created_at >= p_start_date
+    and o.created_at < p_end_date
+    and (v_status is null or o.status = v_status::public.order_status)
+    and (
+      v_search is null
+      or lower(coalesce(o.order_number, '')) like '%' || v_search || '%'
+      or o.id::text like '%' || v_search || '%'
+      or lower(coalesce(o.customer_name, '')) like '%' || v_search || '%'
+      or lower(coalesce(o.customer_email, '')) like '%' || v_search || '%'
+      or lower(coalesce(o.customer_phone, '')) like '%' || v_search || '%'
+      or exists (
+        select 1 from public.order_items si
+        where si.order_id = o.id
+          and lower(coalesce(si.name, '')) like '%' || v_search || '%'
+      )
+    );
 
   select coalesce(jsonb_agg(jsonb_build_object(
     'id', o.id,
@@ -1171,11 +1231,54 @@ begin
       from public.order_items i
       where i.order_id = o.id
     ), '[]'::jsonb)
-  ) order by o.created_at desc), '[]'::jsonb)
+  ) order by
+    case when v_sort_by = 'order_number' and v_sort_direction = 'asc' then o.order_number end asc,
+    case when v_sort_by = 'order_number' and v_sort_direction = 'desc' then o.order_number end desc,
+    case when v_sort_by = 'customer_name' and v_sort_direction = 'asc' then o.customer_name end asc,
+    case when v_sort_by = 'customer_name' and v_sort_direction = 'desc' then o.customer_name end desc,
+    case when v_sort_by = 'total' and v_sort_direction = 'asc' then o.total end asc,
+    case when v_sort_by = 'total' and v_sort_direction = 'desc' then o.total end desc,
+    case when v_sort_by = 'status' and v_sort_direction = 'asc' then o.status end asc,
+    case when v_sort_by = 'status' and v_sort_direction = 'desc' then o.status end desc,
+    case when v_sort_by = 'created_at' and v_sort_direction = 'asc' then o.created_at end asc,
+    o.created_at desc,
+    o.id desc
+  ), '[]'::jsonb)
   into v_orders
-  from public.orders o
-  where o.created_at >= p_start_date
-    and o.created_at < p_end_date;
+  from (
+    select o.*
+    from public.orders o
+    where o.created_at >= p_start_date
+      and o.created_at < p_end_date
+      and (v_status is null or o.status = v_status::public.order_status)
+      and (
+        v_search is null
+        or lower(coalesce(o.order_number, '')) like '%' || v_search || '%'
+        or o.id::text like '%' || v_search || '%'
+        or lower(coalesce(o.customer_name, '')) like '%' || v_search || '%'
+        or lower(coalesce(o.customer_email, '')) like '%' || v_search || '%'
+        or lower(coalesce(o.customer_phone, '')) like '%' || v_search || '%'
+        or exists (
+          select 1 from public.order_items si
+          where si.order_id = o.id
+            and lower(coalesce(si.name, '')) like '%' || v_search || '%'
+        )
+      )
+    order by
+      case when v_sort_by = 'order_number' and v_sort_direction = 'asc' then o.order_number end asc,
+      case when v_sort_by = 'order_number' and v_sort_direction = 'desc' then o.order_number end desc,
+      case when v_sort_by = 'customer_name' and v_sort_direction = 'asc' then o.customer_name end asc,
+      case when v_sort_by = 'customer_name' and v_sort_direction = 'desc' then o.customer_name end desc,
+      case when v_sort_by = 'total' and v_sort_direction = 'asc' then o.total end asc,
+      case when v_sort_by = 'total' and v_sort_direction = 'desc' then o.total end desc,
+      case when v_sort_by = 'status' and v_sort_direction = 'asc' then o.status::text end asc,
+      case when v_sort_by = 'status' and v_sort_direction = 'desc' then o.status::text end desc,
+      case when v_sort_by = 'created_at' and v_sort_direction = 'asc' then o.created_at end asc,
+      o.created_at desc,
+      o.id desc
+    limit v_page_size offset (v_page - 1) * v_page_size
+  ) o
+  ;
 
   return jsonb_build_object(
     'summary', v_summary,
@@ -1184,13 +1287,21 @@ begin
     'peak_hours', v_peak_hours,
     'top_items', v_top_items,
     'comparison', v_comparison,
-    'orders', v_orders
+    'orders', v_orders,
+    'orders_page', v_page,
+    'orders_page_size', v_page_size,
+    'orders_total_count', v_filtered_order_count,
+    'orders_total_pages', case when v_filtered_order_count = 0 then 0 else ceil(v_filtered_order_count::numeric / v_page_size)::integer end,
+    'report_timezone', 'Asia/Kuching',
+    'recognised_sales_definition', 'Completed order value is the sum of completed orders.total; payment collection and refunds are not represented in the schema.',
+    'peak_hours_definition', 'All orders grouped into one-hour buckets from 08:30 to 16:30 Asia/Kuching. Public holidays are not enforced.',
+    'product_category_definition', 'Historical order items do not have a reliable category relationship, so category is shown only when supported by stored data.'
   );
 end;
 $$;
 
-revoke all on function public.get_admin_reports(timestamptz, timestamptz) from public;
-grant execute on function public.get_admin_reports(timestamptz, timestamptz) to authenticated;
+revoke all on function public.get_admin_reports(timestamptz, timestamptz, timestamptz, timestamptz, integer, integer, text, text, text, text) from public;
+grant execute on function public.get_admin_reports(timestamptz, timestamptz, timestamptz, timestamptz, integer, integer, text, text, text, text) to authenticated;
 
 -- Optional: if you need anonymous realtime directly on public.orders,
 -- you'd have to add a SELECT policy for anon, which is less secure.

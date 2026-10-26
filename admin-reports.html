@@ -4,20 +4,68 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Reports — M Coffee Admin</title>
-  <meta name="description" content="Generate daily, weekly, and monthly M Coffee sales reports with CSV and PDF export." />
+  <meta name="description" content="Generate daily, weekly, and monthly M Coffee reports with Excel and PDF export." />
   <link rel="icon" type="image/png" href="assets/images/Mcafe_logo.png?v=20260524" />
   <link rel="stylesheet" href="admin-css/global-admin.css" />
   <link rel="stylesheet" href="admin-css/sidebar-admin.css" />
   <link rel="stylesheet" href="admin-css/component-admin.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
-    .report-header-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
-    .export-btns { display: flex; gap: 8px; }
-    .revenue-summary { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+    .report-header-row { display: block; margin-bottom: 24px; }
+    .report-controls-panel { display: flex; flex-direction: column; gap: 16px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+    .report-toolbar { display: flex; flex-direction: column; gap: 12px; }
+    .report-toolbar-row { display: grid; gap: 12px; min-width: 0; }
+    .report-toolbar-row-primary { grid-template-columns: minmax(220px, 280px) minmax(180px, 1fr) minmax(300px, 380px); align-items: end; }
+    .report-toolbar-row-secondary { grid-template-columns: minmax(260px, 1fr) auto; align-items: end; }
+    .report-period-controls { min-width: 0; }
+    .report-period-heading { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .report-period-label { font-size: 0.78rem; color: var(--text-muted); }
+    .report-date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-width: 0; }
+    .report-date-field { position: relative; min-width: 0; }
+    .report-date-field .form-label { align-self: flex-start; font-size: 0.68rem; line-height: 1; color: var(--text-muted); }
+    .report-date-field > i { position: absolute; top: 28px; left: 12px; color: var(--green-accent); font-size: 0.85rem; pointer-events: none; z-index: 1; }
+    #report-period-label { max-width: 320px; line-height: 1.4; min-width: 0; }
+    .search-filter { min-width: 0; }
+    .report-search-wrap { align-items: stretch; }
+    .report-search-wrap > i { top: 31px; }
+    .report-search-wrap .search-input { width: 100%; height: 40px; color: var(--green-primary); }
+    .report-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    .report-actions .btn { min-height: 38px; justify-content: center; white-space: nowrap; }
+    .revenue-summary { display: grid; grid-template-columns: repeat(5,1fr); gap: 16px; margin-bottom: 24px; }
     .report-charts { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-bottom: 24px; }
+    .report-controls-panel .form-input { min-height: 40px; padding: 8px 12px; color: var(--green-primary); }
+    .report-date-field .form-input { padding-left: 34px; }
+    #report-pagination { display:flex; justify-content:center; align-items:center; gap:12px; margin-top:18px; color:var(--text-muted); font-size:0.8rem; }
+    body.reports-auth-pending .app-layout { visibility: hidden; }
+    @media (max-width: 1100px) {
+      .revenue-summary { grid-template-columns: repeat(3,1fr); }
+      .report-toolbar-row-primary { grid-template-columns: minmax(220px, 1fr) minmax(280px, 380px); }
+      .report-date-fields { grid-column: 1 / -1; justify-self: end; width: min(100%, 380px); }
+    }
+    @media (max-width: 900px) {
+      .report-toolbar-row-secondary { grid-template-columns: 1fr; }
+      .report-actions { justify-content: flex-start; }
+    }
+    @media (max-width: 768px) {
+      .report-charts { grid-template-columns: 1fr; }
+      .report-toolbar-row-primary { grid-template-columns: 1fr; align-items: stretch; }
+      .report-date-fields { width: 100%; grid-column: auto; justify-self: auto; }
+      #report-period-label { max-width: none; }
+      .report-actions { justify-content: stretch; }
+      .report-actions .btn { flex: 1; }
+    }
+    @media (max-width: 640px) {
+      .revenue-summary { grid-template-columns: repeat(2,1fr); }
+      .report-period-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
+      .report-date-fields { grid-template-columns: 1fr; }
+      .report-actions { flex-direction: column; }
+      .report-actions .btn { width: 100%; }
+      .report-controls-panel { padding: 14px; }
+    }
     .peak-hour-bars { display: flex; align-items: flex-end; gap: 5px; height: 100px; padding: 0 4px; }
     .peak-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
     .peak-bar { width: 100%; background: var(--green-primary); border-radius: 3px 3px 0 0; transition: var(--transition); min-height: 4px; }
@@ -28,7 +76,7 @@
     #reports-error { margin-bottom: 16px; color: var(--danger); background: var(--danger-pale); border: 1px solid rgba(180,84,84,0.2); border-radius: var(--radius-sm); padding: 10px 14px; }
   </style>
 </head>
-<body>
+<body class="reports-auth-pending">
 <div class="app-layout">
   <div id="sidebar-container"></div>
   <main class="main-content">
@@ -48,17 +96,37 @@
 
       <!-- Report Controls -->
       <div class="report-header-row fade-in-1">
-        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-          <div class="tab-nav">
-            <button class="tab-btn active" onclick="setPeriod('daily')">Daily</button>
-            <button class="tab-btn" onclick="setPeriod('weekly')">Weekly</button>
-            <button class="tab-btn" onclick="setPeriod('monthly')">Monthly</button>
+        <div class="report-controls-panel">
+          <div class="report-toolbar">
+            <div class="report-toolbar-row report-toolbar-row-primary">
+              <div class="report-period-controls">
+                <div class="report-period-heading">
+                  <div class="tab-nav">
+                    <button class="tab-btn active" data-period="daily" onclick="setPeriod('daily')">Daily</button>
+                    <button class="tab-btn" data-period="weekly" onclick="setPeriod('weekly')">Weekly</button>
+                    <button class="tab-btn" data-period="monthly" onclick="setPeriod('monthly')">Monthly</button>
+                  </div>
+                  <span class="report-period-label">Report period</span>
+                </div>
+              </div>
+              <span id="report-period-label" class="report-period-range"></span>
+              <div class="report-date-fields">
+                <div class="form-group report-date-field"><label class="form-label" for="report-start-date">Start date</label><i class="fas fa-calendar-alt" aria-hidden="true"></i><input class="form-input" type="date" id="report-start-date" onchange="applyReportFilters()" /></div>
+                <div class="form-group report-date-field"><label class="form-label" for="report-end-date">End date</label><i class="fas fa-calendar-alt" aria-hidden="true"></i><input class="form-input" type="date" id="report-end-date" onchange="applyReportFilters()" /></div>
+              </div>
+            </div>
+            <div class="report-toolbar-row report-toolbar-row-secondary">
+              <div class="form-group search-filter search-wrap report-search-wrap">
+                <label class="form-label" for="report-search">Search order history</label>
+                <i class="fas fa-search" aria-hidden="true"></i>
+                <input class="search-input" id="report-search" placeholder="Order, customer, item..." oninput="applyReportFilters()" />
+              </div>
+              <div class="report-actions">
+                <button class="btn btn-ghost" id="export-excel-btn" onclick="exportExcel()" disabled><i class="fas fa-file-excel"></i> Export Excel</button>
+                <button class="btn btn-primary" id="export-pdf-btn" onclick="exportPDF()" disabled><i class="fas fa-file-pdf"></i> Export PDF</button>
+              </div>
+            </div>
           </div>
-          <span id="report-period-label"></span>
-        </div>
-        <div class="export-btns">
-          <button class="btn btn-ghost" onclick="exportCSV()"><i class="fas fa-file-csv"></i> Export CSV</button>
-          <button class="btn btn-primary" onclick="exportPDF()"><i class="fas fa-file-pdf"></i> Export PDF</button>
         </div>
       </div>
 
@@ -67,25 +135,29 @@
         <div class="kpi-card green report-data" style="padding:16px;">
           <div class="kpi-icon"><i class="fas fa-wallet"></i></div>
           <div class="kpi-value" id="rpt-total-revenue">—</div>
-          <div class="kpi-label">Total Revenue</div>
-        </div>
-        <div class="kpi-card gold report-data" style="padding:16px;">
-          <div class="kpi-icon"><i class="fas fa-receipt"></i></div>
-          <div class="kpi-value" id="rpt-total-orders">—</div>
-          <div class="kpi-label">Total Orders</div>
+          <div class="kpi-label">Completed Order Value</div>
         </div>
         <div class="kpi-card blue report-data" style="padding:16px;">
           <div class="kpi-icon"><i class="fas fa-divide"></i></div>
           <div class="kpi-value" id="rpt-avg-order">—</div>
-          <div class="kpi-label">Avg. Order Value</div>
+          <div class="kpi-label">Avg. Completed Order Value</div>
         </div>
         <div class="kpi-card red report-data" style="padding:16px;">
           <div class="kpi-icon"><i class="fas fa-fire"></i></div>
           <div class="kpi-value" id="rpt-top-item">—</div>
-          <div class="kpi-label">Top-Selling Item</div>
+          <div class="kpi-label">Top Item by Quantity</div>
+        </div>
+        <div class="kpi-card green report-data" style="padding:16px;">
+          <div class="kpi-icon"><i class="fas fa-circle-check"></i></div>
+          <div class="kpi-value" id="rpt-completed-orders">—</div>
+          <div class="kpi-label">Completed Orders</div>
+        </div>
+        <div class="kpi-card red report-data" style="padding:16px;">
+          <div class="kpi-icon"><i class="fas fa-ban"></i></div>
+          <div class="kpi-value" id="rpt-cancelled-orders">—</div>
+          <div class="kpi-label">Cancelled Orders</div>
         </div>
       </div>
-
       <!-- Charts -->
       <div class="report-charts fade-in-3 report-data">
         <div class="card">
@@ -99,12 +171,10 @@
         <div class="card">
           <div class="card-header">
             <div class="card-title">Peak Hours</div>
-            <div class="card-subtitle">Orders by hour of day</div>
+            <div class="card-subtitle">All orders during operating hours (8:30am–4:30pm)</div>
           </div>
           <div class="peak-hour-bars" id="peak-bars"></div>
-          <div style="display:flex;justify-content:space-between;padding:4px 4px 0;font-size:0.62rem;color:var(--text-muted);">
-            <span>8am</span><span>11am</span><span>2pm</span><span>5pm</span><span>6pm</span>
-          </div>
+          <div id="peak-hour-axis" style="display:flex;justify-content:space-between;padding:4px 4px 0;font-size:0.62rem;color:var(--text-muted);"></div>
         </div>
       </div>
 
@@ -112,15 +182,15 @@
       <div class="card fade-in-5 report-data" style="margin-bottom:24px;">
         <div class="card-header">
           <div>
-            <div class="card-title"><i class="fas fa-calendar-alt" style="color:var(--green-accent);margin-right:7px;"></i>Monthly Comparison</div>
-            <div class="card-subtitle">Selected period vs previous period — revenue by segment</div>
+            <div class="card-title" id="monthly-compare-title"><i class="fas fa-calendar-alt" style="color:var(--green-accent);margin-right:7px;"></i>Period Comparison</div>
+              <div class="card-subtitle">Selected period vs previous period</div>
           </div>
         </div>
         <div class="chart-container" style="height:220px;">
           <canvas id="monthly-compare-chart"></canvas>
         </div>
+        <div id="comparison-change" class="card-subtitle" style="padding:0 16px 12px;"></div>
       </div>
-
 
       <div class="card fade-in-4 report-data" style="margin-bottom:24px;">
         <div class="card-header">
@@ -128,7 +198,7 @@
         </div>
         <div class="table-wrapper" style="border:none;">
           <table class="data-table" id="sales-by-item-table">
-            <thead><tr><th>#</th><th>Item</th><th>Category</th><th>Qty Sold</th><th>Revenue</th><th>Share</th></tr></thead>
+            <thead><tr><th>#</th><th>Item</th><th>Qty Sold</th><th>Revenue</th><th>Share</th></tr></thead>
             <tbody id="sales-by-item-tbody"></tbody>
           </table>
         </div>
@@ -146,6 +216,7 @@
             <tbody id="order-history-tbody"></tbody>
           </table>
         </div>
+        <div id="report-pagination" aria-label="Report order pages"></div>
       </div>
 
     </div>
