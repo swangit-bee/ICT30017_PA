@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bulk Order Status - M Coffee</title>
+
+  <link rel="icon" type="image/png" href="assets/images/Mcafe_logo.png">
+
+  <link rel="stylesheet" href="customer_css/layout.css">
+  <link rel="stylesheet" href="customer_css/components.css">
+  <link rel="stylesheet" href="customer_css/bulk-status.css">
+
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+
+<body class="status-body">
+
+  <!-- HEADER -->
+  <div id="header-placeholder"></div>
+
+  <main class="status-page">
+
+    <a href="menu.html" class="status-back-link">
+      <i class="ph ph-arrow-left"></i>
+      Back to Menu
+    </a>
+
+    <div class="status-header">
+      <h1>Bulk Order Status</h1>
+      <p>Reference: <strong id="status-ref">Loading...</strong></p>
+    </div>
+
+    <!-- LOADING STATE -->
+    <div id="status-loading" class="status-loading">
+      <i class="ph ph-spinner-gap ph-spin"></i>
+      <p>Checking your order status...</p>
+    </div>
+
+    <!-- PENDING STATE -->
+    <div id="status-pending" class="status-card status-pending" style="display: none;">
+      <div class="status-icon"><i class="ph ph-clock"></i></div>
+      <h2>Pending Approval</h2>
+      <p>Your bulk order request is currently being reviewed by M Coffee. You will be notified via WhatsApp once it is approved or rejected.</p>
+    </div>
+
+    <!-- APPROVED STATE -->
+    <div id="status-approved" class="status-card status-approved" style="display: none;">
+      <div class="status-icon"><i class="ph ph-check-circle"></i></div>
+      <h2>Order Approved!</h2>
+      <p>Good news! Your bulk order has been approved. Please proceed to payment to confirm your order.</p>
+      
+      <div class="status-summary">
+        <div class="status-row">
+          <span>Total Amount</span>
+          <span id="status-total">RM 0.00</span>
+        </div>
+        <div class="status-row">
+          <span>Pickup Date</span>
+          <span id="status-pickup-date">—</span>
+        </div>
+      </div>
+
+      <button id="status-pay-btn" class="status-btn">
+        <i class="ph ph-credit-card"></i>
+        Proceed to Payment
+      </button>
+    </div>
+
+    <!-- REJECTED STATE -->
+    <div id="status-rejected" class="status-card status-rejected" style="display: none;">
+      <div class="status-icon"><i class="ph ph-x-circle"></i></div>
+      <h2>Order Rejected</h2>
+      <p>Unfortunately, we cannot accommodate your bulk order at this time.</p>
+      
+      <div class="status-reason-box">
+        <strong>Reason:</strong>
+        <p id="status-reason-text">No reason provided.</p>
+      </div>
+
+      <a href="menu.html" class="status-btn status-btn-outline">
+        Back to Menu
+      </a>
+    </div>
+
+    <!-- NOT FOUND STATE -->
+    <div id="status-not-found" class="status-card status-not-found" style="display: none;">
+      <div class="status-icon"><i class="ph ph-warning"></i></div>
+      <h2>Order Not Found</h2>
+      <p>We couldn't find a bulk order with this reference number. Please check your link and try again.</p>
+      <a href="menu.html" class="status-btn status-btn-outline">Back to Menu</a>
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <div id="footer-placeholder"></div>
+
+  <!-- SCRIPTS -->
+  <script src="customer_js/main.js"></script>
+  <script src="customer_js/bulk-status.js"></script>
+
+</body>
+</html>
