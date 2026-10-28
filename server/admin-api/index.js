@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { createClient } = require('@supabase/supabase-js');
+const twilio = require('twilio');
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -14,6 +15,9 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
 
 const svc = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
+// Initialize Twilio Client
+const twilioClient = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -24,6 +28,10 @@ function generateTempPassword(length = 12) {
   for (let i = 0; i < length; i++) result += alphabet[Math.floor(Math.random() * alphabet.length)];
   return result;
 }
+
+// ==========================================
+// EXISTING STAFF MANAGEMENT ROUTES
+// ==========================================
 
 // Create staff: creates auth user and inserts into employees table
 app.post('/admin-api/staff', async (req, res) => {
@@ -58,13 +66,10 @@ app.post('/admin-api/staff', async (req, res) => {
 
     if (insertErr) {
       console.error('Insert error:', JSON.stringify(insertErr, null, 2));
-      // rollback user
       await svc.auth.admin.deleteUser(auth_id).catch(() => {});
       return res.status(500).json({ error: insertErr.message || insertErr });
     }
 
-    // In production: send transactional email with tempPw and link to set password.
-    // For local testing we return the temp password in the response (not secure for production).
     return res.json({ ok: true, auth_id, tempPassword: tempPw });
   } catch (err) {
     console.error(err);
@@ -72,7 +77,7 @@ app.post('/admin-api/staff', async (req, res) => {
   }
 });
 
-// Reset password: generate new temp password, update Auth and flag must_change_password
+// Reset password
 app.post('/admin-api/staff/:auth_id/reset', async (req, res) => {
   try {
     const { auth_id } = req.params;
@@ -92,7 +97,7 @@ app.post('/admin-api/staff/:auth_id/reset', async (req, res) => {
   }
 });
 
-// Update status (suspend/reactivate/delete)
+// Update status
 app.patch('/admin-api/staff/:auth_id/status', async (req, res) => {
   try {
     const { auth_id } = req.params;
@@ -114,7 +119,6 @@ app.delete('/admin-api/staff/:auth_id', async (req, res) => {
     const { hard } = req.query;
     if (!auth_id) return res.status(400).json({ error: 'auth_id required' });
     if (hard === 'true') {
-      // remove auth user and employee row
       const { error: delAuthErr } = await svc.auth.admin.deleteUser(auth_id).catch(e => ({ error: e }));
       const { error: delRowErr } = await svc.from('employees').delete().eq('auth_id', auth_id);
       if (delAuthErr || delRowErr) return res.status(500).json({ error: delAuthErr || delRowErr });
@@ -128,5 +132,123 @@ app.delete('/admin-api/staff/:auth_id', async (req, res) => {
     return res.status(500).json({ error: err.message || String(err) });
   }
 });
+
+// ==========================================
+// NEW ROUTES FOR NASHRIQ (BULK ORDER & PAYMENT)
+// ==========================================
+
+// 1. Send WhatsApp Notification via Twilio
+app.post('/admin-api/send-whatsapp', async (req, res) => {
+  try {
+    const { phone, status, reference, reason } = req.body;
+
+    if (!phone || !status || !reference) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    let messageBody = "";
+    if (status === "approved") {
+      messageBody = `Hi! 🎉\n\nGood news! Your Bulk Order #${reference} has been APPROVED by M Coffee.\n\nTo proceed with your payment, please click the link below:\n👉 http://127.0.0.1:5503/bulk-status.html?ref=${reference}\n\nPlease complete the payment to confirm your order. Thank you!`;
+    } else if (status === "rejected") {
+      messageBody = `Hi,\n\nWe are sorry to inform you that your Bulk Order #${reference} has been REJECTED by M Coffee. 😔\n\nReason from Admin: "${reason}"\n\nIf you would like to change your pickup date, please contact us directly. Thank you.`;
+    } else {
+      return res.status(400).json({ error: 'Invalid status' });
+    }
+
+    // Send via Twilio Sandbox
+    await twilioClient.messages.create({
+      body: messageBody,
+      from: 'whatsapp:+17372508034', // Your Twilio Sandbox Number
+      to: `whatsapp:${phone}`        // Customer's number (must have +60)
+    });
+
+    return res.json({ ok: true, message: 'WhatsApp sent successfully' });
+  } catch (err) {
+    console.error('Twilio Error:', err);
+    return res.status(500).json({ error: err.message || String(err) });
+  }
+});
+
+// 2. Create ToyyibPay Bill (UPDATED BASED ON API DOCS)
+app.post('/admin-api/create-toyyibpay', async (req, res) => {
+  try {
+    const { order_number, customer_name, customer_email, customer_phone, amount } = req.body;
+
+    if (!order_number || !amount) {
+      return res.status(400).json({ error: 'Missing order number or amount' });
+    }
+
+    const formData = new URLSearchParams();
+    formData.append("userSecretKey", process.env.TOYYIBPAY_SECRET_KEY);
+    formData.append("categoryCode", process.env.TOYYIBPAY_CATEGORY_CODE);
+    formData.append("billName", "M Coffee Order"); 
+    formData.append("billDescription", "Payment for " + order_number); 
+    formData.append("billPriceSetting", "1"); // Fixed amount
+    formData.append("billPayorInfo", "1"); 
+    formData.append("billAmount", Math.round(amount * 100).toString()); // Convert RM to cents
+    formData.append("billPaymentChannel", "0"); // 0 = FPX Only
+    
+    // Redirect user here after payment
+    formData.append("billReturnUrl", "http://127.0.0.1:5503/tracking.html"); 
+    
+    // ToyyibPay will POST payment status here (MUST BE A LIVE URL for real testing)
+    formData.append("billCallbackUrl", "http://127.0.0.1:8787/admin-api/toyyibpay-callback");
+    
+    // Crucial! Tells ToyyibPay to return our order_number in the callback
+    formData.append("billExternalReferenceNo", order_number); 
+
+    formData.append("billTo", customer_name);
+    formData.append("billEmail", customer_email);
+    formData.append("billPhone", customer_phone);
+
+    // Change to 'https://toyyibpay.com/' when going Live
+    const response = await fetch("https://dev.toyyibpay.com/index.php/api/createBill", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: formData
+    });
+
+    const data = await response.json();
+
+    // Check if API returned an error object
+    if (data.status === 'error') {
+      throw new Error(`ToyyibPay Error: ${data.msg}`);
+    }
+
+    if (data && data[0] && data[0].BillCode) {
+      const payment_url = `https://dev.toyyibpay.com/${data[0].BillCode}`;
+      return res.json({ ok: true, payment_url });
+    } else {
+      throw new Error("Failed to create ToyyibPay bill. Response: " + JSON.stringify(data));
+    }
+  } catch (err) {
+    console.error('ToyyibPay Error:', err);
+    return res.status(500).json({ error: err.message || String(err) });
+  }
+});
+
+// 3. ToyyibPay Callback (Webhook)
+// ToyyibPay will POST to this URL when a payment is successful or failed.
+app.post('/admin-api/toyyibpay-callback', async (req, res) => {
+  try {
+    const { refno, status, billcode, order_id } = req.body;
+    
+    console.log('ToyyibPay Callback Received:', req.body);
+
+    // status: 1 = success, 2 = pending, 3 = fail
+    if (status === '1') {
+      // Update your database here to mark the order as PAID
+      // Example: await svc.from('bulk_order_requests').update({ status: 'paid' }).eq('request_number', order_id);
+      console.log(`Payment Success for Order ${order_id}`);
+    }
+
+    return res.status(200).send('OK');
+  } catch (err) {
+    console.error('Callback Error:', err);
+    return res.status(500).send('Error');
+  }
+});
+
+// ==========================================
 
 app.listen(PORT, () => console.log(`Admin API listening on port ${PORT}`));

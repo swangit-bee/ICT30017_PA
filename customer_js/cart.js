@@ -529,7 +529,7 @@ function handlePlaceOrder() {
 }
 
 /* =========================================================
-   CONTINUE → CALL TOYYIBPAY BACKEND + REDIRECT
+   CONTINUE → CALL NODE.JS BACKEND + REDIRECT
 ========================================================= */
 
 async function handleContactContinue() {
@@ -566,13 +566,11 @@ async function handleContactContinue() {
   };
 
   try {
-    // CALL SUPABASE EDGE FUNCTION
-    // Replace YOUR_SUPABASE_URL and YOUR_SUPABASE_ANON_KEY later!
-    const response = await fetch('YOUR_SUPABASE_URL/functions/v1/create-toyyibpay-bill', {
+    // CALL YOUR NODE.JS BACKEND
+    const response = await fetch('http://127.0.0.1:8787/admin-api/create-toyyibpay', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer YOUR_SUPABASE_ANON_KEY'
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify(orderPayload)
     });

@@ -212,7 +212,7 @@ async function confirmApprove() {
   renderStats();
   renderRequests();
 
-  // 2. Trigger Twilio WhatsApp via Supabase Edge Function
+  // 2. Trigger Twilio WhatsApp via Node.js Backend
   const payload = {
     phone: req.customer_phone,
     status: 'approved',
@@ -221,11 +221,11 @@ async function confirmApprove() {
   };
 
   try {
-    await fetch('YOUR_SUPABASE_URL/functions/v1/send-whatsapp-notification', {
+    // CALL THE NODE.JS BACKEND
+    await fetch('http://127.0.0.1:8787/admin-api/send-whatsapp', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer YOUR_SUPABASE_ANON_KEY'
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify(payload)
     });
@@ -276,7 +276,7 @@ async function confirmReject() {
   renderStats();
   renderRequests();
 
-  // 2. Trigger Twilio WhatsApp via Supabase Edge Function
+  // 2. Trigger Twilio WhatsApp via Node.js Backend
   const payload = {
     phone: req.customer_phone,
     status: 'rejected',
@@ -285,11 +285,11 @@ async function confirmReject() {
   };
 
   try {
-    await fetch('YOUR_SUPABASE_URL/functions/v1/send-whatsapp-notification', {
+    // CALL THE NODE.JS BACKEND
+    await fetch('http://127.0.0.1:8787/admin-api/send-whatsapp', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer YOUR_SUPABASE_ANON_KEY'
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify(payload)
     });
