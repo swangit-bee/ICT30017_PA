@@ -25,12 +25,49 @@ const chatbotMessages =
    CONFIGURATION
 ========================================================= */
 
-
-
 const CHATBOT_API_URL =
   'https://mcoffee-chatbot.sitihasya05.workers.dev';
 
-let conversationHistory = [];
+/* Persist history + rendered messages in sessionStorage
+   so the chat survives page navigation but resets
+   when the tab is closed. */
+
+const HISTORY_KEY = 'mcoffee_chat_history';
+const MESSAGES_KEY = 'mcoffee_chat_messages';
+const OPEN_KEY = 'mcoffee_chat_open';
+
+function loadHistory() {
+  try {
+    return JSON.parse(sessionStorage.getItem(HISTORY_KEY)) || [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHistory() {
+  try {
+    sessionStorage.setItem(HISTORY_KEY, JSON.stringify(conversationHistory));
+  } catch {}
+}
+
+function loadMessages() {
+  try {
+    return JSON.parse(sessionStorage.getItem(MESSAGES_KEY)) || [];
+  } catch {
+    return [];
+  }
+}
+
+function saveMessages(extra) {
+  try {
+    const all = [...loadMessages(), ...(extra ? [extra] : [])];
+    /* Cap so it doesn't grow forever */
+    const capped = all.slice(-50);
+    sessionStorage.setItem(MESSAGES_KEY, JSON.stringify(capped));
+  } catch {}
+}
+
+let conversationHistory = loadHistory();
 
 
 /* =========================================================
@@ -43,6 +80,8 @@ function openChatbot() {
 
   /* hide the ripple rings */
   chatbotToggle?.classList.add('active');
+
+  sessionStorage.setItem(OPEN_KEY, '1');
 
   setTimeout(() => {
 
@@ -57,6 +96,8 @@ function closeChatbot() {
 
   /* show the ripple rings again */
   chatbotToggle?.classList.remove('active');
+
+  sessionStorage.setItem(OPEN_KEY, '0');
 }
 
 chatbotToggle?.addEventListener('click', () => {
@@ -180,11 +221,13 @@ async function sendMessage() {
   if (!text) return;
 
   addMessage(text, 'user');
+  saveMessages({ sender: 'user', text });
 
   conversationHistory.push({
     role: 'user',
     content: text
   });
+  saveHistory();
 
   chatbotInput.value = '';
 
@@ -218,6 +261,7 @@ async function sendMessage() {
       || 'Sorry, I could not respond.';
 
     addMessage(reply, 'bot');
+    saveMessages({ sender: 'bot', text: reply });
 
     conversationHistory.push({
       role: 'assistant',
@@ -229,15 +273,17 @@ async function sendMessage() {
       conversationHistory =
         conversationHistory.slice(-12);
     }
+    saveHistory();
 
   } catch (error) {
 
     removeTypingIndicator();
 
-    addMessage(
-      'Sorry, I am having trouble connecting. Please try again ☕',
-      'bot'
-    );
+    const fallback =
+      'Sorry, I am having trouble connecting. Please try again ☕';
+
+    addMessage(fallback, 'bot');
+    saveMessages({ sender: 'bot', text: fallback });
 
     console.error('Chatbot error:', error);
 
@@ -246,6 +292,31 @@ async function sendMessage() {
     chatbotInput.disabled = false;
     chatbotSend.disabled = false;
     chatbotInput.focus();
+  }
+}
+
+
+/* =========================================================
+   RESTORE PERSISTED MESSAGES
+========================================================= */
+
+function restoreMessages() {
+
+  if (!chatbotMessages) return;
+
+  const saved = loadMessages();
+  if (!saved.length) return;
+
+  /* Clear the default hardcoded greeting first */
+  chatbotMessages.innerHTML = '';
+
+  saved.forEach(msg => addMessage(msg.text, msg.sender));
+}
+
+/* Reopen popup if it was open before navigation */
+function restoreOpenState() {
+  if (sessionStorage.getItem(OPEN_KEY) === '1') {
+    openChatbot();
   }
 }
 
@@ -263,3 +334,11 @@ chatbotInput?.addEventListener('keypress', (e) => {
     sendMessage();
   }
 });
+
+
+/* =========================================================
+   INIT — runs immediately, DOMContentLoaded has already fired
+========================================================= */
+
+restoreMessages();
+restoreOpenState();
