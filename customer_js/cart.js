@@ -233,7 +233,21 @@ async function calculateItemCalories(item) {
   const itemName = item.name || '';
   const qty = Number(item.quantity || 1);
 
-  let nutrition = await fetchCalories(itemName);
+  /* =========================================================
+     SMOOTHIE BYPASS
+     Smoothies are composite drinks (fruit + milk + sugar + ice).
+     Spoonacular's ingredient search matches the fruit only
+     (e.g. "strawberry" = 46 kcal) and returns unrealistically
+     low values for a full smoothie. Skip the API for smoothies
+     and use the curated fallback directly.
+  ========================================================= */
+
+  const isSmoothie =
+    itemName.toLowerCase().includes('smoothie');
+
+  let nutrition = isSmoothie
+    ? null
+    : await fetchCalories(itemName);
 
   if (!nutrition || nutrition.calories === 0) {
 
