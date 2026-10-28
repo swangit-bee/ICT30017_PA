@@ -181,7 +181,7 @@ app.post('/admin-api/create-toyyibpay', async (req, res) => {
     setTimeout(() => {
       return res.json({ 
         ok: true, 
-        payment_url: "http://127.0.0.1:5503/tracking.html" // Sends user straight to tracking
+        payment_url: "/bulk-status.html" // Sends user straight to bulk-status
       });
     }, 1000);
     
