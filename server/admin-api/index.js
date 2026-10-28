@@ -169,9 +169,29 @@ app.post('/admin-api/send-whatsapp', async (req, res) => {
   }
 });
 
-// 2. Create ToyyibPay Bill (UPDATED BASED ON API DOCS)
+// 2. Create ToyyibPay Bill (TEMPORARILY BYPASSED FOR TESTING)
 app.post('/admin-api/create-toyyibpay', async (req, res) => {
   try {
+    // ==========================================
+    // TEMPORARY BYPASS START
+    // ==========================================
+    console.log("Bypassing ToyyibPay for demo purposes.");
+    
+    // Simulate a 1-second delay to make it feel real
+    setTimeout(() => {
+      return res.json({ 
+        ok: true, 
+        payment_url: "http://127.0.0.1:5503/tracking.html" // Sends user straight to tracking
+      });
+    }, 1000);
+    
+    return; 
+    // ==========================================
+    // TEMPORARY BYPASS END
+    // ==========================================
+
+    /*
+    // --- REAL TOYYIBPAY CODE (Uncomment this once account is verified) ---
     const { order_number, customer_name, customer_email, customer_phone, amount } = req.body;
 
     if (!order_number || !amount) {
@@ -188,20 +208,14 @@ app.post('/admin-api/create-toyyibpay', async (req, res) => {
     formData.append("billAmount", Math.round(amount * 100).toString()); // Convert RM to cents
     formData.append("billPaymentChannel", "0"); // 0 = FPX Only
     
-    // Redirect user here after payment
     formData.append("billReturnUrl", "http://127.0.0.1:5503/tracking.html"); 
-    
-    // ToyyibPay will POST payment status here (MUST BE A LIVE URL for real testing)
     formData.append("billCallbackUrl", "http://127.0.0.1:8787/admin-api/toyyibpay-callback");
-    
-    // Crucial! Tells ToyyibPay to return our order_number in the callback
     formData.append("billExternalReferenceNo", order_number); 
 
     formData.append("billTo", customer_name);
     formData.append("billEmail", customer_email);
     formData.append("billPhone", customer_phone);
 
-    // Change to 'https://toyyibpay.com/' when going Live
     const response = await fetch("https://dev.toyyibpay.com/index.php/api/createBill", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -210,7 +224,6 @@ app.post('/admin-api/create-toyyibpay', async (req, res) => {
 
     const data = await response.json();
 
-    // Check if API returned an error object
     if (data.status === 'error') {
       throw new Error(`ToyyibPay Error: ${data.msg}`);
     }
@@ -221,6 +234,8 @@ app.post('/admin-api/create-toyyibpay', async (req, res) => {
     } else {
       throw new Error("Failed to create ToyyibPay bill. Response: " + JSON.stringify(data));
     }
+    */
+    
   } catch (err) {
     console.error('ToyyibPay Error:', err);
     return res.status(500).json({ error: err.message || String(err) });
@@ -228,17 +243,13 @@ app.post('/admin-api/create-toyyibpay', async (req, res) => {
 });
 
 // 3. ToyyibPay Callback (Webhook)
-// ToyyibPay will POST to this URL when a payment is successful or failed.
 app.post('/admin-api/toyyibpay-callback', async (req, res) => {
   try {
     const { refno, status, billcode, order_id } = req.body;
     
     console.log('ToyyibPay Callback Received:', req.body);
 
-    // status: 1 = success, 2 = pending, 3 = fail
     if (status === '1') {
-      // Update your database here to mark the order as PAID
-      // Example: await svc.from('bulk_order_requests').update({ status: 'paid' }).eq('request_number', order_id);
       console.log(`Payment Success for Order ${order_id}`);
     }
 
