@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payment Gateway - M Coffee</title>
+  <link rel="stylesheet" href="customer_css/layout.css">
+  <link rel="stylesheet" href="customer_css/components.css">
+  <link rel="stylesheet" href="customer_css/bulk-status.css"> <!-- Reusing status CSS -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body class="status-body">
+
+  <main class="status-page">
+    <div class="status-card" style="margin-top: 5rem;">
+      <div class="status-icon" style="background: #EAF1DF; color: #556B4F;">
+        <i class="ph ph-credit-card"></i>
+      </div>
+      <h2>Secure Payment</h2>
+      <p>You are about to pay for Bulk Order <strong id="pay-ref">...</strong>.</p>
+      
+      <div class="status-summary" style="margin: 2rem 0;">
+        <div class="status-row">
+          <span>Total Amount</span>
+          <span id="pay-amount">RM 0.00</span>
+        </div>
+      </div>
+
+      <button id="pay-now-btn" class="status-btn" style="background: #7A8E6F;">
+        <i class="ph ph-shield-check"></i> Pay Now
+      </button>
+      <p style="font-size: 0.8rem; color: #888; margin-top: 1rem;"></p>
+    </div>
+  </main>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const ref = urlParams.get('ref');
+    const amount = urlParams.get('amount');
+
+    if (ref) document.getElementById('pay-ref').textContent = ref;
+    if (amount) document.getElementById('pay-amount').textContent = `RM ${Number(amount).toFixed(2)}`;
+
+    document.getElementById('pay-now-btn').addEventListener('click', () => {
+      const btn = document.getElementById('pay-now-btn');
+      btn.textContent = 'Processing Payment...';
+      btn.disabled = true;
+
+      setTimeout(() => {
+        window.location.href = `order-confirm.html?orderId=${ref}&amount=${amount}`;
+      }, 1500);
+    });
+  </script>
+</body>
+</html>

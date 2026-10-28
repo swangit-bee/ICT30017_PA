@@ -51,12 +51,8 @@ document.addEventListener('DOMContentLoaded', () => {
       // Setup the Pay Button
       const payBtn = document.getElementById('status-pay-btn');
       payBtn.addEventListener('click', () => {
-        // Redirect to the ToyyibPay backend function
-        // For now, since it's a demo, we simulate it by going to a fake URL or alert.
-        alert(`Redirecting to ToyyibPay to pay RM ${request.estimated_total}...\n\n(This is where the real ToyyibPay redirect will happen)`);
-        
-        // REAL CODE WILL LOOK LIKE THIS:
-        // window.location.href = request.payment_url; 
+        // Redirect to our fake payment gateway (simulating ToyyibPay)
+        window.location.href = `payment-gateway.html?ref=${refNumber}&amount=${request.estimated_total}`;
       });
 
       showState('approved');

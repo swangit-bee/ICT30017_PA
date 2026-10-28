@@ -560,113 +560,23 @@ function startDemoProgress() {
   }, 6000);
 }
 
-async function fetchOrderByRpc() {
-  if (!supabaseClient || !currentOrderId || !currentTrackingToken) {
-    return null;
-  }
-
-  const { data, error } = await supabaseClient.rpc('get_order_for_tracking', {
-    p_order_id: currentOrderId,
-    p_tracking_token: currentTrackingToken
-  });
-
-  if (error) {
-    throw error;
-  }
-
-  return Array.isArray(data) ? data[0] : data;
-}
-
-async function refreshTrackedOrder() {
-  const order = await fetchOrderByRpc();
-  applyOrderData(order);
-  return order;
-}
-
-function startStatusPolling() {
-  if (pollingInterval) {
-    clearInterval(pollingInterval);
-  }
-
-  pollingInterval = setInterval(async () => {
-    try {
-      await refreshTrackedOrder();
-    } catch (error) {
-      console.error('Polling failed:', error.message || error);
-    }
-  }, 7000);
-}
-
-function subscribeToOrderStatus() {
-  if (!supabaseClient || !currentOrderId) {
-    return;
-  }
-
-  if (statusSubscription) {
-    supabaseClient.removeChannel(statusSubscription);
-  }
-
-  statusSubscription = supabaseClient
-    .channel(`tracking-order-${currentOrderId}`)
-    .on(
-      'postgres_changes',
-      {
-        event: '*',
-        schema: 'public',
-        table: 'orders',
-        filter: `id=eq.${currentOrderId}`
-      },
-      async () => {
-        try {
-          await refreshTrackedOrder();
-        } catch (error) {
-          console.error('Realtime refresh failed:', error.message || error);
-        }
-      }
-    )
-    .subscribe(status => {
-      if (status === 'CHANNEL_ERROR') {
-        startStatusPolling();
-      }
-    });
-}
-
-// ========== LOAD ORDER DATA ==========
+// ========== LOAD ORDER DATA (UPDATED FOR DEMO) ==========
 async function loadOrderData() {
-  const { orderId, token } = getTrackingContextFromURL();
-
-  if (!orderId || !token) {
-    console.log('No order context found, using demo data');
-    startDemoProgress();
-    return;
+  console.log('Tracking page loaded - Starting Demo Progress');
+  
+  // Set a fake queue number so the page looks complete
+  const queueNumberHero = document.getElementById('queueNumberHero');
+  if (queueNumberHero) {
+    queueNumberHero.innerText = '#012'; 
+  }
+  
+  const orderIdElement = document.getElementById('orderId');
+  if (orderIdElement) {
+    orderIdElement.innerText = '#MC-1234';
   }
 
-  currentOrderId = orderId;
-  currentTrackingToken = token;
-
-  if (!supabaseClient) {
-    startDemoProgress();
-    return;
-  }
-
-  try {
-    const order = await fetchOrderByRpc();
-
-    if (!order) {
-      throw new Error('Order not found');
-    }
-
-    if (!order.payment_details) {
-      order.payment_details = {};
-    }
-
-    applyOrderData(order);
-    subscribeToOrderStatus();
-    startStatusPolling();
-  } catch (error) {
-    console.error('Error loading order:', error);
-    startDemoProgress();
-  }
+  // Start the auto-advancing timeline
+  startDemoProgress();
 }
 
 
@@ -684,40 +594,24 @@ document.addEventListener(
 
   }
 );
+
 // ========================================
 // FEEDBACK MODAL
 // ========================================
 
 function showFeedbackModal() {
 
-  // CHECK IF CLOSED
-  const dismissed =
-    localStorage.getItem(
-      `feedback_closed_${currentOrderId}`
-    );
+  const dismissed = localStorage.getItem(`feedback_closed_${currentOrderId}`);
+  const submitted = localStorage.getItem(`feedback_${currentOrderId}`);
 
-  // CHECK IF ALREADY SUBMITTED
-  const submitted =
-    localStorage.getItem(
-      `feedback_${currentOrderId}`
-    );
-
-  // STOP POPUP
   if (dismissed || submitted) return;
 
-  const modal =
-    document.getElementById(
-      'feedbackModal'
-    );
+  const modal = document.getElementById('feedbackModal');
 
   if (!modal) return;
 
   setTimeout(() => {
-
-    modal.classList.add(
-      'show'
-    );
-
+    modal.classList.add('show');
   }, 1000);
 
 }
@@ -728,55 +622,26 @@ function showFeedbackModal() {
 
 function initializeFeedbackSystem() {
 
-  const stars =
-    document.querySelectorAll(
-      '#feedbackStars .star'
-    );
+  const stars = document.querySelectorAll('#feedbackStars .star');
 
-  // RESET ACTIVE STARS
   stars.forEach(star => {
-
-    star.classList.remove(
-      'active'
-    );
-
+    star.classList.remove('active');
   });
 
-  // STAR CLICK
   stars.forEach(star => {
 
-    star.addEventListener(
-      'click',
-      () => {
+    star.addEventListener('click', () => {
 
-        selectedRating =
-          Number(
-            star.dataset.rating
-          );
+        selectedRating = Number(star.dataset.rating);
 
-        // REMOVE ACTIVE
         stars.forEach(s => {
-
-          s.classList.remove(
-            'active'
-          );
-
+          s.classList.remove('active');
         });
 
-        // ADD ACTIVE
         stars.forEach(s => {
-
-          if (
-            Number(s.dataset.rating)
-            <= selectedRating
-          ) {
-
-            s.classList.add(
-              'active'
-            );
-
+          if (Number(s.dataset.rating) <= selectedRating) {
+            s.classList.add('active');
           }
-
         });
 
       }
@@ -784,178 +649,63 @@ function initializeFeedbackSystem() {
 
   });
 
-  // SUBMIT BUTTON
-  const submitBtn =
-    document.getElementById(
-      'submitFeedbackBtn'
-    );
+  const submitBtn = document.getElementById('submitFeedbackBtn');
+  const closeBtn = document.getElementById('feedbackCloseBtn');
+  const floatBtn = document.getElementById('feedbackFloatBtn');
 
-  // CLOSE BUTTON
-  const closeBtn =
-    document.getElementById(
-      'feedbackCloseBtn'
-    );
-
-  // FLOAT BUTTON
-  const floatBtn =
-    document.getElementById(
-      'feedbackFloatBtn'
-    );
-
-  // STOP IF BUTTON NOT FOUND
   if (!submitBtn) return;
 
-  // CLOSE MODAL
   if (closeBtn) {
 
-    closeBtn.addEventListener(
-      'click',
-      () => {
+    closeBtn.addEventListener('click', () => {
 
-        const modal =
-          document.getElementById(
-            'feedbackModal'
-          );
+        const modal = document.getElementById('feedbackModal');
+        if (modal) modal.classList.remove('show');
 
-        if (modal) {
-
-          modal.classList.remove(
-            'show'
-          );
-
-        }
-
-        // SAVE CLOSED STATE
-        localStorage.setItem(
-          `feedback_closed_${currentOrderId}`,
-          'true'
-        );
-
-        // SHOW FLOAT BUTTON
-        if (floatBtn) {
-
-          floatBtn.style.display =
-            'flex';
-
-        }
+        localStorage.setItem(`feedback_closed_${currentOrderId}`, 'true');
+        if (floatBtn) floatBtn.style.display = 'flex';
 
       }
     );
 
   }
 
-  // REOPEN MODAL
   if (floatBtn) {
 
-    floatBtn.addEventListener(
-      'click',
-      () => {
+    floatBtn.addEventListener('click', () => {
 
-        const modal =
-          document.getElementById(
-            'feedbackModal'
-          );
+        const modal = document.getElementById('feedbackModal');
+        if (modal) modal.classList.add('show');
 
-        if (modal) {
-
-          modal.classList.add(
-            'show'
-          );
-
-        }
-
-        // REMOVE CLOSED STATE
-        localStorage.removeItem(
-          `feedback_closed_${currentOrderId}`
-        );
-
-        // HIDE FLOAT BUTTON
-        floatBtn.style.display =
-          'none';
+        localStorage.removeItem(`feedback_closed_${currentOrderId}`);
+        floatBtn.style.display = 'none';
 
       }
     );
 
   }
 
-  // SUBMIT FEEDBACK
-  submitBtn.addEventListener(
-    'click',
-    () => {
+  submitBtn.addEventListener('click', () => {
 
-      const comment =
-        document.getElementById(
-          'feedbackComment'
-        ).value.trim();
+      const comment = document.getElementById('feedbackComment').value.trim();
+      const feedbacks = JSON.parse(localStorage.getItem('mcafe_feedbacks')) || [];
 
-      const feedbacks =
-        JSON.parse(
-          localStorage.getItem(
-            'mcafe_feedbacks'
-          )
-        ) || [];
-
-      // ADD FEEDBACK
       feedbacks.unshift({
-
         rating: selectedRating,
-
-        comment:
-          comment || 'Amazing drinks!',
-
-        user:
-          currentOrderData?.customer_email
-            ?.split('@')[0]
-            ?.charAt(0)
-            .toUpperCase()
-          +
-          currentOrderData?.customer_email
-            ?.split('@')[0]
-            ?.slice(1)
-
-          || 'M Coffee Customer',
-
+        comment: comment || 'Amazing drinks!',
+        user: currentOrderData?.customer_email?.split('@')[0]?.charAt(0).toUpperCase() + currentOrderData?.customer_email?.split('@')[0]?.slice(1) || 'M Coffee Customer',
         createdAt: Date.now()
-
       });
 
-      // KEEP LATEST 5
-      const latestFive =
-        feedbacks.slice(0, 5);
+      const latestFive = feedbacks.slice(0, 5);
 
-      // SAVE
-      localStorage.setItem(
-        'mcafe_feedbacks',
-        JSON.stringify(latestFive)
-      );
+      localStorage.setItem('mcafe_feedbacks', JSON.stringify(latestFive));
+      localStorage.setItem(`feedback_${currentOrderId}`, 'submitted');
 
-      // MARK SUBMITTED
-      localStorage.setItem(
-        `feedback_${currentOrderId}`,
-        'submitted'
-      );
+      const modal = document.getElementById('feedbackModal');
+      if (modal) modal.classList.remove('show');
 
-      // CLOSE MODAL
-      const modal =
-        document.getElementById(
-          'feedbackModal'
-        );
-
-      if (modal) {
-
-        modal.classList.remove(
-          'show'
-        );
-
-      }
-
-      // HIDE FLOAT BUTTON
-      if (floatBtn) {
-
-        floatBtn.style.display =
-          'none';
-
-      }
+      if (floatBtn) floatBtn.style.display = 'none';
 
     }
   );
@@ -966,11 +716,6 @@ function initializeFeedbackSystem() {
 // INITIALIZE FEEDBACK
 // ========================================
 
-document.addEventListener(
-  'DOMContentLoaded',
-  () => {
-
+document.addEventListener('DOMContentLoaded', () => {
     initializeFeedbackSystem();
-
-  }
-);
+});

@@ -2,7 +2,6 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { createClient } = require('@supabase/supabase-js');
-const twilio = require('twilio');
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -14,9 +13,6 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
 }
 
 const svc = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-
-// Initialize Twilio Client
-const twilioClient = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
 
 const app = express();
 app.use(cors());
@@ -137,7 +133,7 @@ app.delete('/admin-api/staff/:auth_id', async (req, res) => {
 // NEW ROUTES FOR NASHRIQ (BULK ORDER & PAYMENT)
 // ==========================================
 
-// 1. Send WhatsApp Notification via Twilio
+// 1. Send WhatsApp Notification via Twilio (Using Template)
 app.post('/admin-api/send-whatsapp', async (req, res) => {
   try {
     const { phone, status, reference, reason } = req.body;
@@ -146,21 +142,47 @@ app.post('/admin-api/send-whatsapp', async (req, res) => {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    let messageBody = "";
+    const accountSid = process.env.TWILIO_ACCOUNT_SID;
+    const authToken = process.env.TWILIO_AUTH_TOKEN;
+    const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`;
+
+    const formData = new URLSearchParams();
+    formData.append("To", `whatsapp:${phone}`);
+    formData.append("From", "whatsapp:+17372508034"); // Your Sandbox Number
+
     if (status === "approved") {
-      messageBody = `Hi! 🎉\n\nGood news! Your Bulk Order #${reference} has been APPROVED by M Coffee.\n\nTo proceed with your payment, please click the link below:\n👉 http://127.0.0.1:5503/bulk-status.html?ref=${reference}\n\nPlease complete the payment to confirm your order. Thank you!`;
+      
+      // ⚠️ IMPORTANT: REPLACE THIS WITH THE ContentSid FROM YOUR TWILIO DASHBOARD
+      formData.append("ContentSid", "HXb5b62575e6e4ff6129ad7c8efe1f983e"); 
+      
+      formData.append("ContentVariables", JSON.stringify({
+        "1": reference,
+        "2": `http://127.0.0.1:5503/bulk-status.html?ref=${reference}`
+      }));
     } else if (status === "rejected") {
-      messageBody = `Hi,\n\nWe are sorry to inform you that your Bulk Order #${reference} has been REJECTED by M Coffee. 😔\n\nReason from Admin: "${reason}"\n\nIf you would like to change your pickup date, please contact us directly. Thank you.`;
+      formData.append("ContentSid", "HXb5b62575e6e4ff6129ad7c8efe1f983e"); 
+      formData.append("ContentVariables", JSON.stringify({
+        "1": reference,
+        "2": "Rejected - Check email for details"
+      }));
     } else {
       return res.status(400).json({ error: 'Invalid status' });
     }
 
-    // Send via Twilio Sandbox
-    await twilioClient.messages.create({
-      body: messageBody,
-      from: 'whatsapp:+17372508034', // Your Twilio Sandbox Number
-      to: `whatsapp:${phone}`        // Customer's number (must have +60)
+    const response = await fetch(twilioUrl, {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Basic ' + Buffer.from(accountSid + ':' + authToken).toString('base64'),
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: formData
     });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || 'Failed to send WhatsApp');
+    }
 
     return res.json({ ok: true, message: 'WhatsApp sent successfully' });
   } catch (err) {
@@ -177,11 +199,10 @@ app.post('/admin-api/create-toyyibpay', async (req, res) => {
     // ==========================================
     console.log("Bypassing ToyyibPay for demo purposes.");
     
-    // Simulate a 1-second delay to make it feel real
     setTimeout(() => {
       return res.json({ 
         ok: true, 
-        payment_url: "/bulk-status.html" // Sends user straight to bulk-status
+        payment_url: "/bulk-status.html" 
       });
     }, 1000);
     
@@ -203,10 +224,10 @@ app.post('/admin-api/create-toyyibpay', async (req, res) => {
     formData.append("categoryCode", process.env.TOYYIBPAY_CATEGORY_CODE);
     formData.append("billName", "M Coffee Order"); 
     formData.append("billDescription", "Payment for " + order_number); 
-    formData.append("billPriceSetting", "1"); // Fixed amount
+    formData.append("billPriceSetting", "1"); 
     formData.append("billPayorInfo", "1"); 
-    formData.append("billAmount", Math.round(amount * 100).toString()); // Convert RM to cents
-    formData.append("billPaymentChannel", "0"); // 0 = FPX Only
+    formData.append("billAmount", Math.round(amount * 100).toString()); 
+    formData.append("billPaymentChannel", "0"); 
     
     formData.append("billReturnUrl", "http://127.0.0.1:5503/tracking.html"); 
     formData.append("billCallbackUrl", "http://127.0.0.1:8787/admin-api/toyyibpay-callback");

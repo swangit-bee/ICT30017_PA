@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Track Order - M Coffee</title>
+  
+  <link rel="icon" type="image/png" href="assets/images/Mcafe_logo.png">
+  
+  <link rel="stylesheet" href="customer_css/layout.css">
+  <link rel="stylesheet" href="customer_css/components.css">
+  <link rel="stylesheet" href="customer_css/tracking.css">
+  
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="admin-js/supabase-config.js"></script>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <div id="header-placeholder"></div>
+
+  <main>
+    <div class="tracking-container">
+      
+      <!-- HEADER SECTION -->
+      <div class="tracking-header">
+        <a href="menu.html" class="back-btn">
+          <i class="ph ph-arrow-left"></i>
+        </a>
+        <h1 class="tracking-title">Track Your Order</h1>
+        <div class="placeholder-icon"></div>
+      </div>
+
+      <!-- HERO IMAGE -->
+      <div class="tracking-hero-image">
+        <img id="trackingHeroBanner" src="assets/images/tracking-queued.png" alt="Tracking Banner">
+      </div>
+
+      <!-- PICKUP HERO CARD -->
+      <div class="pickup-hero-card">
+        <div class="pickup-status-header">
+          <h2 id="pickupStatusTitle">Your order is in queue</h2>
+          <p id="pickupStatusDescription">Estimated pickup in 10 mins</p>
+        </div>
+
+        <div class="pickup-number-box">
+          <span class="pickup-label">Your Pickup No:</span>
+          <h1 id="queueNumberHero">#012</h1>
+        </div>
+
+        <div class="pickup-outlet-box">
+          <div class="pickup-outlet-icon"><i class="ph ph-map-pin"></i></div>
+          <div class="pickup-outlet-info">
+            <strong>M Coffee</strong>
+            <p>Swinburne University, Borneo Atrium</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATUS INDICATOR -->
+      <div class="status-card" id="statusCard">
+        <div class="status-icon" id="statusIcon">
+          <i class="ph ph-hourglass-high" id="statusIconElement"></i>
+        </div>
+        <div class="status-message">
+          <p id="statusMessage">Your order has been successfully placed</p>
+          <div class="est-time-container" id="estimatedTimeContainer">
+            <i class="ph ph-clock"></i>
+            <span id="estimatedTime">Estimated ready in 10 minutes</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TIMELINE -->
+      <div class="tracking-card">
+        <h3 class="card-title">Order Tracking</h3>
+        
+        <div class="progress-container">
+          <div class="progress-bar" id="progressBar" style="width: 33%;"></div>
+        </div>
+        
+        <div class="timeline-steps">
+          <div class="timeline-step-item" id="stepQueued">
+            <div class="step-dot"><i class="ph ph-check"></i></div>
+            <span class="step-label">Queued</span>
+          </div>
+          <div class="timeline-step-item" id="stepPreparing">
+            <div class="step-dot"><i class="ph ph-coffee"></i></div>
+            <span class="step-label">Preparing</span>
+          </div>
+          <div class="timeline-step-item" id="stepReady">
+            <div class="step-dot"><i class="ph ph-bell-ringing"></i></div>
+            <span class="step-label">Ready</span>
+          </div>
+          <div class="timeline-step-item" id="stepCompleted">
+            <div class="step-dot"><i class="ph ph-check-circle"></i></div>
+            <span class="step-label">Completed</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ORDER INFO -->
+      <div class="collapsible-card">
+        <div class="collapsible-header" onclick="toggleInfoDropdown()">
+          <i class="ph ph-receipt"></i>
+          <h3>Order Information</h3>
+          <i class="ph ph-caret-down collapse-icon" id="orderInfoIcon"></i>
+        </div>
+        <div class="collapsible-content" id="orderInfoCollapse">
+          <div class="info-row">
+            <span class="info-label">Order ID</span>
+            <span class="info-value" id="orderId">#MC-1234</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Email Address</span>
+            <span class="info-value" id="customerEmail">customer@example.com</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Order Time</span>
+            <span class="info-value" id="orderTime">Today</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- EMAIL STATUS -->
+      <section class="email-status-section">
+        <div class="email-status-card">
+          <div class="email-status-icon"><i class="ph ph-envelope-simple"></i></div>
+          <div class="email-status-content">
+            <h3>Order Confirmation Sent</h3>
+            <p>Receipt and tracking link sent to:</p>
+            <span id="trackingEmailText">customer@email.com</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACTION BUTTONS -->
+      <div class="action-buttons">
+        <a href="menu.html" class="btn btn-primary btn-full">Continue Browsing</a>
+      </div>
+
+    </div>
+  </main>
+
+  <div id="footer-placeholder"></div>
+
+  <!-- DROPDOWN SCRIPT -->
+  <script>
+    function toggleInfoDropdown() {
+      const content = document.getElementById('orderInfoCollapse');
+      const icon = document.getElementById('orderInfoIcon');
+      content.classList.toggle('show');
+      icon.classList.toggle('ph-caret-up');
+      icon.classList.toggle('ph-caret-down');
+    }
+  </script>
+
+  <script src="customer_js/main.js"></script>
+  <script src="customer_js/tracking.js"></script>
+  
+  <!-- FEEDBACK MODAL -->
+  <div class="feedback-modal" id="feedbackModal">
+    <div class="feedback-modal-card">
+      <button class="feedback-close" id="feedbackCloseBtn">✕</button>
+      <h2>Enjoyed Your Drink?</h2>
+      <p>Share your feedback with us</p>
+      <div class="feedback-stars-select" id="feedbackStars">
+        <span class="star active" data-rating="1">★</span>
+        <span class="star active" data-rating="2">★</span>
+        <span class="star active" data-rating="3">★</span>
+        <span class="star active" data-rating="4">★</span>
+        <span class="star active" data-rating="5">★</span>
+      </div>
+      <textarea id="feedbackComment" placeholder="Tell us about your drink..."></textarea>
+      <button id="submitFeedbackBtn" class="submit-feedback-btn">Submit Feedback</button>
+    </div>
+  </div>
+
+  <button class="feedback-float-btn" id="feedbackFloatBtn">⭐ Leave Feedback</button>
+</body>
+</html>

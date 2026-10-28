@@ -16,13 +16,8 @@
 
 <body class="confirm-body">
 
-  <!-- TOP BAR -->
-  <div class="confirm-topbar">
-    <a href="menu.html" class="confirm-back">
-      <i class="ph ph-arrow-left"></i>
-      <span>Home</span>
-    </a>
-  </div>
+  <!-- HEADER (Loads via main.js) -->
+  <div id="header-placeholder"></div>
 
   <main class="confirm-page">
 
@@ -50,25 +45,69 @@
 
       <div class="confirm-divider"></div>
 
+      <!-- TOTAL AMOUNT -->
+      <div class="confirm-row">
+        <span class="confirm-label">Total Amount</span>
+        <span class="confirm-value" id="confirm-amount" style="font-weight: 800; color: #2F4A32;">RM 0.00</span>
+      </div>
+
+      <div class="confirm-divider"></div>
+
       <div class="confirm-row confirm-row-col">
         <span class="confirm-label">Pickup</span>
-        <span class="confirm-value" id="confirm-pickup">Ready Now</span>
+        <span class="confirm-value" id="confirm-pickup">Scheduled</span>
         <span class="confirm-note" id="confirm-pickup-note">
-          Estimated preparation: 5–10 minutes
+          Please check your email for details.
         </span>
       </div>
 
     </div>
 
     <!-- TRACK BUTTON -->
-    <a href="tracking.html" class="confirm-track-btn">
+    <a href="tracking.html" id="track-btn" class="confirm-track-btn">
       Track My Order
     </a>
 
   </main>
 
+  <!-- FOOTER (Loads via main.js) -->
+  <div id="footer-placeholder"></div>
+
   <!-- SCRIPTS -->
-  <script src="customer_js/order-confirm.js"></script>
+  <!-- 1. Main.js loads the Header and Footer components -->
+  <script src="customer_js/main.js"></script>
+  
+  <!-- 2. Inline script updates the dynamic content -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const ref = urlParams.get('ref') || urlParams.get('orderId');
+      const amount = urlParams.get('amount');
+
+      // Update Order Number
+      if (ref) {
+        document.getElementById('confirm-order-num').textContent = ref;
+      }
+
+      // Update Total Amount
+      if (amount) {
+        document.getElementById('confirm-amount').textContent = `RM ${Number(amount).toFixed(2)}`;
+      }
+
+      // Smart Track Button
+      const trackBtn = document.getElementById('track-btn');
+      if (ref && ref.startsWith('B-')) {
+        // Bulk Order Logic
+        trackBtn.href = `bulk-status.html?ref=${ref}`;
+        trackBtn.textContent = "View Bulk Order Status";
+        document.getElementById('confirm-pickup').textContent = "Bulk Order";
+        document.getElementById('confirm-pickup-note').textContent = "Your order will be prepared for your scheduled date.";
+      } else {
+        // Regular Order Logic
+        trackBtn.href = `tracking.html`;
+      }
+    });
+  </script>
 
 </body>
 </html>
