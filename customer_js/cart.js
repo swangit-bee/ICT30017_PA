@@ -128,7 +128,7 @@ async function fetchCalories(itemName) {
 
       const detailResponse =
         await fetch(
-          `https://api.spoonacular.com/food/ingredients/${ingredientId}/information?amount=1&apiKey=${SPOONACULAR_API_KEY}`
+          `https://api.spoonacular.com/food/ingredients/${ingredientId}/information?amount=1&unit=cup&apiKey=${SPOONACULAR_API_KEY}`
         );
 
       if (!detailResponse.ok) {
@@ -166,6 +166,24 @@ async function fetchCalories(itemName) {
             n => n.name === 'Fat'
           )?.amount || 0
       };
+
+      /* =========================================================
+         SANITY GUARD
+         A single drink cannot realistically exceed 500 kcal.
+         Spoonacular sometimes returns per-100g / per-kg values
+         or matches the wrong ingredient, producing absurd numbers
+         like 767 or 1296 kcal for a plain Americano.
+         Reject anything above 500 and let the fallback map handle it.
+      ========================================================= */
+
+      if (result.calories > 500) {
+
+        console.warn(
+          `[Spoonacular] Ignoring unrealistic value for "${itemName}": ${result.calories} kcal`
+        );
+
+        return null;
+      }
 
       calorieCache[cacheKey] = result;
 
@@ -220,34 +238,85 @@ async function calculateItemCalories(item) {
   if (!nutrition || nutrition.calories === 0) {
 
     const fallbackMap = {
-      'latte': 120,
-      'americano': 10,
-      'espresso': 5,
-      'matcha latte': 180,
-      'caramel macchiato': 250,
-      'croissant': 250,
-      'muffin': 350,
-      'buttermelt latte': 140,
-      'chai latte': 180,
-      'hot chocolate': 200
-    };
+  /* ---- Coffee ---- */
+  'americano': 10,
+  'caffe latte': 150,
+  'latte': 150,
+  'buttermelt latte': 190,
+  'coconut latte': 180,
+  'banana latte': 200,
+  'pear-cano': 20,
+  'cappuccino': 130,
+  'caramello cappuccino': 190,
+  'hazelnut cappuccino': 190,
+  'salted caramello cappuccino': 200,
+  'caffe mochaccino': 220,
+  'mochaccino': 220,
+  'white mochaccino': 230,
+  'caramello latte': 200,
+  'hazelnut latte': 200,
+  'salted caramello latte': 210,
+  'vanilla latte': 180,
+  'caffe matcha latte': 190,
+  'matcha latte': 170,
 
-    let baseCalories = 150;
-    const lowerName = itemName.toLowerCase();
+  /* ---- Non-Coffee ---- */
+  'chocolate': 200,
+  'vanilla': 190,
+  'caramello vanilla': 230,
+  'vanilla chocolate': 220,
+  'caramello chocolate': 240,
+  'hazelnut chocolate': 240,
+  'salted caramello chocolate': 250,
+  'ice blended banana chocolate chip': 350,
+  'ice blended double chocolate chip': 380,
 
-    for (const [key, value] of Object.entries(fallbackMap)) {
-      if (lowerName.includes(key)) {
-        baseCalories = value;
-        break;
-      }
+  /* ---- Tea ---- */
+  'teh tarik kaww': 140,
+  'fresh lemon tea': 50,
+  'fresh apple tea': 60,
+  'ice blended hazelnut matcha': 320,
+  'ice blended matcha choco chip': 350,
+
+  /* ---- Smoothies ---- */
+  'mango smoothie': 150,
+  'strawberry smoothie': 130,
+  'kiwi smoothie': 120,
+  'lemonade smoothie': 90,
+  'orange smoothie': 100
+};
+
+let baseCalories = 120;
+const lowerName = itemName.toLowerCase().trim();
+
+/* Exact match first — covers all 33 menu drinks correctly */
+if (fallbackMap[lowerName] !== undefined) {
+
+  baseCalories = fallbackMap[lowerName];
+
+} else {
+
+  /* Substring match, longest keys first — prevents
+     'latte' matching before 'salted caramello latte' */
+  const sortedKeys = Object.keys(fallbackMap)
+    .sort((a, b) => b.length - a.length);
+
+  for (const key of sortedKeys) {
+
+    if (lowerName.includes(key)) {
+
+      baseCalories = fallbackMap[key];
+      break;
     }
+  }
+}
 
-    nutrition = {
-      calories: baseCalories,
-      protein: 0,
-      carbs: 0,
-      fat: 0
-    };
+nutrition = {
+  calories: baseCalories,
+  protein: 0,
+  carbs: 0,
+  fat: 0
+};
   }
 
   let calories = nutrition.calories;
@@ -517,12 +586,12 @@ window.showCalorieBreakdown = async function() {
 
       </div>
 
-      <p class="breakdown-note">
-
-        Calories are estimated based on Spoonacular API data.
-        Actual values may vary.
-
-      </p>
+<p class="breakdown-note">
+  <strong>Estimated values only.</strong>
+  Calculated from Spoonacular API data where available,
+  with curated estimates for café-specific drinks.
+  Not intended as nutritional advice.
+</p>
     `;
 
     modalBody.innerHTML = html;
