@@ -54,3 +54,5 @@ Role summary:
 - Customer: read-only menu display
 
 Deploy `database.rules.json` so staff can only toggle availability and customer pages can only read.
+
+
