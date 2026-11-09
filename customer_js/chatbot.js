@@ -40,7 +40,6 @@ let conversationHistory = loadHistory();
 
 /* =========================================================
    DYNAMIC SUPABASE LOADER
-   (Ensures Supabase works even on pages without the CDN)
 ========================================================= */
 
 async function getSupabaseClient() {
@@ -158,9 +157,9 @@ async function sendMessage() {
   addMessage(text, 'user');
   saveMessages({ sender: 'user', text });
 
-  // 2. DETECT ORDER ID + TOKEN FORMAT
-  const parts = text.trim().split(' ');
-  const isTrackingRequest = parts.length === 2 && /^A-\d{6}-\d{5}$/i.test(parts[0]);
+  // 2. DETECT ORDER ID FORMAT (e.g., A-260512-01002)
+  // Matches exactly one word starting with A- and containing numbers/dashes
+  const isTrackingRequest = /^A-\d{6}-\d{5}$/i.test(text.trim());
 
   if (isTrackingRequest) {
     chatbotInput.value = '';
@@ -169,23 +168,21 @@ async function sendMessage() {
     chatbotSend.disabled = true;
 
     try {
-      const orderId = parts[0];
-      const token = parts[1];
+      const orderId = text.trim();
 
       const sbClient = await getSupabaseClient();
 
-      // DIRECT TABLE QUERY (matching her columns)
+      // DIRECT TABLE QUERY (only by Order ID, no token required)
       const { data, error } = await sbClient
         .from('orders')
         .select('status, queue_number, estimated_minutes') 
         .eq('order_number', orderId)
-        .eq('tracking_token', token)
         .maybeSingle();
 
       removeTypingIndicator();
 
       if (error || !data) {
-        let failMsg = "I couldn't find an order with that ID and Token. Please double-check your receipt and try again! ☕";
+        let failMsg = "I couldn't find an order with that ID. Please double-check your receipt and try again! ☕";
         
         // Show exact error if there is one
         if (error) failMsg = `Error: ${error.message}`; 
