@@ -40,6 +40,7 @@ let conversationHistory = loadHistory();
 
 /* =========================================================
    DYNAMIC SUPABASE LOADER
+   (Ensures Supabase works even on pages without the CDN)
 ========================================================= */
 
 async function getSupabaseClient() {
@@ -173,10 +174,10 @@ async function sendMessage() {
 
       const sbClient = await getSupabaseClient();
 
-      // DIRECT TABLE QUERY (Using 'status' column and string order_number)
+      // DIRECT TABLE QUERY (matching her columns)
       const { data, error } = await sbClient
         .from('orders')
-        .select('status, queue_number')
+        .select('status, queue_number, estimated_minutes') 
         .eq('order_number', orderId)
         .eq('tracking_token', token)
         .maybeSingle();
@@ -194,13 +195,14 @@ async function sendMessage() {
       } else {
         const status = (data.status || '').toLowerCase();
         const queue = data.queue_number ? `#${String(data.queue_number).padStart(3, '0')}` : '';
+        const mins = data.estimated_minutes ? `${data.estimated_minutes} mins` : '';
 
         let statusMsg = "";
         
         if (status === 'queued') {
-          statusMsg = `Order ${queue} is in the queue! ☕ We'll start preparing it soon.`;
+          statusMsg = `Order ${queue} is in the queue! ☕ ${mins ? 'Estimated ready in ' + mins : ''}`;
         } else if (status === 'preparing') {
-          statusMsg = `Order ${queue} is being prepared by our barista right now! ☕✨`;
+          statusMsg = `Order ${queue} is being prepared by our barista right now! ☕✨ ${mins ? 'Estimated ready in ' + mins : ''}`;
         } else if (status === 'ready') {
           statusMsg = `Order ${queue} is READY for pickup! 🏃‍♂️💨 Please collect it at the counter.`;
         } else if (status === 'completed') {
