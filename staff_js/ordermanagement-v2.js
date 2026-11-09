@@ -1164,14 +1164,17 @@ function checkPreparationTimeWarnings() {
     staffTimeAlert.style.display = 'flex';
 }
 
+
 async function updateOrderStatus(orderId, newStatus) {
   const client = getSupabaseClient();
+
   if (!client) {
     showError('Supabase client is unavailable');
     return;
   }
 
   try {
+    // 1. Update order status in Supabase
     const { error } = await client.rpc('set_order_status', {
       p_order_id: orderId,
       p_status: newStatus,
@@ -1182,9 +1185,66 @@ async function updateOrderStatus(orderId, newStatus) {
       throw error;
     }
 
-    showToast(`Order updated to ${newStatus}`);
+    // 2. Send WhatsApp notification only when order is Ready
+    if (newStatus === 'ready') {
+      try {
+        const { data: { session }, error: sessionError } =
+          await client.auth.getSession();
+
+        if (sessionError) {
+          throw sessionError;
+        }
+
+        if (!session?.access_token) {
+          throw new Error('Staff authentication session not found');
+        }
+
+        const response = await fetch(
+          'http://localhost:8787/admin-api/notifications/order-ready',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${session.access_token}`
+            },
+            body: JSON.stringify({
+              orderId: orderId
+            })
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || 'WhatsApp notification failed');
+        }
+
+        console.log(
+          '[WhatsApp] Notification sent successfully:',
+          result
+        );
+
+        showToast('Order ready! WhatsApp notification sent.');
+
+      } catch (notificationError) {
+        console.error(
+          '[WhatsApp] Notification error:',
+          notificationError
+        );
+
+        showError(
+          `Order updated, but WhatsApp notification failed: ${notificationError.message}`
+        );
+      }
+
+    } else {
+      showToast(`Order updated to ${newStatus}`);
+    }
+
+    // 3. Close modal and refresh staff orders
     closeModal();
     await loadOrdersFromSupabase();
+
   } catch (error) {
     console.error('[Staff Orders] Error updating order:', error);
     showError(`Error updating order: ${error.message}`);
