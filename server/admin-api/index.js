@@ -47,6 +47,36 @@ function generateTempPassword(length = 12) {
   return result;
 }
 
+// Format Malaysian mobile numbers for WhatsApp
+function formatMalaysianWhatsAppNumber(phone) {
+  if (!phone) {
+    throw new Error('Customer phone number is missing');
+  }
+
+  // Remove spaces, +, dashes and other non-digit characters
+  let cleaned = String(phone).replace(/\D/g, '');
+
+  // Convert local format: 0166674821 -> 166674821
+  if (cleaned.startsWith('0')) {
+    cleaned = cleaned.substring(1);
+  }
+
+  // Accept numbers already containing Malaysia country code
+  else if (cleaned.startsWith('60')) {
+    cleaned = cleaned.substring(2);
+  }
+
+  // Check that it is a Malaysian mobile number
+  if (!/^1\d{8,9}$/.test(cleaned)) {
+    throw new Error(
+      'Invalid Malaysian mobile number. Please check the customer phone number.'
+    );
+  }
+
+  // Return WhatsApp E.164 format
+  return `whatsapp:+60${cleaned}`;
+}
+
 // Create staff: creates auth user and inserts into employees table
 app.post('/admin-api/staff', async (req, res) => {
   try {
@@ -241,13 +271,20 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
     }
 
     // 6. Format customer WhatsApp number
-    let customerPhone = String(order.customer_phone).trim();
+  let whatsappTo;
 
-    if (!customerPhone.startsWith('+')) {
-      customerPhone = `+${customerPhone.replace(/\D/g, '')}`;
-    }
+  try {
+    whatsappTo = formatMalaysianWhatsAppNumber(
+      order.customer_phone
+    );
+  } catch (phoneError) {
+    return res.status(400).json({
+      error: phoneError.message
+    });
+  }
 
-    const whatsappTo = `whatsapp:${customerPhone}`;
+  console.log('WhatsApp recipient:', whatsappTo);
+  console.log('WhatsApp sender:', TWILIO_WHATSAPP_FROM);
 
     // 7. Format queue number
     const queueNumber = order.queue_number
