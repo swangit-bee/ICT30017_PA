@@ -27,6 +27,7 @@ let modalMilkPrice = 0;
 let modalAddonPrice = 0;
 
 let modalQty = 1;
+let currentMenuItemId = null;
 
 
 let selectedAddons = [];
@@ -288,6 +289,7 @@ function buildDrinkCard(item) {
   return `
     <div
   class="drink-card${isAvailable ? '' : ' unavailable'}"
+  data-menu-item-id="${escapeHtml(item.id || '')}"
   ${getCardAvailabilityAttributes(item)}
 >
       <div class="drink-image-container">
@@ -649,6 +651,8 @@ window.openDrinkModal = function(event) {
   if (card.dataset.available === 'false') {
     return;
   }
+
+  currentMenuItemId = card.dataset.menuItemId || null;
 
   const btn =
     card.querySelector('.btn-icon');
@@ -1553,6 +1557,8 @@ window.confirmAddToCart = function() {
   const cartItem = {
 
     id: Date.now(),
+
+    menuItemId: currentMenuItemId,
 
     name: drinkName,
 
