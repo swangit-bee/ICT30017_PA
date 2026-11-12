@@ -9,7 +9,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const refNumber = urlParams.get('ref');
 
   const refEl = document.getElementById('status-ref');
-  const loadingEl = document.getElementById('status-loading');
   
   if (refEl) {
     refEl.textContent = refNumber || 'Unknown';
@@ -21,7 +20,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // 2. Fetch Request from localStorage (Demo mode)
-  // In the final version, this will be a fetch() to Supabase.
   setTimeout(() => {
     
     const allRequests = JSON.parse(localStorage.getItem('bulk_order_requests')) || [];
@@ -48,11 +46,50 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       document.getElementById('status-pickup-date').textContent = formattedDate;
 
-      // Setup the Pay Button
+      // Setup the Pay Button to go straight to ToyyibPay
       const payBtn = document.getElementById('status-pay-btn');
-      payBtn.addEventListener('click', () => {
-        // Redirect to our fake payment gateway (simulating ToyyibPay)
-        window.location.href = `payment-gateway.html?ref=${refNumber}&amount=${request.estimated_total}`;
+      
+      payBtn.addEventListener('click', async () => {
+        
+        // Show loading state on button
+        const originalText = payBtn.innerHTML;
+        payBtn.innerHTML = '<i class="ph ph-spinner-gap ph-spin"></i> Connecting to ToyyibPay...';
+        payBtn.disabled = true;
+
+        try {
+          // Call the Supabase Edge Function
+          // Make sure you update YOUR_SUPABASE_URL and YOUR_SUPABASE_ANON_KEY
+          const response = await fetch('YOUR_SUPABASE_URL/functions/v1/create-toyyibpay-bill', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer YOUR_SUPABASE_ANON_KEY'
+            },
+            body: JSON.stringify({
+              order_number: request.request_number,
+              customer_name: request.customer_name,
+              customer_email: request.customer_email,
+              customer_phone: request.customer_phone,
+              amount: request.estimated_total
+            })
+          });
+
+          const data = await response.json();
+
+          if (response.ok && data.payment_url) {
+            // Redirect to the REAL ToyyibPay page
+            window.location.href = data.payment_url;
+          } else {
+            alert('Failed to create payment bill. Please try again.');
+            payBtn.innerHTML = originalText;
+            payBtn.disabled = false;
+          }
+        } catch (error) {
+          console.error('Payment error:', error);
+          alert('Network error. Please check your connection.');
+          payBtn.innerHTML = originalText;
+          payBtn.disabled = false;
+        }
       });
 
       showState('approved');
