@@ -529,7 +529,7 @@ function handlePlaceOrder() {
 }
 
 /* =========================================================
-   CONTINUE → CALL NODE.JS BACKEND + REDIRECT
+   CONTINUE → CALL SUPABASE BACKEND + REDIRECT
 ========================================================= */
 
 async function handleContactContinue() {
@@ -554,23 +554,29 @@ async function handleContactContinue() {
   const orderNumber = `#MC-${String(Math.floor(Math.random() * 9000) + 1000)}`;
   sessionStorage.setItem('last_order_number', orderNumber);
 
+  // Format phone for Twilio/Backend (+60)
+  let formattedPhone = contact.phone.trim();
+  if (formattedPhone.startsWith('0')) {
+    formattedPhone = '+6' + formattedPhone;
+  } else if (!formattedPhone.startsWith('+')) {
+    formattedPhone = '+60' + formattedPhone;
+  }
+
   const orderPayload = {
     order_number: orderNumber,
     customer_name: contact.name,
     customer_email: contact.email.toLowerCase(),
-    customer_phone: contact.phone,
-    amount: totalAmount,
-    bank: bank,
-    pickup_mode: pickupMode,
-    cart_items: cart
+    customer_phone: formattedPhone,
+    amount: totalAmount
   };
 
   try {
-    // CALL YOUR NODE.JS BACKEND
-    const response = await fetch('http://127.0.0.1:8787/admin-api/create-toyyibpay', {
+    // CALL SUPABASE EDGE FUNCTION
+    const response = await fetch('https://oxbsomwdiaojhptewbks.supabase.co/functions/v1/create-toyyibpay-bill', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'apikey': 'sb_publishable_r904wCgVF2-LjaAWYk6m7Q_phdf5_Wn' 
       },
       body: JSON.stringify(orderPayload)
     });
@@ -582,6 +588,11 @@ async function handleContactContinue() {
       // Success: Clear cart
       localStorage.removeItem('cart');
       cart = [];
+      
+      // Save contact for tracking page
+      sessionStorage.setItem('checkout_name', contact.name);
+      sessionStorage.setItem('checkout_email', contact.email.toLowerCase());
+      sessionStorage.setItem('checkout_phone', contact.phone);
       
       // Redirect to ToyyibPay
       window.location.href = data.payment_url;
