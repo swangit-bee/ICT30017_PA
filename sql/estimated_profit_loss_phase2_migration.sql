@@ -39,6 +39,37 @@ create index if not exists idx_operating_expenses_date
 create index if not exists idx_order_item_costs_menu_item
   on public.order_item_costs(menu_item_id);
 
+-- Capture the configured unit cost when a future order item is inserted.
+-- Existing items are intentionally untouched; snapshots are immutable records.
+create or replace function public.finance_capture_order_item_cost()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+declare v_cost numeric(10,2);
+begin
+  if new.menu_item_id is null then
+    return new;
+  end if;
+  select mc.cost_price into v_cost
+  from public.menu_costs mc
+  where mc.menu_item_id = new.menu_item_id;
+  if v_cost is not null then
+    insert into public.order_item_costs(order_item_id,menu_item_id,cost_price)
+    values(new.id,new.menu_item_id,v_cost)
+    on conflict(order_item_id) do nothing;
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists trg_finance_capture_order_item_cost on public.order_items;
+create trigger trg_finance_capture_order_item_cost
+after insert on public.order_items
+for each row execute function public.finance_capture_order_item_cost();
+
+
 -- No RLS policies are introduced. Finance tables are not directly accessible
 -- to browser roles; only the checked RPCs below can read/write them.
 alter table public.menu_costs disable row level security;
@@ -219,6 +250,7 @@ $$;
 -- Restrict execution explicitly. SECURITY DEFINER RPCs perform their own
 -- active-admin check; no finance table grants are given to browser roles.
 revoke all on function public.finance_assert_admin() from public, anon, authenticated;
+revoke all on function public.finance_capture_order_item_cost() from public, anon, authenticated;
 revoke all on function public.finance_get_report(date,date) from public, anon, authenticated;
 revoke all on function public.finance_get_menu_costs() from public, anon, authenticated;
 revoke all on function public.finance_save_menu_cost(text,numeric) from public, anon, authenticated;
