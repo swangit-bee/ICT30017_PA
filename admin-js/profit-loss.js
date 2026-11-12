@@ -17,9 +17,9 @@ async function loadFinanceReport(){
     ]);
     document.getElementById('pl-revenue').textContent=rm(report.completed_order_value);
     document.getElementById('pl-cogs').textContent=rm(report.cogs);
-    document.getElementById('pl-gross').textContent=rm(report.gross_profit);
+    document.getElementById('pl-gross').textContent=report.gross_profit==null?'Incomplete':rm(report.gross_profit);
     document.getElementById('pl-expenses').textContent=rm(report.operating_expenses);
-    document.getElementById('pl-net').textContent=rm(report.net_profit);
+    document.getElementById('pl-net').textContent=report.net_profit==null?'Incomplete':rm(report.net_profit);
     const coverage=Number(report.cost_coverage_percent||0);
     document.getElementById('pl-coverage').textContent=coverage.toFixed(1)+'%';
     document.getElementById('pl-coverage-bar').style.width=Math.max(0,Math.min(100,coverage))+'%';
