@@ -80,6 +80,113 @@ revoke all on table public.menu_costs, public.order_item_costs, public.operating
   from public, anon, authenticated;
 revoke all on sequence public.operating_expenses_id_seq from public, anon, authenticated;
 
+-- Extend the existing checkout RPC compatibly: older clients may omit
+-- menu_item_id, while updated clients pass the stable public.menu.id.
+-- Existing price calculation and response shape are deliberately unchanged.
+create or replace function public.create_customer_order(
+  p_customer_name text,
+  p_customer_email text,
+  p_customer_phone text,
+  p_pickup_mode text,
+  p_pickup_time timestamp with time zone,
+  p_payment_method text,
+  p_payment_details jsonb,
+  p_items jsonb
+)
+returns table(order_id bigint, order_number text, queue_number integer, tracking_token text)
+language plpgsql
+security definer
+set search_path = public
+as $function$
+declare
+  v_order_id bigint;
+  v_subtotal numeric(10,2) := 0;
+  v_tax numeric(10,2) := 0;
+  v_total numeric(10,2) := 0;
+  v_item jsonb;
+  v_name text;
+  v_menu_item_id text;
+  v_unit_price numeric(10,2);
+  v_qty integer;
+  v_line_total numeric(10,2);
+  v_options jsonb;
+  v_item_count integer := 0;
+  v_estimated_minutes integer := 5;
+begin
+  if p_customer_name is null or btrim(p_customer_name) = '' then
+    raise exception 'Customer name is required';
+  end if;
+  if p_customer_email is null or btrim(p_customer_email) = '' then
+    raise exception 'Customer email is required';
+  end if;
+  if p_customer_phone is null or btrim(p_customer_phone) = '' then
+    raise exception 'Customer phone is required';
+  end if;
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
+    raise exception 'At least one cart item is required';
+  end if;
+
+  for v_item in select value from jsonb_array_elements(p_items)
+  loop
+    v_name := coalesce(v_item->>'name', '');
+    v_unit_price := coalesce((v_item->>'price')::numeric, 0);
+    v_qty := coalesce((v_item->>'quantity')::integer, 1);
+    if v_name = '' then raise exception 'Each item must include name'; end if;
+    if v_unit_price < 0 then raise exception 'Item price cannot be negative'; end if;
+    if v_qty <= 0 then raise exception 'Item quantity must be > 0'; end if;
+    v_subtotal := v_subtotal + round((v_unit_price * v_qty)::numeric, 2);
+    v_item_count := v_item_count + v_qty;
+  end loop;
+
+  v_subtotal := round(v_subtotal, 2);
+  v_total := round(v_subtotal + v_tax, 2);
+  v_estimated_minutes := greatest(5, v_item_count * 5);
+
+  insert into public.orders (
+    customer_name, customer_email, customer_phone, subtotal, tax, total,
+    payment_method, payment_details, pickup_mode, pickup_time, status, estimated_minutes
+  )
+  values (
+    btrim(p_customer_name), lower(btrim(p_customer_email)), btrim(p_customer_phone),
+    v_subtotal, v_tax, v_total, nullif(btrim(p_payment_method), ''),
+    coalesce(p_payment_details, '{}'::jsonb),
+    case when p_pickup_mode in ('asap', 'schedule') then p_pickup_mode else 'asap' end,
+    p_pickup_time, 'queued', v_estimated_minutes
+  )
+  returning id into v_order_id;
+
+  for v_item in select value from jsonb_array_elements(p_items)
+  loop
+    v_name := coalesce(v_item->>'name', '');
+    v_menu_item_id := nullif(btrim(v_item->>'menu_item_id'), '');
+    v_unit_price := coalesce((v_item->>'price')::numeric, 0);
+    v_qty := coalesce((v_item->>'quantity')::integer, 1);
+    v_line_total := round((v_unit_price * v_qty)::numeric, 2);
+    v_options := coalesce(v_item->'options', '{}'::jsonb);
+
+    if v_menu_item_id is not null and not exists (
+      select 1 from public.menu m where m.id = v_menu_item_id
+    ) then
+      raise exception 'Menu item ID % is invalid', v_menu_item_id;
+    end if;
+
+    insert into public.order_items (
+      order_id, menu_item_id, name, unit_price, quantity, line_total, options
+    )
+    values (
+      v_order_id, v_menu_item_id, v_name, v_unit_price, v_qty, v_line_total, v_options
+    );
+  end loop;
+
+  insert into public.order_status_history (order_id, status, note, changed_by)
+  values (v_order_id, 'queued', 'Order placed', auth.uid());
+
+  return query
+  select o.id, o.order_number, o.queue_number, o.tracking_token
+  from public.orders o where o.id = v_order_id;
+end;
+$function$;
+
 create or replace function public.finance_assert_admin()
 returns void
 language plpgsql
