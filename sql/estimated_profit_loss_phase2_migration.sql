@@ -248,10 +248,12 @@ begin
   return jsonb_build_object(
     'completed_order_value', round(v_revenue,2),
     'cogs', round(v_cogs,2),
-    'gross_profit', round(v_revenue-v_cogs,2),
+    'gross_profit', case when v_item_count > 0 and v_costed_count = v_item_count
+      then round(v_revenue-v_cogs,2) else null end,
     'operating_expenses', round(v_expenses,2),
-    'net_profit', round(v_revenue-v_cogs-v_expenses,2),
-    'margin_percent', case when v_revenue > 0
+    'net_profit', case when v_item_count > 0 and v_costed_count = v_item_count
+      then round(v_revenue-v_cogs-v_expenses,2) else null end,
+    'margin_percent', case when v_revenue > 0 and v_item_count > 0 and v_costed_count = v_item_count
       then round(((v_revenue-v_cogs-v_expenses)/v_revenue)*100,2) else null end,
     'item_count', v_item_count,
     'costed_item_count', v_costed_count,
