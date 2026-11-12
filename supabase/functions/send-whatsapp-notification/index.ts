@@ -15,10 +15,10 @@ Deno.serve(async (req) => {
     // 2. Get data from Admin frontend
     const { phone, status, reference, reason, customer_name } = await req.json();
 
-    // 3. Get Twilio keys from Supabase Secrets
-    const accountSid = Deno.env.get("AC73eca09aa46c0e18066e250ff67496b6"); // TWILIO_ACCOUNT_SID
-    const apiKeySid = Deno.env.get("SK601e4801ff13d3084a0aa40b84ce3047"); // TWILIO_API_KEY_SID
-    const apiKeySecret = Deno.env.get("zNwLuNjNUeXaNjx8Fg53N1v71juwDYhs"); // Twilio API Key Secret
+    // 3. Get Twilio keys from Supabase Secrets (USES THE NAMES, NOT THE PASSWORDS)
+    const accountSid = Deno.env.get("TWILIO_ACCOUNT_SID"); 
+    const apiKeySid = Deno.env.get("TWILIO_API_KEY_SID"); 
+    const apiKeySecret = Deno.env.get("TWILIO_API_KEY_SECRET"); 
     
     // Your Twilio Sandbox Number
     const fromNumber = "whatsapp:+17372508034"; 

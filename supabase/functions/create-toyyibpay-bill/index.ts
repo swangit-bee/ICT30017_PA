@@ -15,9 +15,9 @@ Deno.serve(async (req) => {
     // 2. Get order details from frontend
     const { order_number, customer_name, customer_email, customer_phone, amount } = await req.json();
 
-    // 3. Get ToyyibPay keys from Supabase Secrets
+    // 3. Get ToyyibPay keys from Supabase Secrets (Uses the NAME, not the actual key)
     const secretKey = Deno.env.get("mf9jqijx-3obl-d75d-er1c-53f0cjp9kr9u"); // TOYYIBPAY_SECRET_KEY
-    const categoryCode = Deno.env.get("Te6z005wn"); // TOYYIBPAY_CATEGORY_CODE
+    const categoryCode = Deno.env.get("e6z005wn"); // TOYYIBPAY_CATEGORY_CODE
     
     // IMPORTANT: Using Sandbox URL. Change to 'https://toyyibpay.com/...' for LIVE.
     const apiUrl = "https://dev.toyyibpay.com/index.php/api/createBill";
