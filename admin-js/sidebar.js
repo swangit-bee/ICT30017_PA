@@ -18,6 +18,7 @@ function createSidebar(activePage) {
     { id: 'menu',      label: 'Menu Management',  icon: 'fa-utensils',        href: 'admin-menu.html',       badge: null },
     { id: 'customers', label: 'Customers',         icon: 'fa-users',           href: 'admin-customers.html',  badge: null },
     { id: 'reports',   label: 'Reports',           icon: 'fa-chart-bar',       href: 'admin-reports.html',    badge: null },
+    { id: 'profit-loss', label: 'Profit & Loss',     icon: 'fa-file-invoice-dollar', href: 'admin-profit-loss.html', badge: null },
     { id: 'staff',     label: 'Staff Management', icon: 'fa-id-badge',        href: 'admin-staff.html',      badge: pendingStaff },
     { id: 'settings',  label: 'Settings',          icon: 'fa-gear',            href: 'admin-settings.html',   badge: null },
   ];
