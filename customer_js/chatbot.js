@@ -40,6 +40,7 @@ let conversationHistory = loadHistory();
 
 /* =========================================================
    DYNAMIC SUPABASE LOADER
+   (Ensures Supabase works even on pages without the CDN)
 ========================================================= */
 
 async function getSupabaseClient() {
@@ -157,9 +158,9 @@ async function sendMessage() {
   addMessage(text, 'user');
   saveMessages({ sender: 'user', text });
 
-  // 2. DETECT ORDER ID FORMAT (e.g., A-260512-01002)
-  // Matches exactly one word starting with A- and containing numbers/dashes
-  const isTrackingRequest = /^A-\d{6}-\d{5}$/i.test(text.trim());
+  // 2. DETECT ORDER ID FORMAT (handles extra # or spaces)
+  const cleanText = text.trim().replace('#', '');
+  const isTrackingRequest = /^A-\d{6}-\d{5}$/i.test(cleanText);
 
   if (isTrackingRequest) {
     chatbotInput.value = '';
@@ -168,7 +169,7 @@ async function sendMessage() {
     chatbotSend.disabled = true;
 
     try {
-      const orderId = text.trim();
+      const orderId = cleanText;
 
       const sbClient = await getSupabaseClient();
 
