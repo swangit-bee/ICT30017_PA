@@ -5,14 +5,14 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const kuchingToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuching',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 function financeRange(){return {start:document.getElementById('finance-start').value,end:document.getElementById('finance-end').value};}
 function financeError(message){const el=document.getElementById('finance-error');el.textContent=message;el.hidden=!message;}
-async function financeRpc(name,args={}){const client=financeClient();if(!client)throw new Error('Supabase client is unavailable.');const {data,error}=await client.rpc(name,args);if(error){console.error('[P&L] RPC failed:',{name,args,code:error.code,message:error.message,details:error.details,hint:error.hint});throw error;}return data;}
+async function financeRpc(name,args={}){const client=financeClient();if(!client)throw new Error('Supabase client is unavailable.');const {data,error}=await client.rpc(name,args);if(error){console.error('[P&L] RPC failed:',{name,args,code:error.code,message:error.message,details:error.details,hint:error.hint});if(error.code==='PGRST202')throw new Error('The Supabase API schema cache cannot find '+name+'. Apply sql/estimated_profit_loss_phase2_migration.sql in the Supabase SQL Editor, then run NOTIFY pgrst, \'reload schema\';. Original error: '+error.message);throw error;}return data;}
 async function loadFinanceReport(){
   financeError('');
   const {start,end}=financeRange();
   if(!start||!end||start>end){financeError('Choose a valid date range.');return;}
   try{
     const [report,expenses]=await Promise.all([
-      financeRpc('finance_get_report',{p_end:end,p_start:start}),
+      financeRpc('finance_get_report',{p_start:start,p_end:end}),
       financeRpc('finance_list_expenses',{p_start:start,p_end:end})
     ]);
     document.getElementById('pl-revenue').textContent=rm(report.completed_order_value);
