@@ -46,7 +46,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
 declare v_cost numeric(10,2);
 begin
   if new.menu_item_id is null then
@@ -62,7 +62,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists trg_finance_capture_order_item_cost on public.order_items;
 create trigger trg_finance_capture_order_item_cost
