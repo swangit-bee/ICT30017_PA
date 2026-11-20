@@ -206,7 +206,12 @@ begin
 end;
 $$;
 
-create or replace function public.finance_get_report(p_start date, p_end date)
+-- Drop the exact DATE overload first so deployments with older input parameter
+-- names (for example p_end, p_start) cannot leave PostgREST resolving a stale
+-- argument-name signature. No dependent application function should call this RPC.
+drop function if exists public.finance_get_report(date, date);
+
+create function public.finance_get_report(p_start date, p_end date)
 returns jsonb
 language plpgsql
 security definer
@@ -375,3 +380,6 @@ grant execute on function public.finance_save_expense(date,text,text,numeric) to
 grant execute on function public.finance_delete_expense(bigint) to authenticated;
 
 commit;
+
+-- Refresh PostgREST after the finance RPC signatures and grants are committed.
+notify pgrst, 'reload schema';
