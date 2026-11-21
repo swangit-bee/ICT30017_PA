@@ -424,8 +424,8 @@ async function saveStaff() {
     }
 
     // Refresh staff list from Supabase (will require admin session)
-    loadData(STAFF_TABLE, MOCK.staff, () => {
-      staffList = normalizeStaffList(window.DATA[STAFF_TABLE] || MOCK.staff);
+    loadData(STAFF_TABLE, [], () => {
+      staffList = normalizeStaffList(window.DATA[STAFF_TABLE] || []);
       window.DATA[STAFF_TABLE] = staffList;
       renderKPIs();
       renderStaff();
@@ -447,8 +447,8 @@ async function saveStaff() {
 
       closeModal('add-staff-modal');
       // reload staff view
-      loadData(STAFF_TABLE, MOCK.staff, () => {
-        staffList = normalizeStaffList(window.DATA[STAFF_TABLE] || MOCK.staff);
+      loadData(STAFF_TABLE, [], () => {
+        staffList = normalizeStaffList(window.DATA[STAFF_TABLE] || []);
         window.DATA[STAFF_TABLE] = staffList;
         renderKPIs();
         renderStaff();
