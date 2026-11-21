@@ -320,7 +320,8 @@ function renderDashboard() {
       : String(dashboardReport.customer_count);
   document.getElementById('kpi-aov').textContent =
     formatDashboardMoney(summary.average_order_value);
-  document.getElementById('kpi-pending').textContent = '—';
+  const statusCounts = Object.fromEntries((dashboardReport.status_breakdown || []).map(item => [item.status, Number(item.count || 0)]));
+  document.getElementById('kpi-pending').textContent = String((statusCounts.queued || 0) + (statusCounts.preparing || 0) + (statusCounts.ready || 0));
 
   renderComparison(comparison);
   renderRevenueGoal(dashboardGoalRevenue);
