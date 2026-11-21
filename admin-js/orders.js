@@ -124,6 +124,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   setHeaderDate();
 
   try {
+    if (!await requireActiveAdmin(false)) { window.location.href='Login.html'; return; }
     await loadOrdersFromSupabase();
     subscribeToOrderChanges();
   } catch (error) {
