@@ -10,10 +10,9 @@ let currentPage = 1;
 let pageSize = 12;
 let totalPages = 0;
 let totalCount = 0;
+const ORDER_STATUSES = ['queued', 'preparing', 'ready', 'completed', 'cancelled'];
 let statusCounts = Object.fromEntries(ORDER_STATUSES.map(status=>[status,0]));
 let searchRefreshTimeout = null;
-
-const ORDER_STATUSES = ['queued', 'preparing', 'ready', 'completed', 'cancelled'];
 
 function getSupabaseClient() {
   if (window.supabaseClient && typeof window.supabaseClient.rpc === 'function') {
