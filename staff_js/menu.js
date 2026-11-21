@@ -6,7 +6,6 @@ let searchQuery = '';
 let searchDebounce = null;
 let menuLoaded = false;
 
-const mockMenuItems = []; // fallback if the table is empty or loading fails
 
 // ========== CLOCK FUNCTION ==========
 function updateClock() {
@@ -65,7 +64,7 @@ function normalizeMenuItem(item) {
 }
 
 function normalizeMenuCollection(data) {
-    const allItems = data || mockMenuItems;
+    const allItems = Array.isArray(data) ? data : [];
     const list = Array.isArray(allItems) ? allItems : Object.values(allItems || {});
     return list.map(normalizeMenuItem);
 }
@@ -224,7 +223,7 @@ function renderMenu() {
 // ========== INITIALIZE MENU ==========
 function initializeMenu() {
     console.info('[Staff Menu] Loading menu from Supabase...');
-    loadData('menu', mockMenuItems, data => {
+    loadData('menu', [], data => {
         menuLoaded = true;
         menuItems = normalizeMenuCollection(data);
         console.info(`[Staff Menu] ✓ Menu loaded: ${menuItems.length} items`);
@@ -246,6 +245,16 @@ function initializeMenu() {
 }
 
 // ========== DOM READY ==========
-document.addEventListener('DOMContentLoaded', () => {
-    initializeMenu();
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+      await window.supabaseAuthReady;
+      const client=window.supabaseClient||window.supabase;
+      const {data:{session},error}=await client.auth.getSession();
+      if(error)throw error;
+      if(!session?.user){window.location.href='Login.html';return;}
+      const {data:employee,error:profileError}=await client.from('employees').select('role,status').eq('auth_id',session.user.id).maybeSingle();
+      if(profileError)throw profileError;
+      if(!employee||!['staff','admin'].includes(employee.role)||!['active','approved'].includes(String(employee.status||'').toLowerCase())){await client.auth.signOut();window.location.href='Login.html';return;}
+      initializeMenu();
+    } catch(error) { console.error('[Staff Menu]',error);showToast('Unable to authorize staff menu: '+error.message); }
 });
