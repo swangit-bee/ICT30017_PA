@@ -130,9 +130,9 @@ async function saveMenuItemToSupabase(item, isNew = false) {
 // Delete a single item from Supabase
 async function deleteMenuItemFromSupabase(itemId) {
   try {
-    const { error } = await supabase.from('menu').delete().eq('id', itemId);
+    const { error } = await supabase.from('menu').update({ available: false, updated_at: new Date().toISOString() }).eq('id', itemId);
     if (error) throw error;
-    console.info('[Supabase] ✓ Menu item deleted:', itemId);
+    console.info('[Supabase] ✓ Menu item archived (unavailable):', itemId);
     return true;
   } catch (error) {
     console.error('[Supabase] Error deleting menu item:', error.message);
@@ -550,15 +550,14 @@ function confirmDelete() {
   if (!deletingId) return;
   const item = menuItems.find(i => i.id === deletingId);
   const itemName = item?.name || 'Item';
-  menuItems = menuItems.filter(i => i.id !== deletingId);
+  if (item) item.available = false;
   
   deleteMenuItemFromSupabase(deletingId).then(ok => {
     if (ok) {
-      showToast(`"${itemName}" deleted successfully.`, 'success');
+      showToast(`"${itemName}" archived and removed from customer ordering.`, 'success');
     } else {
-      showToast('Failed to delete menu item.', 'error');
-      // Restore item if delete failed
-      if (item) menuItems.push(item);
+      showToast('Failed to archive menu item.', 'error');
+      if (item) item.available = true;
     }
     closeModal('delete-modal');
     renderMenu();
