@@ -991,6 +991,7 @@ window.confirmCheckout = function() {
 
   const itemsPayload =
     cart.map(item => ({
+      menu_item_id: item.menuItemId || null,
       name: item.name,
       price: Number(item.price || 0),
       quantity: Number(item.quantity || 1),
