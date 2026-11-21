@@ -174,10 +174,11 @@ function initializeMenu() {
   checkAuthAndLoad();
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   createSidebar('menu');
   setHeaderDate();
-  initializeMenu();
+  try { if (!await requireActiveAdmin(false)) { window.location.href='Login.html'; return; } initializeMenu(); }
+  catch (error) { console.error('[Admin Menu]',error); showToast('Unable to authorize menu management: '+error.message,'error'); }
 });
 
 // ── Category Filter Chips ──
