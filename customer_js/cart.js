@@ -999,6 +999,7 @@ window.confirmCheckout = function() {
         temperature: item.temperature || null,
         milk: item.milk || null,
         addons: item.addons || [],
+        addon_ids: item.addonIds || [],
         notes: item.notes || ''
       }
     }));
