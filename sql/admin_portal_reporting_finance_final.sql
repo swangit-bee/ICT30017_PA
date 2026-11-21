@@ -592,63 +592,6 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.get_staff_orders()
- RETURNS TABLE(id bigint, order_number text, queue_number integer, customer_name text, customer_email text, customer_phone text, subtotal numeric, tax numeric, total numeric, payment_method text, payment_details jsonb, pickup_mode text, pickup_time timestamp with time zone, estimated_minutes integer, status order_status, tracking_token text, created_at timestamp with time zone, updated_at timestamp with time zone, items jsonb)
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
-begin
-  if not (
-    public.is_staff()
-    or public.is_admin()
-  ) then
-    raise exception 'Not authorized to view orders';
-  end if;
-
-  return query
-  select
-    o.id,
-    o.order_number,
-    o.queue_number,
-    o.customer_name,
-    o.customer_email,
-    o.customer_phone,
-    o.subtotal,
-    o.tax,
-    o.total,
-    o.payment_method,
-    o.payment_details,
-    o.pickup_mode,
-    o.pickup_time,
-    o.estimated_minutes,
-    o.status,
-    o.tracking_token,
-    o.created_at,
-    o.updated_at,
-    coalesce(
-      (
-        select jsonb_agg(
-          jsonb_build_object(
-            'name', i.name,
-            'unit_price', i.unit_price,
-            'quantity', i.quantity,
-            'line_total', i.line_total,
-            'options', i.options,
-            'created_at', i.created_at
-          )
-          order by i.created_at asc
-        )
-        from public.order_items i
-        where i.order_id = o.id
-      ),
-      '[]'::jsonb
-    ) as items
-  from public.orders o
-  order by o.created_at desc;
-end;
-$function$;
-
 CREATE OR REPLACE FUNCTION public.get_staff_orders(p_page integer DEFAULT 1, p_page_size integer DEFAULT 12, p_search text DEFAULT NULL::text, p_status text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
