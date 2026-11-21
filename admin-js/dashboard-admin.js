@@ -40,41 +40,7 @@ function getTodayRange() {
   };
 }
 
-async function requireAdminAccess() {
-  const client = getDashboardClient();
-  if (!client) {
-    throw new Error('Supabase client is unavailable.');
-  }
-
-  const { data, error } = await client.auth.getSession();
-  if (error) {
-    throw error;
-  }
-
-  const session = data?.session;
-  if (!session?.user) {
-    window.location.href = 'Login.html';
-    return null;
-  }
-
-  const employeeResult = await client
-    .from('employees')
-    .select('role, status')
-    .eq('auth_id', session.user.id)
-    .maybeSingle();
-
-  if (
-    employeeResult.error
-    || employeeResult.data?.role !== 'admin'
-    || employeeResult.data?.status !== 'active'
-  ) {
-    await client.auth.signOut();
-    window.location.href = 'Login.html';
-    return null;
-  }
-
-  return session.user;
-}
+async function requireAdminAccess() { return requireActiveAdmin(); }
 
 function asFiniteNumber(value) {
   const number = Number(value);
