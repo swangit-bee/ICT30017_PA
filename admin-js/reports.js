@@ -16,56 +16,7 @@ function getReportsSupabaseClient() {
   return null;
 }
 
-async function requireReportsAdminAccess() {
-  const sessionResult = await supabase.auth.getSession();
-  const session = sessionResult?.data?.session;
-
-  if (!session?.user) {
-    window.location.href = 'login.html';
-    return null;
-  }
-
-  const sessionEmail = String(session.user.email || '').toLowerCase();
-  if (typeof ADMIN_EMAIL !== 'undefined' && sessionEmail === String(ADMIN_EMAIL).toLowerCase()) {
-    window.currentUser = session.user;
-    window.currentUser.role = 'admin';
-    return session.user;
-  }
-
-  if (String(window.currentUser?.role || '').toLowerCase() === 'admin') {
-    return session.user;
-  }
-
-  const { data: employee, error } = await supabase
-    .from('employees')
-    .select('role, status')
-    .eq('id', session.user.id)
-    .maybeSingle();
-
-  if ((!employee || error) && session.user.email) {
-    const { data: employeeByEmail, error: employeeByEmailError } = await supabase
-      .from('employees')
-      .select('role, status')
-      .eq('email', session.user.email)
-      .maybeSingle();
-
-    if (!employeeByEmailError && employeeByEmail?.role === 'admin') {
-      window.currentUser = session.user;
-      window.currentUser.role = employeeByEmail.role;
-      return session.user;
-    }
-  }
-
-  if (error || !employee || employee.role !== 'admin') {
-    await supabase.auth.signOut();
-    window.location.href = 'login.html';
-    return null;
-  }
-
-  window.currentUser = session.user;
-  window.currentUser.role = employee.role;
-  return session.user;
-}
+async function requireReportsAdminAccess() { return requireActiveAdmin(); }
 
 function getStatusLabel(status) {
   return String(status || '')
