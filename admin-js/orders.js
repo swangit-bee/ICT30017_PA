@@ -10,6 +10,7 @@ let currentPage = 1;
 let pageSize = 12;
 let totalPages = 0;
 let totalCount = 0;
+let statusCounts = Object.fromEntries(ORDER_STATUSES.map(status=>[status,0]));
 let searchRefreshTimeout = null;
 
 const ORDER_STATUSES = ['queued', 'preparing', 'ready', 'completed', 'cancelled'];
@@ -86,6 +87,7 @@ async function loadOrdersFromSupabase() {
   };
 
   totalCount = Number(result.total_count || 0);
+  statusCounts = {...statusCounts,...(result.status_counts||{})};
   totalPages = Number(result.total_pages || 0);
 
   if (totalPages > 0 && currentPage > totalPages) {
@@ -136,10 +138,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 // ── Stats Pills ────────────────────────────────
 function renderStats() {
-  const counts = Object.fromEntries(ORDER_STATUSES.map(status => [status, 0]));
-  orders.forEach(order => {
-    if (counts[order.status] !== undefined) counts[order.status]++;
-  });
+  const counts = statusCounts;
   document.getElementById('stats-row').innerHTML = `
     <div class="stat-pill"><span class="stat-num" style="color:var(--warning)">${counts.queued}</span> Queued</div>
     <div class="stat-pill"><span class="stat-num" style="color:var(--info)">${counts.preparing}</span> Preparing</div>
@@ -318,18 +317,22 @@ function openReschedule(id) {
   document.getElementById('reschedule-note').value = '';
   openModal('reschedule-modal');
 }
-function confirmReschedule() {
+async function confirmReschedule() {
   const newTime = document.getElementById('new-pickup-time').value;
-  const note    = document.getElementById('reschedule-note').value.trim();
+  const note = document.getElementById('reschedule-note').value.trim();
   if (!newTime) { showToast('Please select a new pickup time.', 'error'); return; }
-  const client = getSupabaseClient();
-  if (!client) return;
-  client.from('orders').update({ pickup_time: new Date(newTime).toISOString() }).eq('id', Number(reschedulingId)).then(({ error }) => {
-    if (error) throw error;
+  const pickupTime = new Date(`${newTime}:00+08:00`);
+  if (Number.isNaN(pickupTime.getTime()) || pickupTime <= new Date()) { showToast('Choose a future pickup time.', 'error'); return; }
+  try {
+    await getSupabaseClient().rpc('admin_reschedule_order', {
+      p_order_id: Number(reschedulingId),
+      p_pickup_time: pickupTime.toISOString(),
+      p_note: note || 'Pickup rescheduled by admin.'
+    }).then(({error})=>{if(error)throw error;});
     closeModal('reschedule-modal');
-    showToast(`Order ${reschedulingId} rescheduled${note ? `: ${note}` : ''}.`, 'success');
-    return loadOrdersFromSupabase();
-  }).catch(error => showToast(`Failed to reschedule order: ${error.message}`, 'error'));
+    showToast(`Order ${reschedulingId} rescheduled.`, 'success');
+    await loadOrdersFromSupabase();
+  } catch(error) { showToast(`Failed to reschedule order: ${error.message}`, 'error'); }
 }
 
 // ── Reject ─────────────────────────────────────
