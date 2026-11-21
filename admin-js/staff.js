@@ -64,7 +64,7 @@ function renderStaff(){
    :x.status==='suspended'
     ?'<button class="btn btn-success btn-sm" data-staff-action="reactivate">Reactivate</button><button class="btn btn-danger btn-sm" data-staff-action="delete">Archive</button>'
     :x.status==='invited'
-     ?'<button class="btn btn-danger btn-sm" data-staff-action="delete">Cancel invite</button>'
+     ?'<button class="btn btn-primary btn-sm" data-staff-action="invite">Send setup email</button><button class="btn btn-danger btn-sm" data-staff-action="delete">Cancel invite</button>'
      :'';
   return `<tr data-staff-id="${escapeHtml(x.id)}">
    <td><div style="display:flex;align-items:center;gap:10px"><div class="staff-avatar">${escapeHtml(initials)}</div><div><div style="font-weight:700">${escapeHtml(x.name)}</div><div style="font-size:.72rem;color:var(--text-muted)">${escapeHtml(x.id)}</div></div></div></td>
@@ -103,11 +103,11 @@ async function saveStaff(){
 async function manageStaff(id,action){
  const record=staffList.find(x=>x.id===id);if(!record)return;
  const prompts={suspend:`Suspend ${record.name}? They will lose login access.`,reactivate:`Reactivate ${record.name}?`,delete:`Archive ${record.name}? Their login will be disabled.`};
- if(!confirm(prompts[action]||'Continue?'))return;
+ if(action!=='invite'&&!confirm(prompts[action]||'Continue?'))return;
  try{
   const result=action==='suspend'||action==='reactivate'
    ? await invokeStaffAction({action:'status',employee_id:id,status:action==='suspend'?'suspended':'active'})
-   : await invokeStaffAction({action:'delete',employee_id:id});
+   : await invokeStaffAction({action:action==='invite'?'invite':'delete',employee_id:id});
   staffMessage(result.message||(`${record.name} updated.`),'success');await loadStaff();
  }catch(error){staffMessage(error.message,'error');}
 }
