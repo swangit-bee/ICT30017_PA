@@ -447,35 +447,20 @@ const itemTotal =
    REMOVE ADDON
 ========================================================= */
 
-window.removeAddon = function(index, addonName) {
-
-  const addonPrices = {
-
-    'Choco chip': 2,
-    'Sauce / syrup': 2,
-    'Coffee shot': 2.5,
-    'Whipping Cream': 2.5
-  };
-
-  const item = cart[index];
-
-  item.addons =
-    item.addons.filter(
-      addon => addon !== addonName
-    );
-
-  const addonPrice =
-    addonPrices[addonName] || 0;
-
-  item.price =
-    Math.max(
-      0,
-      item.price - addonPrice
-    );
-
-  saveCart();
-
-  renderCart();
+window.removeAddon = async function(index, addonName) {
+  const item=cart[index];if(!item)return;
+  const client=initializeSupabaseClient();
+  try{
+    if(client&&Array.isArray(item.addonIds)&&item.addonIds.length){
+      const {data,error}=await client.from('menu').select('id,name').in('id',item.addonIds);
+      if(error)throw error;
+      const match=(data||[]).find(row=>String(row.name).trim().toLowerCase()===String(addonName).trim().toLowerCase());
+      if(match)item.addonIds=item.addonIds.filter(id=>id!==match.id);
+    }
+    item.addons=(item.addons||[]).filter(addon=>addon!==addonName);
+    if(client)await refreshCartPricing(client);
+    saveCart();renderCart();updateSummary();
+  }catch(error){console.error('[Cart] Unable to remove add-on:',error);alert('Unable to update this add-on. Please refresh your cart and try again.');}
 };
 
 /* =========================================================
