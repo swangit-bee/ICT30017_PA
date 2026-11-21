@@ -291,9 +291,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (window.supabaseAuthReady) await window.supabaseAuthReady;
     const client = getSupabaseClient();
     const { data: { session } = {} } = await client.auth.getSession();
-    if (!session?.user || window.currentUser?.role !== 'admin') {
-      throw new Error('Not authorized to view customers');
-    }
+    if (!session?.user || !await requireActiveAdmin(false)) throw new Error('Not authorized to view customers');
     await loadCustomers();
     subscribeToCustomerChanges();
   } catch (error) {
