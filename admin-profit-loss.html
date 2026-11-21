@@ -54,11 +54,11 @@
 </div>
 <div class="modal-overlay" id="expense-modal" aria-hidden="true">
   <div class="modal">
-    <div class="modal-header"><div class="modal-title">Add operating expense</div><button class="modal-close" id="close-expense" aria-label="Close"><i class="fas fa-times"></i></button></div>
+    <div class="modal-header"><div class="modal-title" id="expense-modal-title">Add operating expense</div><button class="modal-close" id="close-expense" aria-label="Close"><i class="fas fa-times"></i></button></div>
     <form id="expense-form">
-      <div class="modal-body">
+      <div class="modal-body"><input type="hidden" id="expense-id" value="">
         <div class="form-group"><label class="form-label" for="expense-date">Date</label><input class="form-input" type="date" id="expense-date" required></div>
-        <div class="form-group"><label class="form-label" for="expense-category">Category</label><select class="form-select" id="expense-category" required><option>Ingredients</option><option>Utilities</option><option>Rent</option><option>Staff Wages</option><option>Packaging</option><option>Marketing</option><option>Maintenance</option><option>Other</option></select></div>
+        <div class="form-group"><label class="form-label" for="expense-category">Category</label><select class="form-select" id="expense-category" required><option>Utilities</option><option>Rent</option><option>Staff Wages</option><option>Marketing</option><option>Maintenance</option><option>Other</option></select></div>
         <div class="form-group"><label class="form-label" for="expense-description">Description</label><input class="form-input" id="expense-description" maxlength="200" required></div>
         <div class="form-group"><label class="form-label" for="expense-amount">Amount (RM)</label><input class="form-input" type="number" id="expense-amount" min="0.01" step="0.01" required></div>
       </div>
