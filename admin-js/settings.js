@@ -16,21 +16,7 @@ function settingsClient(){ return window.supabaseClient || window.supabase; }
 function settingsToast(message,type='success'){ if(typeof showToast==='function') showToast(message,type); else alert(message); }
 function settingsError(error,action){ console.error('[Settings]',action,error); settingsToast(action+': '+(error?.message||'Unknown error'),'error'); }
 
-async function requireSettingsAdmin(){
-  const client=settingsClient();
-  if(!client) throw new Error('Supabase client is unavailable.');
-  const {data:{session},error}=await client.auth.getSession();
-  if(error) throw error;
-  if(!session?.user){ window.location.href='Login.html'; return false; }
-  const email=String(session.user.email||'').toLowerCase();
-  if(email==='admin@gmail.com') return true;
-  const {data,error:roleError}=await client.from('employees').select('role,status').eq('email',email).maybeSingle();
-  if(roleError) throw roleError;
-  if(String(data?.role||'').toLowerCase()!=='admin'||String(data?.status||'active').toLowerCase()==='suspended'){
-    await client.auth.signOut(); window.location.href='Login.html'; return false;
-  }
-  return true;
-}
+async function requireSettingsAdmin(){ return Boolean(await requireActiveAdmin(false)); }
 
 async function readSettings(){
   const {data,error}=await settingsClient().from('admin_settings').select('setting_key,setting_value');
