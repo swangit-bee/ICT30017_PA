@@ -31,7 +31,7 @@ async function loadFinanceReport(){
 function renderExpenses(rows){
  const body=document.getElementById('expenses-body');
  if(!rows.length){body.innerHTML='<tr><td colspan="5">No operating expenses for this period.</td></tr>';return;}
- body.innerHTML=rows.map(row=>'<tr><td>'+esc(row.expense_date)+'</td><td>'+esc(row.category)+'</td><td>'+esc(row.description)+'</td><td>'+rm(row.amount)+'</td><td><button class="finance-delete" data-delete-expense="'+Number(row.id)+'" aria-label="Delete expense"><i class="fas fa-trash"></i></button></td></tr>').join('');
+ body.innerHTML=rows.map(row=>'<tr><td>'+esc(row.expense_date)+'</td><td>'+esc(row.category)+'</td><td>'+esc(row.description)+'</td><td>'+rm(row.amount)+'</td><td><button class="btn btn-secondary btn-sm" data-edit-expense="'+Number(row.id)+'">Edit</button> <button class="finance-delete" data-delete-expense="'+Number(row.id)+'" aria-label="Delete expense"><i class="fas fa-trash"></i></button></td></tr>').join('');
 }
 async function loadMenuCosts(){
  const body=document.getElementById('menu-costs-body');
@@ -50,16 +50,27 @@ document.addEventListener('DOMContentLoaded',async()=>{
  const {data:{session}}=await financeClient().auth.getSession();
  if(!session?.user){window.location.href='login.html';return;}
  document.getElementById('finance-refresh').addEventListener('click',loadFinanceReport);
- document.getElementById('add-expense').addEventListener('click',()=>{document.getElementById('expense-date').value=financeRange().end;openExpenseModal(true);});
+ document.getElementById('add-expense').addEventListener('click',()=>{document.getElementById('expense-form').reset();document.getElementById('expense-id').value='';document.getElementById('expense-modal-title').textContent='Add operating expense';document.getElementById('expense-date').value=financeRange().end;openExpenseModal(true);});
  ['close-expense','cancel-expense'].forEach(id=>document.getElementById(id).addEventListener('click',()=>openExpenseModal(false)));
  document.getElementById('expense-form').addEventListener('submit',async event=>{
   event.preventDefault();
   try{
-   await financeRpc('finance_save_expense',{p_expense_date:document.getElementById('expense-date').value,p_category:document.getElementById('expense-category').value,p_description:document.getElementById('expense-description').value.trim(),p_amount:Number(document.getElementById('expense-amount').value)});
-   event.target.reset();openExpenseModal(false);await loadFinanceReport();
+   const expenseId=Number(document.getElementById('expense-id').value||0);
+   const payload={p_expense_date:document.getElementById('expense-date').value,p_category:document.getElementById('expense-category').value,p_description:document.getElementById('expense-description').value.trim(),p_amount:Number(document.getElementById('expense-amount').value)};
+   if(!payload.p_expense_date||!payload.p_description||!Number.isFinite(payload.p_amount)||payload.p_amount<=0)throw new Error('Enter a valid date, description and positive amount.');
+   if(expenseId)await financeRpc('finance_update_expense',{p_expense_id:expenseId,...payload});else await financeRpc('finance_save_expense',payload);
+   event.target.reset();document.getElementById('expense-id').value='';openExpenseModal(false);await loadFinanceReport();
   }catch(error){financeError(error.message);}
  });
  document.getElementById('expenses-body').addEventListener('click',async event=>{
+  const editButton=event.target.closest('[data-edit-expense]');
+  if(editButton){
+   const range=financeRange();const rows=await financeRpc('finance_list_expenses',{p_start:range.start,p_end:range.end});
+   const row=(rows||[]).find(item=>Number(item.id)===Number(editButton.dataset.editExpense));if(!row)return;
+   document.getElementById('expense-id').value=row.id;document.getElementById('expense-date').value=row.expense_date;
+   document.getElementById('expense-category').value=row.category;document.getElementById('expense-description').value=row.description;
+   document.getElementById('expense-amount').value=Number(row.amount).toFixed(2);document.getElementById('expense-modal-title').textContent='Edit operating expense';openExpenseModal(true);return;
+  }
   const button=event.target.closest('[data-delete-expense]');if(!button)return;
   if(!confirm('Delete this expense entry?'))return;
   try{await financeRpc('finance_delete_expense',{p_expense_id:Number(button.dataset.deleteExpense)});await loadFinanceReport();}
@@ -70,7 +81,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const id=button.dataset.saveCost;const input=document.querySelector('[data-cost-input="'+CSS.escape(id)+'"]');
   const value=Number(input?.value);
   if(!input||input.value.trim()===''||!Number.isFinite(value)||value<0){financeError('Enter a valid non-negative unit cost.');return;}
-  try{await financeRpc('finance_save_menu_cost',{p_menu_item_id:id,p_cost_price:value});financeError('');button.textContent='Saved';}
+  try{await financeRpc('finance_save_menu_cost',{p_menu_item_id:id,p_cost_price:value});financeError('');button.textContent='Saved';await loadFinanceReport();}
   catch(error){financeError(error.message);}
  });
  await Promise.all([loadFinanceReport(),loadMenuCosts()]);
