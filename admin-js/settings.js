@@ -104,6 +104,10 @@ async function saveProfile(){
  if((newPassword||confirmPassword)&&(!currentPassword||newPassword.length<8||newPassword!==confirmPassword)){settingsToast('Enter your current password and a matching new password of at least 8 characters.','error');return;}
  try{
   const {data:{user},error:userError}=await client.auth.getUser();if(userError)throw userError;
+  if(newPassword||email!==String(user.email||'').toLowerCase()){
+   const {error:verifyError}=await client.auth.signInWithPassword({email:user.email,password:currentPassword});
+   if(verifyError)throw new Error('Current password is incorrect.');
+  }
   const updates={data:{...(user.user_metadata||{}),display_name:displayName}};
   if(email!==String(user.email||'').toLowerCase())updates.email=email;
   if(newPassword)updates.password=newPassword;
