@@ -105,6 +105,11 @@ end;$$;
 drop trigger if exists trg_enforce_staff_menu_update_fields on public.menu;
 create trigger trg_enforce_staff_menu_update_fields before update on public.menu
  for each row execute function public.enforce_staff_menu_update_fields();
+revoke all on function public.enforce_staff_menu_update_fields() from public,anon,authenticated;
+alter function public.orders_before_insert_defaults() set search_path=pg_catalog,public;
+alter function public.generate_employee_id() set search_path=pg_catalog,public;
+alter function public.set_updated_at() set search_path=pg_catalog,public;
+alter function public.next_order_number() set search_path=pg_catalog,public;
 
 CREATE OR REPLACE FUNCTION public.admin_reschedule_order(p_order_id bigint, p_pickup_time timestamp with time zone, p_note text DEFAULT NULL::text)
  RETURNS void
