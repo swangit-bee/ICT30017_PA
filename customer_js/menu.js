@@ -1583,6 +1583,8 @@ window.confirmAddToCart = function() {
 
     addons: [...selectedAddons],
 
+    addonIds: selectedAddons.map(name => addOnItems.find(addon => addon.name === name)?.id).filter(Boolean),
+
     notes: notes,
 
     price: Number(
