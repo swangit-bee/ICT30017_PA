@@ -101,8 +101,9 @@ Deno.serve(async (req: Request) => {
       const existingUser = users.users.find((candidate) => candidate.email?.toLowerCase() === target.email.toLowerCase());
       if (existingUser) { authId = existingUser.id; sendRecovery = true; }
       else {
-        const options: Record<string, unknown> = { data: { full_name: target.name, role: "staff" } };
-        if (redirectTo) options.redirectTo = redirectTo;
+        const options = redirectTo
+          ? { data: { full_name: target.name, role: "staff" }, redirectTo }
+          : { data: { full_name: target.name, role: "staff" } };
         const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(target.email, options);
         if (inviteError || !invited?.user) return json({ error: inviteError?.message || "Unable to send invitation" }, 400);
         authId = invited.user.id;
@@ -110,8 +111,7 @@ Deno.serve(async (req: Request) => {
     }
     if (sendRecovery) {
       const publicClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-      const resetOptions: Record<string, unknown> = {};
-      if (redirectTo) resetOptions.redirectTo = redirectTo;
+      const resetOptions = redirectTo ? { redirectTo } : {};
       const { error: resetError } = await publicClient.auth.resetPasswordForEmail(target.email, resetOptions);
       if (resetError) return json({ error: resetError.message }, 400);
     }
