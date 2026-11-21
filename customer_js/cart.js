@@ -796,6 +796,14 @@ function validateCheckout() {
   }
 
 
+  const paymentMethod = document.getElementById('payment-fpx')?.classList.contains('active') ? 'fpx' : 'ewallet';
+  const paymentChoice = paymentMethod === 'fpx' ? document.getElementById('bank-select')?.value : document.getElementById('ewallet-select')?.value;
+  if (!paymentChoice) {
+    const selector = document.getElementById(paymentMethod === 'fpx' ? 'bank-select' : 'ewallet-select');
+    showError(selector, 'payment-error', paymentMethod === 'fpx' ? 'Choose your bank.' : 'Choose your e-wallet.');
+    valid = false;
+  }
+
   return valid;
 }
 
@@ -950,6 +958,36 @@ async function sendReceiptEmail(order) {
 }
 
 
+async function refreshCartPricing(client){
+ const baseIds=cart.map(item=>item.menuItemId).filter(Boolean);
+ const addonIds=cart.flatMap(item=>Array.isArray(item.addonIds)?item.addonIds:[]);
+ if(baseIds.length!==cart.length)throw new Error('Some cart items are from an older menu version. Remove and add those items again before checkout.');
+ const ids=[...new Set([...baseIds,...addonIds])];
+ const {data,error}=await client.from('menu').select('id,name,category,price_hot,price_cold,price_blended,available').in('id',ids);
+ if(error)throw error;
+ const menuById=new Map((data||[]).map(row=>[row.id,row]));
+ let changed=false;
+ for(const item of cart){
+  const base=menuById.get(item.menuItemId);
+  if(!base||!base.available)throw new Error(`${item.name} is no longer available. Remove it from your cart.`);
+  const temp=String(item.temperature||'').toLowerCase();
+  let basePrice=temp==='hot'?Number(base.price_hot):temp==='blended'?Number(base.price_blended):temp==='cold'?Number(base.price_cold):0;
+  if(!basePrice||basePrice<=0)basePrice=[base.price_cold,base.price_hot,base.price_blended].map(Number).find(value=>value>0)||0;
+  if(basePrice<=0)throw new Error(`${item.name} no longer has a valid price.`);
+  let addonsPrice=0;
+  for(const id of (item.addonIds||[])){
+   const addon=menuById.get(id);
+   if(!addon||!addon.available||addon.category!=='Add On')throw new Error('A selected add-on is no longer available. Review your cart.');
+   const addonPrice=String(addon.name).toLowerCase()==='fresh milk'?0:[addon.price_cold,addon.price_hot,addon.price_blended].map(Number).find(value=>value>0)||0;
+   addonsPrice+=addonPrice;
+  }
+  const current=Number((basePrice+addonsPrice).toFixed(2));
+  if(Math.abs(Number(item.price||0)-current)>0.001){item.price=current;changed=true;}
+ }
+ if(changed){saveCart();renderCart();updateSummary();}
+ return changed;
+}
+
 /* =========================================================
    CHECKOUT
 ========================================================= */
@@ -1084,6 +1122,12 @@ window.confirmCheckout = function() {
   (async () => {
 
     try {
+
+      const pricingChanged = await refreshCartPricing(client);
+      if (pricingChanged) {
+        alert('Menu prices or add-on prices have changed. Your cart has been updated. Please review the new total and place your order again.');
+        return;
+      }
 
       const { data, error } =
         await client.rpc(
