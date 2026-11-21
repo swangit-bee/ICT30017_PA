@@ -47,8 +47,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
  createSidebar('profit-loss');if(typeof setHeaderDate==='function')setHeaderDate();
  const today=kuchingToday();document.getElementById('finance-start').value=today.slice(0,8)+'01';document.getElementById('finance-end').value=today;
  await window.supabaseAuthReady;
- const {data:{session}}=await financeClient().auth.getSession();
- if(!session?.user){window.location.href='login.html';return;}
+ if(!await requireActiveAdmin())return;
  document.getElementById('finance-refresh').addEventListener('click',loadFinanceReport);
  document.getElementById('add-expense').addEventListener('click',()=>{document.getElementById('expense-form').reset();document.getElementById('expense-id').value='';document.getElementById('expense-modal-title').textContent='Add operating expense';document.getElementById('expense-date').value=financeRange().end;openExpenseModal(true);});
  ['close-expense','cancel-expense'].forEach(id=>document.getElementById(id).addEventListener('click',()=>openExpenseModal(false)));
