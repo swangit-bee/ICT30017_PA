@@ -177,7 +177,7 @@ function initializeMenu() {
 document.addEventListener('DOMContentLoaded', async () => {
   createSidebar('menu');
   setHeaderDate();
-  try { if (!await requireActiveAdmin(false)) { window.location.href='Login.html'; return; } initializeMenu(); }
+  try { if (!await requireActiveAdmin()) return; initializeMenu(); }
   catch (error) { console.error('[Admin Menu]',error); showToast('Unable to authorize menu management: '+error.message,'error'); }
 });
 
