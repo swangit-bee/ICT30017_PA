@@ -24,9 +24,9 @@ drop policy if exists "Allow admins to see all employee data" on public.employee
 drop policy if exists employees_select_self_or_admin on public.employees;
 drop policy if exists employees_admin_update on public.employees;
 create policy employees_select_self_or_admin on public.employees for select to authenticated
- using(public.is_admin() or auth_id=auth.uid() or lower(coalesce(email,''))=lower(coalesce(auth.jwt()->>'email','')));
+ using((select public.is_admin()) or auth_id=(select auth.uid()) or lower(coalesce(email,''))=lower(coalesce((select auth.jwt()->>'email'),'')));
 create policy employees_admin_update on public.employees for update to authenticated
- using(public.is_admin()) with check(public.is_admin());
+ using((select public.is_admin())) with check((select public.is_admin()));
 revoke all on public.employees from public,anon,authenticated;
 grant select(id,auth_id,name,email,role,status,created_at,updated_at,phone_number,date_added,date_suspended,date_reactivated,last_login,password_setup_required,created_by,updated_by)
  on public.employees to authenticated;
@@ -44,11 +44,11 @@ drop policy if exists menu_select_authenticated on public.menu;
 drop policy if exists menu_insert_admin on public.menu;
 drop policy if exists menu_update_admin on public.menu;
 drop policy if exists menu_update_staff on public.menu;
+drop policy if exists menu_update_active_staff_or_admin on public.menu;
 drop policy if exists menu_delete_admin on public.menu;
 create policy menu_select_public on public.menu for select to anon,authenticated using(true);
 create policy menu_insert_admin on public.menu for insert to authenticated with check(public.is_admin());
-create policy menu_update_admin on public.menu for update to authenticated using(public.is_admin()) with check(public.is_admin());
-create policy menu_update_staff on public.menu for update to authenticated using(public.is_staff()) with check(public.is_staff());
+create policy menu_update_active_staff_or_admin on public.menu for update to authenticated using((select public.is_admin()) or (select public.is_staff())) with check((select public.is_admin()) or (select public.is_staff()));
 create policy menu_delete_admin on public.menu for delete to authenticated using(public.is_admin());
 revoke all on public.menu from public,anon,authenticated;
 grant select on public.menu to anon,authenticated;
