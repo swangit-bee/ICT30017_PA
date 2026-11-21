@@ -1,4 +1,4 @@
-const FINANCE_CATEGORIES=['Ingredients','Utilities','Rent','Staff Wages','Packaging','Marketing','Maintenance','Other'];
+const FINANCE_CATEGORIES=['Utilities','Rent','Staff Wages','Marketing','Maintenance','Other'];
 const financeClient=()=>window.supabaseClient||window.supabase;
 const rm=value=>'RM '+Number(value||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
