@@ -14,7 +14,7 @@ let settingsSaving=false;
 function settingsClient(){return window.supabaseClient||window.supabase;}
 function settingsToast(message,type='success'){if(typeof showToast==='function')showToast(message,type);else alert(message);}
 function settingsError(error,action){console.error('[Settings]',action,error);settingsToast(action+': '+(error?.message||'Unknown error'),'error');}
-async function requireSettingsAdmin(){return Boolean(await requireActiveAdmin(false));}
+async function requireSettingsAdmin(){return Boolean(await requireActiveAdmin());}
 async function readSettings(){
  const {data,error}=await settingsClient().from('admin_settings').select('setting_key,setting_value');
  if(error)throw error;
