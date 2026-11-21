@@ -13,6 +13,63 @@ cart = Array.isArray(cart)
 localStorage.setItem('cart', JSON.stringify(cart));
 
 let supabaseClient = null;
+
+let checkoutSettings={orders:{enableASAP:true,enableScheduled:true,minLead:60,maxAdvance:7,maxPerSlot:10},hours:[]};
+let pickupSlotsLoading=false;
+function kuchingToday(){
+ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuching',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+}
+function selectPickupOption(mode){
+ const asap=document.getElementById('pickup-asap'),scheduled=document.getElementById('pickup-schedule');
+ const panel=document.getElementById('scheduled-pickup-panel');
+ if(mode==='asap'&&!checkoutSettings.orders.enableASAP)return;
+ if(mode==='schedule'&&!checkoutSettings.orders.enableScheduled)return;
+ asap?.classList.toggle('active',mode==='asap');
+ scheduled?.classList.toggle('active',mode==='schedule');
+ if(panel)panel.hidden=mode!=='schedule';
+ if(mode==='schedule')loadAvailablePickupSlots().catch(error=>showPickupSettingsMessage(error.message,true));
+}
+function showPickupSettingsMessage(message,isError=false){
+ const el=document.getElementById('pickup-settings-note');if(!el)return;
+ el.textContent=message;el.style.color=isError?'#b42318':'';
+}
+async function loadAvailablePickupSlots(){
+ const client=initializeSupabaseClient();
+ const dateInput=document.getElementById('pickup-date'),timeSelect=document.getElementById('pickup-time');
+ if(!client||!dateInput||!timeSelect)return;
+ const date=dateInput.value;
+ if(!date){timeSelect.innerHTML='<option value="">Choose a date first</option>';return;}
+ pickupSlotsLoading=true;timeSelect.disabled=true;timeSelect.innerHTML='<option value="">Loading available slots…</option>';
+ try{
+  const {data,error}=await client.rpc('get_public_pickup_slots',{p_date:date});
+  if(error)throw error;
+  const slots=Array.isArray(data)?data:[];
+  timeSelect.innerHTML=slots.length?'<option value="">Choose an available time…</option>'+slots.map(slot=>`<option value="${String(slot.time).replace(/[^0-9:]/g,'')}">${String(slot.time)} (${Number(slot.remaining)||0} left)</option>`).join(''):'<option value="">No available slots on this date</option>';
+  showPickupSettingsMessage(slots.length?'Select one of the available pickup slots.':'No available pickup slots. Choose another date.');
+ }catch(error){timeSelect.innerHTML='<option value="">Unable to load slots</option>';throw error;}
+ finally{pickupSlotsLoading=false;timeSelect.disabled=false;}
+}
+async function initializeCheckoutSettings(){
+ const client=initializeSupabaseClient();if(!client)return;
+ const {data,error}=await client.rpc('get_public_order_settings');
+ if(error){console.warn('[Checkout] Unable to load order settings; server will validate at checkout.',error);return;}
+ checkoutSettings={...checkoutSettings,...(data||{}),orders:{...checkoutSettings.orders,...(data?.orders||{})}};
+ const asap=document.getElementById('pickup-asap'),scheduled=document.getElementById('pickup-schedule');
+ if(asap)asap.hidden=!checkoutSettings.orders.enableASAP;
+ if(scheduled)scheduled.hidden=!checkoutSettings.orders.enableScheduled;
+ const panel=document.getElementById('scheduled-pickup-panel');
+ const date=document.getElementById('pickup-date');
+ if(date){
+  const today=kuchingToday();date.min=today;
+  const maxDate=new Date(Date.now()+Number(checkoutSettings.orders.maxAdvance||7)*86400000);
+  date.max=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuching',year:'numeric',month:'2-digit',day:'2-digit'}).format(maxDate);
+  date.addEventListener('change',()=>loadAvailablePickupSlots().catch(error=>showPickupSettingsMessage(error.message,true)));
+ }
+ if(!checkoutSettings.orders.enableASAP&&checkoutSettings.orders.enableScheduled)selectPickupOption('schedule');
+ else selectPickupOption('asap');
+ if(panel&& !checkoutSettings.orders.enableScheduled)panel.hidden=true;
+}
+
 /* =========================================================
    EMAILJS
 ========================================================= */
@@ -704,6 +761,18 @@ function validateCheckout() {
     email.classList.add('valid');
   }
 
+  /* PICKUP */
+  const pickupMode = document.getElementById('pickup-schedule')?.classList.contains('active') ? 'schedule' : 'asap';
+  if (pickupMode === 'schedule') {
+    const pickupDate = document.getElementById('pickup-date')?.value;
+    const pickupTime = document.getElementById('pickup-time')?.value;
+    if (!pickupDate || !pickupTime) {
+      const input = document.getElementById(!pickupDate ? 'pickup-date' : 'pickup-time');
+      showError(input, !pickupDate ? 'pickup-date-error' : 'pickup-time-error', 'Choose an available scheduled pickup date and time.');
+      valid = false;
+    }
+  }
+
   /* PHONE */
 
   const phoneRegex =
@@ -961,7 +1030,7 @@ window.confirmCheckout = function() {
 
     pickupDateTime =
       new Date(
-        `${pickupDate}T${pickupTime}:00`
+        `${pickupDate}T${pickupTime}:00+08:00`
       ).toISOString();
   }
 
@@ -1131,6 +1200,8 @@ document.addEventListener(
   () => {
 
     generateTimeOptions();
+
+    initializeCheckoutSettings().catch(error=>showPickupSettingsMessage(error.message,true));
 
     renderCart();
 
