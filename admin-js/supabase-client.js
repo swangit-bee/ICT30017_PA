@@ -130,50 +130,25 @@ supabaseClient.auth.getSession().then(({ data, error }) => {
  */
 async function fetchUserRole(userId) {
   try {
-    const currentEmail = String(window.currentUser?.email || '').toLowerCase();
-    console.log('[DEBUG] fetchUserRole: userId=', userId, ', email=', currentEmail);
-
-    const cached = readCachedStaffSession();
-    if (cached?.user?.id === userId && cached?.user?.role) {
-      window.currentUser.role = cached.user.role;
-      console.info(`[Supabase] ✓ User role loaded from cache: '${cached.user.role}'`);
-      cacheStaffSession(window.currentUser, cached.user.role);
+    const email=String(window.currentUser?.email||'').trim().toLowerCase();
+    const {data,error}=await supabaseClient.from('employees')
+      .select('id,auth_id,email,role,status,name,password_setup_required')
+      .eq('auth_id',userId).maybeSingle();
+    if(error)throw error;
+    const profile=data;
+    if(!profile||!['active','approved'].includes(String(profile.status||'').toLowerCase())){
+      window.currentUser.role='public';
+      clearCachedStaffSession();
       return;
     }
-
-    if (currentEmail === 'admin@gmail.com') {
-      window.currentUser.role = 'admin';
-      console.info(`[Supabase] ✓ User role loaded: 'admin'`);
-      cacheStaffSession(window.currentUser, 'admin');
-      return;
-    }
-
-    // Search by email first (since employee IDs may not match auth UUIDs)
-    const { data, error } = await supabaseClient
-      .from('employees')
-      .select('id, email, role')
-      .ilike('email', currentEmail)
-      .maybeSingle();
-
-    console.log('[DEBUG] Employee lookup result:', { data, error });
-
-    if (error) {
-      throw error;
-    }
-
-    if (data) {
-      window.currentUser.role = data.role;
-      console.info(`[Supabase] ✓ User role loaded: '${data.role}' (email: ${data.email})`);
-      cacheStaffSession(window.currentUser, data.role);
-    } else {
-      console.warn(`[Supabase] No role found for email: ${currentEmail}`);
-      window.currentUser.role = 'public';
-      cacheStaffSession(window.currentUser, 'public');
-    }
-  } catch (error) {
-    console.error('[Supabase] Error fetching user role:', error.message);
-    window.currentUser.role = 'public';
-    cacheStaffSession(window.currentUser, 'public');
+    window.currentUser.role=profile.role;
+    window.currentUser.employeeId=profile.id;
+    window.currentUser.name=profile.name;
+    cacheStaffSession(window.currentUser,profile.role);
+  } catch(error) {
+    console.error('[Supabase] Error fetching active employee profile:',error.message);
+    window.currentUser.role='public';
+    clearCachedStaffSession();
   }
 }
 
