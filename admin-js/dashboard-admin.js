@@ -122,7 +122,7 @@ function updateKpiLabels() {
     : `(${getReportingPeriodLabel()})`;
 
   const labels = {
-    'kpi-revenue-label': `Revenue ${suffix}`,
+    'kpi-revenue-label': `Completed Sales ${suffix}`,
     'kpi-orders-label': `Orders ${suffix}`,
     'kpi-customers-label': `Customers ${suffix}`
   };
@@ -321,7 +321,17 @@ function renderDashboard() {
   document.getElementById('kpi-aov').textContent =
     formatDashboardMoney(summary.average_order_value);
   const statusCounts = Object.fromEntries((dashboardReport.status_breakdown || []).map(item => [item.status, Number(item.count || 0)]));
-  document.getElementById('kpi-pending').textContent = String((statusCounts.queued || 0) + (statusCounts.preparing || 0) + (statusCounts.ready || 0));
+  const openOrders = (statusCounts.queued || 0) + (statusCounts.preparing || 0) + (statusCounts.ready || 0);
+  document.getElementById('kpi-pending').textContent = String(openOrders);
+  const openOrdersPanel = document.getElementById('pending-actions');
+  if (openOrdersPanel) {
+    openOrdersPanel.innerHTML = [
+      ['Queued', statusCounts.queued || 0],
+      ['Preparing', statusCounts.preparing || 0],
+      ['Ready for pickup', statusCounts.ready || 0]
+    ].map(([label,count]) => '<div class="pending-action-row"><span>'+label+'</span><strong>'+count+'</strong></div>').join('') +
+      '<a class="btn btn-ghost btn-sm" href="admin-orders.html">Open order management</a>';
+  }
 
   renderComparison(comparison);
   renderRevenueGoal(dashboardGoalRevenue);
