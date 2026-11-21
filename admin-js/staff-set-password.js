@@ -3,6 +3,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
  const message=document.getElementById('message');
  const button=document.getElementById('btn-submit');
  const cancel=document.getElementById('cancel-link');
+ let destination='Login.html';
  try{
   await window.supabaseAuthReady;
   const {data:{session},error}=await client.auth.getSession();
@@ -11,9 +12,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const {data:employee,error:profileError}=await client.from('employees')
    .select('id,name,email,role,status,password_setup_required').eq('auth_id',session.user.id).maybeSingle();
   if(profileError)throw profileError;
-  if(!employee||employee.role!=='staff'){message.textContent='No invited staff profile found for this account.';return;}
-  if(employee.status==='active'&&!employee.password_setup_required){window.location.href='staff-ordermanagement.html';return;}
-  if(employee.status!=='invited'){message.textContent='This invitation is no longer active. Contact the administrator.';return;}
+  if(!employee||!['staff','admin'].includes(employee.role)){message.textContent='No staff or administrator profile is linked to this account.';return;}
+  const status=String(employee.status||'').toLowerCase();
+  const invitedStaff=employee.role==='staff'&&status==='invited';
+  const activeAccount=['active','approved'].includes(status);
+  if(!invitedStaff&&!activeAccount){message.textContent='This account is not active. Contact the administrator.';return;}
+  destination=employee.role==='admin'?'admin-dashboard.html':'staff-ordermanagement.html';
+  if(activeAccount&&!employee.password_setup_required)message.textContent='Set a new password for your account.';
+  else message.textContent='Create your permanent staff password.';
   button.addEventListener('click',async()=>{
    const password=document.getElementById('new-password').value;
    const confirm=document.getElementById('confirm-password').value;
@@ -23,13 +29,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
    try{
     const {error:updateError}=await client.auth.updateUser({password,data:{display_name:employee.name}});
     if(updateError)throw updateError;
-    const {error:completeError}=await client.rpc('complete_staff_password_setup');
-    if(completeError)throw completeError;
-    try{sessionStorage.setItem('mcoffee-staff-session',JSON.stringify({user:{id:session.user.id,email:employee.email,role:'staff'}}));}catch(_){}
-    message.style.color='green';message.textContent='Password set successfully. Redirecting…';
-    setTimeout(()=>window.location.href='staff-ordermanagement.html',800);
-   }catch(error){message.textContent=error.message||'Unable to set password.';button.disabled=false;}
+    if(invitedStaff){
+     const {error:completeError}=await client.rpc('complete_staff_password_setup');
+     if(completeError)throw completeError;
+    }
+    message.style.color='green';message.textContent='Password updated successfully. Redirecting…';
+    setTimeout(()=>window.location.href=destination,800);
+   }catch(error){message.textContent=error.message||'Unable to update password.';button.disabled=false;}
   });
-  cancel.addEventListener('click',async e=>{e.preventDefault();await client.auth.signOut();window.location.href='Login.html';});
- }catch(error){message.textContent=error.message||'Unable to verify invitation.';}
+  cancel.addEventListener('click',async event=>{event.preventDefault();await client.auth.signOut();window.location.href='Login.html';});
+ }catch(error){message.textContent=error.message||'Unable to verify this account.';}
 });
