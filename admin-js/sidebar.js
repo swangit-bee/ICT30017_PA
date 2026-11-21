@@ -4,21 +4,14 @@ function createSidebar(activePage) {
   const sidebarContainer = document.getElementById('sidebar-container');
   if (!sidebarContainer) return;
 
-  const pendingOrders = Array.isArray(window.MOCK?.orders)
-    ? window.MOCK.orders.filter(o => String(o.status || '').toLowerCase() === 'pending').length
-    : 0;
-  // employees may be marked as 'invited' when awaiting password setup — count those for the badge
-  const pendingStaff = Array.isArray(window.MOCK?.staff)
-    ? window.MOCK.staff.filter(s => String(s.status || '').toLowerCase() === 'invited').length
-    : 0;
-
   const nav = [
     { id: 'dashboard', label: 'Dashboard',        icon: 'fa-chart-line',      href: 'admin-dashboard.html',  badge: null },
-    { id: 'orders',    label: 'Order Management',   icon: 'fa-clipboard-check', href: 'admin-orders.html',     badge: pendingOrders },
+    { id: 'orders',    label: 'Order Management',   icon: 'fa-clipboard-check', href: 'admin-orders.html',     badge: null },
     { id: 'menu',      label: 'Menu Management',  icon: 'fa-utensils',        href: 'admin-menu.html',       badge: null },
     { id: 'customers', label: 'Customers',         icon: 'fa-users',           href: 'admin-customers.html',  badge: null },
     { id: 'reports',   label: 'Reports',           icon: 'fa-chart-bar',       href: 'admin-reports.html',    badge: null },
-    { id: 'staff',     label: 'Staff Management', icon: 'fa-id-badge',        href: 'admin-staff.html',      badge: pendingStaff },
+    { id: 'profit-loss', label: 'Profit & Loss',   icon: 'fa-file-invoice-dollar', href: 'admin-profit-loss.html', badge: null },
+    { id: 'staff',     label: 'Staff Management', icon: 'fa-id-badge',        href: 'admin-staff.html',      badge: null },
     { id: 'settings',  label: 'Settings',          icon: 'fa-gear',            href: 'admin-settings.html',   badge: null },
   ];
 
