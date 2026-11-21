@@ -1273,14 +1273,21 @@ grant execute on function public.finance_save_expense(date,text,text,numeric) to
 grant execute on function public.finance_delete_expense(bigint) to authenticated;
 grant execute on function public.finance_get_menu_costs() to authenticated;
 grant execute on function public.finance_save_menu_cost(text,numeric) to authenticated;
+revoke all on function public.finance_update_expense(bigint,date,text,text,numeric) from public,anon;
+grant execute on function public.finance_update_expense(bigint,date,text,text,numeric) to authenticated;
 revoke all on function public.admin_reschedule_order(bigint,timestamptz,text) from public,anon;
 revoke all on function public.set_order_estimated_minutes(bigint,integer) from public,anon;
 grant execute on function public.admin_reschedule_order(bigint,timestamptz,text) to authenticated;
 grant execute on function public.set_order_estimated_minutes(bigint,integer) to authenticated;
 revoke all on function public.complete_staff_password_setup() from public,anon;
 grant execute on function public.complete_staff_password_setup() to authenticated;
+revoke all on function public.get_public_order_settings() from public;
 grant execute on function public.get_public_order_settings() to anon,authenticated;
+revoke all on function public.get_public_pickup_slots(date) from public;
 grant execute on function public.get_public_pickup_slots(date) to anon,authenticated;
+revoke all on function public.create_customer_order(text,text,text,text,timestamptz,text,jsonb,jsonb) from public;
 grant execute on function public.create_customer_order(text,text,text,text,timestamptz,text,jsonb,jsonb) to anon,authenticated;
+-- Historical order_items without menu_item_id are intentionally not backfilled with guessed costs.
+-- P&L reports therefore show incomplete coverage until new, fully linked orders are costed.
 commit;
 notify pgrst,'reload schema';
