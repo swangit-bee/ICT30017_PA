@@ -60,39 +60,19 @@ function isAllowedRole() {
   return role === 'staff' || role === 'admin';
 }
 
-async function waitForAllowedRole(maxAttempts = 60) {
-  if (isAllowedRole()) {
-    return true;
-  }
-
-  if (window.supabaseAuthReady && typeof window.supabaseAuthReady.then === 'function') {
-    try {
-      await window.supabaseAuthReady;
-    } catch (error) {
-      console.warn('[Staff Orders] Auth ready wait failed:', error.message);
-    }
-  }
-
-  if (isAllowedRole()) {
-    return true;
-  }
-
-  const client = getSupabaseClient();
-  if (client) {
-    try {
-      const { data } = await client.auth.getSession();
-      const sessionUser = data?.session?.user;
-      if (sessionUser && typeof fetchUserRole === 'function') {
-        window.currentUser = sessionUser;
-        window.supabaseAuthenticated = true;
-        await fetchUserRole(sessionUser.id);
-      }
-    } catch (error) {
-      console.warn('[Staff Orders] Failed to restore auth session:', error.message);
-    }
-  }
-
-  return isAllowedRole();
+async function waitForAllowedRole() {
+  const client=getSupabaseClient();
+  if(!client)return false;
+  await window.supabaseAuthReady;
+  const {data:{session},error}=await client.auth.getSession();
+  if(error)throw error;
+  if(!session?.user)return false;
+  const {data:employee,error:profileError}=await client.from('employees')
+    .select('id,auth_id,name,email,role,status').eq('auth_id',session.user.id).maybeSingle();
+  if(profileError)throw profileError;
+  if(!employee||!['staff','admin'].includes(employee.role)||!['active','approved'].includes(String(employee.status||'').toLowerCase()))return false;
+  window.currentUser={...session.user,role:employee.role,employeeId:employee.id,name:employee.name};
+  return true;
 }
 
 function showError(message) {
@@ -137,8 +117,7 @@ function normalizeEstimatedMinutes(value, order) {
 }
 
 function getEstimatedMinutesFromOrder(order) {
-  const paymentDetails = order?.payment_details || {};
-  return normalizeEstimatedMinutes(paymentDetails.estimated_minutes, order);
+  return normalizeEstimatedMinutes(order?.estimated_minutes, order);
 }
 
 function syncEstimatedMinutesDisplay(minutes) {
@@ -522,40 +501,15 @@ function showOrderDetails(order) {
 }
 
 async function updateEstimatedMinutes(orderId, newMinutes) {
-  const client = getSupabaseClient();
-  if (!client) {
-    showError('Supabase client is unavailable');
-    return false;
-  }
-
-  const normalizedMinutes = Math.max(5, Number.parseInt(newMinutes, 10) || 5);
-  const updatedPaymentDetails = {
-    ...(currentPaymentDetails || {}),
-    estimated_minutes: normalizedMinutes
-  };
-
-  try {
-    const { error } = await client
-      .from('orders')
-      .update({ payment_details: updatedPaymentDetails, updated_at: new Date().toISOString() })
-      .eq('id', Number(orderId));
-
-    if (error) {
-      throw error;
-    }
-
-    currentEstimatedMinutes = normalizedMinutes;
-    currentPaymentDetails = updatedPaymentDetails;
-    syncEstimatedMinutesDisplay(currentEstimatedMinutes);
-
-    showToast(`Estimated prep time set to ${currentEstimatedMinutes} min${currentEstimatedMinutes === 1 ? '' : 's'}`);
-    await loadOrdersFromSupabase();
-    return true;
-  } catch (error) {
-    console.error('[Staff Orders] Error updating estimated minutes:', error);
-    showError(`Error updating estimated time: ${error.message}`);
-    return false;
-  }
+  const client=getSupabaseClient();if(!client){showError('Supabase client is unavailable');return false;}
+  const normalizedMinutes=Math.max(5,Math.min(240,Number.parseInt(newMinutes,10)||5));
+  try{
+    const {error}=await client.rpc('set_order_estimated_minutes',{p_order_id:Number(orderId),p_minutes:normalizedMinutes});
+    if(error)throw error;
+    currentEstimatedMinutes=normalizedMinutes;syncEstimatedMinutesDisplay(currentEstimatedMinutes);
+    showToast(`Estimated prep time set to ${currentEstimatedMinutes} min`);
+    await loadOrdersFromSupabase();return true;
+  }catch(error){console.error('[Staff Orders] Error updating estimated minutes:',error);showError(`Error updating estimated time: ${error.message}`);return false;}
 }
 
 async function increaseEstimatedMinutes() {
