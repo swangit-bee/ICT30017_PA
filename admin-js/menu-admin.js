@@ -74,7 +74,7 @@ function normalizeMenuItem(item) {
 }
 
 function normalizeMenuCollection(data) {
-  const allItems = data || MOCK.menuItems;
+  const allItems = Array.isArray(data) ? data : [];
   const list = Array.isArray(allItems) ? allItems : Object.values(allItems || {});
   return list.map(normalizeMenuItem);
 }
@@ -150,7 +150,7 @@ function initializeMenu() {
     }
     
     console.info('[Menu] ✓ Authenticated. Loading menu from Supabase...');
-    loadData('menu', MOCK.menuItems, (data) => {
+    loadData('menu', [], (data) => {
       menuItems = normalizeMenuCollection(data);
       console.info(`[Menu] ✓ Menu loaded: ${menuItems.length} items`);
       renderCategoryFilters();
