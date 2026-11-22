@@ -30,7 +30,9 @@ function getSupabaseClient() {
 
 function isAllowedRole() {
     const role = String(window.currentUser?.role || '').toLowerCase();
-    return role === 'staff' || role === 'admin';
+    const employee = window.currentUser?.employee;
+    const status = String(employee?.status || '').toLowerCase();
+    return ['staff', 'admin'].includes(role) && status === 'active';
 }
 
 async function waitForAllowedRole(maxAttempts = 60) {
@@ -525,7 +527,7 @@ async function initializeCompletedOrdersPage() {
     }
 
     if (!(await waitForAllowedRole())) {
-        showError('Access denied: You need a staff account to view this page');
+        window.location.replace('Login.html');
         return;
     }
 

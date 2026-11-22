@@ -16,77 +16,109 @@ globalThis.supabase = supabaseClient;
 window.supabaseAuthenticated = false;
 window.currentUser = null;
 
-const STAFF_SESSION_STORAGE_KEY = 'mcoffee-staff-session';
-
 let resolveSupabaseAuthReady;
 window.supabaseAuthReady = new Promise(resolve => {
   resolveSupabaseAuthReady = resolve;
 });
 
-function readCachedStaffSession() {
+function clearCachedStaffSession() {
   try {
-    const rawValue = sessionStorage.getItem(STAFF_SESSION_STORAGE_KEY);
-    if (!rawValue) return null;
-
-    const parsed = JSON.parse(rawValue);
-    if (!parsed?.user?.id) return null;
-
-    return parsed;
+    sessionStorage.removeItem('mcoffee-staff-session');
   } catch (error) {
-    console.warn('[Supabase] Failed to read cached staff session:', error.message);
+    console.warn('[Supabase] Failed to clear legacy cached staff session:', error.message);
+  }
+}
+
+// Legacy cache may exist from earlier versions. It is never used to grant access.
+clearCachedStaffSession();
+
+async function fetchUserRole(userId) {
+  try {
+    if (!userId || !window.currentUser?.email) {
+      throw new Error('A valid authenticated user is required.');
+    }
+
+    // Prefer the immutable Auth UUID link. Email is a fallback for legacy invited
+    // accounts only; role and active status are always read from the database.
+    let { data, error } = await supabaseClient
+      .from('employees')
+      .select('id, name, email, role, status, auth_id, password_setup_required')
+      .eq('auth_id', userId)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      const email = String(window.currentUser.email).trim().toLowerCase();
+      const fallback = await supabaseClient
+        .from('employees')
+        .select('id, name, email, role, status, auth_id, password_setup_required')
+        .ilike('email', email)
+        .maybeSingle();
+
+      if (fallback.error) throw fallback.error;
+      data = fallback.data;
+    }
+
+    if (!data) {
+      window.currentUser.role = 'public';
+      window.currentUser.employee = null;
+      window.supabaseAuthenticated = true;
+      return null;
+    }
+
+    const status = String(data.status || '').toLowerCase();
+    const role = String(data.role || '').toLowerCase();
+
+    if (data.auth_id && data.auth_id !== userId) {
+      throw new Error('This employee profile is linked to a different Auth account.');
+    }
+
+    window.currentUser.role = role;
+    window.currentUser.employee = data;
+    window.supabaseAuthenticated = true;
+
+    if (status !== 'active') {
+      window.currentUser.role = 'inactive';
+    }
+
+    return data;
+  } catch (error) {
+    console.error('[Supabase] Error fetching employee role:', error.message);
+    window.currentUser.role = 'public';
+    window.currentUser.employee = null;
+    window.supabaseAuthenticated = true;
     return null;
   }
 }
 
-function cacheStaffSession(user, role) {
-  if (!user?.id) return;
-
-  try {
-    sessionStorage.setItem(STAFF_SESSION_STORAGE_KEY, JSON.stringify({
-      user: {
-        id: user.id,
-        email: user.email || '',
-        role: role || user.role || ''
-      }
-    }));
-  } catch (error) {
-    console.warn('[Supabase] Failed to cache staff session:', error.message);
-  }
+let authReadyResolved = false;
+function resolveAuthReadyOnce() {
+  if (authReadyResolved) return;
+  authReadyResolved = true;
+  if (resolveSupabaseAuthReady) resolveSupabaseAuthReady();
 }
 
-function clearCachedStaffSession() {
-  try {
-    sessionStorage.removeItem(STAFF_SESSION_STORAGE_KEY);
-  } catch (error) {
-    console.warn('[Supabase] Failed to clear cached staff session:', error.message);
-  }
-}
-
-function hydrateCachedStaffSession() {
-  const cached = readCachedStaffSession();
-  if (!cached?.user?.id) return false;
-
-  window.currentUser = {
-    ...cached.user,
-    role: cached.user.role || window.currentUser?.role || 'staff'
-  };
+function scheduleEmployeeRoleLookup(user) {
+  window.currentUser = user;
   window.supabaseAuthenticated = true;
-  return true;
+
+  // Run after the auth callback returns. Supabase advises against making
+  // additional Supabase calls while its onAuthStateChange callback is running.
+  setTimeout(async () => {
+    try {
+      await fetchUserRole(user.id);
+    } finally {
+      resolveAuthReadyOnce();
+    }
+  }, 0);
 }
 
-hydrateCachedStaffSession();
-
-// ── Authentication Management ────────────────────────────────────────────────
 supabaseClient.auth.onAuthStateChange((event, session) => {
   console.info(`[Supabase] Auth state changed. Event: ${event}`);
 
   if (session?.user && event !== 'SIGNED_OUT') {
-    window.currentUser = session.user;
-    window.supabaseAuthenticated = true;
-    console.info(`[Supabase] ✓ User signed in:`, window.currentUser.email);
-    fetchUserRole(window.currentUser.id).finally(() => {
-      if (resolveSupabaseAuthReady) resolveSupabaseAuthReady();
-    });
+    scheduleEmployeeRoleLookup(session.user);
     return;
   }
 
@@ -94,88 +126,32 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
     window.currentUser = null;
     window.supabaseAuthenticated = false;
     clearCachedStaffSession();
-    console.info('[Supabase] User signed out.');
-    if (resolveSupabaseAuthReady) resolveSupabaseAuthReady();
-    // Redirect to login page if not already there
-    if (!window.location.pathname.includes('admin-login.html')) {
-      // window.location.href = 'admin-login.html';
-    }
   }
+
+  resolveAuthReadyOnce();
 });
 
-// Restore auth state on page load in case the session already exists.
-supabaseClient.auth.getSession().then(({ data, error }) => {
-  if (error) {
-    console.error('[Supabase] Error restoring session:', error.message);
-    return;
-  }
-
-  const session = data?.session;
-  if (session?.user) {
-    window.currentUser = session.user;
-    window.supabaseAuthenticated = true;
-    console.info(`[Supabase] ✓ Restored session for:`, window.currentUser.email);
-    fetchUserRole(window.currentUser.id).finally(() => {
-      if (resolveSupabaseAuthReady) resolveSupabaseAuthReady();
-    });
-    return;
-  }
-
-  if (resolveSupabaseAuthReady) resolveSupabaseAuthReady();
-});
-
-/**
- * Fetches the user's role from the 'employees' table.
- * @param {string} userId - The UUID of the logged-in user.
- */
-async function fetchUserRole(userId) {
+(async function restoreSupabaseSession() {
   try {
-    const currentEmail = String(window.currentUser?.email || '').toLowerCase();
-    console.log('[DEBUG] fetchUserRole: userId=', userId, ', email=', currentEmail);
+    const { data, error } = await supabaseClient.auth.getSession();
+    if (error) throw error;
 
-    const cached = readCachedStaffSession();
-    if (cached?.user?.id === userId && cached?.user?.role) {
-      window.currentUser.role = cached.user.role;
-      console.info(`[Supabase] ✓ User role loaded from cache: '${cached.user.role}'`);
-      cacheStaffSession(window.currentUser, cached.user.role);
-      return;
-    }
-
-    if (currentEmail === 'admin@gmail.com') {
-      window.currentUser.role = 'admin';
-      console.info(`[Supabase] ✓ User role loaded: 'admin'`);
-      cacheStaffSession(window.currentUser, 'admin');
-      return;
-    }
-
-    // Search by email first (since employee IDs may not match auth UUIDs)
-    const { data, error } = await supabaseClient
-      .from('employees')
-      .select('id, email, role')
-      .ilike('email', currentEmail)
-      .maybeSingle();
-
-    console.log('[DEBUG] Employee lookup result:', { data, error });
-
-    if (error) {
-      throw error;
-    }
-
-    if (data) {
-      window.currentUser.role = data.role;
-      console.info(`[Supabase] ✓ User role loaded: '${data.role}' (email: ${data.email})`);
-      cacheStaffSession(window.currentUser, data.role);
+    if (data?.session?.user) {
+      window.currentUser = data.session.user;
+      window.supabaseAuthenticated = true;
+      await fetchUserRole(data.session.user.id);
     } else {
-      console.warn(`[Supabase] No role found for email: ${currentEmail}`);
-      window.currentUser.role = 'public';
-      cacheStaffSession(window.currentUser, 'public');
+      window.currentUser = null;
+      window.supabaseAuthenticated = false;
     }
   } catch (error) {
-    console.error('[Supabase] Error fetching user role:', error.message);
-    window.currentUser.role = 'public';
-    cacheStaffSession(window.currentUser, 'public');
+    console.error('[Supabase] Error restoring session:', error.message);
+    window.currentUser = null;
+    window.supabaseAuthenticated = false;
+  } finally {
+    resolveAuthReadyOnce();
   }
-}
+})();
 
 /**
  * Signs in a user with email and password.

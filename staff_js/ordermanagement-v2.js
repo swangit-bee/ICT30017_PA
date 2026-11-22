@@ -145,7 +145,7 @@ function getDefaultEstimatedMinutes(order) {
 function normalizeEstimatedMinutes(value, order) {
   const minutes = Number.parseInt(value, 10);
 
-  if (Number.isFinite(minutes) && minutes >= 1) {
+  if (Number.isInteger(minutes) && minutes >= 0 && minutes <= 240) {
     return minutes;
   }
 
@@ -302,7 +302,16 @@ function formatItemModifiers(options) {
 
   if (data.temperature) parts.push(data.temperature);
   if (data.milk) parts.push(data.milk);
-  if (Array.isArray(data.addons) && data.addons.length) parts.push(data.addons.join(', '));
+
+  const milkLabel = String(data.milk || '').trim().toLowerCase();
+  const displayAddons = Array.isArray(data.addons)
+    ? data.addons.filter(addon => {
+        const name = String(addon || '').trim().toLowerCase();
+        return name && !name.includes('milk') && name !== milkLabel;
+      })
+    : [];
+
+  if (displayAddons.length) parts.push(displayAddons.join(', '));
   if (data.notes) parts.push(data.notes);
 
   return parts.join(' • ') || 'No modifiers';
@@ -358,59 +367,33 @@ async function loadOrdersFromSupabase() {
     throw new Error('Supabase client is unavailable');
   }
 
-  try {
-    console.log('[Staff Orders] Loading orders through RPC...');
+  // The database intentionally exposes staff order data through this RPC.
+  // Do not fall back to direct table reads: authenticated has SELECT only
+  // and orders must remain protected by the database permission model.
+  const { data: rpcRows, error: rpcError } = await client.rpc('get_staff_orders_live');
 
-    const { data: rpcRows, error: rpcError } = await client.rpc('get_staff_orders');
-    if (!rpcError && Array.isArray(rpcRows)) {
-      const normalized = rpcRows.map(normalizeRpcOrder);
-      const split = splitOrdersBySchedule(normalized);
-     activeOrders = split.active;
-scheduledOrders = split.scheduled;
-
-console.log('[Staff Orders] Loaded from RPC:', {
-  active: activeOrders.length,
-  scheduled: scheduledOrders.length
-});
-
-renderAll();
-
-// Check urgent notifications immediately after loading
-checkPreparationTimeWarnings();
-
-return;
-    }
-
-    if (rpcError) {
-      console.warn('[Staff Orders] get_staff_orders RPC failed, falling back to table reads:', rpcError.message);
-    }
-
-    const [ordersResult, itemsResult] = await Promise.all([
-      client.from('orders').select('*').order('created_at', { ascending: false }),
-      client.from('order_items').select('*').order('created_at', { ascending: true })
-    ]);
-
-    if (ordersResult.error) throw ordersResult.error;
-    if (itemsResult.error) throw itemsResult.error;
-
-    const combined = mergeOrderRows(ordersResult.data, itemsResult.data);
-    const split = splitOrdersBySchedule(combined);
-    activeOrders = split.active;
-scheduledOrders = split.scheduled;
-
-console.log('[Staff Orders] Loaded from tables:', {
-  active: activeOrders.length,
-  scheduled: scheduledOrders.length
-});
-
-renderAll();
-
-// Check urgent notifications immediately after loading
-checkPreparationTimeWarnings();
-  } catch (error) {
-    console.error('[Staff Orders] Error loading orders:', error);
-    showError(`Failed to load orders: ${error.message}`);
+  if (rpcError) {
+    throw new Error(`Unable to load staff orders: ${rpcError.message}`);
   }
+
+  if (!Array.isArray(rpcRows)) {
+    throw new Error('The get_staff_orders RPC returned an unexpected response.');
+  }
+
+  const normalized = rpcRows.map(normalizeRpcOrder);
+  const split = splitOrdersBySchedule(normalized);
+  activeOrders = split.active;
+  scheduledOrders = split.scheduled;
+
+  renderAll();
+  checkPreparationTimeWarnings();
+
+  console.log('[Staff Orders] Loaded through secured RPC:', {
+    active: activeOrders.length,
+    scheduled: scheduledOrders.length
+  });
+
+  return normalized;
 }
 
 function renderScheduledOrders() {
@@ -425,14 +408,14 @@ function renderScheduledOrders() {
   }
 
   scheduledOrders.forEach(order => {
-    const itemsText = (order.items || []).map(item => `${item.name} x${item.quantity}`).join(', ');
+    const itemsText = (order.items || []).map(item => `${escapeHtml(item.name || 'Item')} x${escapeHtml(item.quantity ?? 1)}`).join(', ');
     const row = document.createElement('tr');
 
     row.innerHTML = `
-      <td style="font-weight:600;">#${order.order_number || order.id} </td>
+      <td style="font-weight:600;">#${escapeHtml(order.order_number || order.id)} </td>
       <td>${itemsText || '-'}</td>
       <td>${formatScheduledTime(order.pickup_time)}</td>
-      <td><span class="status-badge-small">${String(order.status || '').toUpperCase()}</span></td>
+      <td><span class="status-badge-small">${escapeHtml(String(order.status || '').toUpperCase())}</span></td>
       <td><button class="view-order-btn" data-id="${order.id}">View</button></td>
     `;
 
@@ -576,7 +559,7 @@ function renderActiveOrdersWithSearch() {
     card.className = `order-card ${order.status === 'ready' ? 'ready-glow' : ''}`;
     card.style.cursor = 'pointer';
     
-    const itemsList = (order.items || []).map(item => `${item.name} x${item.quantity}`).join(', ');
+    const itemsList = (order.items || []).map(item => `${escapeHtml(item.name || 'Item')} x${escapeHtml(item.quantity ?? 1)}`).join(', ');
     
     const orderIdDisplay = `${order.order_number || order.id}`;
     const highlightedOrderId = highlightText(orderIdDisplay, currentSearchQuery);
@@ -586,15 +569,15 @@ function renderActiveOrdersWithSearch() {
       <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px;gap:12px;">
         <div>
           <div style="font-weight:600;font-size:16px;">Order #${highlightedOrderId}</div>
-          <div style="font-size:14px;color:#666;">Queue: ${order.queue_number || '-'}</div>
+          <div style="font-size:14px;color:#666;">Queue: ${escapeHtml(order.queue_number ?? '-')}</div>
         </div>
         <div style="background:${getStatusColor(order.status)};color:white;padding:4px 12px;border-radius:4px;font-size:12px;font-weight:600;">
-          ${(order.status || '').toUpperCase()}
+          ${escapeHtml(String(order.status || '').toUpperCase())}
         </div>
       </div>
       <div style="font-size:13px;color:#666;margin-bottom:8px;">
         <div><strong>Customer:</strong> ${highlightedCustomerName}</div>
-        <div><strong>Email:</strong> ${order.customer_email || '-'}</div>
+        <div><strong>Email:</strong> ${escapeHtml(order.customer_email || '-')}</div>
         <div><strong>Items:</strong> ${itemsList || '-'}</div>
       </div>
       <div style="font-size:12px;color:#999;">
@@ -637,20 +620,20 @@ syncEstimatedMinutesDisplay(
 
   const itemsHtml = (order.items || []).map(item => `
     <div style="padding:10px 0;border-bottom:1px solid rgba(0,0,0,0.08);">
-      <div style="font-weight:600;">${item.name} x${item.quantity}</div>
-      <div style="font-size:12px;color:#666;">${formatItemModifiers(item.options)}</div>
+      <div style="font-weight:600;">${escapeHtml(item.name || 'Item')} x${escapeHtml(item.quantity ?? 1)}</div>
+      <div style="font-size:12px;color:#666;">${escapeHtml(formatItemModifiers(item.options))}</div>
     </div>
   `).join('');
 
   modalBody.innerHTML = `
     <div style="display:grid;gap:10px;">
-      <div><strong>Order:</strong> #${order.order_number || order.id}</div>
-      <div><strong>Customer:</strong> ${order.customer_name || '-'}</div>
-      <div><strong>Email:</strong> ${order.customer_email || '-'}</div>
-      <div><strong>Phone:</strong> ${order.customer_phone || '-'}</div>
-      <div><strong>Status:</strong> ${String(order.status || '-').toUpperCase()}</div>
+      <div><strong>Order:</strong> #${escapeHtml(order.order_number || order.id)}</div>
+      <div><strong>Customer:</strong> ${escapeHtml(order.customer_name || '-')}</div>
+      <div><strong>Email:</strong> ${escapeHtml(order.customer_email || '-')}</div>
+      <div><strong>Phone:</strong> ${escapeHtml(order.customer_phone || '-')}</div>
+      <div><strong>Status:</strong> ${escapeHtml(String(order.status || '-').toUpperCase())}</div>
       <div><strong>Estimated prep time:</strong> <span id="orderEstimatedMinutes">${currentEstimatedMinutes} mins</span></div>
-      <div><strong>Pickup:</strong> ${order.pickup_mode || '-'} ${order.pickup_time ? `(${new Date(order.pickup_time).toLocaleString()})` : ''}</div>
+      <div><strong>Pickup:</strong> ${escapeHtml(order.pickup_mode || '-')} ${order.pickup_time ? `(${escapeHtml(new Date(order.pickup_time).toLocaleString())})` : ''}</div>
     </div>
     <div style="margin-top:16px;">
       <h4 style="margin:0 0 8px;">Items</h4>
@@ -659,6 +642,12 @@ syncEstimatedMinutesDisplay(
   `;
 
   setModalActionSelection(order.status);
+
+  const status = String(order.status || '').toLowerCase();
+  if (modalPreparingBtn) modalPreparingBtn.disabled = status !== 'queued';
+  if (modalReadyBtn) modalReadyBtn.disabled = status !== 'preparing';
+  if (modalCompletedBtn) modalCompletedBtn.disabled = status !== 'ready';
+
   modal.style.display = 'flex';
 }
 
@@ -670,34 +659,34 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
         return false;
     }
 
-    const normalizedMinutes = Math.max(
-        1,
-        Number.parseInt(newMinutes, 10) || 1
-    );
+    const parsedMinutes = Number(newMinutes);
+    if (!Number.isInteger(parsedMinutes) || parsedMinutes < 0 || parsedMinutes > 240) {
+        showError('Estimated preparation time must be between 0 and 240 minutes.');
+        return false;
+    }
 
-    // New countdown starts from NOW
-    const newReadyAt = new Date(
-        Date.now() + normalizedMinutes * 60 * 1000
-    ).toISOString();
-
-    console.log('[Staff Orders] RESETTING TIMER:', {
-        orderId: orderId,
-        newMinutes: normalizedMinutes,
-        newReadyAt: newReadyAt
-    });
+    const normalizedMinutes = parsedMinutes;
 
     try {
-        const { error } = await client
-            .from('orders')
-            .update({
-                estimated_minutes: normalizedMinutes,
-                estimated_ready_at: newReadyAt,
-                updated_at: new Date().toISOString()
-            })
-            .eq('id', Number(orderId));
+        // This RPC performs the update with staff/admin authorization inside Postgres.
+        // It also calculates estimated_ready_at using the database clock.
+        const { error } = await client.rpc('set_order_estimated_minutes', {
+            p_order_id: Number(orderId),
+            p_minutes: normalizedMinutes
+        });
 
         if (error) {
             throw error;
+        }
+
+        // Reload through the staff-only RPC so the database remains the
+        // source of truth for estimated_minutes and estimated_ready_at.
+        await loadOrdersFromSupabase();
+        const refreshedOrder = [...activeOrders, ...scheduledOrders]
+            .find(order => String(order.id) === String(orderId));
+
+        if (!refreshedOrder) {
+            throw new Error('The updated order could not be found after saving.');
         }
       // ==========================================
       // IMPORTANT: RESET WARNING STATE
@@ -728,8 +717,8 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
     currentStaffAlertOrderId = null;
 
         // Update current modal state
-        currentEstimatedMinutes = normalizedMinutes;
-        currentEstimatedReadyAt = newReadyAt;
+        currentEstimatedMinutes = Number(refreshedOrder.estimated_minutes);
+        currentEstimatedReadyAt = refreshedOrder.estimated_ready_at;
 
         syncEstimatedMinutesDisplay(
             currentEstimatedMinutes
@@ -745,9 +734,6 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
                 currentEstimatedMinutes === 1 ? '' : 's'
             }`
         );
-
-        // Reload orders from Supabase
-        await loadOrdersFromSupabase();
 
         // ==========================================
         // CHECK WARNING IMMEDIATELY
@@ -779,6 +765,11 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
 async function increaseEstimatedMinutes() {
     if (!currentOrderId) return;
 
+    if (currentEstimatedMinutes >= 240) {
+        showToast('Estimated prep time cannot exceed 240 minutes');
+        return;
+    }
+
     const newMinutes =
         currentEstimatedMinutes + 1;
 
@@ -791,10 +782,8 @@ async function increaseEstimatedMinutes() {
 async function decreaseEstimatedMinutes() {
     if (!currentOrderId) return;
 
-    if (currentEstimatedMinutes <= 1) {
-        showToast(
-            'Estimated prep time cannot go below 1 minute'
-        );
+    if (currentEstimatedMinutes <= 0) {
+        showToast('Estimated prep time cannot go below 0 minutes');
         return;
     }
 
@@ -1199,8 +1188,11 @@ async function updateOrderStatus(orderId, newStatus) {
           throw new Error('Staff authentication session not found');
         }
 
+        const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+        const defaultApiBase = isLocalHost ? 'http://localhost:8787' : window.location.origin;
+        const apiBase = String(window.MCOFFEE_API_BASE_URL || defaultApiBase).replace(/\/$/, '');
         const response = await fetch(
-          'http://localhost:8787/admin-api/notifications/order-ready',
+          `${apiBase}/admin-api/notifications/order-ready`,
           {
             method: 'POST',
             headers: {
@@ -1268,8 +1260,12 @@ function subscribeToRealtime() {
 
   realtimeChannel = client
     .channel('staff-orders-live')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => loadOrdersFromSupabase())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'order_items' }, () => loadOrdersFromSupabase())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+      loadOrdersFromSupabase().catch(error => showError(`Unable to refresh orders: ${error.message}`));
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'order_items' }, () => {
+      loadOrdersFromSupabase().catch(error => showError(`Unable to refresh order items: ${error.message}`));
+    })
     .subscribe();
 }
 
@@ -1301,7 +1297,7 @@ async function initializeOrderManagement() {
   }
 
   if (!(await waitForAllowedRole())) {
-    showError('Access denied: You need a staff account to view this page');
+    window.location.replace('Login.html');
     return;
   }
 

@@ -17,9 +17,6 @@ let supabaseClient = null;
    EMAILJS
 ========================================================= */
 
-emailjs.init(
-  'FVayC4kJwEUoTynMh'
-);
 function initializeSupabaseClient() {
 
   if (supabaseClient) {
@@ -393,28 +390,42 @@ const itemTotal =
 window.removeAddon = function(index, addonName) {
 
   const addonPrices = {
-
-    'Choco chip': 2,
-    'Sauce / syrup': 2,
-    'Coffee shot': 2.5,
+    'Choc Chip': 2,
+    'Sauce/Syrup': 2,
+    'Coffee Shot': 2.5,
     'Whipping Cream': 2.5
   };
 
   const item = cart[index];
 
-  item.addons =
-    item.addons.filter(
-      addon => addon !== addonName
-    );
+  item.addons = Array.isArray(item.addons)
+    ? item.addons.filter(addon => addon !== addonName)
+    : [];
 
-  const addonPrice =
-    addonPrices[addonName] || 0;
+  const fallbackPrice = Object.entries(addonPrices).find(([name]) =>
+    name.trim().toLowerCase() === String(addonName).trim().toLowerCase()
+  )?.[1] ?? 0;
 
-  item.price =
-    Math.max(
-      0,
-      item.price - addonPrice
+  const addonPrice = Number(
+    item.addon_prices?.[addonName] ?? fallbackPrice
+  );
+
+  const removedAddonId = item.addon_id_map?.[addonName];
+  if (removedAddonId != null && Array.isArray(item.addon_ids)) {
+    item.addon_ids = item.addon_ids.filter(
+      id => String(id) !== String(removedAddonId)
     );
+  }
+
+  if (item.addon_id_map) {
+    delete item.addon_id_map[addonName];
+  }
+
+  if (item.addon_prices) {
+    delete item.addon_prices[addonName];
+  }
+
+  item.price = Math.max(0, Number(item.price || 0) - addonPrice);
 
   saveCart();
 
@@ -752,135 +763,6 @@ function showError(
    SEND RECEIPT EMAIL
 ========================================================= */
 
-async function sendReceiptEmail(order) {
-
-  if (!order) return;
-
-  try {
-
-    const BASE_URL =
-      'https://symptom-musty-rockstar.ngrok-free.dev';
-
-    const templateParams = {
-
-      customer_name:
-        order.customer_name || 'Customer',
-
-      email:
-        order.customer_email || '',
-
-      order_id:
-        order.order_number
-        ||
-        order.order_code
-        ||
-        order.order_id
-        ||
-        '',
-
-      queue_number:
-        order.queue_number || '',
-
-      pickup_location:
-      'Swinburne University, Borneo Atrium (Below The Junction)',
-
-      total_price:
-        Number(order.total || 0).toFixed(2),
-
-      logo_url:
-'https://res.cloudinary.com/dj7porjaj/image/upload/v1779037888/Mcafe_logo_vvsyja.png',
-
-      tracking_url:
-`${BASE_URL}/tracking.html?orderId=${order.order_id}&token=${order.tracking_token}`,
-
-      orders:
-
-        order.items?.map(item => {
-
-          const options =
-            item.options || {};
-
-          const customization = [];
-
-          if (options.temperature) {
-
-            customization.push(
-              options.temperature
-            );
-
-          }
-
-          if (options.milk) {
-
-            customization.push(
-              options.milk
-            );
-
-          }
-
-          if (
-            Array.isArray(options.addons)
-            &&
-            options.addons.length
-          ) {
-
-            customization.push(
-              options.addons.join(', ')
-            );
-
-          }
-
-          if (options.notes) {
-
-            customization.push(
-              `Note: ${options.notes}`
-            );
-
-          }
-
-          return {
-
-            name:
-              item.name || '',
-
-            units:
-              item.quantity || 1,
-
-            price:
-              Number(item.price || 0).toFixed(2),
-
-            customization:
-              customization.join(' • ')
-              || 'No customization'
-
-          };
-
-        }) || []
-
-    };
-
-    await emailjs.send(
-      'service_eex1gag',
-      'template_63k3bbr',
-      templateParams
-    );
-
-    console.log(
-      'Receipt email sent'
-    );
-
-  } catch (error) {
-
-    console.error(
-      'EmailJS Error:',
-      error
-    );
-
-  }
-
-}
-
-
 /* =========================================================
    CHECKOUT
 ========================================================= */
@@ -989,18 +871,7 @@ window.confirmCheckout = function() {
       : { ewallet };
 
 
-  const itemsPayload =
-    cart.map(item => ({
-      name: item.name,
-      price: Number(item.price || 0),
-      quantity: Number(item.quantity || 1),
-      options: {
-        temperature: item.temperature || null,
-        milk: item.milk || null,
-        addons: item.addons || [],
-        notes: item.notes || ''
-      }
-    }));
+  let itemsPayload = [];
 
   if (checkoutBtn) {
 
@@ -1013,6 +884,89 @@ window.confirmCheckout = function() {
   (async () => {
 
     try {
+
+      // Resolve products and add-ons against the live database catalogue.
+      // The RPC recalculates every price server-side; browser cart prices
+      // are display-only and are never sent as trusted order amounts.
+      const { data: catalogue, error: catalogueError } = await client
+        .from('menu')
+        .select('id, name, category, available');
+
+      if (catalogueError) {
+        throw catalogueError;
+      }
+
+      const findCatalogueItem = (id, name, categoryFilter) => {
+        if (id) {
+          return (catalogue || []).find(item =>
+            String(item.id) === String(id)
+            && (!categoryFilter || item.category === categoryFilter)
+          ) || null;
+        }
+
+        const normalizedName = String(name || '').trim().toLowerCase();
+        return (catalogue || []).find(item =>
+          String(item.name || '').trim().toLowerCase() === normalizedName
+          && (!categoryFilter || item.category === categoryFilter)
+        ) || null;
+      };
+
+      itemsPayload = cart.map((item, index) => {
+        const menuItem = findCatalogueItem(item.menu_item_id, item.name, null);
+
+        if (!menuItem || menuItem.category === 'Add On') {
+          throw new Error(`Cart item ${index + 1} ("${item.name || 'Unknown item'}") no longer matches a menu product. Please remove it and add it again.`);
+        }
+
+        if (menuItem.available !== true) {
+          throw new Error(`${menuItem.name} is currently unavailable. Please remove it from your cart.`);
+        }
+
+        const selectedAddonNames = [
+          ...(item.milk ? [item.milk] : []),
+          ...(Array.isArray(item.addons) ? item.addons : [])
+        ];
+
+        const addonIds = new Set(
+          Array.isArray(item.addon_ids) ? item.addon_ids.map(String) : []
+        );
+
+        selectedAddonNames.forEach(addonName => {
+          const addon = findCatalogueItem(null, addonName, 'Add On');
+          if (!addon || addon.available !== true) {
+            throw new Error(`The add-on "${addonName}" is no longer available. Please edit your cart item.`);
+          }
+          addonIds.add(String(addon.id));
+        });
+
+        const validatedAddonIds = [...addonIds].filter(Boolean);
+        validatedAddonIds.forEach(id => {
+          const addon = findCatalogueItem(id, null, 'Add On');
+          if (!addon || addon.available !== true) {
+            throw new Error('A selected add-on is no longer available. Please edit your cart item.');
+          }
+        });
+
+        const quantity = Number(item.quantity);
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
+          throw new Error(`Invalid quantity for ${menuItem.name}. Quantity must be between 1 and 50.`);
+        }
+
+        return {
+          name: menuItem.name,
+          menu_item_id: menuItem.id,
+          quantity,
+          options: {
+            temperature: item.temperature
+              ? String(item.temperature).toLowerCase()
+              : null,
+            milk: item.milk || null,
+            addon_ids: validatedAddonIds,
+            addons: Array.isArray(item.addons) ? item.addons : [],
+            notes: item.notes || ''
+          }
+        };
+      });
 
       const { data, error } =
         await client.rpc(
@@ -1048,44 +1002,6 @@ window.confirmCheckout = function() {
 
       localStorage.removeItem('cart');
       
-      // SEND EMAIL RECEIPT
-      await sendReceiptEmail({
-
-        order_id:
-          orderResult.order_id,
-
-        order_number:
-          orderResult.order_number,
-
-        tracking_token:
-          orderResult.tracking_token,
-
-        customer_name:
-          name,
-
-        customer_email:
-          email,
-
-        queue_number:
-          orderResult.queue_number,
-
-        total:
-          cart.reduce(
-            (sum, item) =>
-              sum +
-              (
-                Number(item.price || 0)
-                *
-                Number(item.quantity || 1)
-              ),
-            0
-          ),
-
-        items:
-          itemsPayload
-
-      });
-
       const params =
         new URLSearchParams({
           orderId: orderResult.order_id,

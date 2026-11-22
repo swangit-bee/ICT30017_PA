@@ -5,15 +5,27 @@ let currentStep = 1;
 let currentOrderId = null;
 let currentTrackingToken = null;
 let currentEstimatedMinutes = 5;
+let currentEstimatedReadyAt = null;
 let remainingSeconds = 0;
 
 let countdownStartedMinutes = null;
+let countdownStartedAt = null;
+let countdownDeadlineMs = null;
 let countdownStatus = null;
 
 let statusSubscription = null;
 let progressInterval = null;
 let pollingInterval = null;
 let countdownInterval = null;
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 // ========== CLIENT INITIALIZATION ==========
 function initializeSupabaseClient() {
@@ -74,8 +86,8 @@ function formatCurrency(value) {
 }
 
 function formatEstimatedMessage(minutes) {
-  const safeMinutes = Math.max(1, Number(minutes) || 1);
-
+  const safeMinutes = Math.max(0, Number(minutes) || 0);
+  if (safeMinutes === 0) return 'Your order should be ready now';
   return `Estimated ready in ${safeMinutes} minute${safeMinutes === 1 ? '' : 's'}`;
 }
 
@@ -92,8 +104,9 @@ function getEstimatedMinutesFromOrder(order) {
   );
 
   if (
-    Number.isFinite(estimatedMinutes) &&
-    estimatedMinutes >= 1
+    Number.isInteger(estimatedMinutes) &&
+    estimatedMinutes >= 0 &&
+    estimatedMinutes <= 240
   ) {
     return estimatedMinutes;
   }
@@ -111,34 +124,37 @@ function stopPreparationCountdown() {
   }
 }
 
-function startPreparationCountdown(minutes) {
-
+function startPreparationCountdown(minutes, estimatedReadyAt = null) {
   stopPreparationCountdown();
 
-  const safeMinutes = Math.max(
-    1,
-    Number(minutes) || 1
-  );
+  const timestamp = estimatedReadyAt
+    ? new Date(estimatedReadyAt).getTime()
+    : NaN;
 
-  remainingSeconds = safeMinutes * 60;
-  countdownStartedMinutes = safeMinutes;
+  // Prefer the database's absolute ready time. This keeps polling from
+  // restarting the customer's countdown at the original minute value.
+  countdownDeadlineMs = Number.isFinite(timestamp)
+    ? timestamp
+    : Date.now() + Math.max(0, Number(minutes) || 0) * 60 * 1000;
 
-  // Show immediately as 5:00
-  updateCountdownDisplay();
-
-  countdownInterval = setInterval(() => {
-
-    if (remainingSeconds > 0) {
-      remainingSeconds -= 1;
-    }
+  const tick = () => {
+    remainingSeconds = Math.max(
+      0,
+      Math.ceil((countdownDeadlineMs - Date.now()) / 1000)
+    );
 
     updateCountdownDisplay();
 
     if (remainingSeconds <= 0) {
       stopPreparationCountdown();
     }
+  };
 
-  }, 1000);
+  tick();
+
+  if (remainingSeconds > 0) {
+    countdownInterval = setInterval(tick, 1000);
+  }
 }
 
 function updateCountdownDisplay() {
@@ -299,14 +315,17 @@ else if (currentStep === 2) {
     estimatedTimeContainer.style.display = 'flex';
   }
 
+  const orderReadyAt = order?.estimated_ready_at || currentEstimatedReadyAt || null;
+
   if (
     countdownStatus !== 'preparing' ||
-    countdownStartedMinutes !== estimatedMinutes
+    countdownStartedMinutes !== estimatedMinutes ||
+    countdownStartedAt !== orderReadyAt
   ) {
-
     countdownStatus = 'preparing';
-
-    startPreparationCountdown(estimatedMinutes);
+    countdownStartedMinutes = estimatedMinutes;
+    countdownStartedAt = orderReadyAt;
+    startPreparationCountdown(estimatedMinutes, orderReadyAt);
   }
 
   if (pickupStatusTitle) {
@@ -435,21 +454,6 @@ if (queueNumberHero) {
   if (customerEmailElement) {
     customerEmailElement.innerText = order.customer_email || '-';
   }
-  // EMAIL STATUS CARD
-const trackingEmailText =
-  document.getElementById(
-    'trackingEmailText'
-  );
-
-if (
-  trackingEmailText
-) {
-
-  trackingEmailText.innerText =
-    order.customer_email
-    || 'No email found';
-
-}
 
   if (orderTimeElement && order.created_at) {
     orderTimeElement.innerText = new Date(order.created_at).toLocaleString();
@@ -464,18 +468,25 @@ if (
 
       if (options.temperature) tags.push(options.temperature);
       if (options.milk) tags.push(options.milk);
-      if (Array.isArray(options.addons) && options.addons.length) {
-        tags.push(options.addons.join(', '));
-      }
+
+      const milkLabel = String(options.milk || '').trim().toLowerCase();
+      const displayAddons = Array.isArray(options.addons)
+        ? options.addons.filter(addon => {
+            const name = String(addon || '').trim().toLowerCase();
+            return name && !name.includes('milk') && name !== milkLabel;
+          })
+        : [];
+
+      if (displayAddons.length) tags.push(displayAddons.join(', '));
       if (options.notes) tags.push(options.notes);
 
       return `
         <div class="receipt-item">
           <div class="item-details">
-            <span class="item-name">${item.name || ''}</span>
-            <span class="item-customization">${tags.join(' • ') || 'No customization'}</span>
+            <span class="item-name">${escapeHtml(item.name || '')}</span>
+            <span class="item-customization">${escapeHtml(tags.join(' • ') || 'No customization')}</span>
           </div>
-          <div class="item-quantity">x${item.quantity || 1}</div>
+          <div class="item-quantity">x${escapeHtml(item.quantity || 1)}</div>
           <div class="item-price">${formatCurrency(item.line_total)}</div>
         </div>
       `;
@@ -487,6 +498,26 @@ if (
     paymentRows[0].innerHTML = `<span>Subtotal</span><span>${formatCurrency(order.subtotal)}</span>`;
     paymentRows[1].innerHTML = `<span>Tax</span><span>${formatCurrency(order.tax)}</span>`;
     paymentRows[2].innerHTML = `<span>Total</span><span>${formatCurrency(order.total)}</span>`;
+  }
+
+  const paymentMethodLabel = document.querySelector('.payment-method span');
+  if (paymentMethodLabel) {
+    const method = String(order.payment_method || '').toLowerCase();
+    const paymentDetails = order.payment_details || {};
+
+    if (method === 'fpx') {
+      paymentMethodLabel.textContent = paymentDetails.bank
+        ? `Paid with ${paymentDetails.bank} (FPX)`
+        : 'Paid with FPX';
+    } else if (method === 'ewallet') {
+      paymentMethodLabel.textContent = paymentDetails.ewallet
+        ? `Paid with ${paymentDetails.ewallet} (E-Wallet)`
+        : 'Paid with E-Wallet';
+    } else {
+      paymentMethodLabel.textContent = method
+        ? `Payment method: ${method.toUpperCase()}`
+        : 'Payment method unavailable';
+    }
   }
 }
 
@@ -526,28 +557,10 @@ function applyOrderData(order) {
   updateTrackingBanner(order.status);
 
   currentEstimatedMinutes = getEstimatedMinutesFromOrder(order);
+  currentEstimatedReadyAt = order.estimated_ready_at || null;
   currentStep = mapStatusToStep(order.status);
   updateOrderStatus(order);
   renderOrderSummary(order);
-}
-
-// ========== DEMO PROGRESS SIMULATION ==========
-function startDemoProgress() {
-  currentStep = 1;
-  updateOrderStatus();
-  
-  if (progressInterval) clearInterval(progressInterval);
-  
-  let stepCounter = 1;
-  progressInterval = setInterval(() => {
-    if (stepCounter < 4) {
-      stepCounter++;
-      currentStep = stepCounter;
-      updateOrderStatus();
-    } else {
-      clearInterval(progressInterval);
-    }
-  }, 6000);
 }
 
 async function fetchOrderByRpc() {
@@ -622,12 +635,32 @@ function subscribeToOrderStatus() {
 }
 
 // ========== LOAD ORDER DATA ==========
+function showTrackingError(message) {
+  stopPreparationCountdown();
+
+  if (pollingInterval) {
+    clearInterval(pollingInterval);
+    pollingInterval = null;
+  }
+
+  const title = document.getElementById('pickupStatusTitle');
+  const description = document.getElementById('pickupStatusDescription');
+  const statusMessage = document.getElementById('statusMessage');
+  const estimatedContainer = document.getElementById('estimatedTimeContainer');
+  const progressBar = document.getElementById('progressBar');
+
+  if (title) title.textContent = 'Unable to load your order';
+  if (description) description.textContent = message || 'Please check your tracking link or contact M Coffee.';
+  if (statusMessage) statusMessage.textContent = 'Order information is currently unavailable.';
+  if (estimatedContainer) estimatedContainer.style.display = 'none';
+  if (progressBar) progressBar.style.width = '0%';
+}
+
 async function loadOrderData() {
   const { orderId, token } = getTrackingContextFromURL();
 
   if (!orderId || !token) {
-    console.log('No order context found, using demo data');
-    startDemoProgress();
+    showTrackingError('This tracking link is incomplete. Please open the tracking link provided after checkout.');
     return;
   }
 
@@ -635,7 +668,7 @@ async function loadOrderData() {
   currentTrackingToken = token;
 
   if (!supabaseClient) {
-    startDemoProgress();
+    showTrackingError('The order tracking service is unavailable. Please refresh the page or contact M Coffee.');
     return;
   }
 
@@ -643,7 +676,7 @@ async function loadOrderData() {
     const order = await fetchOrderByRpc();
 
     if (!order) {
-      throw new Error('Order not found');
+      throw new Error('Order not found for the supplied tracking details.');
     }
 
     if (!order.payment_details) {
@@ -655,7 +688,7 @@ async function loadOrderData() {
     startStatusPolling();
   } catch (error) {
     console.error('Error loading order:', error);
-    startDemoProgress();
+    showTrackingError('We could not find this order. Please check your tracking link or contact M Coffee.');
   }
 }
 
