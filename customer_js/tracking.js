@@ -18,6 +18,15 @@ let progressInterval = null;
 let pollingInterval = null;
 let countdownInterval = null;
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // ========== CLIENT INITIALIZATION ==========
 function initializeSupabaseClient() {
   if (supabaseClient) {
@@ -459,18 +468,25 @@ if (queueNumberHero) {
 
       if (options.temperature) tags.push(options.temperature);
       if (options.milk) tags.push(options.milk);
-      if (Array.isArray(options.addons) && options.addons.length) {
-        tags.push(options.addons.join(', '));
-      }
+
+      const milkLabel = String(options.milk || '').trim().toLowerCase();
+      const displayAddons = Array.isArray(options.addons)
+        ? options.addons.filter(addon => {
+            const name = String(addon || '').trim().toLowerCase();
+            return name && !name.includes('milk') && name !== milkLabel;
+          })
+        : [];
+
+      if (displayAddons.length) tags.push(displayAddons.join(', '));
       if (options.notes) tags.push(options.notes);
 
       return `
         <div class="receipt-item">
           <div class="item-details">
-            <span class="item-name">${item.name || ''}</span>
-            <span class="item-customization">${tags.join(' • ') || 'No customization'}</span>
+            <span class="item-name">${escapeHtml(item.name || '')}</span>
+            <span class="item-customization">${escapeHtml(tags.join(' • ') || 'No customization')}</span>
           </div>
-          <div class="item-quantity">x${item.quantity || 1}</div>
+          <div class="item-quantity">x${escapeHtml(item.quantity || 1)}</div>
           <div class="item-price">${formatCurrency(item.line_total)}</div>
         </div>
       `;
