@@ -1,4 +1,5 @@
 const FINANCE_CATEGORIES = ['Utilities', 'Rent', 'Staff Wages', 'Packaging', 'Marketing', 'Maintenance', 'Other'];
+let currentExpenseRows = [];
 const financeClient = () => window.supabaseClient || window.supabase;
 const rm = value => 'RM ' + Number(value || 0).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
@@ -71,6 +72,7 @@ async function loadFinanceReport() {
 }
 
 function renderExpenses(rows) {
+  currentExpenseRows = Array.isArray(rows) ? rows : [];
   const body = document.getElementById('expenses-body');
   if (!rows.length) {
     body.innerHTML = '<tr><td colspan="5">No operating expenses for this period.</td></tr>';
@@ -150,8 +152,7 @@ function openNewExpense() {
 
 async function openEditExpense(id) {
   try {
-    const rows = await financeRpc('finance_list_expenses', { p_start: '2000-01-01', p_end: '2099-12-31' });
-    const expense = rows.find(row => Number(row.id) === id);
+    const expense = currentExpenseRows.find(row => Number(row.id) === id);
     if (!expense) throw new Error('Expense not found.');
     document.getElementById('expense-id').value = String(expense.id);
     document.getElementById('expense-date').value = expense.expense_date;
