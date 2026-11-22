@@ -989,18 +989,7 @@ window.confirmCheckout = function() {
       : { ewallet };
 
 
-  const itemsPayload =
-    cart.map(item => ({
-      name: item.name,
-      price: Number(item.price || 0),
-      quantity: Number(item.quantity || 1),
-      options: {
-        temperature: item.temperature || null,
-        milk: item.milk || null,
-        addons: item.addons || [],
-        notes: item.notes || ''
-      }
-    }));
+  let itemsPayload = [];
 
   if (checkoutBtn) {
 
@@ -1013,6 +1002,89 @@ window.confirmCheckout = function() {
   (async () => {
 
     try {
+
+      // Resolve products and add-ons against the live database catalogue.
+      // The RPC recalculates every price server-side; browser cart prices
+      // are display-only and are never sent as trusted order amounts.
+      const { data: catalogue, error: catalogueError } = await client
+        .from('menu')
+        .select('id, name, category, available');
+
+      if (catalogueError) {
+        throw catalogueError;
+      }
+
+      const findCatalogueItem = (id, name, categoryFilter) => {
+        if (id) {
+          return (catalogue || []).find(item =>
+            String(item.id) === String(id)
+            && (!categoryFilter || item.category === categoryFilter)
+          ) || null;
+        }
+
+        const normalizedName = String(name || '').trim().toLowerCase();
+        return (catalogue || []).find(item =>
+          String(item.name || '').trim().toLowerCase() === normalizedName
+          && (!categoryFilter || item.category === categoryFilter)
+        ) || null;
+      };
+
+      itemsPayload = cart.map((item, index) => {
+        const menuItem = findCatalogueItem(item.menu_item_id, item.name, null);
+
+        if (!menuItem || menuItem.category === 'Add On') {
+          throw new Error(`Cart item ${index + 1} ("${item.name || 'Unknown item'}") no longer matches a menu product. Please remove it and add it again.`);
+        }
+
+        if (menuItem.available !== true) {
+          throw new Error(`${menuItem.name} is currently unavailable. Please remove it from your cart.`);
+        }
+
+        const selectedAddonNames = [
+          ...(item.milk ? [item.milk] : []),
+          ...(Array.isArray(item.addons) ? item.addons : [])
+        ];
+
+        const addonIds = new Set(
+          Array.isArray(item.addon_ids) ? item.addon_ids.map(String) : []
+        );
+
+        selectedAddonNames.forEach(addonName => {
+          const addon = findCatalogueItem(null, addonName, 'Add On');
+          if (!addon || addon.available !== true) {
+            throw new Error(`The add-on "${addonName}" is no longer available. Please edit your cart item.`);
+          }
+          addonIds.add(String(addon.id));
+        });
+
+        const validatedAddonIds = [...addonIds].filter(Boolean);
+        validatedAddonIds.forEach(id => {
+          const addon = findCatalogueItem(id, null, 'Add On');
+          if (!addon || addon.available !== true) {
+            throw new Error('A selected add-on is no longer available. Please edit your cart item.');
+          }
+        });
+
+        const quantity = Number(item.quantity);
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
+          throw new Error(`Invalid quantity for ${menuItem.name}. Quantity must be between 1 and 50.`);
+        }
+
+        return {
+          name: menuItem.name,
+          menu_item_id: menuItem.id,
+          quantity,
+          options: {
+            temperature: item.temperature
+              ? String(item.temperature).toLowerCase()
+              : null,
+            milk: item.milk || null,
+            addon_ids: validatedAddonIds,
+            addons: Array.isArray(item.addons) ? item.addons : [],
+            notes: item.notes || ''
+          }
+        };
+      });
 
       const { data, error } =
         await client.rpc(
