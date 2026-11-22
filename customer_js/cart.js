@@ -390,22 +390,24 @@ const itemTotal =
 window.removeAddon = function(index, addonName) {
 
   const addonPrices = {
-
-    'Choco chip': 2,
-    'Sauce / syrup': 2,
-    'Coffee shot': 2.5,
+    'Choc Chip': 2,
+    'Sauce/Syrup': 2,
+    'Coffee Shot': 2.5,
     'Whipping Cream': 2.5
   };
 
   const item = cart[index];
 
-  item.addons =
-    item.addons.filter(
-      addon => addon !== addonName
-    );
+  item.addons = Array.isArray(item.addons)
+    ? item.addons.filter(addon => addon !== addonName)
+    : [];
+
+  const fallbackPrice = Object.entries(addonPrices).find(([name]) =>
+    name.trim().toLowerCase() === String(addonName).trim().toLowerCase()
+  )?.[1] ?? 0;
 
   const addonPrice = Number(
-    item.addon_prices?.[addonName] ?? addonPrices[addonName] ?? 0
+    item.addon_prices?.[addonName] ?? fallbackPrice
   );
 
   const removedAddonId = item.addon_id_map?.[addonName];
