@@ -169,7 +169,9 @@ function closeModal(id) {
 document.addEventListener('click', e => {
   if (e.target.classList.contains('modal-overlay')) {
     e.target.classList.remove('open');
-    document.body.style.overflow = '';
+    if (!document.querySelector('.modal-overlay.open')) {
+      document.body.style.overflow = '';
+    }
   }
 });
 
