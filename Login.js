@@ -80,30 +80,27 @@ document.addEventListener('DOMContentLoaded', async () => {
   await waitForSupabase();
 
   const findStaffProfile = async (email, userId) => {
-    const lowerEmail = String(email || '').toLowerCase();
-
-    const { data: byId, error: byIdError } = await client
+    // Resolve the employee using the immutable Auth UUID first.
+    const { data: byAuthId, error: byAuthIdError } = await client
       .from('employees')
-      .select('id, role, status, email')
-      .eq('id', userId)
+      .select('id, role, status, email, auth_id, password_setup_required')
+      .eq('auth_id', userId)
       .maybeSingle();
 
-    if (byIdError) {
-      throw byIdError;
-    }
+    if (byAuthIdError) throw byAuthIdError;
+    if (byAuthId) return byAuthId;
 
-    if (byId) {
-      return byId;
-    }
-
+    // Email fallback supports legacy invited profiles that are not yet linked.
+    const normalizedEmail = String(email || '').trim().toLowerCase();
     const { data: byEmail, error: byEmailError } = await client
       .from('employees')
-      .select('id, role, status, email')
-      .ilike('email', lowerEmail)
+      .select('id, role, status, email, auth_id, password_setup_required')
+      .ilike('email', normalizedEmail)
       .maybeSingle();
 
-    if (byEmailError) {
-      throw byEmailError;
+    if (byEmailError) throw byEmailError;
+    if (byEmail?.auth_id && byEmail.auth_id !== userId) {
+      throw new Error('This employee profile is linked to a different login account.');
     }
 
     return byEmail || null;
@@ -179,15 +176,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       if (!data.user) throw new Error('Sign in failed.');
 
-      // If this is the configured admin email, skip employees table and redirect
-      const adminEmail = (typeof ADMIN_EMAIL !== 'undefined') ? String(ADMIN_EMAIL).toLowerCase() : 'admin@gmail.com';
-      if (loginEmail === adminEmail) {
-        message.classList.add('success');
-        message.textContent = 'Admin login successful. Redirecting...';
-        setTimeout(() => { window.location.href = 'admin-dashboard.html'; }, 700);
-        return;
-      }
-
       const staffProfile = await findStaffProfile(loginEmail, data.user.id);
 
       if (!staffProfile) {
@@ -195,33 +183,37 @@ document.addEventListener('DOMContentLoaded', async () => {
         throw new Error('No employee profile found for this account yet. Ask the admin to add your email in the employees table.');
       }
 
-      if (staffProfile.status === 'pending' || staffProfile.status === 'suspended') {
+      const profileStatus = String(staffProfile.status || '').toLowerCase();
+      const profileRole = String(staffProfile.role || '').toLowerCase();
+
+      if (!['staff', 'admin'].includes(profileRole)) {
         await client.auth.signOut();
-        throw new Error(`Your staff account is currently ${staffProfile.status}. Please contact the admin.`);
+        throw new Error('This account does not have a valid staff or admin role.');
+      }
+
+      if (profileStatus === 'invited' && profileRole === 'staff') {
+        message.classList.add('success');
+        message.textContent = 'Login successful. Please set your password...';
+        setTimeout(() => {
+          window.location.href = 'staff-set-password.html';
+        }, 700);
+        return;
+      }
+
+      if (profileStatus !== 'active') {
+        await client.auth.signOut();
+        throw new Error(`Your account is currently ${profileStatus || 'inactive'}. Please contact the admin.`);
       }
 
       message.classList.add('success');
       message.textContent = 'Login successful. Redirecting...';
 
-      try {
-        sessionStorage.setItem('mcoffee-staff-session', JSON.stringify({
-          user: {
-            id: data.user.id,
-            email: data.user.email || loginEmail,
-            role: staffProfile.role || 'staff'
-          }
-        }));
-      } catch (storageError) {
-        console.warn('[Login] Unable to cache staff session:', storageError.message);
-      }
+      const destination = profileRole === 'admin'
+        ? 'admin-dashboard.html'
+        : 'staff-ordermanagement.html';
 
       setTimeout(() => {
-        if (staffProfile.status === 'invited') {
-          window.location.href = 'staff-set-password.html';
-        } else {
-          // Send active/approved staff to the staff dashboard
-          window.location.href = 'staff-ordermanagement.html';
-        }
+        window.location.href = destination;
       }, 700);
     } catch (error) {
       message.textContent = error.message || 'Invalid email or password.';
