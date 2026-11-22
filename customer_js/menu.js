@@ -30,6 +30,7 @@ let modalQty = 1;
 
 
 let selectedAddons = [];
+let currentMenuItemId = null;
 
 let hasTemperatureOption = true;
 
@@ -288,6 +289,7 @@ function buildDrinkCard(item) {
   return `
     <div
   class="drink-card${isAvailable ? '' : ' unavailable'}"
+  data-menu-id="${escapeHtml(item.id)}"
   ${getCardAvailabilityAttributes(item)}
 >
       <div class="drink-image-container">
@@ -649,6 +651,17 @@ window.openDrinkModal = function(event) {
   if (card.dataset.available === 'false') {
     return;
   }
+
+  const selectedMenuItem = menuItems.find(
+    item => String(item.id) === String(card.dataset.menuId)
+  );
+
+  if (!selectedMenuItem || selectedMenuItem.available === false) {
+    alert('This menu item is no longer available. Please refresh the menu.');
+    return;
+  }
+
+  currentMenuItemId = selectedMenuItem.id;
 
   const btn =
     card.querySelector('.btn-icon');
@@ -1550,9 +1563,52 @@ window.confirmAddToCart = function() {
       ? notesInput.value
       : '';
 
+  const selectedAddonRecords = selectedAddons.map(name =>
+    addOnItems.find(addon =>
+      String(addon.name || '').trim().toLowerCase() === String(name).trim().toLowerCase()
+    )
+  );
+
+  const selectedMilkRecord = selectedMilk
+    ? addOnItems.find(addon =>
+        String(addon.name || '').trim().toLowerCase() === String(selectedMilk).trim().toLowerCase()
+      )
+    : null;
+
+  if (!currentMenuItemId) {
+    alert('The selected drink could not be matched to the database menu. Please refresh the page and try again.');
+    return;
+  }
+
+  if (selectedAddons.some((name, index) => !selectedAddonRecords[index])) {
+    alert('One of the selected add-ons is no longer available. Please refresh the menu and try again.');
+    return;
+  }
+
+  if (selectedMilk && !selectedMilkRecord) {
+    alert('The selected milk option could not be matched to the database menu. Please refresh the menu and try again.');
+    return;
+  }
+
+  const selectedAddonIds = [
+    ...(selectedMilkRecord ? [selectedMilkRecord.id] : []),
+    ...selectedAddonRecords.map(addon => addon.id)
+  ].filter(Boolean);
+
+  const addonPrices = Object.fromEntries(
+    selectedAddonRecords.map(addon => [
+      addon.name,
+      Number(addon.priceFixed ?? addon.priceHot ?? addon.priceCold ?? addon.priceBlended ?? 0)
+    ])
+  );
+
   const cartItem = {
 
     id: Date.now(),
+
+    menu_item_id: currentMenuItemId,
+    addon_ids: [...new Set(selectedAddonIds)],
+    addon_prices: addonPrices,
 
     name: drinkName,
 
