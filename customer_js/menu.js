@@ -1590,10 +1590,18 @@ window.confirmAddToCart = function() {
     return;
   }
 
-  const selectedAddonIds = [
-    ...(selectedMilkRecord ? [selectedMilkRecord.id] : []),
-    ...selectedAddonRecords.map(addon => addon.id)
-  ].filter(Boolean);
+  const selectedAddonRecordsIncludingMilk = [
+    ...(selectedMilkRecord ? [selectedMilkRecord] : []),
+    ...selectedAddonRecords
+  ];
+
+  const selectedAddonIds = selectedAddonRecordsIncludingMilk
+    .map(addon => addon.id)
+    .filter(Boolean);
+
+  const addonIdMap = Object.fromEntries(
+    selectedAddonRecordsIncludingMilk.map(addon => [addon.name, addon.id])
+  );
 
   const addonPrices = Object.fromEntries(
     selectedAddonRecords.map(addon => [
@@ -1608,6 +1616,7 @@ window.confirmAddToCart = function() {
 
     menu_item_id: currentMenuItemId,
     addon_ids: [...new Set(selectedAddonIds)],
+    addon_id_map: addonIdMap,
     addon_prices: addonPrices,
 
     name: drinkName,
