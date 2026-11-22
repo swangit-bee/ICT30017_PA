@@ -8,7 +8,25 @@ let pendingApproveId = null;
 let pendingRejectId = null;
 
 const STORAGE_KEY = 'bulk_order_requests';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_r904wCgVF2-LjaAWYk6m7Q_phdf5_Wn';
+function getAdminApiBaseUrl() {
+  const configured = document.querySelector('meta[name="admin-api-base-url"]')?.content?.trim();
+  if (configured) return configured.replace(/\\/$/, '');
+  if (window.location?.origin && window.location.origin !== 'null' && !window.location.origin.startsWith('file:')) {
+    return window.location.origin.replace(/\\/$/, '');
+  }
+  return 'http://127.0.0.1:8787';
+}
+
+async function sendWhatsAppNotification(payload) {
+  const response = await fetch(`${getAdminApiBaseUrl()}/admin-api/send-whatsapp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.ok) throw new Error(data.error || 'WhatsApp notification failed');
+  return data;
+}
 
 /* =========================================================
    LOAD / SAVE
@@ -214,28 +232,15 @@ async function confirmApprove() {
 
   const payload = {
     phone: req.customer_phone,
-    status: 'approved',
+    notification_type: 'bulk_approved',
     reference: req.request_number || req.id,
-    reason: '',
+    pickup_date: req.pickup_date,
     customer_name: req.customer_name
   };
 
   try {
-    const response = await fetch('https://oxbsomwdiaojhptewbks.supabase.co/functions/v1/send-whatsapp-notification', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': SUPABASE_PUBLISHABLE_KEY
-      },
-      body: JSON.stringify(payload)
-    });
-
-    if (!response.ok) {
-      const errData = await response.json();
-      throw new Error(errData.error || "Failed");
-    }
-    
-    showToast(`WhatsApp sent to ${req.customer_name}.`, 'success');
+    await sendWhatsAppNotification(payload);
+    showToast(`WhatsApp notification accepted by Twilio for ${req.customer_name}.`, 'success');
   } catch (err) {
     console.error('Twilio error:', err);
     showToast(`Approved, but WhatsApp failed to send.`, 'error');
@@ -282,28 +287,16 @@ async function confirmReject() {
 
   const payload = {
     phone: req.customer_phone,
-    status: 'rejected',
+    notification_type: 'bulk_rejected',
     reference: req.request_number || req.id,
-    reason: reason,
+    pickup_date: req.pickup_date,
+    reason,
     customer_name: req.customer_name
   };
 
   try {
-    const response = await fetch('https://oxbsomwdiaojhptewbks.supabase.co/functions/v1/send-whatsapp-notification', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': SUPABASE_PUBLISHABLE_KEY
-      },
-      body: JSON.stringify(payload)
-    });
-
-    if (!response.ok) {
-      const errData = await response.json();
-      throw new Error(errData.error || "Failed");
-    }
-    
-    showToast(`WhatsApp sent to ${req.customer_name}.`, 'success');
+    await sendWhatsAppNotification(payload);
+    showToast(`WhatsApp notification accepted by Twilio for ${req.customer_name}.`, 'success');
   } catch (err) {
     console.error('Twilio error:', err);
     showToast(`Rejected, but WhatsApp failed to send.`, 'error');
