@@ -3,7 +3,7 @@
 -- 20261122134342_menu_category_management.
 --
 -- Roles:
---   anon/authenticated: read active categories
+--   anon/authenticated: read category names; the UI only shows active categories
 --   admin: create, rename, activate/deactivate categories
 --   staff/customer: no category write access
 --
@@ -50,11 +50,12 @@ create index if not exists menu_categories_created_by_idx
 alter table public.menu_categories enable row level security;
 
 drop policy if exists menu_categories_read_active on public.menu_categories;
-create policy menu_categories_read_active
+drop policy if exists menu_categories_read_all on public.menu_categories;
+create policy menu_categories_read_all
   on public.menu_categories
   for select
   to anon, authenticated
-  using (is_active = true or (select public.is_admin()));
+  using (true);
 
 drop policy if exists menu_categories_admin_insert on public.menu_categories;
 create policy menu_categories_admin_insert
