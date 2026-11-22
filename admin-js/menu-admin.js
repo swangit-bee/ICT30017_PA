@@ -95,16 +95,21 @@ function renderCategoryManagerList() {
   container.innerHTML = menuCategories.map(category => {
     const itemCount = menuItems.filter(item => item.category === category.name).length;
     const active = category.is_active !== false;
+    const isSystem = category.is_system === true;
     return `
       <div class="category-manager-row">
         <div>
           <div class="category-manager-name">${escapeCategoryHtml(category.name)}</div>
-          <div class="category-manager-meta">${itemCount} menu item${itemCount === 1 ? '' : 's'}</div>
+          <div class="category-manager-meta">${itemCount} menu item${itemCount === 1 ? '' : 's'}${isSystem ? ' · Built-in category' : ''}</div>
         </div>
         <div class="category-manager-actions">
           <span class="category-status ${active ? '' : 'inactive'}">${active ? 'Active' : 'Inactive'}</span>
-          <button type="button" class="btn btn-secondary" data-category-action="rename" data-category-id="${escapeCategoryHtml(category.id)}">Rename</button>
-          <button type="button" class="btn btn-secondary" data-category-action="toggle" data-category-id="${escapeCategoryHtml(category.id)}">${active ? 'Deactivate' : 'Activate'}</button>
+          ${isSystem
+            ? '<span class="category-status system" title="This category is linked to existing pricing or customisation logic">System</span>'
+            : `
+              <button type="button" class="btn btn-secondary" data-category-action="rename" data-category-id="${escapeCategoryHtml(category.id)}">Rename</button>
+              <button type="button" class="btn btn-secondary" data-category-action="toggle" data-category-id="${escapeCategoryHtml(category.id)}">${active ? 'Deactivate' : 'Activate'}</button>
+            `}
         </div>
       </div>
     `;
