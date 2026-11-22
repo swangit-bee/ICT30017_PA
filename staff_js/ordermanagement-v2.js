@@ -431,9 +431,9 @@ function renderScheduledOrders() {
 }
 
 // ========== SEARCH FUNCTIONS ==========
-function escapeHtml(str) {
-  if (!str) return '';
-  return str
+function escapeHtml(value) {
+  if (value === null || value === undefined) return '';
+  return String(value)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
