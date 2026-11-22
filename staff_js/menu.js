@@ -1,5 +1,6 @@
 // ========== GLOBAL VARIABLES ==========
 let menuItems = [];
+let menuCategories = [];
 let realtimeRenderTimeout = null;
 let activeCategory = 'All';
 let searchQuery = '';
@@ -84,7 +85,27 @@ function isItemAvailable(item) {
 }
 
 function getCategoryOptions() {
-    return ['All', 'Coffee', 'Non-Coffee', 'Smoothies', 'Tea', 'Add On'];
+    const activeNames = menuCategories
+        .filter(category => category.is_active !== false)
+        .map(category => category.name)
+        .filter(Boolean);
+
+    const fallbackNames = [...new Set(menuItems.map(item => item.category).filter(Boolean))];
+    const names = activeNames.length ? activeNames : fallbackNames;
+
+    return ['All', ...names];
+}
+
+async function loadMenuCategories() {
+    const { data, error } = await supabase
+        .from('menu_categories')
+        .select('id, name, is_active, display_order')
+        .eq('is_active', true)
+        .order('display_order', { ascending: true })
+        .order('name', { ascending: true });
+
+    if (error) throw error;
+    menuCategories = data || [];
 }
 
 // ========== UPDATE MENU ITEM AVAILABILITY ==========
@@ -223,24 +244,44 @@ function renderMenu() {
 
 // ========== INITIALIZE MENU ==========
 function initializeMenu() {
-    console.info('[Staff Menu] Loading menu from Supabase...');
-    loadData('menu', mockMenuItems, data => {
+    console.info('[Staff Menu] Loading menu and shared categories from Supabase...');
+    loadData('menu', mockMenuItems, async data => {
         menuLoaded = true;
         menuItems = normalizeMenuCollection(data);
-        console.info(`[Staff Menu] ✓ Menu loaded: ${menuItems.length} items`);
+
+        try {
+            await loadMenuCategories();
+        } catch (error) {
+            console.error('[Staff Menu] Failed to load categories:', error.message);
+        }
+
         renderFilters();
         renderMenu();
 
         watchData('menu', data => {
             menuLoaded = true;
             menuItems = normalizeMenuCollection(data);
-            console.info('[Staff Menu] 📡 Menu updated from Supabase (debounced)');
 
             clearTimeout(realtimeRenderTimeout);
             realtimeRenderTimeout = setTimeout(() => {
                 renderFilters();
                 renderMenu();
             }, 500);
+        });
+
+        watchData('menu_categories', data => {
+            menuCategories = (data || [])
+                .filter(category => category.is_active !== false)
+                .sort((a, b) =>
+                    (Number(a.display_order) || 0) - (Number(b.display_order) || 0)
+                    || String(a.name).localeCompare(String(b.name))
+                );
+
+            clearTimeout(realtimeRenderTimeout);
+            realtimeRenderTimeout = setTimeout(() => {
+                renderFilters();
+                renderMenu();
+            }, 250);
         });
     });
 }
