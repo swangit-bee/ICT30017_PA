@@ -28,6 +28,16 @@ create table if not exists public.menu_categories (
   constraint menu_categories_slug_unique unique (slug)
 );
 
+alter table public.menu_categories
+  add column if not exists is_system boolean not null default false;
+
+update public.menu_categories
+set is_system = true
+where slug in (
+  'coffee', 'non-coffee', 'tea', 'ice-blended',
+  'smoothies', 'special', 'new-drinks', 'add-on'
+);
+
 create index if not exists menu_categories_active_order_idx
   on public.menu_categories (is_active, display_order, name);
 
@@ -68,6 +78,7 @@ create policy menu_categories_admin_delete
   to authenticated
   using (
     (select public.is_admin())
+    and not is_system
     and not exists (
       select 1 from public.menu m where m.category = menu_categories.name
     )
@@ -108,6 +119,15 @@ set search_path = public
 as $$
 begin
   new.name := btrim(new.name);
+
+  if old.is_system and new.name is distinct from old.name then
+    raise exception 'Built-in category "%" cannot be renamed because it is used by menu pricing/customisation rules.', old.name;
+  end if;
+
+  if old.is_system and new.is_active is distinct from old.is_active then
+    raise exception 'Built-in category "%" cannot be deactivated.', old.name;
+  end if;
+
   new.updated_at := now();
   return new;
 end;
