@@ -32,7 +32,7 @@ function isAllowedRole() {
     const role = String(window.currentUser?.role || '').toLowerCase();
     const employee = window.currentUser?.employee;
     const status = String(employee?.status || '').toLowerCase();
-    return ['staff', 'admin'].includes(role) && ['active', 'approved'].includes(status);
+    return ['staff', 'admin'].includes(role) && status === 'active';
 }
 
 async function waitForAllowedRole(maxAttempts = 60) {
