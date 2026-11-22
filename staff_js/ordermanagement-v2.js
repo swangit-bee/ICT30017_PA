@@ -302,7 +302,16 @@ function formatItemModifiers(options) {
 
   if (data.temperature) parts.push(data.temperature);
   if (data.milk) parts.push(data.milk);
-  if (Array.isArray(data.addons) && data.addons.length) parts.push(data.addons.join(', '));
+
+  const milkLabel = String(data.milk || '').trim().toLowerCase();
+  const displayAddons = Array.isArray(data.addons)
+    ? data.addons.filter(addon => {
+        const name = String(addon || '').trim().toLowerCase();
+        return name && !name.includes('milk') && name !== milkLabel;
+      })
+    : [];
+
+  if (displayAddons.length) parts.push(displayAddons.join(', '));
   if (data.notes) parts.push(data.notes);
 
   return parts.join(' • ') || 'No modifiers';
