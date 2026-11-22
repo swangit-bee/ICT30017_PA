@@ -136,7 +136,7 @@ app.delete('/admin-api/staff/:auth_id', async (req, res) => {
 
 // 1. Send WhatsApp notification through the same Twilio Sandbox setup as Alisya.
 function formatWhatsAppNumber(value) {
-  const digits = String(value || '').replace(/\\D/g, '');
+  const digits = String(value || '').replace(/\D/g, '');
   if (!digits) throw new Error('Customer phone number is required');
 
   let e164Digits = digits;
