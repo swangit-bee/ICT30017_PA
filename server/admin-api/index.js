@@ -6,6 +6,7 @@ const { createClient } = require('@supabase/supabase-js');
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 const PORT = process.env.PORT || 8787;
 
 if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
@@ -136,26 +137,44 @@ app.delete('/admin-api/staff/:auth_id', async (req, res) => {
 
 // 1. Send WhatsApp notifications through the Twilio Sandbox.
 function formatWhatsAppNumber(value) {
-  const digits = String(value || '').replace(/\\D/g, '');
+  let digits = String(value || '').replace(/\D/g, '');
   if (!digits) throw new Error('Customer phone number is required');
+  if (digits.startsWith('60')) digits = digits.slice(2);
+  else if (digits.startsWith('0')) digits = digits.slice(1);
+  if (!/^1\d{8,9}$/.test(digits)) {
+    throw new Error('Enter a valid Malaysian mobile number, e.g. 0123456789');
+  }
+  return \`whatsapp:+60\${digits}\`;
+}
 
-  let e164Digits = digits;
-  if (e164Digits.startsWith('0')) e164Digits = '60' + e164Digits.slice(1);
-  else if (!e164Digits.startsWith('60')) e164Digits = '60' + e164Digits;
-
-  return `whatsapp:+${e164Digits}`;
+async function requireAdmin(req, res, next) {
+  try {
+    const authorization = req.headers.authorization || '';
+    const token = authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
+    if (!token) return res.status(401).json({ error: 'Authentication required. Please sign in again.' });
+    if (!ADMIN_EMAIL) return res.status(503).json({ error: 'Set ADMIN_EMAIL in the admin API environment.' });
+    const { data, error } = await svc.auth.getUser(token);
+    if (error || !data?.user) return res.status(401).json({ error: 'Your session is invalid or expired. Please sign in again.' });
+    if (String(data.user.email || '').trim().toLowerCase() !== ADMIN_EMAIL) {
+      return res.status(403).json({ error: 'Only the configured admin account can send bulk WhatsApp notifications.' });
+    }
+    return next();
+  } catch (err) {
+    console.error('Admin authentication error:', err);
+    return res.status(500).json({ error: 'Unable to verify admin session.' });
+  }
 }
 
 const twilioConfig = {
   accountSid: process.env.TWILIO_ACCOUNT_SID,
   authToken: process.env.TWILIO_AUTH_TOKEN,
-  from: process.env.TWILIO_WHATSAPP_FROM || 'whatsapp:+14155238886',
+  from: process.env.TWILIO_WHATSAPP_FROM,
   bulkApprovedTemplateSid: process.env.TWILIO_BULK_APPROVED_TEMPLATE_SID,
   bulkRejectedTemplateSid: process.env.TWILIO_BULK_REJECTED_TEMPLATE_SID,
-  bulkStatusBaseUrl: (process.env.BULK_STATUS_BASE_URL || 'http://127.0.0.1:5503').replace(/\\/$/, '')
+  bulkStatusBaseUrl: (process.env.BULK_STATUS_BASE_URL || '').replace(/\/$/, '')
 };
 
-app.post('/admin-api/send-whatsapp', async (req, res) => {
+app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
   try {
     const {
       phone,
@@ -173,9 +192,9 @@ app.post('/admin-api/send-whatsapp', async (req, res) => {
       });
     }
 
-    if (!twilioConfig.accountSid || !twilioConfig.authToken) {
+    if (!twilioConfig.accountSid || !twilioConfig.authToken || !twilioConfig.from) {
       return res.status(503).json({
-        error: 'Twilio is not configured. Set TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN.'
+        error: 'Twilio is not fully configured. Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_WHATSAPP_FROM.'
       });
     }
 
@@ -220,6 +239,22 @@ app.post('/admin-api/send-whatsapp', async (req, res) => {
       // referenced by the legacy Supabase function:
       // approved: {{1}} customer name, {{2}} bulk-status URL
       // rejected: {{1}} customer name, {{2}} reference, {{3}} rejection reason
+      if (notification_type === 'bulk_approved') {
+        let statusUrl;
+        try {
+          statusUrl = new URL(twilioConfig.bulkStatusBaseUrl);
+        } catch {
+          return res.status(503).json({
+            error: 'Set BULK_STATUS_BASE_URL to the public HTTPS URL of the customer bulk-status page.'
+          });
+        }
+        if (statusUrl.protocol !== 'https:' || ['localhost', '127.0.0.1'].includes(statusUrl.hostname)) {
+          return res.status(503).json({
+            error: 'BULK_STATUS_BASE_URL must be a public HTTPS URL that the customer can open.'
+          });
+        }
+      }
+
       const contentVariables = notification_type === 'bulk_approved'
         ? {
             '1': customer_name || 'Customer',
