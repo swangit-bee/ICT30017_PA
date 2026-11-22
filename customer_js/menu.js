@@ -63,6 +63,7 @@ const MENU_MILK_CATEGORIES = new Set([
 ]);
 
 let menuItems = [];
+let menuCategories = [];
 let lastRenderedHTML = '';
 let addonsInitialized = false;
 let milkOptionsInitialized = false;
@@ -154,14 +155,18 @@ function getDisplayCategories(items) {
     items
       .map(item => item.category)
       .filter(Boolean)
+      .filter(category => category !== 'Add On')
   )];
 
-  const ordered = MENU_CATEGORY_ORDER.filter(category =>
-    categories.includes(category)
-  );
+  const sharedOrder = menuCategories
+    .filter(category => category.is_active !== false)
+    .map(category => category.name)
+    .filter(Boolean);
 
+  const order = sharedOrder.length ? sharedOrder : MENU_CATEGORY_ORDER;
+  const ordered = order.filter(category => categories.includes(category));
   const extras = categories
-    .filter(category => !MENU_CATEGORY_ORDER.includes(category))
+    .filter(category => !order.includes(category))
     .sort((a, b) => a.localeCompare(b));
 
   return [...ordered, ...extras];
@@ -503,6 +508,20 @@ function initializeSupabaseClient() {
   return supabaseClient;
 }
 
+async function loadMenuCategoriesFromSupabase() {
+  if (!supabaseClient) return;
+
+  const { data, error } = await supabaseClient
+    .from('menu_categories')
+    .select('id, name, is_active, display_order')
+    .eq('is_active', true)
+    .order('display_order', { ascending: true })
+    .order('name', { ascending: true });
+
+  if (error) throw error;
+  menuCategories = data || [];
+}
+
 async function loadMenuItemsFromSupabase() {
   if (!supabaseClient) return;
 
@@ -516,12 +535,19 @@ async function loadMenuItemsFromSupabase() {
     throw error;
   }
 
+  try {
+    await loadMenuCategoriesFromSupabase();
+  } catch (categoryError) {
+    console.warn('[Menu] Could not load shared categories; using categories from menu items:', categoryError);
+    menuCategories = [];
+  }
+
   const normalized = normalizeMenuCollection(data);
-  
+
   // Separate add-ons from menu items
   menuItems = normalized.filter(item => item.category !== 'Add On');
   addOnItems = normalized.filter(item => item.category === 'Add On');
-  
+
   menuLoaded = true;
   /* RESET DYNAMIC OPTION STATES */
     addonsInitialized = false;
@@ -538,20 +564,26 @@ function subscribeToMenuChanges() {
     supabaseClient.removeChannel(menuRealtimeChannel);
   }
 
+  const refreshMenu = () => {
+    clearTimeout(menuRenderTimeout);
+    menuRenderTimeout = setTimeout(() => {
+      loadMenuItemsFromSupabase().catch(error => {
+        console.error('[Menu] Failed to refresh menu/categories:', error);
+      });
+    }, 250);
+  };
+
   menuRealtimeChannel = supabaseClient
     .channel('customer-menu-live-updates')
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'menu' },
-      () => {
-        clearTimeout(menuRenderTimeout);
-
-        menuRenderTimeout = setTimeout(() => {
-          loadMenuItemsFromSupabase().catch(error => {
-            console.error('[Menu] Failed to refresh menu:', error);
-          });
-        }, 250);
-      }
+      refreshMenu
+    )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'menu_categories' },
+      refreshMenu
     )
     .subscribe();
 }
