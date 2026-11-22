@@ -1,7 +1,7 @@
 // M Coffee Admin - Supabase-backed reports
 
 const REPORT_TIMEZONE = 'Asia/Kuching';
-let currentPeriod = 'daily';
+let currentPeriod = 'monthly';
 let reportData = null;
 let reportRequestId = 0;
 let rptChart;
@@ -162,7 +162,7 @@ function getReportRange() {
   return getPeriodDates(currentPeriod);
 }
 
-function getRpcParams(range, page = 1, pageSize = 25) {
+function getRpcParams(range, page = 1, pageSize = 10) {
   return {
     p_start_date: kuchingDateToUtcIso(range.start),
     p_end_date: kuchingDateToUtcIso(range.end),
@@ -222,7 +222,7 @@ function renderReports(range) {
   renderRevenueChart(reportData.trend || []);
   renderPeakBars(reportData.peak_hours || []);
   renderMonthlyComparison(reportData.comparison || []);
-  renderSalesByItem(reportData.top_items || []);
+  renderSalesByItem((reportData.top_items || []).slice(0, 10));
   renderOrderHistory(reportData.orders || []);
   renderPagination();
 }
@@ -497,10 +497,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       Chart.defaults.borderColor = 'rgba(27,67,50,0.07)';
       Chart.defaults.font.family = "'Inter', sans-serif";
     }
-    const initial = getPeriodDates('daily');
+    const initial = getPeriodDates('monthly');
     document.getElementById('report-start-date').value = initial.start;
     document.getElementById('report-end-date').value = addDays(initial.end, -1);
-    setPeriod('daily');
+    setPeriod('monthly');
     subscribeToReportChanges();
   } catch (error) {
     document.body.classList.remove('reports-auth-pending');
