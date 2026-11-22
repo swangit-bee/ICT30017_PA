@@ -232,7 +232,7 @@ async function initializeMenu() {
     const employee = window.currentUser?.employee;
     const role = String(window.currentUser?.role || '').toLowerCase();
     const status = String(employee?.status || '').toLowerCase();
-    if (!['staff', 'admin'].includes(role) || !['active', 'approved'].includes(status)) {
+    if (!['staff', 'admin'].includes(role) || !status === 'active') {
         window.location.replace('Login.html');
         return;
     }
