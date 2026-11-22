@@ -361,7 +361,7 @@ async function loadOrdersFromSupabase() {
   // The database intentionally exposes staff order data through this RPC.
   // Do not fall back to direct table reads: authenticated has SELECT only
   // and orders must remain protected by the database permission model.
-  const { data: rpcRows, error: rpcError } = await client.rpc('get_staff_orders');
+  const { data: rpcRows, error: rpcError } = await client.rpc('get_staff_orders_live');
 
   if (rpcError) {
     throw new Error(`Unable to load staff orders: ${rpcError.message}`);
@@ -670,16 +670,14 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
             throw error;
         }
 
-        // Fetch the authoritative timestamp saved by Postgres after the update.
-        const { data: refreshedOrder, error: refreshError } = await client
-            .from('orders')
-            .select('estimated_minutes, estimated_ready_at')
-            .eq('id', Number(orderId))
-            .single();
+        // Reload through the staff-only RPC so the database remains the
+        // source of truth for estimated_minutes and estimated_ready_at.
+        await loadOrdersFromSupabase();
+        const refreshedOrder = [...activeOrders, ...scheduledOrders]
+            .find(order => String(order.id) === String(orderId));
 
-        // The orders SELECT policy allows staff/admin to read their order through RLS.
-        if (refreshError) {
-            throw refreshError;
+        if (!refreshedOrder) {
+            throw new Error('The updated order could not be found after saving.');
         }
       // ==========================================
       // IMPORTANT: RESET WARNING STATE
@@ -727,9 +725,6 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
                 currentEstimatedMinutes === 1 ? '' : 's'
             }`
         );
-
-        // Reload orders from Supabase
-        await loadOrdersFromSupabase();
 
         // ==========================================
         // CHECK WARNING IMMEDIATELY
