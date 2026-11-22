@@ -10,6 +10,7 @@ let currentPage = 1;
 let pageSize = 12;
 let totalPages = 0;
 let totalCount = 0;
+let statusCounts = { all: 0, queued: 0, preparing: 0, ready: 0, completed: 0, cancelled: 0 };
 let searchRefreshTimeout = null;
 
 const ORDER_STATUSES = ['queued', 'preparing', 'ready', 'completed', 'cancelled'];
@@ -69,14 +70,25 @@ async function loadOrdersFromSupabase() {
   if (!client) throw new Error('Supabase client is unavailable');
 
   const search = document.getElementById('order-search')?.value.trim() || '';
-  const { data, error } = await client.rpc('get_staff_orders', {
-    p_page: currentPage,
-    p_page_size: pageSize,
-    p_status: activeTab === 'all' ? null : activeTab,
-    p_search: search || null
-  });
-  if (error) throw error;
+  const [pageResponse, ...countResponses] = await Promise.all([
+    client.rpc('get_staff_orders', {
+      p_page: currentPage,
+      p_page_size: pageSize,
+      p_search: search || null,
+      p_status: activeTab === 'all' ? null : activeTab
+    }),
+    ...['all', ...ORDER_STATUSES].map(status => client.rpc('get_staff_orders', {
+      p_page: 1,
+      p_page_size: 1,
+      p_search: null,
+      p_status: status === 'all' ? null : status
+    }))
+  ]);
+  if (pageResponse.error) throw pageResponse.error;
+  const countError = countResponses.find(response => response.error);
+  if (countError) throw countError.error;
 
+  const { data } = pageResponse;
   const result = data && !Array.isArray(data) ? data : {
     orders: Array.isArray(data) ? data : [],
     page: currentPage,
@@ -84,6 +96,11 @@ async function loadOrdersFromSupabase() {
     total_count: Array.isArray(data) ? data.length : 0,
     total_pages: Array.isArray(data) && data.length ? 1 : 0
   };
+
+  ['all', ...ORDER_STATUSES].forEach((status, index) => {
+    const countData = countResponses[index].data;
+    statusCounts[status] = Number(countData?.total_count ?? (Array.isArray(countData) ? countData.length : 0));
+  });
 
   totalCount = Number(result.total_count || 0);
   totalPages = Number(result.total_pages || 0);
@@ -135,26 +152,30 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 // ── Stats Pills ────────────────────────────────
 function renderStats() {
-  const counts = Object.fromEntries(ORDER_STATUSES.map(status => [status, 0]));
-  orders.forEach(order => {
-    if (counts[order.status] !== undefined) counts[order.status]++;
-  });
-  document.getElementById('stats-row').innerHTML = `
-    <div class="stat-pill"><span class="stat-num" style="color:var(--warning)">${counts.queued}</span> Queued</div>
-    <div class="stat-pill"><span class="stat-num" style="color:var(--info)">${counts.preparing}</span> Preparing</div>
-    <div class="stat-pill"><span class="stat-num" style="color:var(--success)">${counts.ready}</span> Ready</div>
-    <div class="stat-pill"><span class="stat-num" style="color:var(--text-primary)">${counts.completed}</span> Completed</div>
-    <div class="stat-pill"><span class="stat-num" style="color:var(--danger)">${counts.cancelled}</span> Cancelled</div>
-  `;
+  const cards = [
+    { status: 'all', label: 'All Orders', color: 'var(--green-accent)' },
+    { status: 'queued', label: 'Queued', color: 'var(--warning)' },
+    { status: 'preparing', label: 'Preparing', color: 'var(--info)' },
+    { status: 'ready', label: 'Ready', color: 'var(--success)' },
+    { status: 'completed', label: 'Completed', color: 'var(--text-primary)' },
+    { status: 'cancelled', label: 'Cancelled', color: 'var(--danger)' }
+  ];
+
+  document.getElementById('stats-row').innerHTML = cards.map(card => `
+    <button type="button" class="stat-pill ${activeTab === card.status ? 'active' : ''}"
+      data-status="${card.status}" aria-pressed="${activeTab === card.status}"
+      onclick="setTab('${card.status}')">
+      <span class="stat-num" style="color:${card.color}">${statusCounts[card.status] || 0}</span>
+      <span>${card.label}</span>
+    </button>
+  `).join('');
 }
 
 // ── Tab ────────────────────────────────────────
 function setTab(tab) {
   activeTab = tab;
   currentPage = 1;
-  document.querySelectorAll('.tab-btn').forEach(button => {
-    button.classList.toggle('active', button.dataset.status === tab);
-  });
+  renderStats();
   loadOrdersFromSupabase().catch(error => showToast(`Unable to load orders: ${error.message}`, 'error'));
 }
 
