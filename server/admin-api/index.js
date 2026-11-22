@@ -228,7 +228,7 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
         'Please proceed to payment to confirm your order.',
         '',
         'Thank you for choosing M Coffee!'
-      ].filter(Boolean).join('\\n');
+      ].filter(Boolean).join('\n');
 
       message = await client.messages.create({
         from: twilioConfig.from,
@@ -244,7 +244,7 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
         `Reason: ${reason || 'No reason provided'}`,
         '',
         'Please contact us for more details.'
-      ].join('\\n');
+      ].join('\n');
 
       message = await client.messages.create({
         from: twilioConfig.from,
