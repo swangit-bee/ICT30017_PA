@@ -470,7 +470,7 @@ function renderMenu() {
         </div>
         <div class="menu-info">
           <div class="menu-name">${item.name}</div>
-          <div class="menu-category">${item.category}</div>
+          <div class="menu-category">${escapeCategoryHtml(item.category || '')}</div>
         </div>
       </div>
       ${item.description ? `<div class="menu-desc">${item.description}</div>` : ''}
