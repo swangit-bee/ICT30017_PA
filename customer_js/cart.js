@@ -17,9 +17,6 @@ let supabaseClient = null;
    EMAILJS
 ========================================================= */
 
-emailjs.init(
-  'FVayC4kJwEUoTynMh'
-);
 function initializeSupabaseClient() {
 
   if (supabaseClient) {
@@ -764,135 +761,6 @@ function showError(
    SEND RECEIPT EMAIL
 ========================================================= */
 
-async function sendReceiptEmail(order) {
-
-  if (!order) return;
-
-  try {
-
-    const BASE_URL =
-      'https://symptom-musty-rockstar.ngrok-free.dev';
-
-    const templateParams = {
-
-      customer_name:
-        order.customer_name || 'Customer',
-
-      email:
-        order.customer_email || '',
-
-      order_id:
-        order.order_number
-        ||
-        order.order_code
-        ||
-        order.order_id
-        ||
-        '',
-
-      queue_number:
-        order.queue_number || '',
-
-      pickup_location:
-      'Swinburne University, Borneo Atrium (Below The Junction)',
-
-      total_price:
-        Number(order.total || 0).toFixed(2),
-
-      logo_url:
-'https://res.cloudinary.com/dj7porjaj/image/upload/v1779037888/Mcafe_logo_vvsyja.png',
-
-      tracking_url:
-`${BASE_URL}/tracking.html?orderId=${order.order_id}&token=${order.tracking_token}`,
-
-      orders:
-
-        order.items?.map(item => {
-
-          const options =
-            item.options || {};
-
-          const customization = [];
-
-          if (options.temperature) {
-
-            customization.push(
-              options.temperature
-            );
-
-          }
-
-          if (options.milk) {
-
-            customization.push(
-              options.milk
-            );
-
-          }
-
-          if (
-            Array.isArray(options.addons)
-            &&
-            options.addons.length
-          ) {
-
-            customization.push(
-              options.addons.join(', ')
-            );
-
-          }
-
-          if (options.notes) {
-
-            customization.push(
-              `Note: ${options.notes}`
-            );
-
-          }
-
-          return {
-
-            name:
-              item.name || '',
-
-            units:
-              item.quantity || 1,
-
-            price:
-              Number(item.price || 0).toFixed(2),
-
-            customization:
-              customization.join(' • ')
-              || 'No customization'
-
-          };
-
-        }) || []
-
-    };
-
-    await emailjs.send(
-      'service_eex1gag',
-      'template_63k3bbr',
-      templateParams
-    );
-
-    console.log(
-      'Receipt email sent'
-    );
-
-  } catch (error) {
-
-    console.error(
-      'EmailJS Error:',
-      error
-    );
-
-  }
-
-}
-
-
 /* =========================================================
    CHECKOUT
 ========================================================= */
@@ -1132,44 +1000,6 @@ window.confirmCheckout = function() {
 
       localStorage.removeItem('cart');
       
-      // SEND EMAIL RECEIPT
-      await sendReceiptEmail({
-
-        order_id:
-          orderResult.order_id,
-
-        order_number:
-          orderResult.order_number,
-
-        tracking_token:
-          orderResult.tracking_token,
-
-        customer_name:
-          name,
-
-        customer_email:
-          email,
-
-        queue_number:
-          orderResult.queue_number,
-
-        total:
-          cart.reduce(
-            (sum, item) =>
-              sum +
-              (
-                Number(item.price || 0)
-                *
-                Number(item.quantity || 1)
-              ),
-            0
-          ),
-
-        items:
-          itemsPayload
-
-      });
-
       const params =
         new URLSearchParams({
           orderId: orderResult.order_id,
