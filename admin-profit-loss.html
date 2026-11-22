@@ -26,7 +26,7 @@
         <div class="form-group"><label class="form-label" for="finance-end">End date</label><input class="form-input" type="date" id="finance-end"></div>
         <button class="btn btn-primary" id="finance-refresh"><i class="fas fa-filter"></i> Apply</button>
       </div>
-      <div class="finance-note"><i class="fas fa-circle-info"></i> Completed Order Value is not verified collected payment. Profit figures depend on recorded historical item costs; missing costs are not assumed to be zero.</div>
+      <div class="finance-note"><i class="fas fa-circle-info"></i> Completed Order Value includes the order total for completed orders; it is not verified collected payment. Gross and net profit remain unavailable until every completed-order item has a saved historical cost. Ingredient costs are included in COGS, not operating expenses.</div>
       <section class="finance-kpis">
         <article class="kpi-card green"><div class="kpi-icon"><i class="fas fa-wallet"></i></div><div class="kpi-value" id="pl-revenue">—</div><div class="kpi-label">Completed Order Value</div></article>
         <article class="kpi-card blue"><div class="kpi-icon"><i class="fas fa-box"></i></div><div class="kpi-value" id="pl-cogs">—</div><div class="kpi-label">Recorded COGS</div></article>
@@ -46,19 +46,24 @@
         <p id="menu-costs-empty" class="empty-state" hidden>No menu items are available in the database yet.</p>
       </section>
       <section class="card finance-section">
-        <div class="card-header"><div><div class="card-title">Operating expenses</div><div class="card-subtitle">Record non-COGS operating expenses for the selected period.</div></div><button class="btn btn-primary btn-sm" id="add-expense"><i class="fas fa-plus"></i> Add expense</button></div>
-        <div class="table-wrapper"><table class="data-table"><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th></th></tr></thead><tbody id="expenses-body"><tr><td colspan="5">Loading expenses…</td></tr></tbody></table></div>
+        <div class="card-header"><div><div class="card-title">Expenses by category</div><div class="card-subtitle">Operating expense totals for the selected date range</div></div></div>
+        <div class="table-wrapper"><table class="data-table"><thead><tr><th>Category</th><th>Entries</th><th>Total</th></tr></thead><tbody id="expense-breakdown-body"><tr><td colspan="3">Loading expense breakdown…</td></tr></tbody></table></div>
+      </section>
+      <section class="card finance-section">
+        <div class="card-header"><div><div class="card-title">Operating expenses</div><div class="card-subtitle">Record and manage non-COGS expenses for the selected period. Ingredient costs are tracked through menu item costing.</div></div><button class="btn btn-primary btn-sm" id="add-expense"><i class="fas fa-plus"></i> Add expense</button></div>
+        <div class="table-wrapper"><table class="data-table"><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Actions</th></tr></thead><tbody id="expenses-body"><tr><td colspan="5">Loading expenses…</td></tr></tbody></table></div>
       </section>
     </div>
   </main>
 </div>
 <div class="modal-overlay" id="expense-modal" aria-hidden="true">
   <div class="modal">
-    <div class="modal-header"><div class="modal-title">Add operating expense</div><button class="modal-close" id="close-expense" aria-label="Close"><i class="fas fa-times"></i></button></div>
+    <div class="modal-header"><div class="modal-title" id="expense-modal-title">Add operating expense</div><button class="modal-close" id="close-expense" aria-label="Close"><i class="fas fa-times"></i></button></div>
     <form id="expense-form">
       <div class="modal-body">
+        <input type="hidden" id="expense-id">
         <div class="form-group"><label class="form-label" for="expense-date">Date</label><input class="form-input" type="date" id="expense-date" required></div>
-        <div class="form-group"><label class="form-label" for="expense-category">Category</label><select class="form-select" id="expense-category" required><option>Ingredients</option><option>Utilities</option><option>Rent</option><option>Staff Wages</option><option>Packaging</option><option>Marketing</option><option>Maintenance</option><option>Other</option></select></div>
+        <div class="form-group"><label class="form-label" for="expense-category">Category</label><select class="form-select" id="expense-category" required><option>Utilities</option><option>Rent</option><option>Staff Wages</option><option>Packaging</option><option>Marketing</option><option>Maintenance</option><option>Other</option></select></div>
         <div class="form-group"><label class="form-label" for="expense-description">Description</label><input class="form-input" id="expense-description" maxlength="200" required></div>
         <div class="form-group"><label class="form-label" for="expense-amount">Amount (RM)</label><input class="form-input" type="number" id="expense-amount" min="0.01" step="0.01" required></div>
       </div>
