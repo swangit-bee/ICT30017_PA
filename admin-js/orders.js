@@ -153,19 +153,23 @@ document.addEventListener('DOMContentLoaded', async () => {
 // ── Stats Pills ────────────────────────────────
 function renderStats() {
   const cards = [
-    { status: 'queued', label: 'Queued', color: 'var(--warning)' },
-    { status: 'preparing', label: 'Preparing', color: 'var(--info)' },
-    { status: 'ready', label: 'Ready', color: 'var(--success)' },
-    { status: 'completed', label: 'Completed', color: 'var(--text-primary)' },
-    { status: 'cancelled', label: 'Cancelled', color: 'var(--danger)' }
+    { status: 'queued', label: 'Queued', icon: 'fa-clock', tone: 'gold' },
+    { status: 'preparing', label: 'Preparing', icon: 'fa-mug-hot', tone: 'blue' },
+    { status: 'ready', label: 'Ready', icon: 'fa-bell', tone: 'green' },
+    { status: 'completed', label: 'Completed', icon: 'fa-circle-check', tone: 'green' },
+    { status: 'cancelled', label: 'Cancelled', icon: 'fa-ban', tone: 'red' }
   ];
 
   document.getElementById('stats-row').innerHTML = cards.map(card => `
-    <button type="button" class="stat-pill ${activeTab === card.status ? 'active' : ''}"
-      data-status="${card.status}" aria-pressed="${activeTab === card.status}"
-      onclick="setTab('${card.status}')">
-      <span class="stat-num" style="color:${card.color}">${statusCounts[card.status] || 0}</span>
-      <span>${card.label}</span>
+    <button type="button"
+      class="kpi-card ${card.tone} status-kpi-card ${activeTab === card.status ? 'active' : ''}"
+      data-status="${card.status}"
+      aria-pressed="${activeTab === card.status}"
+      onclick="setTab('${card.status}')"
+      style="padding:16px;">
+      <div class="kpi-icon"><i class="fas ${card.icon}" aria-hidden="true"></i></div>
+      <div class="kpi-value">${statusCounts[card.status] || 0}</div>
+      <div class="kpi-label">${card.label}</div>
     </button>
   `).join('');
 }
