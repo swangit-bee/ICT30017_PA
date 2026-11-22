@@ -221,6 +221,7 @@ function renderMenu() {
     });
 }
 
+
 // ========== INITIALIZE MENU ==========
 async function initializeMenu() {
     console.info('[Staff Menu] Loading menu from Supabase...');
@@ -232,7 +233,9 @@ async function initializeMenu() {
     const employee = window.currentUser?.employee;
     const role = String(window.currentUser?.role || '').toLowerCase();
     const status = String(employee?.status || '').toLowerCase();
-    if (!['staff', 'admin'].includes(role) || !status === 'active') {
+
+    // Allow only active staff and admin accounts
+    if (!['staff', 'admin'].includes(role) || status !== 'active') {
         window.location.replace('Login.html');
         return;
     }
@@ -240,16 +243,20 @@ async function initializeMenu() {
     loadData('menu', mockMenuItems, data => {
         menuLoaded = true;
         menuItems = normalizeMenuCollection(data);
+
         console.info(`[Staff Menu] ✓ Menu loaded: ${menuItems.length} items`);
+
         renderFilters();
         renderMenu();
 
         watchData('menu', data => {
             menuLoaded = true;
             menuItems = normalizeMenuCollection(data);
+
             console.info('[Staff Menu] 📡 Menu updated from Supabase (debounced)');
 
             clearTimeout(realtimeRenderTimeout);
+
             realtimeRenderTimeout = setTimeout(() => {
                 renderFilters();
                 renderMenu();
