@@ -80,6 +80,15 @@ function normalizeCategory(value) {
     return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+function escapeMenuText(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function isItemAvailable(item) {
     return item.available === true || item.available === 'true' || item.available === 1 || item.available === '1';
 }
@@ -135,7 +144,7 @@ function renderFilters() {
     if (!categoryContainer || !searchEl) return;
 
     categoryContainer.innerHTML = getCategoryOptions().map(category => `
-        <button class="filter-chip ${category === activeCategory ? 'active' : ''}" data-cat="${category}">${category}</button>
+        <button class="filter-chip ${category === activeCategory ? 'active' : ''}" data-cat="${escapeMenuText(category)}">${escapeMenuText(category)}</button>
     `).join('');
 
     categoryContainer.querySelectorAll('.filter-chip').forEach(button => {
