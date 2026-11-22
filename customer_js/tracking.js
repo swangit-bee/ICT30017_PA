@@ -445,21 +445,6 @@ if (queueNumberHero) {
   if (customerEmailElement) {
     customerEmailElement.innerText = order.customer_email || '-';
   }
-  // EMAIL STATUS CARD
-const trackingEmailText =
-  document.getElementById(
-    'trackingEmailText'
-  );
-
-if (
-  trackingEmailText
-) {
-
-  trackingEmailText.innerText =
-    order.customer_email
-    || 'No email found';
-
-}
 
   if (orderTimeElement && order.created_at) {
     orderTimeElement.innerText = new Date(order.created_at).toLocaleString();
