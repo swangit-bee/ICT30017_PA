@@ -1817,7 +1817,7 @@ if (!parsed.fromEdit) {
     const menuId = card.dataset.menuId;
     const name = card.querySelector('.drink-name')?.innerText.trim();
 
-    if (menuId && String(menuId) === String(item.id)) {
+    if (menuId && String(menuId) === String(item.menu_item_id || '')) {
 
       matchedCard = card;
 
