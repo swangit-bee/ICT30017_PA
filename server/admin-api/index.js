@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const twilio = require('twilio');
 const { createClient } = require('@supabase/supabase-js');
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -133,61 +134,70 @@ app.delete('/admin-api/staff/:auth_id', async (req, res) => {
 // NEW ROUTES FOR NASHRIQ (BULK ORDER & PAYMENT)
 // ==========================================
 
-// 1. Send WhatsApp Notification via Twilio (Using Template)
+// 1. Send WhatsApp notification through the same Twilio Sandbox setup as Alisya.
+function formatWhatsAppNumber(value) {
+  const digits = String(value || '').replace(/\\D/g, '');
+  if (!digits) throw new Error('Customer phone number is required');
+
+  let e164Digits = digits;
+  if (e164Digits.startsWith('0')) e164Digits = '60' + e164Digits.slice(1);
+  else if (!e164Digits.startsWith('60')) e164Digits = '60' + e164Digits;
+
+  return `whatsapp:+${e164Digits}`;
+}
+
+const twilioConfig = {
+  accountSid: process.env.TWILIO_ACCOUNT_SID,
+  authToken: process.env.TWILIO_AUTH_TOKEN,
+  from: process.env.TWILIO_WHATSAPP_FROM || 'whatsapp:+14155238886',
+  sandboxTemplateSid: process.env.TWILIO_SANDBOX_ORDER_TEMPLATE_SID
+};
+
 app.post('/admin-api/send-whatsapp', async (req, res) => {
   try {
-    const { phone, status, reference, reason } = req.body;
+    const { phone, notification_type, reference, customer_name, reason, pickup_date } = req.body || {};
+    const allowedTypes = ['order_placed', 'bulk_approved', 'bulk_rejected'];
 
-    if (!phone || !status || !reference) {
-      return res.status(400).json({ error: 'Missing required fields' });
+    if (!phone || !notification_type || !allowedTypes.includes(notification_type) || !reference) {
+      return res.status(400).json({ error: 'phone, notification_type and reference are required' });
     }
 
-    const accountSid = process.env.TWILIO_ACCOUNT_SID;
-    const authToken = process.env.TWILIO_AUTH_TOKEN;
-    const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`;
+    if (!twilioConfig.accountSid || !twilioConfig.authToken) {
+      return res.status(503).json({ error: 'Twilio is not configured. Set TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN.' });
+    }
+    if (!twilioConfig.sandboxTemplateSid || !/^HX[0-9a-fA-F]{32}$/.test(twilioConfig.sandboxTemplateSid)) {
+      return res.status(503).json({ error: 'Set TWILIO_SANDBOX_ORDER_TEMPLATE_SID to the Sandbox Order Notifications template SID from Twilio Console.' });
+    }
 
-    const formData = new URLSearchParams();
-    formData.append("To", `whatsapp:${phone}`);
-    formData.append("From", "whatsapp:+17372508034"); // Your Sandbox Number
+    const to = formatWhatsAppNumber(phone);
+    const pickupLabel = pickup_date || 'to be confirmed';
+    let detail = '';
 
-    if (status === "approved") {
-      
-      // ⚠️ IMPORTANT: REPLACE THIS WITH THE ContentSid FROM YOUR TWILIO DASHBOARD
-      formData.append("ContentSid", "HXb5b62575e6e4ff6129ad7c8efe1f983e"); 
-      
-      formData.append("ContentVariables", JSON.stringify({
-        "1": reference,
-        "2": `http://127.0.0.1:5503/bulk-status.html?ref=${reference}`
-      }));
-    } else if (status === "rejected") {
-      formData.append("ContentSid", "HXb5b62575e6e4ff6129ad7c8efe1f983e"); 
-      formData.append("ContentVariables", JSON.stringify({
-        "1": reference,
-        "2": "Rejected - Check email for details"
-      }));
+    if (notification_type === 'order_placed') {
+      detail = `Hi ${customer_name || 'Customer'}, we received your order. Payment is pending confirmation.`;
+    } else if (notification_type === 'bulk_approved') {
+      detail = `Hi ${customer_name || 'Customer'}, your bulk order is APPROVED. Please contact M Coffee to complete payment.`;
     } else {
-      return res.status(400).json({ error: 'Invalid status' });
+      detail = `Hi ${customer_name || 'Customer'}, your bulk order is REJECTED. Reason: ${reason || 'Please contact M Coffee for details.'}`;
     }
 
-    const response = await fetch(twilioUrl, {
-      method: 'POST',
-      headers: {
-        'Authorization': 'Basic ' + Buffer.from(accountSid + ':' + authToken).toString('base64'),
-        'Content-Type': 'application/x-www-form-urlencoded'
-      },
-      body: formData
+    const client = twilio(twilioConfig.accountSid, twilioConfig.authToken);
+    const message = await client.messages.create({
+      from: twilioConfig.from,
+      to,
+      contentSid: twilioConfig.sandboxTemplateSid,
+      contentVariables: JSON.stringify({
+        '1': notification_type === 'order_placed' ? 'M Coffee' : 'Bulk',
+        '2': reference,
+        '3': pickupLabel,
+        '4': detail
+      })
     });
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || 'Failed to send WhatsApp');
-    }
-
-    return res.json({ ok: true, message: 'WhatsApp sent successfully' });
+    return res.json({ ok: true, sid: message.sid, status: message.status });
   } catch (err) {
-    console.error('Twilio Error:', err);
-    return res.status(500).json({ error: err.message || String(err) });
+    console.error('Twilio WhatsApp error:', err);
+    return res.status(500).json({ error: err.message || 'Failed to send WhatsApp notification' });
   }
 });
 
