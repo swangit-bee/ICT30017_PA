@@ -34,6 +34,9 @@ create index if not exists menu_categories_active_order_idx
 create unique index if not exists menu_categories_name_ci_uidx
   on public.menu_categories (lower(btrim(name)));
 
+create index if not exists menu_categories_created_by_idx
+  on public.menu_categories (created_by);
+
 alter table public.menu_categories enable row level security;
 
 drop policy if exists menu_categories_read_active on public.menu_categories;
