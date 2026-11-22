@@ -71,6 +71,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       throw new Error(`This account cannot complete password setup (status: ${status || 'unknown'}). Please contact the administrator.`);
     }
 
+    if (employee.auth_id !== user.id) {
+      await client.auth.signOut();
+      throw new Error('This staff invitation is not linked to your Auth account. Please ask the administrator to link the account before setting a password.');
+    }
+
     if (submitBtn) {
       submitBtn.addEventListener('click', async () => {
         const newPassword = document.getElementById('new-password')?.value || '';
