@@ -584,7 +584,31 @@ async function handleContactContinue() {
     const data = await response.json();
 
     if (response.ok && data.payment_url) {
-      
+
+      // Send the order-received WhatsApp notification without changing the ToyyibPay flow.
+      // The payment URL creation and redirect remain exactly as before.
+      try {
+        const apiBase = document.querySelector('meta[name="admin-api-base-url"]')?.content?.trim()
+          || 'http://127.0.0.1:8787';
+        const notifyResponse = await fetch(`${apiBase.replace(/\\/$/, '')}/admin-api/send-whatsapp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            phone: formattedPhone,
+            notification_type: 'order_placed',
+            reference: orderNumber,
+            customer_name: contact.name
+          })
+        });
+        const notifyResult = await notifyResponse.json().catch(() => ({}));
+        if (!notifyResponse.ok || !notifyResult.ok) {
+          console.error('Order WhatsApp notification failed:', notifyResult.error || notifyResponse.statusText);
+        }
+      } catch (notifyError) {
+        // Notification failure must never block the existing payment redirect.
+        console.error('Order WhatsApp notification error:', notifyError);
+      }
+
       // Success: Clear cart
       localStorage.removeItem('cart');
       cart = [];
