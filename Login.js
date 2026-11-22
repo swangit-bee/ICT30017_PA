@@ -192,6 +192,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       if (profileStatus === 'invited' && profileRole === 'staff') {
+        if (staffProfile.auth_id !== data.user.id) {
+          await client.auth.signOut();
+          throw new Error('This invitation is not linked to your Auth account yet. Please contact the administrator.');
+        }
+
         message.classList.add('success');
         message.textContent = 'Login successful. Please set your password...';
         setTimeout(() => {
