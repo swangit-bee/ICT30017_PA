@@ -185,6 +185,15 @@ function getVisibleMenuItems() {
   });
 }
 
+function getDatabaseAddonPrice(addon) {
+  return Number(
+    addon?.priceCold
+    || addon?.priceHot
+    || addon?.priceBlended
+    || 0
+  );
+}
+
 function getItemPriceValues(item) {
   const prices = [
     toNumber(item.priceHot),
@@ -1022,12 +1031,7 @@ function populateAddOnsContainer() {
         return false;
       }
 
-      const price =
-        addon.priceFixed
-        || addon.priceHot
-        || addon.priceCold
-        || addon.priceBlended
-        || 0;
+      const price = getDatabaseAddonPrice(addon);
 
       return price > 0;
     });
@@ -1036,12 +1040,7 @@ function populateAddOnsContainer() {
 
   nonMilkAddons.forEach(addon => {
 
-    const price =
-      addon.priceFixed
-      || addon.priceHot
-      || addon.priceCold
-      || addon.priceBlended
-      || 0;
+    const price = getDatabaseAddonPrice(addon);
 
     const priceDisplay =
       `(+RM ${price.toFixed(2)})`;
@@ -1124,12 +1123,7 @@ function populateMilkOptions() {
         return false;
       }
 
-      const price =
-        addon.priceFixed
-        || addon.priceHot
-        || addon.priceCold
-        || addon.priceBlended
-        || 0;
+      const price = getDatabaseAddonPrice(addon);
 
       return price > 0;
     });
@@ -1140,12 +1134,7 @@ function populateMilkOptions() {
 
     milkAddons.forEach(milk => {
 
-      let price =
-      milk.priceFixed
-      || milk.priceHot
-      || milk.priceCold
-      || milk.priceBlended
-      || 0;
+      let price = getDatabaseAddonPrice(milk);
 
     /* FRESH MILK IS FREE */
 
@@ -1606,7 +1595,7 @@ window.confirmAddToCart = function() {
   const addonPrices = Object.fromEntries(
     selectedAddonRecords.map(addon => [
       addon.name,
-      Number(addon.priceFixed ?? addon.priceHot ?? addon.priceCold ?? addon.priceBlended ?? 0)
+      getDatabaseAddonPrice(addon)
     ])
   );
 
