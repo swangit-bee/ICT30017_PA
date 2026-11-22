@@ -222,8 +222,21 @@ function renderMenu() {
 }
 
 // ========== INITIALIZE MENU ==========
-function initializeMenu() {
+async function initializeMenu() {
     console.info('[Staff Menu] Loading menu from Supabase...');
+
+    if (window.supabaseAuthReady) {
+        await window.supabaseAuthReady;
+    }
+
+    const employee = window.currentUser?.employee;
+    const role = String(window.currentUser?.role || '').toLowerCase();
+    const status = String(employee?.status || '').toLowerCase();
+    if (!['staff', 'admin'].includes(role) || !['active', 'approved'].includes(status)) {
+        window.location.replace('Login.html');
+        return;
+    }
+
     loadData('menu', mockMenuItems, data => {
         menuLoaded = true;
         menuItems = normalizeMenuCollection(data);
