@@ -30,7 +30,9 @@ function getSupabaseClient() {
 
 function isAllowedRole() {
     const role = String(window.currentUser?.role || '').toLowerCase();
-    return role === 'staff' || role === 'admin';
+    const employee = window.currentUser?.employee;
+    const status = String(employee?.status || '').toLowerCase();
+    return ['staff', 'admin'].includes(role) && ['active', 'approved'].includes(status);
 }
 
 async function waitForAllowedRole(maxAttempts = 60) {
