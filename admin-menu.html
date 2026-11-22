@@ -46,6 +46,25 @@
     .filter-chip:hover { border-color: var(--border-bright); color: var(--text-secondary); }
     .filter-chip.active { background: var(--green-pale); border-color: var(--border-bright); color: var(--green-accent); }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .category-select-row { display: flex; gap: 7px; align-items: center; }
+    .category-select-row .form-select { flex: 1; min-width: 0; }
+    .category-manage-inline { min-width: 42px; padding-left: 10px; padding-right: 10px; }
+    .category-create-row { display: flex; gap: 8px; align-items: center; }
+    .category-create-row .form-input { flex: 1; min-width: 0; }
+    .category-manager-message { min-height: 20px; margin: 8px 0; font-size: 0.8rem; color: var(--text-secondary); }
+    .category-manager-list { display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow-y: auto; }
+    .category-manager-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
+    .category-manager-name { min-width: 0; font-size: 0.88rem; font-weight: 650; color: var(--text-primary); overflow-wrap: anywhere; }
+    .category-manager-meta { margin-top: 3px; font-size: 0.72rem; color: var(--text-muted); }
+    .category-manager-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .category-manager-actions button { padding: 6px 9px; font-size: 0.75rem; }
+    .category-status { font-size: 0.68rem; font-weight: 700; padding: 3px 7px; border-radius: 99px; background: var(--green-pale); color: var(--green-accent); }
+    .category-status.inactive { background: var(--surface); color: var(--text-muted); }
+    @media (max-width: 520px) {
+      .category-create-row { align-items: stretch; flex-direction: column; }
+      .category-create-row button { width: 100%; }
+      .category-manager-row { align-items: flex-start; flex-direction: column; }
+    }
     .price-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     #menu-count { font-size: 0.8rem; color: var(--text-muted); }
     .filter-row {
@@ -114,6 +133,9 @@
         </div>
         <div class="category-filter" id="category-filter"></div>
         <span id="menu-count" style="margin-left:auto;"></span>
+        <button class="btn btn-secondary" onclick="openCategoryManager()">
+          <i class="fas fa-tags"></i> Manage Categories
+        </button>
         <button class="btn btn-primary" onclick="openAddModal()">
           <i class="fas fa-plus"></i> Add Item
         </button>
@@ -148,14 +170,14 @@
         </div>
         <div class="form-group">
           <label class="form-label">Category *</label>
-          <select class="form-select" id="f-category" onchange="syncPriceInputs()">
-            <option value="">Select category</option>
-            <option value="Coffee">Coffee</option>
-            <option value="Non-Coffee">Non Coffee</option>
-            <option value="Tea">Tea</option>
-            <option value="Smoothies">Smoothies</option>
-            <option value="Add On">Add On</option>
-          </select>
+          <div class="category-select-row">
+            <select class="form-select" id="f-category" onchange="syncPriceInputs()">
+              <option value="">Select category</option>
+            </select>
+            <button type="button" class="btn btn-secondary category-manage-inline" onclick="openCategoryManager()" title="Manage menu categories">
+              <i class="fas fa-tags"></i>
+            </button>
+          </div>
         </div>
       </div>
       <div class="form-group" id="single-price-row">
@@ -206,6 +228,33 @@
     </div>
   </div>
 </div>
+
+<!-- Category Manager Modal -->
+<div class="modal-overlay" id="category-modal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <div class="modal-title">Manage Menu Categories</div>
+      <button class="modal-close" onclick="closeModal('category-modal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-secondary);font-size:0.82rem;margin:0 0 14px;">
+        Categories are shared across the customer and staff menu pages. Categories with menu items cannot be deactivated.
+      </p>
+      <div class="category-create-row">
+        <input type="text" class="form-input" id="new-category-name" maxlength="60" placeholder="e.g. Seasonal Drinks" />
+        <button type="button" class="btn btn-primary" onclick="createMenuCategory()"><i class="fas fa-plus"></i> Add</button>
+      </div>
+      <div id="category-manager-message" class="category-manager-message" aria-live="polite"></div>
+      <div id="category-manager-list" class="category-manager-list">
+        <div class="empty-state">Loading categories...</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('category-modal')">Done</button>
+    </div>
+  </div>
+</div>
+
 
 <!-- Delete Confirm Modal -->
 <div class="modal-overlay" id="delete-modal">
