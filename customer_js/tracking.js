@@ -483,6 +483,26 @@ if (queueNumberHero) {
     paymentRows[1].innerHTML = `<span>Tax</span><span>${formatCurrency(order.tax)}</span>`;
     paymentRows[2].innerHTML = `<span>Total</span><span>${formatCurrency(order.total)}</span>`;
   }
+
+  const paymentMethodLabel = document.querySelector('.payment-method span');
+  if (paymentMethodLabel) {
+    const method = String(order.payment_method || '').toLowerCase();
+    const paymentDetails = order.payment_details || {};
+
+    if (method === 'fpx') {
+      paymentMethodLabel.textContent = paymentDetails.bank
+        ? `Paid with ${paymentDetails.bank} (FPX)`
+        : 'Paid with FPX';
+    } else if (method === 'ewallet') {
+      paymentMethodLabel.textContent = paymentDetails.ewallet
+        ? `Paid with ${paymentDetails.ewallet} (E-Wallet)`
+        : 'Paid with E-Wallet';
+    } else {
+      paymentMethodLabel.textContent = method
+        ? `Payment method: ${method.toUpperCase()}`
+        : 'Payment method unavailable';
+    }
+  }
 }
 
 function updateTrackingBanner(status) {
