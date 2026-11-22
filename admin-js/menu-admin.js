@@ -140,7 +140,7 @@ async function openCategoryManager() {
 
 async function createMenuCategory() {
   const input = document.getElementById('new-category-name');
-  const name = String(input?.value || '').trim().replace(/\\s+/g, ' ');
+  const name = String(input?.value || '').trim().replace(/\s+/g, ' ');
   if (!name) {
     setCategoryManagerMessage('Enter a category name first.', true);
     return;
@@ -178,7 +178,7 @@ async function renameMenuCategory(id) {
 
   const requestedName = window.prompt('Enter the new category name:', category.name);
   if (requestedName === null) return;
-  const name = requestedName.trim().replace(/\\s+/g, ' ');
+  const name = requestedName.trim().replace(/\s+/g, ' ');
   if (!name) {
     setCategoryManagerMessage('Category name cannot be empty.', true);
     return;
@@ -409,8 +409,12 @@ function renderCategoryFilters() {
 
   container.innerHTML = categoryOptions.map(cat => `
     <button class="filter-chip ${cat.value === activeCategory ? 'active' : ''}"
-            onclick='setCategory(${JSON.stringify(cat.value)})'>${escapeCategoryHtml(cat.label)}</button>
+            data-category="${escapeCategoryHtml(cat.value)}">${escapeCategoryHtml(cat.label)}</button>
   `).join('');
+
+  container.querySelectorAll('[data-category]').forEach(button => {
+    button.addEventListener('click', () => setCategory(button.dataset.category));
+  });
 }
 
 function setCategory(cat) {
