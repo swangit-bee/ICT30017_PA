@@ -18,9 +18,22 @@ function getAdminApiBaseUrl() {
 }
 
 async function sendWhatsAppNotification(payload) {
+  if (!window.supabaseClient?.auth) {
+    throw new Error('Supabase authentication is unavailable. Please reload the admin page.');
+  }
+
+  const { data: sessionData, error: sessionError } = await window.supabaseClient.auth.getSession();
+  const accessToken = sessionData?.session?.access_token;
+  if (sessionError || !accessToken) {
+    throw new Error('Your admin session is missing or expired. Please sign in again.');
+  }
+
   const response = await fetch(`${getAdminApiBaseUrl()}/admin-api/send-whatsapp`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${accessToken}`
+    },
     body: JSON.stringify(payload)
   });
   const data = await response.json().catch(() => ({}));
