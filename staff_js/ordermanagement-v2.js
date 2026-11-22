@@ -1297,7 +1297,7 @@ async function initializeOrderManagement() {
   }
 
   if (!(await waitForAllowedRole())) {
-    showError('Access denied: You need a staff account to view this page');
+    window.location.replace('Login.html');
     return;
   }
 
