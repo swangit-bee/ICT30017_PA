@@ -358,59 +358,33 @@ async function loadOrdersFromSupabase() {
     throw new Error('Supabase client is unavailable');
   }
 
-  try {
-    console.log('[Staff Orders] Loading orders through RPC...');
+  // The database intentionally exposes staff order data through this RPC.
+  // Do not fall back to direct table reads: authenticated has SELECT only
+  // and orders must remain protected by the database permission model.
+  const { data: rpcRows, error: rpcError } = await client.rpc('get_staff_orders');
 
-    const { data: rpcRows, error: rpcError } = await client.rpc('get_staff_orders');
-    if (!rpcError && Array.isArray(rpcRows)) {
-      const normalized = rpcRows.map(normalizeRpcOrder);
-      const split = splitOrdersBySchedule(normalized);
-     activeOrders = split.active;
-scheduledOrders = split.scheduled;
-
-console.log('[Staff Orders] Loaded from RPC:', {
-  active: activeOrders.length,
-  scheduled: scheduledOrders.length
-});
-
-renderAll();
-
-// Check urgent notifications immediately after loading
-checkPreparationTimeWarnings();
-
-return;
-    }
-
-    if (rpcError) {
-      console.warn('[Staff Orders] get_staff_orders RPC failed, falling back to table reads:', rpcError.message);
-    }
-
-    const [ordersResult, itemsResult] = await Promise.all([
-      client.from('orders').select('*').order('created_at', { ascending: false }),
-      client.from('order_items').select('*').order('created_at', { ascending: true })
-    ]);
-
-    if (ordersResult.error) throw ordersResult.error;
-    if (itemsResult.error) throw itemsResult.error;
-
-    const combined = mergeOrderRows(ordersResult.data, itemsResult.data);
-    const split = splitOrdersBySchedule(combined);
-    activeOrders = split.active;
-scheduledOrders = split.scheduled;
-
-console.log('[Staff Orders] Loaded from tables:', {
-  active: activeOrders.length,
-  scheduled: scheduledOrders.length
-});
-
-renderAll();
-
-// Check urgent notifications immediately after loading
-checkPreparationTimeWarnings();
-  } catch (error) {
-    console.error('[Staff Orders] Error loading orders:', error);
-    showError(`Failed to load orders: ${error.message}`);
+  if (rpcError) {
+    throw new Error(`Unable to load staff orders: ${rpcError.message}`);
   }
+
+  if (!Array.isArray(rpcRows)) {
+    throw new Error('The get_staff_orders RPC returned an unexpected response.');
+  }
+
+  const normalized = rpcRows.map(normalizeRpcOrder);
+  const split = splitOrdersBySchedule(normalized);
+  activeOrders = split.active;
+  scheduledOrders = split.scheduled;
+
+  renderAll();
+  checkPreparationTimeWarnings();
+
+  console.log('[Staff Orders] Loaded through secured RPC:', {
+    active: activeOrders.length,
+    scheduled: scheduledOrders.length
+  });
+
+  return normalized;
 }
 
 function renderScheduledOrders() {
@@ -670,34 +644,36 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
         return false;
     }
 
-    const normalizedMinutes = Math.max(
-        1,
-        Number.parseInt(newMinutes, 10) || 1
-    );
+    const parsedMinutes = Number(newMinutes);
+    if (!Number.isInteger(parsedMinutes) || parsedMinutes < 0 || parsedMinutes > 240) {
+        showError('Estimated preparation time must be between 0 and 240 minutes.');
+        return false;
+    }
 
-    // New countdown starts from NOW
-    const newReadyAt = new Date(
-        Date.now() + normalizedMinutes * 60 * 1000
-    ).toISOString();
-
-    console.log('[Staff Orders] RESETTING TIMER:', {
-        orderId: orderId,
-        newMinutes: normalizedMinutes,
-        newReadyAt: newReadyAt
-    });
+    const normalizedMinutes = parsedMinutes;
 
     try {
-        const { error } = await client
-            .from('orders')
-            .update({
-                estimated_minutes: normalizedMinutes,
-                estimated_ready_at: newReadyAt,
-                updated_at: new Date().toISOString()
-            })
-            .eq('id', Number(orderId));
+        // This RPC performs the update with staff/admin authorization inside Postgres.
+        // It also calculates estimated_ready_at using the database clock.
+        const { error } = await client.rpc('set_order_estimated_minutes', {
+            p_order_id: Number(orderId),
+            p_minutes: normalizedMinutes
+        });
 
         if (error) {
             throw error;
+        }
+
+        // Fetch the authoritative timestamp saved by Postgres after the update.
+        const { data: refreshedOrder, error: refreshError } = await client
+            .from('orders')
+            .select('estimated_minutes, estimated_ready_at')
+            .eq('id', Number(orderId))
+            .single();
+
+        // The orders SELECT policy allows staff/admin to read their order through RLS.
+        if (refreshError) {
+            throw refreshError;
         }
       // ==========================================
       // IMPORTANT: RESET WARNING STATE
@@ -728,8 +704,8 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
     currentStaffAlertOrderId = null;
 
         // Update current modal state
-        currentEstimatedMinutes = normalizedMinutes;
-        currentEstimatedReadyAt = newReadyAt;
+        currentEstimatedMinutes = Number(refreshedOrder.estimated_minutes);
+        currentEstimatedReadyAt = refreshedOrder.estimated_ready_at;
 
         syncEstimatedMinutesDisplay(
             currentEstimatedMinutes
@@ -779,6 +755,11 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
 async function increaseEstimatedMinutes() {
     if (!currentOrderId) return;
 
+    if (currentEstimatedMinutes >= 240) {
+        showToast('Estimated prep time cannot exceed 240 minutes');
+        return;
+    }
+
     const newMinutes =
         currentEstimatedMinutes + 1;
 
@@ -793,7 +774,7 @@ async function decreaseEstimatedMinutes() {
 
     if (currentEstimatedMinutes <= 1) {
         showToast(
-            'Estimated prep time cannot go below 1 minute'
+            'Estimated prep time cannot go below 0 minutes'
         );
         return;
     }
@@ -1199,8 +1180,9 @@ async function updateOrderStatus(orderId, newStatus) {
           throw new Error('Staff authentication session not found');
         }
 
+        const apiBase = String(window.MCOFFEE_API_BASE_URL || '').replace(/\/$/, '');
         const response = await fetch(
-          'http://localhost:8787/admin-api/notifications/order-ready',
+          `${apiBase}/admin-api/notifications/order-ready`,
           {
             method: 'POST',
             headers: {
