@@ -118,13 +118,18 @@ returns trigger
 language plpgsql
 set search_path = public
 as $
+declare
+  v_key text;
 begin
-  if lower(btrim(new.name)) = any (array[
-    'coffee', 'non-coffee', 'tea', 'ice blended',
-    'smoothies', 'special', 'new drinks', 'add on'
+  v_key := regexp_replace(lower(btrim(new.name)), '[^a-z0-9]', '', 'g');
+
+  if v_key = any (array[
+    'coffee', 'noncoffee', 'tea', 'iceblended',
+    'smoothies', 'special', 'newdrinks', 'addon'
   ]) then
     new.is_system := true;
   end if;
+
   return new;
 end;
 $;
@@ -137,9 +142,9 @@ execute function public.set_menu_category_system_flag();
 
 update public.menu_categories
 set is_system = true
-where lower(btrim(name)) = any (array[
-  'coffee', 'non-coffee', 'tea', 'ice blended',
-  'smoothies', 'special', 'new drinks', 'add on'
+where regexp_replace(lower(btrim(name)), '[^a-z0-9]', '', 'g') = any (array[
+  'coffee', 'noncoffee', 'tea', 'iceblended',
+  'smoothies', 'special', 'newdrinks', 'addon'
 ]);
 
 create or replace function public.set_menu_category_updated_at()
