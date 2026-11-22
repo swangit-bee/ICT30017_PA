@@ -10,7 +10,7 @@ let currentPage = 1;
 let pageSize = 12;
 let totalPages = 0;
 let totalCount = 0;
-let statusCounts = { all: 0, queued: 0, preparing: 0, ready: 0, completed: 0, cancelled: 0 };
+let statusCounts = { queued: 0, preparing: 0, ready: 0, completed: 0, cancelled: 0 };
 let searchRefreshTimeout = null;
 
 const ORDER_STATUSES = ['queued', 'preparing', 'ready', 'completed', 'cancelled'];
@@ -77,11 +77,11 @@ async function loadOrdersFromSupabase() {
       p_search: search || null,
       p_status: activeTab === 'all' ? null : activeTab
     }),
-    ...['all', ...ORDER_STATUSES].map(status => client.rpc('get_staff_orders', {
+    ...ORDER_STATUSES.map(status => client.rpc('get_staff_orders', {
       p_page: 1,
       p_page_size: 1,
       p_search: null,
-      p_status: status === 'all' ? null : status
+      p_status: status
     }))
   ]);
   if (pageResponse.error) throw pageResponse.error;
@@ -97,7 +97,7 @@ async function loadOrdersFromSupabase() {
     total_pages: Array.isArray(data) && data.length ? 1 : 0
   };
 
-  ['all', ...ORDER_STATUSES].forEach((status, index) => {
+  ORDER_STATUSES.forEach((status, index) => {
     const countData = countResponses[index].data;
     statusCounts[status] = Number(countData?.total_count ?? (Array.isArray(countData) ? countData.length : 0));
   });
@@ -153,7 +153,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 // ── Stats Pills ────────────────────────────────
 function renderStats() {
   const cards = [
-    { status: 'all', label: 'All Orders', color: 'var(--green-accent)' },
     { status: 'queued', label: 'Queued', color: 'var(--warning)' },
     { status: 'preparing', label: 'Preparing', color: 'var(--info)' },
     { status: 'ready', label: 'Ready', color: 'var(--success)' },
@@ -173,7 +172,7 @@ function renderStats() {
 
 // ── Tab ────────────────────────────────────────
 function setTab(tab) {
-  activeTab = tab;
+  activeTab = activeTab === tab ? 'all' : tab;
   currentPage = 1;
   renderStats();
   loadOrdersFromSupabase().catch(error => showToast(`Unable to load orders: ${error.message}`, 'error'));
