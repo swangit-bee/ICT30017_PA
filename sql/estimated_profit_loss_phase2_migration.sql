@@ -46,23 +46,70 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $$
-declare v_cost numeric(10,2);
+as $
+declare
+  v_base_cost numeric(10,2);
+  v_addon_cost numeric(10,2) := 0;
+  v_option_name text;
+  v_match_count integer;
+  v_option_cost numeric(10,2);
+  v_cost_complete boolean := true;
 begin
+  -- A historical line is costed only when its base item and every selected
+  -- paid/free add-on have a configured unit cost. Never assume missing costs are zero.
   if new.menu_item_id is null then
     return new;
   end if;
-  select mc.cost_price into v_cost
+
+  select mc.cost_price
+    into v_base_cost
   from public.menu_costs mc
   where mc.menu_item_id = new.menu_item_id;
-  if v_cost is not null then
+
+  if v_base_cost is null then
+    return new;
+  end if;
+
+  -- Customer checkout stores customisations as options.milk (text) and
+  -- options.addons (text array). Resolve them to Add On menu rows by exact
+  -- case-insensitive name because the current cart payload does not send IDs.
+  for v_option_name in
+    select nullif(btrim(new.options->>'milk'), '')
+    where nullif(btrim(new.options->>'milk'), '') is not null
+    union all
+    select nullif(btrim(value), '')
+    from jsonb_array_elements_text(
+      case
+        when jsonb_typeof(new.options->'addons') = 'array' then new.options->'addons'
+        else '[]'::jsonb
+      end
+    ) as addon(value)
+    where nullif(btrim(value), '') is not null
+  loop
+    select count(*)::integer, min(mc.cost_price)
+      into v_match_count, v_option_cost
+    from public.menu m
+    join public.menu_costs mc on mc.menu_item_id = m.id
+    where lower(btrim(m.category)) = 'add on'
+      and lower(btrim(m.name)) = lower(btrim(v_option_name));
+
+    if v_match_count <> 1 or v_option_cost is null then
+      v_cost_complete := false;
+      exit;
+    end if;
+
+    v_addon_cost := v_addon_cost + v_option_cost;
+  end loop;
+
+  if v_cost_complete then
     insert into public.order_item_costs(order_item_id,menu_item_id,cost_price)
-    values(new.id,new.menu_item_id,v_cost)
+    values(new.id,new.menu_item_id,round(v_base_cost + v_addon_cost, 2))
     on conflict(order_item_id) do nothing;
   end if;
+
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists trg_finance_capture_order_item_cost on public.order_items;
 create trigger trg_finance_capture_order_item_cost
@@ -223,18 +270,23 @@ declare
   v_expenses numeric(12,2);
   v_item_count bigint;
   v_costed_count bigint;
+  v_start_utc timestamptz;
+  v_end_utc timestamptz;
 begin
   perform public.finance_assert_admin();
   if p_start is null or p_end is null or p_start > p_end then
     raise exception 'A valid start and end date are required';
   end if;
 
+  v_start_utc := p_start::timestamp at time zone 'Asia/Kuching';
+  v_end_utc := (p_end + 1)::timestamp at time zone 'Asia/Kuching';
+
   select coalesce(sum(o.total),0)
     into v_revenue
   from public.orders o
   where o.status = 'completed'
-    and o.created_at >= p_start::timestamptz
-    and o.created_at < (p_end + 1)::timestamptz;
+    and o.created_at >= v_start_utc
+    and o.created_at < v_end_utc;
 
   select count(*), count(c.order_item_id), coalesce(sum(c.cost_price * oi.quantity),0)
     into v_item_count, v_costed_count, v_cogs
@@ -242,13 +294,14 @@ begin
   join public.order_items oi on oi.order_id = o.id
   left join public.order_item_costs c on c.order_item_id = oi.id
   where o.status = 'completed'
-    and o.created_at >= p_start::timestamptz
-    and o.created_at < (p_end + 1)::timestamptz;
+    and o.created_at >= v_start_utc
+    and o.created_at < v_end_utc;
 
   select coalesce(sum(e.amount),0)
     into v_expenses
   from public.operating_expenses e
-  where e.expense_date between p_start and p_end;
+  where e.expense_date between p_start and p_end
+    and e.category <> 'Ingredients';
 
   return jsonb_build_object(
     'completed_order_value', round(v_revenue,2),
@@ -361,6 +414,61 @@ begin
 end;
 $$;
 
+create or replace function public.finance_update_expense(
+  p_expense_id bigint,
+  p_expense_date date,
+  p_category text,
+  p_description text,
+  p_amount numeric
+)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+begin
+  perform public.finance_assert_admin();
+  if p_expense_id is null or p_expense_date is null
+    or p_category not in ('Ingredients','Utilities','Rent','Staff Wages','Packaging','Marketing','Maintenance','Other')
+    or nullif(btrim(p_description),'') is null
+    or p_amount is null or p_amount <= 0 then
+    raise exception 'Please provide a valid expense ID, date, category, description and positive amount';
+  end if;
+
+  update public.operating_expenses
+  set expense_date = p_expense_date,
+      category = p_category,
+      description = btrim(p_description),
+      amount = round(p_amount,2),
+      updated_at = now()
+  where id = p_expense_id;
+
+  if not found then raise exception 'Expense not found'; end if;
+end;
+$;
+
+create or replace function public.finance_get_expense_breakdown(p_start date, p_end date)
+returns table(category text, expense_count bigint, amount numeric)
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+begin
+  perform public.finance_assert_admin();
+  if p_start is null or p_end is null or p_start > p_end then
+    raise exception 'A valid start and end date are required';
+  end if;
+
+  return query
+  select e.category, count(*)::bigint, round(sum(e.amount),2)
+  from public.operating_expenses e
+  where e.expense_date between p_start and p_end
+    and e.category <> 'Ingredients'
+  group by e.category
+  order by sum(e.amount) desc, e.category;
+end;
+$;
+
 -- Restrict execution explicitly. SECURITY DEFINER RPCs perform their own
 -- active-admin check; no finance table grants are given to browser roles.
 revoke all on function public.finance_assert_admin() from public, anon, authenticated;
@@ -371,6 +479,8 @@ revoke all on function public.finance_save_menu_cost(text,numeric) from public, 
 revoke all on function public.finance_list_expenses(date,date) from public, anon, authenticated;
 revoke all on function public.finance_save_expense(date,text,text,numeric) from public, anon, authenticated;
 revoke all on function public.finance_delete_expense(bigint) from public, anon, authenticated;
+revoke all on function public.finance_update_expense(bigint,date,text,text,numeric) from public, anon, authenticated;
+revoke all on function public.finance_get_expense_breakdown(date,date) from public, anon, authenticated;
 
 grant execute on function public.finance_get_report(date,date) to authenticated;
 grant execute on function public.finance_get_menu_costs() to authenticated;
@@ -378,6 +488,8 @@ grant execute on function public.finance_save_menu_cost(text,numeric) to authent
 grant execute on function public.finance_list_expenses(date,date) to authenticated;
 grant execute on function public.finance_save_expense(date,text,text,numeric) to authenticated;
 grant execute on function public.finance_delete_expense(bigint) to authenticated;
+grant execute on function public.finance_update_expense(bigint,date,text,text,numeric) to authenticated;
+grant execute on function public.finance_get_expense_breakdown(date,date) to authenticated;
 
 commit;
 
