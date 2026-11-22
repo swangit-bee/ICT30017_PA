@@ -117,7 +117,7 @@ create or replace function public.set_menu_category_system_flag()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $body$
 declare
   v_key text;
 begin
@@ -132,7 +132,7 @@ begin
 
   return new;
 end;
-$;
+$body$;
 
 drop trigger if exists trg_menu_categories_system_flag on public.menu_categories;
 create trigger trg_menu_categories_system_flag
@@ -151,7 +151,7 @@ create or replace function public.set_menu_category_updated_at()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $body$
 begin
   new.name := btrim(new.name);
 
@@ -166,7 +166,7 @@ begin
   new.updated_at := now();
   return new;
 end;
-$$;
+$body$;
 
 drop trigger if exists trg_menu_categories_updated_at on public.menu_categories;
 create trigger trg_menu_categories_updated_at
