@@ -407,14 +407,26 @@ window.removeAddon = function(index, addonName) {
       addon => addon !== addonName
     );
 
-  const addonPrice =
-    addonPrices[addonName] || 0;
+  const addonPrice = Number(
+    item.addon_prices?.[addonName] ?? addonPrices[addonName] ?? 0
+  );
 
-  item.price =
-    Math.max(
-      0,
-      item.price - addonPrice
+  const removedAddonId = item.addon_id_map?.[addonName];
+  if (removedAddonId != null && Array.isArray(item.addon_ids)) {
+    item.addon_ids = item.addon_ids.filter(
+      id => String(id) !== String(removedAddonId)
     );
+  }
+
+  if (item.addon_id_map) {
+    delete item.addon_id_map[addonName];
+  }
+
+  if (item.addon_prices) {
+    delete item.addon_prices[addonName];
+  }
+
+  item.price = Math.max(0, Number(item.price || 0) - addonPrice);
 
   saveCart();
 
