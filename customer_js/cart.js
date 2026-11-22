@@ -590,7 +590,7 @@ async function handleContactContinue() {
       try {
         const apiBase = document.querySelector('meta[name="admin-api-base-url"]')?.content?.trim()
           || 'http://127.0.0.1:8787';
-        const notifyResponse = await fetch(`${apiBase.replace(/\\/$/, '')}/admin-api/send-whatsapp`, {
+        const notifyResponse = await fetch(`${apiBase.replace(/\/$/, '')}/admin-api/send-whatsapp`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
