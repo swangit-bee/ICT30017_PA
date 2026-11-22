@@ -81,7 +81,7 @@ function renderExpenses(rows) {
   body.innerHTML = rows.map(row => `
     <tr>
       <td>${esc(row.expense_date)}</td>
-      <td>${esc(row.category)}</td>
+      <td>${row.category === 'Ingredients' ? 'Ingredients (not included in operating expenses)' : esc(row.category)}</td>
       <td>${esc(row.description)}</td>
       <td>${rm(row.amount)}</td>
       <td>
