@@ -429,7 +429,7 @@ as $
 begin
   perform public.finance_assert_admin();
   if p_expense_id is null or p_expense_date is null
-    or p_category not in ('Ingredients','Utilities','Rent','Staff Wages','Packaging','Marketing','Maintenance','Other')
+    or p_category not in ('Utilities','Rent','Staff Wages','Packaging','Marketing','Maintenance','Other')
     or nullif(btrim(p_description),'') is null
     or p_amount is null or p_amount <= 0 then
     raise exception 'Please provide a valid expense ID, date, category, description and positive amount';
