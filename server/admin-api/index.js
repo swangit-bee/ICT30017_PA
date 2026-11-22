@@ -144,7 +144,7 @@ function formatWhatsAppNumber(value) {
   if (!/^1\d{8,9}$/.test(digits)) {
     throw new Error('Enter a valid Malaysian mobile number, e.g. 0123456789');
   }
-  return \`whatsapp:+60\${digits}\`;
+  return `whatsapp:+60${digits}`;
 }
 
 async function requireAdmin(req, res, next) {
