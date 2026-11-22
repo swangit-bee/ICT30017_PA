@@ -10,9 +10,9 @@ let pendingRejectId = null;
 const STORAGE_KEY = 'bulk_order_requests';
 function getAdminApiBaseUrl() {
   const configured = document.querySelector('meta[name="admin-api-base-url"]')?.content?.trim();
-  if (configured) return configured.replace(/\\/$/, '');
+  if (configured) return configured.replace(/\/$/, '');
   if (window.location?.origin && window.location.origin !== 'null' && !window.location.origin.startsWith('file:')) {
-    return window.location.origin.replace(/\\/$/, '');
+    return window.location.origin.replace(/\/$/, '');
   }
   return 'http://127.0.0.1:8787';
 }
