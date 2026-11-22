@@ -250,7 +250,8 @@ body.sidebar-mobile-open {
 
   .hamburger-btn { display: flex; }
 
-  .main-content { margin-left: 0; }
+  /* Override the desktop sidebar offset on mobile. The sidebar becomes an off-canvas drawer. */
+  .has-sidebar .main-content { margin-left: 0; }
   .page-header {
     height: auto;
     padding: 12px 16px;
