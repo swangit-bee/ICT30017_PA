@@ -145,7 +145,7 @@ function getDefaultEstimatedMinutes(order) {
 function normalizeEstimatedMinutes(value, order) {
   const minutes = Number.parseInt(value, 10);
 
-  if (Number.isFinite(minutes) && minutes >= 1) {
+  if (Number.isInteger(minutes) && minutes >= 0 && minutes <= 240) {
     return minutes;
   }
 
@@ -399,14 +399,14 @@ function renderScheduledOrders() {
   }
 
   scheduledOrders.forEach(order => {
-    const itemsText = (order.items || []).map(item => `${item.name} x${item.quantity}`).join(', ');
+    const itemsText = (order.items || []).map(item => `${escapeHtml(item.name || 'Item')} x${escapeHtml(item.quantity ?? 1)}`).join(', ');
     const row = document.createElement('tr');
 
     row.innerHTML = `
-      <td style="font-weight:600;">#${order.order_number || order.id} </td>
+      <td style="font-weight:600;">#${escapeHtml(order.order_number || order.id)} </td>
       <td>${itemsText || '-'}</td>
       <td>${formatScheduledTime(order.pickup_time)}</td>
-      <td><span class="status-badge-small">${String(order.status || '').toUpperCase()}</span></td>
+      <td><span class="status-badge-small">${escapeHtml(String(order.status || '').toUpperCase())}</span></td>
       <td><button class="view-order-btn" data-id="${order.id}">View</button></td>
     `;
 
@@ -550,7 +550,7 @@ function renderActiveOrdersWithSearch() {
     card.className = `order-card ${order.status === 'ready' ? 'ready-glow' : ''}`;
     card.style.cursor = 'pointer';
     
-    const itemsList = (order.items || []).map(item => `${item.name} x${item.quantity}`).join(', ');
+    const itemsList = (order.items || []).map(item => `${escapeHtml(item.name || 'Item')} x${escapeHtml(item.quantity ?? 1)}`).join(', ');
     
     const orderIdDisplay = `${order.order_number || order.id}`;
     const highlightedOrderId = highlightText(orderIdDisplay, currentSearchQuery);
@@ -560,15 +560,15 @@ function renderActiveOrdersWithSearch() {
       <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px;gap:12px;">
         <div>
           <div style="font-weight:600;font-size:16px;">Order #${highlightedOrderId}</div>
-          <div style="font-size:14px;color:#666;">Queue: ${order.queue_number || '-'}</div>
+          <div style="font-size:14px;color:#666;">Queue: ${escapeHtml(order.queue_number ?? '-')}</div>
         </div>
         <div style="background:${getStatusColor(order.status)};color:white;padding:4px 12px;border-radius:4px;font-size:12px;font-weight:600;">
-          ${(order.status || '').toUpperCase()}
+          ${escapeHtml(String(order.status || '').toUpperCase())}
         </div>
       </div>
       <div style="font-size:13px;color:#666;margin-bottom:8px;">
         <div><strong>Customer:</strong> ${highlightedCustomerName}</div>
-        <div><strong>Email:</strong> ${order.customer_email || '-'}</div>
+        <div><strong>Email:</strong> ${escapeHtml(order.customer_email || '-')}</div>
         <div><strong>Items:</strong> ${itemsList || '-'}</div>
       </div>
       <div style="font-size:12px;color:#999;">
@@ -611,20 +611,20 @@ syncEstimatedMinutesDisplay(
 
   const itemsHtml = (order.items || []).map(item => `
     <div style="padding:10px 0;border-bottom:1px solid rgba(0,0,0,0.08);">
-      <div style="font-weight:600;">${item.name} x${item.quantity}</div>
-      <div style="font-size:12px;color:#666;">${formatItemModifiers(item.options)}</div>
+      <div style="font-weight:600;">${escapeHtml(item.name || 'Item')} x${escapeHtml(item.quantity ?? 1)}</div>
+      <div style="font-size:12px;color:#666;">${escapeHtml(formatItemModifiers(item.options))}</div>
     </div>
   `).join('');
 
   modalBody.innerHTML = `
     <div style="display:grid;gap:10px;">
-      <div><strong>Order:</strong> #${order.order_number || order.id}</div>
-      <div><strong>Customer:</strong> ${order.customer_name || '-'}</div>
-      <div><strong>Email:</strong> ${order.customer_email || '-'}</div>
-      <div><strong>Phone:</strong> ${order.customer_phone || '-'}</div>
-      <div><strong>Status:</strong> ${String(order.status || '-').toUpperCase()}</div>
+      <div><strong>Order:</strong> #${escapeHtml(order.order_number || order.id)}</div>
+      <div><strong>Customer:</strong> ${escapeHtml(order.customer_name || '-')}</div>
+      <div><strong>Email:</strong> ${escapeHtml(order.customer_email || '-')}</div>
+      <div><strong>Phone:</strong> ${escapeHtml(order.customer_phone || '-')}</div>
+      <div><strong>Status:</strong> ${escapeHtml(String(order.status || '-').toUpperCase())}</div>
       <div><strong>Estimated prep time:</strong> <span id="orderEstimatedMinutes">${currentEstimatedMinutes} mins</span></div>
-      <div><strong>Pickup:</strong> ${order.pickup_mode || '-'} ${order.pickup_time ? `(${new Date(order.pickup_time).toLocaleString()})` : ''}</div>
+      <div><strong>Pickup:</strong> ${escapeHtml(order.pickup_mode || '-')} ${order.pickup_time ? `(${escapeHtml(new Date(order.pickup_time).toLocaleString())})` : ''}</div>
     </div>
     <div style="margin-top:16px;">
       <h4 style="margin:0 0 8px;">Items</h4>
@@ -633,6 +633,12 @@ syncEstimatedMinutesDisplay(
   `;
 
   setModalActionSelection(order.status);
+
+  const status = String(order.status || '').toLowerCase();
+  if (modalPreparingBtn) modalPreparingBtn.disabled = status !== 'queued';
+  if (modalReadyBtn) modalReadyBtn.disabled = status !== 'preparing';
+  if (modalCompletedBtn) modalCompletedBtn.disabled = status !== 'ready';
+
   modal.style.display = 'flex';
 }
 
@@ -772,10 +778,8 @@ async function increaseEstimatedMinutes() {
 async function decreaseEstimatedMinutes() {
     if (!currentOrderId) return;
 
-    if (currentEstimatedMinutes <= 1) {
-        showToast(
-            'Estimated prep time cannot go below 0 minutes'
-        );
+    if (currentEstimatedMinutes <= 0) {
+        showToast('Estimated prep time cannot go below 0 minutes');
         return;
     }
 
@@ -1180,7 +1184,9 @@ async function updateOrderStatus(orderId, newStatus) {
           throw new Error('Staff authentication session not found');
         }
 
-        const apiBase = String(window.MCOFFEE_API_BASE_URL || '').replace(/\/$/, '');
+        const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+        const defaultApiBase = isLocalHost ? 'http://localhost:8787' : window.location.origin;
+        const apiBase = String(window.MCOFFEE_API_BASE_URL || defaultApiBase).replace(/\/$/, '');
         const response = await fetch(
           `${apiBase}/admin-api/notifications/order-ready`,
           {
@@ -1250,8 +1256,12 @@ function subscribeToRealtime() {
 
   realtimeChannel = client
     .channel('staff-orders-live')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => loadOrdersFromSupabase())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'order_items' }, () => loadOrdersFromSupabase())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+      loadOrdersFromSupabase().catch(error => showError(`Unable to refresh orders: ${error.message}`));
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'order_items' }, () => {
+      loadOrdersFromSupabase().catch(error => showError(`Unable to refresh order items: ${error.message}`));
+    })
     .subscribe();
 }
 
