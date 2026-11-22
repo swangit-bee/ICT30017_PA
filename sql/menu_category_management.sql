@@ -90,8 +90,8 @@ grant usage, select on sequence public.menu_categories_id_seq to authenticated;
 
 -- Seed the known menu structure, then include any other legacy category
 -- values already used by menu items. Never overwrite an existing category.
-insert into public.menu_categories (name, display_order)
-select category_name, category_order
+insert into public.menu_categories (name, display_order, is_system)
+select category_name, category_order, true
 from (values
   ('Coffee', 10),
   ('Non-Coffee', 20),
@@ -99,7 +99,8 @@ from (values
   ('Ice Blended', 40),
   ('Smoothies', 50),
   ('Special', 60),
-  ('Add On', 90)
+  ('Add On', 90),
+  ('New Drinks', 70)
 ) as seed(category_name, category_order)
 where exists (
   select 1 from public.menu m where m.category = seed.category_name
@@ -112,11 +113,40 @@ from public.menu m
 where nullif(btrim(m.category), '') is not null
 on conflict (name) do nothing;
 
+create or replace function public.set_menu_category_system_flag()
+returns trigger
+language plpgsql
+set search_path = public
+as $
+begin
+  if lower(btrim(new.name)) = any (array[
+    'coffee', 'non-coffee', 'tea', 'ice blended',
+    'smoothies', 'special', 'new drinks', 'add on'
+  ]) then
+    new.is_system := true;
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists trg_menu_categories_system_flag on public.menu_categories;
+create trigger trg_menu_categories_system_flag
+before insert or update of name on public.menu_categories
+for each row
+execute function public.set_menu_category_system_flag();
+
+update public.menu_categories
+set is_system = true
+where lower(btrim(name)) = any (array[
+  'coffee', 'non-coffee', 'tea', 'ice blended',
+  'smoothies', 'special', 'new drinks', 'add on'
+]);
+
 create or replace function public.set_menu_category_updated_at()
 returns trigger
 language plpgsql
 set search_path = public
-as $$
+as $
 begin
   new.name := btrim(new.name);
 
