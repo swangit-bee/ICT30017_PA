@@ -78,7 +78,7 @@ async function fetchUserRole(userId) {
     window.currentUser.employee = data;
     window.supabaseAuthenticated = true;
 
-    if (!['active', 'approved'].includes(status)) {
+    if (status !== 'active') {
       window.currentUser.role = 'inactive';
     }
 
@@ -99,14 +99,26 @@ function resolveAuthReadyOnce() {
   if (resolveSupabaseAuthReady) resolveSupabaseAuthReady();
 }
 
-supabaseClient.auth.onAuthStateChange(async (event, session) => {
+function scheduleEmployeeRoleLookup(user) {
+  window.currentUser = user;
+  window.supabaseAuthenticated = true;
+
+  // Run after the auth callback returns. Supabase advises against making
+  // additional Supabase calls while its onAuthStateChange callback is running.
+  setTimeout(async () => {
+    try {
+      await fetchUserRole(user.id);
+    } finally {
+      resolveAuthReadyOnce();
+    }
+  }, 0);
+}
+
+supabaseClient.auth.onAuthStateChange((event, session) => {
   console.info(`[Supabase] Auth state changed. Event: ${event}`);
 
   if (session?.user && event !== 'SIGNED_OUT') {
-    window.currentUser = session.user;
-    window.supabaseAuthenticated = true;
-    await fetchUserRole(session.user.id);
-    resolveAuthReadyOnce();
+    scheduleEmployeeRoleLookup(session.user);
     return;
   }
 
