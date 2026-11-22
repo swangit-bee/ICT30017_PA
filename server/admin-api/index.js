@@ -169,9 +169,6 @@ const twilioConfig = {
   accountSid: process.env.TWILIO_ACCOUNT_SID,
   authToken: process.env.TWILIO_AUTH_TOKEN,
   from: process.env.TWILIO_WHATSAPP_FROM,
-  bulkApprovedTemplateSid: process.env.TWILIO_BULK_APPROVED_TEMPLATE_SID,
-  bulkRejectedTemplateSid: process.env.TWILIO_BULK_REJECTED_TEMPLATE_SID,
-  bulkStatusBaseUrl: (process.env.BULK_STATUS_BASE_URL || '').replace(/\/$/, '')
 };
 
 app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
@@ -220,57 +217,39 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
         to,
         body
       });
-    } else {
-      const templateSid = notification_type === 'bulk_approved'
-        ? twilioConfig.bulkApprovedTemplateSid
-        : twilioConfig.bulkRejectedTemplateSid;
-
-      const envName = notification_type === 'bulk_approved'
-        ? 'TWILIO_BULK_APPROVED_TEMPLATE_SID'
-        : 'TWILIO_BULK_REJECTED_TEMPLATE_SID';
-
-      if (!templateSid || !/^HX[0-9a-fA-F]{32}$/.test(templateSid)) {
-        return res.status(503).json({
-          error: `Set ${envName} to the matching approved WhatsApp Content Template SID.`
-        });
-      }
-
-      // Keep the variable order consistent with the approved templates already
-      // referenced by the legacy Supabase function:
-      // approved: {{1}} customer name, {{2}} bulk-status URL
-      // rejected: {{1}} customer name, {{2}} reference, {{3}} rejection reason
-      if (notification_type === 'bulk_approved') {
-        let statusUrl;
-        try {
-          statusUrl = new URL(twilioConfig.bulkStatusBaseUrl);
-        } catch {
-          return res.status(503).json({
-            error: 'Set BULK_STATUS_BASE_URL to the public HTTPS URL of the customer bulk-status page.'
-          });
-        }
-        if (statusUrl.protocol !== 'https:' || ['localhost', '127.0.0.1'].includes(statusUrl.hostname)) {
-          return res.status(503).json({
-            error: 'BULK_STATUS_BASE_URL must be a public HTTPS URL that the customer can open.'
-          });
-        }
-      }
-
-      const contentVariables = notification_type === 'bulk_approved'
-        ? {
-            '1': customer_name || 'Customer',
-            '2': `${twilioConfig.bulkStatusBaseUrl}/bulk-status.html?ref=${encodeURIComponent(reference)}`
-          }
-        : {
-            '1': customer_name || 'Customer',
-            '2': reference,
-            '3': reason || 'No reason provided'
-          };
+    } else if (notification_type === 'bulk_approved') {
+      // Plain-text messages are suitable for Sandbox testing only while the
+      // customer's WhatsApp 24-hour customer-service window is open.
+      const body = [
+        `Good news, ${customer_name || 'Customer'}!`,
+        '',
+        `Your Bulk Order ${reference} has been APPROVED by M Coffee.`,
+        pickup_date ? `Pickup Date: ${pickup_date}` : null,
+        'Please proceed to payment to confirm your order.',
+        '',
+        'Thank you for choosing M Coffee!'
+      ].filter(Boolean).join('\\n');
 
       message = await client.messages.create({
         from: twilioConfig.from,
         to,
-        contentSid: templateSid,
-        contentVariables: JSON.stringify(contentVariables)
+        body
+      });
+    } else {
+      // Plain-text rejection notification for Sandbox testing.
+      const body = [
+        `Hi ${customer_name || 'Customer'},`,
+        '',
+        `Unfortunately, your Bulk Order ${reference} has been REJECTED by M Coffee.`,
+        `Reason: ${reason || 'No reason provided'}`,
+        '',
+        'Please contact us for more details.'
+      ].join('\\n');
+
+      message = await client.messages.create({
+        from: twilioConfig.from,
+        to,
+        body
       });
     }
 
