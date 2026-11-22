@@ -349,17 +349,66 @@ async function deleteMenuItemFromSupabase(itemId) {
   }
 }
 
-// Initialize menu and shared category data from Supabase.
-function initializeMenu() {
-  const checkAuthAndLoad = () => {
-    if (!window.supabaseAuthenticated) {
-      console.info('[Menu] Waiting for authentication...');
-      setTimeout(checkAuthAndLoad, 200);
-      return;
-    }
+// Verify the real Supabase session and employee role before allowing menu writes.
+async function requireAdminMenuAccess() {
+  if (window.supabaseAuthReady) {
+    await window.supabaseAuthReady;
+  }
 
-    console.info('[Menu] ✓ Authenticated. Loading menu and categories from Supabase...');
-    loadData('menu', MOCK.menuItems, async data => {
+  const client = window.supabaseClient || window.supabase;
+  if (!client?.auth) {
+    throw new Error('Supabase authentication is unavailable. Reload the page and sign in again.');
+  }
+
+  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  if (sessionError) throw sessionError;
+
+  const session = sessionData?.session;
+  if (!session?.user) {
+    window.supabaseAuthenticated = false;
+    window.currentUser = null;
+    throw new Error('Your admin session has expired. Please sign in again.');
+  }
+
+  // Always verify the role against the database. Do not trust cached role data.
+  const { data: employee, error: employeeError } = await client
+    .from('employees')
+    .select('role, status')
+    .eq('auth_id', session.user.id)
+    .maybeSingle();
+
+  if (employeeError) throw employeeError;
+
+  if (
+    String(employee?.role || '').toLowerCase() !== 'admin'
+    || String(employee?.status || '').toLowerCase() !== 'active'
+  ) {
+    throw new Error('This account does not have active admin access to Menu Management.');
+  }
+
+  window.currentUser = { ...session.user, role: 'admin' };
+  window.supabaseAuthenticated = true;
+  return session.user;
+}
+
+// Initialize menu and shared category data only after real admin authorization.
+async function initializeMenu() {
+  createSidebar('menu');
+  setHeaderDate();
+
+  try {
+    await requireAdminMenuAccess();
+  } catch (error) {
+    console.error('[Menu] Admin authorization failed:', error);
+    showToast(error.message || 'Admin authorization failed. Please sign in again.', 'error');
+    if (!window.supabaseClient?.auth || !(await window.supabaseClient.auth.getSession()).data?.session) {
+      window.location.href = 'Login.html';
+    }
+    return;
+  }
+
+  console.info('[Menu] ✓ Admin verified. Loading menu and categories from Supabase...');
+  loadData('menu', MOCK.menuItems, async data => {
       menuItems = normalizeMenuCollection(data);
       console.info(`[Menu] ✓ Menu loaded: ${menuItems.length} items`);
 
@@ -392,17 +441,10 @@ function initializeMenu() {
         renderCategoryFilters();
         renderCategoryManagerList();
       });
-    });
-  };
-
-  checkAuthAndLoad();
+  });
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  createSidebar('menu');
-  setHeaderDate();
-  initializeMenu();
-});
+document.addEventListener('DOMContentLoaded', initializeMenu);
 
 // ── Category Filter Chips ──
 function renderCategoryFilters() {
