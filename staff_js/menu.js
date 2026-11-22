@@ -219,7 +219,7 @@ function renderMenu() {
                 <div class="menu-header">
                     <span class="menu-name">${item.name}</span>
                 </div>
-                <div class="menu-category" style="font-size:12px;color:#666;margin:4px 0;">${item.category || ''}</div>
+                <div class="menu-category" style="font-size:12px;color:#666;margin:4px 0;">${escapeMenuText(item.category || '')}</div>
                 ${item.description ? `<div class="menu-desc" style="font-size:13px;color:#555;margin:8px 0;">${item.description}</div>` : ''}
                 <div class="menu-stock">
                     <span>${available ? 'Available' : 'Out of Stock'}</span>
