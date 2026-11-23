@@ -4,11 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smart M Coffee - Order Management</title>
-    <link rel="icon" type="image/png" href="assets/images/Mcafe_logo.png?v=20260524">
-    <link rel="stylesheet" href="staff_css/staff-common.css">
-    <link rel="stylesheet" href="staff_css/stafforder.css">
+    <link rel="stylesheet" href="staff_css/staff.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 </head>
 <body>
     <div class="sidebar">
@@ -17,32 +14,28 @@
                 <img src="images/Mcafe_logo.png" alt="Smart M Coffee" class="logo-image" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                 <span class="logo-fallback" style="display: none;">☕</span>
             </div>
-            <div class="logo-name"> M Coffee</div>
+            <div class="logo-name">SMART M COFFEE</div>
             <div class="logo-sub">Staff Dashboard</div>
         </div>
         
-      <div class="sidebar-nav">
-    <div class="nav-section-label">MAIN MENU</div>
-    <a href="staff-ordermanagement.html" class="nav-item active">
-        <i class="material-icons nav-icon">assignment_turned_in</i>
-        <span>Order Management</span>
-    </a>
-    <a href="staff-menu.html" class="nav-item">
-        <i class="material-icons nav-icon">restaurant</i>
-        <span>Menu Management</span>
-    </a>
-    <a href="staff-completedorders.html" class="nav-item">
-        <i class="material-icons nav-icon">history</i>
-        <span>Completed Orders</span>
-    </a>
-</div>
+        <div class="sidebar-nav">
+            <div class="nav-section-label">MAIN</div>
+            <a href="ordermanagement.html" class="nav-item active">
+                <div class="nav-icon">📋</div>
+                <span>Order Management</span>
+            </a>
+            <a href="menu.html" class="nav-item">
+                <div class="nav-icon">🍔</div>
+                <span>Menu Management</span>
+            </a>
+        </div>
         
         <div class="sidebar-footer">
             <div class="sidebar-user">
                 <div class="sidebar-user-avatar" id="staffAvatar">👩‍🍳</div>
                 <div>
-                    <div class="sidebar-user-name" id="staffName">Staff Member</div>
-                    <div class="sidebar-user-role" id="staffRole">Loading...</div>
+                    <div class="sidebar-user-name" id="staffName">Sarah Johnson</div>
+                    <div class="sidebar-user-role" id="staffRole">Barista</div>
                 </div>
             </div>
         </div>
@@ -50,10 +43,7 @@
 
     <div class="main-content">
         <div class="top-header">
-            <div class="header-copy">
-                <div class="page-title">Order Management</div>
-                <div class="page-subtitle">Manage Live Order</div>
-            </div>
+            <div class="page-title">Order Management</div>
             <div class="header-right">
                 <div class="clock" id="clock"></div>
                 <div class="notification-icon"></div>
@@ -61,11 +51,9 @@
         </div>
 
         <div class="content-area">
-            <div id="errorMessage" style="display:none; background:#f44336; color:white; padding:16px; border-radius:4px; margin-bottom:16px;"></div>
-            
             <div class="section-header">
                 <h2>Scheduled Orders</h2>
-                
+                <span style="font-size: 13px; color: #7A8A7A;">Orders waiting for admin approval or ready to accept</span>
             </div>
             <div class="queue-table">
                 <table>
@@ -82,23 +70,11 @@
                 </table>
             </div>
 
-<div class="section-header">
-    <h2>Active Orders</h2>
-</div>
-
-<!-- Search Bar -->
-<div class="search-bar-container">
-    <div class="search-input-wrapper">
-        <i class="material-icons search-icon">search</i>
-        <input type="text" id="orderSearchInput" class="order-search-input" placeholder="">
-        <button id="clearSearchBtn" class="clear-search-btn" style="display: none;">
-            <i class="material-icons">close</i>
-        </button>
-    </div>
-    <div class="search-results-count" id="searchResultsCount"></div>
-</div>
-
-<div class="orders-grid" id="ordersGrid"></div>
+            <div class="section-header">
+                <h2>Active Orders</h2>
+                <span style="font-size: 13px; color: #7A8A7A;">FIFO · Oldest first</span>
+            </div>
+            <div class="orders-grid" id="ordersGrid"></div>
         </div>
     </div>
 
@@ -110,29 +86,20 @@
             </div>
             <div class="modal-body" id="modalBody"></div>
             <div class="modal-footer">
-                <div class="modal-footer-row modal-footer-timer-row">
-                    <div class="modal-time-control">
-                        <button class="modal-time-down" id="modalTimeDown">-</button>
-                        <span id="modalQueueTime">0</span>
-                        <span>mins</span>
-                        <button class="modal-time-up" id="modalTimeUp">+</button>
-                    </div>
+                <div class="modal-time-control">
+                    <button class="modal-time-down" id="modalTimeDown">-</button>
+                    <span id="modalQueueTime">0</span>
+                    <span>estimated mins</span>
+                    <button class="modal-time-up" id="modalTimeUp">+</button>
                 </div>
-                <div class="modal-footer-row modal-footer-actions-row">
-                    <button class="modal-action-btn preparing-btn" id="modalPreparingBtn">Preparing</button>
-                    <button class="modal-action-btn ready-btn" id="modalReadyBtn">Ready</button>
-                    <button class="modal-action-btn completed-btn" id="modalCompletedBtn">Completed</button>
-                </div>
+                <button class="modal-ready-btn" id="modalReadyBtn">Ready</button>
             </div>
         </div>
     </div>
 
-    <!-- Supabase Library -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="admin-js/supabase-config.js"></script>
     <script src="admin-js/supabase-client.js"></script>
-    <script src="admin-js/supabase-loader.js"></script>
-    <script src="staff_js/staff-sidebar.js"></script>
-    <script src="staff_js/ordermanagement-v2.js"></script>
+    <script src="staff_js/ordermanagement.js"></script>
 </body>
 </html>

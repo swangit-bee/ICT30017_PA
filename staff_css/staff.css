@@ -1,4 +1,5 @@
-/* ========== SHARED STYLES - BOTH PAGES ========== */
+/* Smart M Coffee - Staff Dashboard */
+/* Sage Green Theme | Soft & Elegant */
 
 :root {
     --primary-sage: #5E8C61;
@@ -23,8 +24,7 @@
     --radius-md: 12px;
     --radius-sm: 8px;
     --radius-full: 999px;
-    --font-heading: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
-    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-heading: 'Inter', 'Poppins', -apple-system, sans-serif;
 }
 
 * {
@@ -34,15 +34,11 @@
 }
 
 body {
-    font-family: var(--font-body);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     background: #D1DCC8;
     color: var(--text-dark);
     display: flex;
     height: 100vh;
-    overflow: hidden;
-}
-
-body.sidebar-mobile-open {
     overflow: hidden;
 }
 
@@ -68,7 +64,7 @@ body.sidebar-mobile-open {
 
 /* ========== SIDEBAR ========== */
 .sidebar {
-    width: 256px;
+    width: 280px;
     background: linear-gradient(180deg, #1e3f16 0%, #2A3E2A 100%);
     display: flex;
     flex-direction: column;
@@ -79,9 +75,9 @@ body.sidebar-mobile-open {
     position: fixed;
     top: 0;
     left: 0;
-    transition: transform var(--transition-normal);
 }
 
+/* Logo - Matching Admin Style */
 .sidebar-logo {
     padding: 18px 12px;
     display: flex;
@@ -106,8 +102,8 @@ body.sidebar-mobile-open {
 }
 
 .logo-image {
-    width: 70%;
-    height: 70%;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
     display: block;
 }
@@ -126,6 +122,16 @@ body.sidebar-mobile-open {
     font-size: 0.68rem;
     color: #6B9E7A;
     letter-spacing: 0.04em;
+}
+
+/* Navigation */
+.sidebar-nav {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
 
 .sidebar-nav::-webkit-scrollbar {
@@ -193,13 +199,14 @@ body.sidebar-mobile-open {
     display: flex;
     align-items: center;
     justify-content: center;
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
     flex-shrink: 0;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.nav-icon .material-icons {
-    font-size: 20px;
-    margin: 0;
-    padding: 0;
+.nav-item.active .nav-icon {
+    background: rgba(82, 183, 136, 0.15);
 }
 
 /* Sidebar Footer */
@@ -207,45 +214,15 @@ body.sidebar-mobile-open {
     padding: 10px;
     border-top: 1px solid rgba(82, 183, 136, 0.12);
     flex-shrink: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
     margin-top: auto;
-}
-
-.logout-btn {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 0;
-    padding: 10px 12px;
-    width: 100%;
-    border-radius: 12px;
-    background: transparent;
-    color: #9DBFA8;
-    font-weight: 600;
-    cursor: pointer;
-    border: none; /* removed visible box line */
-}
-.logout-btn i.material-icons { font-size: 18px; color: inherit; }
-.logout-btn:hover {
-    background: rgba(211,47,47,0.12);
-    color: #FF6B6B;
-    transform: translateY(-1px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
 }
 
 .sidebar-user {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 10px;
     padding: 8px 12px;
-    width: 100%;
     border-radius: var(--radius-md);
-}
-
-.sidebar-user > div {
-    min-width: 0;
 }
 
 .sidebar-user-avatar {
@@ -277,52 +254,13 @@ body.sidebar-mobile-open {
 /* ========== MAIN CONTENT ========== */
 .main-content {
     flex: 1;
-    margin-left: 256px;
+    margin-left: 280px;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
     background: var(--bg-main);
     background-image: radial-gradient(circle at 10% 20%, rgba(24, 65, 24, 0.08) 0%, rgba(212, 224, 209, 0.1) 100%);
 }
-
-.sidebar-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.42);
-    backdrop-filter: blur(2px);
-    z-index: 9;
-}
-
-.sidebar-overlay.visible {
-    display: block;
-}
-
-.hamburger-btn {
-    display: none;
-    width: 60px;
-    height: 60px;
-    border-radius: 10px;
-    align-items: center;
-    justify-content: center;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.20);
-}
-
-.hamburger-btn:hover {
-    background: rgba(255, 255, 255, 0.18);
-}
-
-.hamburger-btn .hamburger-icon-img {
-    width: 22px;
-    height: 22px;
-    object-fit: contain;
-    display: block;
-    border-radius: 6px;
-}
-
-.hamburger-btn .hamburger-icon-fallback { display: none; }
 
 /* Header */
 .top-header {
@@ -338,26 +276,11 @@ body.sidebar-mobile-open {
     z-index: 5;
 }
 
-.header-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
 .page-title {
-    font-family: var(--font-heading);
     font-size: 24px;
     font-weight: 700;
     color: white;
     letter-spacing: -0.3px;
-}
-
-.page-subtitle {
-    font-family: var(--font-body);
-    font-size: 16px;
-    font-weight: 400;
-    line-height: 1.2;
-    color: rgba(255, 255, 255, 0.88);
 }
 
 .header-right {
@@ -387,11 +310,6 @@ body.sidebar-mobile-open {
     color: var(--sage-soft);
 }
 
-.notification-icon .material-icons {
-    font-size: 22px;
-    color: white;
-}
-
 /* Content Area */
 .content-area {
     padding: 28px 32px;
@@ -407,96 +325,9 @@ body.sidebar-mobile-open {
 }
 
 .section-header h2 {
-    font-family: var(--font-heading);
     font-size: 18px;
     font-weight: 600;
     color: var(--text-dark);
-}
-
-/* ========== QUEUE TABLE ========== */
-.queue-table {
-    background: var(--bg-card-warm);
-    border-radius: var(--border-radius-lg);
-    overflow: hidden;
-    margin-bottom: 28px;
-    box-shadow: var(--shadow-sm);
-    border: 1px solid rgba(94, 140, 97, 0.12);
-}
-
-.queue-table table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-.queue-table th {
-    background: #F0F4EC;
-    color: var(--text-dark);
-    padding: 14px 16px;
-    text-align: left;
-    font-weight: 600;
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    border-bottom: 1px solid rgba(62, 82, 62, 0.1);
-}
-
-.queue-table td {
-    padding: 14px 16px;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.04);
-    font-size: 14px;
-}
-
-.queue-table tr:last-child td {
-    border-bottom: none;
-}
-
-.queue-table tr:hover {
-    background: #F8FBF5;
-}
-
-.status-badge-small {
-    display: inline-flex;
-    padding: 4px 12px;
-    border-radius: 30px;
-    font-size: 11px;
-    font-weight: 600;
-}
-
-/* ========== ORDER TYPE BADGES ========== */
-.order-type-badge {
-    display: inline-block;
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 600;
-    margin-top: 8px;
-}
-
-.order-type-badge.scheduled {
-    background: #E8F0FE;
-    color: #1967D2;
-}
-
-.order-type-badge.regular {
-    background: #E6F4EA;
-    color: #137333;
-}
-
-.order-scheduled-time {
-    font-size: 12px;
-    color: #7A8A7A;
-    margin-top: 8px;
-}
-
-.scheduled-badge, .card-scheduled-badge {
-    display: inline-block;
-    background: #E8F0FE;
-    color: #1967D2;
-    font-size: 10px;
-    padding: 2px 8px;
-    border-radius: 12px;
-    margin-left: 8px;
-    font-weight: 500;
 }
 
 /* ========== ORDER CARDS ========== */
@@ -669,6 +500,210 @@ body.sidebar-mobile-open {
     color: white;
 }
 
+/* ========== QUEUE TABLE ========== */
+.queue-table {
+    background: var(--bg-card-warm);
+    border-radius: var(--border-radius-lg);
+    overflow: hidden;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid rgba(94, 140, 97, 0.12);
+}
+
+.queue-table table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.queue-table th {
+    background: #F0F4EC;
+    color: var(--text-dark);
+    padding: 14px 16px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid rgba(62, 82, 62, 0.1);
+}
+
+.queue-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+    font-size: 14px;
+}
+
+.queue-table tr:last-child td {
+    border-bottom: none;
+}
+
+.queue-table tr:hover {
+    background: #F8FBF5;
+}
+
+.status-badge-small {
+    display: inline-flex;
+    padding: 4px 12px;
+    border-radius: 30px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* ========== ORDER TYPE BADGES ========== */
+.order-type-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-top: 8px;
+}
+
+.order-type-badge.scheduled {
+    background: #E8F0FE;
+    color: #1967D2;
+}
+
+.order-type-badge.regular {
+    background: #E6F4EA;
+    color: #137333;
+}
+
+.order-scheduled-time {
+    font-size: 12px;
+    color: #7A8A7A;
+    margin-top: 8px;
+}
+
+.scheduled-badge, .card-scheduled-badge {
+    display: inline-block;
+    background: #E8F0FE;
+    color: #1967D2;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 12px;
+    margin-left: 8px;
+    font-weight: 500;
+}
+
+/* ========== MENU GRID ========== */
+.menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 24px;
+}
+
+.menu-card {
+    background: var(--bg-card-warm);
+    border-radius: var(--border-radius-lg);
+    padding: 20px;
+    transition: all var(--transition-normal);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid rgba(94, 140, 97, 0.12);
+}
+
+.menu-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--primary-light);
+}
+
+.menu-card.out-of-stock {
+    opacity: 0.65;
+    background: #F0F4EC;
+}
+
+.menu-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.menu-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-dark);
+}
+
+.menu-price {
+    color: var(--primary-sage);
+    font-weight: 700;
+    font-size: 18px;
+}
+
+.menu-desc {
+    font-size: 13px;
+    color: #8A9A8A;
+    margin-bottom: 16px;
+    line-height: 1.4;
+}
+
+.menu-stock {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 16px 0;
+    padding-top: 12px;
+    border-top: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+/* Quick Edit Container */
+.quick-edit-container {
+    margin-top: 12px;
+    width: 100%;
+}
+
+.quick-edit {
+    background: transparent;
+    border: 1.5px solid var(--primary-light);
+    color: var(--primary-dark);
+    padding: 10px 0;
+    border-radius: 40px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    width: 100%;
+    transition: all var(--transition-fast);
+}
+
+.quick-edit:hover {
+    background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary-sage) 100%);
+    color: white;
+    transform: translateY(-2px);
+}
+
+/* Stock Toggle */
+.stock-toggle {
+    width: 52px;
+    height: 26px;
+    background: #D0D8CC;
+    border-radius: 30px;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.3s ease;
+}
+
+.stock-toggle.in-stock {
+    background: var(--primary-sage);
+}
+
+.stock-toggle .knob {
+    width: 22px;
+    height: 22px;
+    background: white;
+    border-radius: 50%;
+    position: absolute;
+    top: 2px;
+    left: 3px;
+    transition: all 0.3s ease;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+
+.stock-toggle.in-stock .knob {
+    left: 27px;
+}
+
 /* ========== MODAL POPUP STYLES ========== */
 .modal {
     display: none;
@@ -838,6 +873,25 @@ body.sidebar-mobile-open {
     min-width: 30px;
     text-align: center;
 }
+
+.modal-ready-btn {
+    background: linear-gradient(135deg, var(--primary-sage) 0%, #4A7A4D 100%);
+    color: white;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 40px;
+    font-weight: 600;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.modal-ready-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(0.98);
+    box-shadow: var(--shadow-sm);
+}
+
 /* ========== TOAST NOTIFICATION ========== */
 .toast-notification {
     position: fixed;
@@ -865,118 +919,6 @@ body.sidebar-mobile-open {
     }
 }
 
-/* Responsive adjustments for modal and header on small screens */
-@media (max-width: 768px) {
-    .modal-content {
-        width: 94%;
-        max-height: 86vh;
-    }
-
-    .modal-body,
-    .modal-header,
-    .modal-footer {
-        padding-left: 18px;
-        padding-right: 18px;
-    }
-
-    .modal-time-control {
-        width: 100%;
-        justify-content: center;
-        transform: translateX(0);
-        opacity: 1;
-    }
-
-    .top-header {
-        padding: 12px 14px;
-        gap: 12px;
-        align-items: center;
-        flex-wrap: nowrap;
-        justify-content: space-between;
-    }
-
-    /* place the hamburger left of a stacked title+subtitle using CSS grid */
-    .header-copy {
-        display: grid;
-        grid-template-columns: 44px 1fr;
-        grid-template-rows: auto auto;
-        align-items: center;
-        gap: 6px 12px;
-        width: auto; /* don't force full width so header-right can stay on the same row */
-    }
-
-    .header-copy > .page-title {
-        grid-column: 2;
-        grid-row: 1;
-        font-size: 19px;
-        margin: 0;
-    }
-
-    .header-copy > .page-subtitle {
-        grid-column: 2;
-        grid-row: 2;
-        font-size: 14px;
-        margin: 0;
-        color: rgba(255,255,255,0.9);
-    }
-
-    .header-copy > .hamburger-btn {
-        grid-column: 1;
-        grid-row: 1 / span 2;
-        justify-self: start;
-    }
-
-    /* Ensure the right-hand area stays pinned right and does not expand full width */
-    .header-right { margin-left: auto; display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
-
-    /* ensure the clock is a visible pill and doesn't collapse on mobile */
-    .clock {
-        font-size: 12px;
-        padding: 6px 12px;
-        min-width: 84px;
-        text-align: center;
-        display: inline-block;
-        font-weight: 600;
-        color: var(--primary-dark);
-        background: #fff; /* keep readable contrast */
-        border-radius: 20px;
-    }
-
-    .queue-table { overflow-x: auto; }
-    .queue-table table { min-width: 640px; }
-    .section-header { align-items: flex-start; gap: 10px; flex-direction: column; }
-    /* When mobile open is toggled, bring the sidebar onscreen above overlay */
-    body.sidebar-mobile-open .sidebar {
-        transform: translateX(0);
-        z-index: 1002; /* above overlay (overlay uses z-index:9 earlier) */
-        width: 256px; /* expand to full sidebar width when opened */
-        padding-left: 12px;
-        padding-right: 12px;
-    }
-
-    /* Ensure overlay sits below the sidebar when open */
-    #staff-sidebar-overlay {
-        z-index: 1001;
-    }
-}
-
-/* ========== ACCEPT SCHEDULED ORDER BUTTON ========== */
-.accept-scheduled-btn {
-    background: linear-gradient(135deg, #5E8C61 0%, #4A7A4D 100%);
-    color: white;
-    border: none;
-    padding: 6px 14px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all var(--transition-fast);
-}
-
-.accept-scheduled-btn:hover {
-    transform: scale(1.02);
-    filter: brightness(0.98);
-}
-
 /* ========== RESPONSIVE ========== */
 @media (max-width: 768px) {
     .sidebar {
@@ -1001,81 +943,16 @@ body.sidebar-mobile-open {
     .main-content {
         margin-left: 0;
     }
-
-    /* show hamburger button in header on small screens */
-    .hamburger-btn {
-        display: inline-flex;
-        /* place the button inside the header so it doesn't overlap content */
-        position: relative;
-        width: 40px;
-        height: 40px;
-        border-radius: 10px;
-        align-items: center;
-        justify-content: center;
-        padding: 6px;
-        background: rgba(255,255,255,0.04);
-        border: 1px solid rgba(255,255,255,0.06);
-        z-index: 1003;
-    }
-
-    /* when sidebar is closed the button shows the image; when open it will be replaced by close icon via JS */
-    .hamburger-btn .hamburger-icon-img {
-        display: block;
-    }
-
-    .hamburger-btn .hamburger-icon-fallback {
-        display: none;
-    }
-
-    /* when sidebar is open, allow the JS to swap inner HTML; ensure fallback icon is visible then */
-    body.sidebar-mobile-open .hamburger-btn .hamburger-icon-img { display: none; }
-    body.sidebar-mobile-open .hamburger-btn .hamburger-icon-fallback { display: inline-block; }
-
-    /* prefer toggling per-button state too */
-    .hamburger-btn.is-open .hamburger-icon-img { display: none; }
-    .hamburger-btn.is-open .hamburger-icon-fallback { display: inline-block; }
-
-    /* show labels when sidebar is expanded on mobile */
-    body.sidebar-mobile-open .logo-name,
-    body.sidebar-mobile-open .logo-sub,
-    body.sidebar-mobile-open .nav-item span:not(.nav-icon) {
-        display: inline-block;
-        opacity: 1;
-    }
-
-    /* give header content a left offset so the title doesn't sit under the button */
-    .top-header {
-        padding-left: 68px; /* leave space for the hamburger */
-    }
-
-    /* keep the sidebar user area inline (avatar beside text) when expanded */
-    .sidebar-user {
-        align-items: center;
-        gap: 12px;
-    }
-
-    /* hide user text when collapsed but keep avatar visible */
-    .sidebar .sidebar-user .sidebar-user-name,
-    .sidebar .sidebar-user .sidebar-user-role {
-        display: none;
-    }
-
-    body.sidebar-mobile-open .sidebar .sidebar-user .sidebar-user-name,
-    body.sidebar-mobile-open .sidebar .sidebar-user .sidebar-user-role {
-        display: block;
-    }
-
-    /* restore nav-item layout when expanded */
-    body.sidebar-mobile-open .nav-item {
-        justify-content: flex-start;
-        padding: 10px 12px;
-    }
     
     .content-area {
         padding: 16px;
     }
     
     .orders-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .menu-grid {
         grid-template-columns: 1fr;
     }
     
@@ -1096,4 +973,22 @@ body.sidebar-mobile-open {
     .modal-footer {
         flex-direction: column;
     }
+}
+
+/* ========== ACCEPT SCHEDULED ORDER BUTTON ========== */
+.accept-scheduled-btn {
+    background: linear-gradient(135deg, #5E8C61 0%, #4A7A4D 100%);
+    color: white;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.accept-scheduled-btn:hover {
+    transform: scale(1.02);
+    filter: brightness(0.98);
 }

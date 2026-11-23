@@ -17,7 +17,6 @@
   <link rel="stylesheet" href="customer_css/components.css">
   <link rel="stylesheet" href="customer_css/cart.css">
 
-
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
 </head>
 
@@ -47,18 +46,24 @@
 
   <!-- LEFT CONTENT -->
   <div class="cart-left">
+<!-- CART ITEMS -->
+<section class="cart-box">
 
-    <!-- CART ITEMS -->
-    <section class="cart-box">
+  <div class="order-header-row">
 
-      <h2 class="section-title">
-        <i class="ph ph-coffee"></i>
-        Your Order
-      </h2>
+    <h2 class="section-title">
+      <i class="ph ph-coffee"></i>
+      Your Order
+    </h2>
 
-      <div id="cart-items"></div>
+    <!-- CALORIE BUTTON -->
+    <div id="calorie-summary"></div>
 
-    </section>
+  </div>
+
+  <div id="cart-items"></div>
+
+</section>
 
     <!-- CONTACT -->
     <section class="cart-box">
@@ -355,6 +360,17 @@
 </div>
 
   </main>
+
+  <!-- CALORIE BREAKDOWN MODAL -->
+  <div id="calorie-modal" class="calorie-modal">
+    <div class="calorie-modal-content">
+      <div class="calorie-modal-header">
+        <h3><i class="ph ph-fire"></i> Calorie Breakdown</h3>
+        <button class="calorie-modal-close" onclick="closeCalorieModal()">×</button>
+      </div>
+      <div class="calorie-modal-body" id="calorie-modal-body"></div>
+    </div>
+  </div>
 
   <!-- FOOTER -->
   <div id="footer-placeholder"></div>

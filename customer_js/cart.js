@@ -13,6 +13,7 @@ cart = Array.isArray(cart)
 localStorage.setItem('cart', JSON.stringify(cart));
 
 let supabaseClient = null;
+
 /* =========================================================
    EMAILJS
 ========================================================= */
@@ -20,6 +21,7 @@ let supabaseClient = null;
 emailjs.init(
   'FVayC4kJwEUoTynMh'
 );
+
 function initializeSupabaseClient() {
 
   if (supabaseClient) {
@@ -77,6 +79,569 @@ const totalPrice =
 
 
 /* =========================================================
+   SPOONACULAR API
+========================================================= */
+
+const SPOONACULAR_API_KEY =
+  '0572bf5ca2a34a6bbf7bc98fc7c15b9b'; 
+
+let calorieCache = {};
+
+async function fetchCalories(itemName) {
+
+  const cacheKey =
+    itemName.toLowerCase().trim();
+
+  if (calorieCache[cacheKey]) {
+
+    return calorieCache[cacheKey];
+  }
+
+  try {
+
+    const searchResponse =
+      await fetch(
+        `https://api.spoonacular.com/food/ingredients/search?query=${encodeURIComponent(itemName)}&number=1&apiKey=${SPOONACULAR_API_KEY}`
+      );
+
+    if (!searchResponse.ok) {
+
+      console.warn(
+        'Spoonacular search error:',
+        searchResponse.status
+      );
+
+      return null;
+    }
+
+    const searchData =
+      await searchResponse.json();
+
+    if (
+      searchData.results
+      &&
+      searchData.results.length > 0
+    ) {
+
+      const ingredientId =
+        searchData.results[0].id;
+
+      const detailResponse =
+        await fetch(
+          `https://api.spoonacular.com/food/ingredients/${ingredientId}/information?amount=1&unit=cup&apiKey=${SPOONACULAR_API_KEY}`
+        );
+
+      if (!detailResponse.ok) {
+
+        return null;
+      }
+
+      const detailData =
+        await detailResponse.json();
+
+      const nutrients =
+        detailData.nutrition?.nutrients || [];
+
+      const result = {
+
+        calories:
+          Math.round(
+            nutrients.find(
+              n => n.name === 'Calories'
+            )?.amount || 0
+          ),
+
+        protein:
+          nutrients.find(
+            n => n.name === 'Protein'
+          )?.amount || 0,
+
+        carbs:
+          nutrients.find(
+            n => n.name === 'Carbohydrates'
+          )?.amount || 0,
+
+        fat:
+          nutrients.find(
+            n => n.name === 'Fat'
+          )?.amount || 0
+      };
+
+      /* =========================================================
+         SANITY GUARD
+         A single drink cannot realistically exceed 500 kcal.
+         Spoonacular sometimes returns per-100g / per-kg values
+         or matches the wrong ingredient, producing absurd numbers
+         like 767 or 1296 kcal for a plain Americano.
+         Reject anything above 500 and let the fallback map handle it.
+      ========================================================= */
+
+      if (result.calories > 500) {
+
+        console.warn(
+          `[Spoonacular] Ignoring unrealistic value for "${itemName}": ${result.calories} kcal`
+        );
+
+        return null;
+      }
+
+      calorieCache[cacheKey] = result;
+
+      return result;
+    }
+
+    return null;
+
+  } catch (error) {
+
+    console.warn(
+      'Calorie fetch failed:',
+      error
+    );
+
+    return null;
+  }
+}
+
+
+/* 
+   CALORIE ADJUSTMENTS
+*/
+
+const MILK_CALORIES = {
+
+  'fresh milk': 0,
+  'oat milk': 30,
+  'coconut milk': 60
+};
+
+const ADDON_CALORIES = {
+
+  'choc chip': 30,
+  'coffee shot': 5,
+  'sauce / syrup': 20,
+  'whipping cream': 50
+};
+
+
+/* 
+   CALCULATE ITEM CALORIES
+*/
+
+async function calculateItemCalories(item) {
+
+  const itemName = item.name || '';
+  const qty = Number(item.quantity || 1);
+
+  /* =========================================================
+     SMOOTHIE BYPASS
+     Smoothies are composite drinks (fruit + milk + sugar + ice).
+     Spoonacular's ingredient search matches the fruit only
+     (e.g. "strawberry" = 46 kcal) and returns unrealistically
+     low values for a full smoothie. Skip the API for smoothies
+     and use the curated fallback directly.
+  ========================================================= */
+
+  const isSmoothie =
+    itemName.toLowerCase().includes('smoothie');
+
+  let nutrition = isSmoothie
+    ? null
+    : await fetchCalories(itemName);
+
+  if (!nutrition || nutrition.calories === 0) {
+
+    const fallbackMap = {
+  /* ---- Coffee ---- */
+  'americano': 10,
+  'caffe latte': 150,
+  'latte': 150,
+  'buttermelt latte': 190,
+  'coconut latte': 180,
+  'banana latte': 200,
+  'pear-cano': 20,
+  'cappuccino': 130,
+  'caramello cappuccino': 190,
+  'hazelnut cappuccino': 190,
+  'salted caramello cappuccino': 200,
+  'caffe mochaccino': 220,
+  'mochaccino': 220,
+  'white mochaccino': 230,
+  'caramello latte': 200,
+  'hazelnut latte': 200,
+  'salted caramello latte': 210,
+  'vanilla latte': 180,
+  'caffe matcha latte': 190,
+  'matcha latte': 170,
+
+  /* ---- Non-Coffee ---- */
+  'chocolate': 200,
+  'vanilla': 190,
+  'caramello vanilla': 230,
+  'vanilla chocolate': 220,
+  'caramello chocolate': 240,
+  'hazelnut chocolate': 240,
+  'salted caramello chocolate': 250,
+  'ice blended banana chocolate chip': 350,
+  'ice blended double chocolate chip': 380,
+
+  /* ---- Tea ---- */
+  'teh tarik kaww': 140,
+  'fresh lemon tea': 50,
+  'fresh apple tea': 60,
+  'ice blended hazelnut matcha': 320,
+  'ice blended matcha choco chip': 350,
+
+  /* ---- Smoothies ---- */
+  'mango smoothie': 150,
+  'strawberry smoothie': 130,
+  'kiwi smoothie': 120,
+  'lemonade smoothie': 90,
+  'orange smoothie': 100
+};
+
+let baseCalories = 120;
+const lowerName = itemName.toLowerCase().trim();
+
+/* Exact match first — covers all 33 menu drinks correctly */
+if (fallbackMap[lowerName] !== undefined) {
+
+  baseCalories = fallbackMap[lowerName];
+
+} else {
+
+  /* Substring match, longest keys first — prevents
+     'latte' matching before 'salted caramello latte' */
+  const sortedKeys = Object.keys(fallbackMap)
+    .sort((a, b) => b.length - a.length);
+
+  for (const key of sortedKeys) {
+
+    if (lowerName.includes(key)) {
+
+      baseCalories = fallbackMap[key];
+      break;
+    }
+  }
+}
+
+nutrition = {
+  calories: baseCalories,
+  protein: 0,
+  carbs: 0,
+  fat: 0
+};
+  }
+
+  let calories = nutrition.calories;
+  let protein = nutrition.protein || 0;
+  let carbs = nutrition.carbs || 0;
+  let fat = nutrition.fat || 0;
+
+  const normalize = (str) =>
+    str.toLowerCase().replace(/[\s/_-]+/g, '');
+
+  // ========== MILK ==========
+  const milkAdjustment = {
+    name: item.milk || 'Fresh Milk',
+    calories: 0
+  };
+
+  if (item.milk) {
+    const milkKey = normalize(item.milk);
+
+    if (milkKey.includes('oat')) {
+      milkAdjustment.calories = 30;
+      calories += 30;
+    } else if (milkKey.includes('coconut')) {
+      milkAdjustment.calories = 60;
+      calories += 60;
+    } else if (milkKey.includes('fresh')) {
+      milkAdjustment.calories = 0;
+    }
+  }
+
+  // ========== ADDONS ==========
+  const addonBreakdown = [];
+
+  if (item.addons && Array.isArray(item.addons)) {
+
+    item.addons.forEach(addon => {
+
+      const addonKey = normalize(addon);
+      let addonCalories = 0;
+
+      if (addonKey.includes('choc') || addonKey.includes('chip')) {
+        addonCalories = 30;
+      } else if (addonKey.includes('coffee') || addonKey.includes('shot')) {
+        addonCalories = 5;
+      } else if (addonKey.includes('sauce') || addonKey.includes('syrup')) {
+        addonCalories = 20;
+      } else if (addonKey.includes('whip') || addonKey.includes('cream')) {
+        addonCalories = 50;
+      }
+
+      if (addonCalories > 0) {
+        addonBreakdown.push({
+          name: addon,
+          calories: addonCalories
+        });
+        calories += addonCalories;
+      }
+    });
+  }
+
+  return {
+    name: itemName,
+    quantity: qty,
+    baseCalories: nutrition.calories,
+    milk: milkAdjustment,
+    addons: addonBreakdown,
+    subtotalCalories: calories,
+    totalCalories: calories * qty,
+    protein: protein * qty,
+    carbs: carbs * qty,
+    fat: fat * qty
+  };
+}
+
+
+/* =========================================================
+   RENDER CALORIE SUMMARY (Just the Button)
+========================================================= */
+
+async function renderCalorieSummary() {
+
+  const container =
+    document.getElementById('calorie-summary');
+
+  if (!container) return;
+
+  if (cart.length === 0) {
+
+    container.innerHTML = '';
+    return;
+  }
+
+  container.innerHTML = `
+
+    <div class="calorie-loading">
+
+      <p>...</p>
+
+    </div>
+  `;
+
+  try {
+
+    const breakdowns = [];
+
+    for (const item of cart) {
+
+      const breakdown =
+        await calculateItemCalories(item);
+
+      breakdowns.push(breakdown);
+    }
+
+    const totalCalories =
+      breakdowns.reduce(
+        (sum, b) => sum + b.totalCalories,
+        0
+      );
+
+   container.innerHTML = `
+
+  <button
+    class="calorie-details-btn"
+    onclick="showCalorieBreakdown()"
+  >
+
+    <i class="ph ph-fire"></i>
+
+    View Calories
+
+  </button>
+`;
+
+  } catch (error) {
+
+    console.error(
+      'Calorie calculation error:',
+      error
+    );
+
+    container.innerHTML = '';
+  }
+}
+
+
+/* =========================================================
+   SHOW CALORIE BREAKDOWN MODAL
+========================================================= */
+
+window.showCalorieBreakdown = async function() {
+
+  const modal =
+    document.getElementById('calorie-modal');
+
+  const modalBody =
+    document.getElementById('calorie-modal-body');
+
+  if (!modal || !modalBody) return;
+
+  modal.classList.add('active');
+
+  modalBody.innerHTML = `
+
+    <div class="calorie-loading">
+
+      <p>Calculating breakdown...</p>
+
+    </div>
+  `;
+
+  try {
+
+    const breakdowns = [];
+
+    for (const item of cart) {
+
+      const breakdown =
+        await calculateItemCalories(item);
+
+      breakdowns.push(breakdown);
+    }
+
+    const totalCalories =
+      breakdowns.reduce(
+        (sum, b) => sum + b.totalCalories,
+        0
+      );
+
+    let html = '';
+
+    breakdowns.forEach(breakdown => {
+
+      html += `
+
+        <div class="breakdown-item">
+
+          <div class="breakdown-item-header">
+
+            <span class="breakdown-item-name">
+
+              ${breakdown.name} x${breakdown.quantity}
+
+            </span>
+
+            <span class="breakdown-item-total">
+
+              ${Math.round(breakdown.totalCalories)} kcal
+
+            </span>
+
+          </div>
+
+          <div class="breakdown-item-details">
+
+            <div class="breakdown-row">
+
+              <span>Base</span>
+
+              <span>${breakdown.baseCalories} kcal</span>
+
+            </div>
+
+            ${
+
+              breakdown.milk.calories !== 0
+              ? `
+
+                <div class="breakdown-row">
+
+                  <span>Milk (${breakdown.milk.name})</span>
+
+                  <span>${breakdown.milk.calories > 0 ? '+' : ''}${breakdown.milk.calories} kcal</span>
+
+                </div>
+              `
+              : ''
+            }
+
+            ${
+
+              breakdown.addons.map(addon => `
+
+                <div class="breakdown-row">
+
+                  <span>${addon.name}</span>
+
+                  <span>+${addon.calories} kcal</span>
+
+                </div>
+
+              `).join('')
+            }
+
+          </div>
+
+        </div>
+      `;
+    });
+
+    html += `
+
+      <div class="breakdown-total">
+
+        <span>Total</span>
+
+        <span>${Math.round(totalCalories)} kcal</span>
+
+      </div>
+
+<p class="breakdown-note">
+  <strong>Estimated values only.</strong>
+  Calculated from Spoonacular API data where available,
+  with curated estimates for café-specific drinks.
+  Not intended as nutritional advice.
+</p>
+    `;
+
+    modalBody.innerHTML = html;
+
+  } catch (error) {
+
+    console.error(
+      'Breakdown error:',
+      error
+    );
+
+    modalBody.innerHTML = `
+
+      <p>Unable to calculate breakdown.</p>
+    `;
+  }
+};
+
+
+/* =========================================================
+   CLOSE CALORIE MODAL
+========================================================= */
+
+window.closeCalorieModal = function() {
+
+  const modal =
+    document.getElementById('calorie-modal');
+
+  if (modal) {
+
+    modal.classList.remove('active');
+  }
+};
+
+
+/* =========================================================
    SAVE CART
 ========================================================= */
 
@@ -104,7 +669,6 @@ function updateCartBadge() {
 
   if (!badge) return;
 
-  // Ensure we only count valid cart items
   const items = Array.isArray(cart)
     ? cart.filter(i => i && typeof i === 'object')
     : [];
@@ -132,8 +696,6 @@ function renderCart() {
 
   if (cart.length === 0) {
 
-    /* HIDE CHECKOUT SECTIONS */
-
     const cartBoxes =
       document.querySelectorAll(
         '.cart-left .cart-box'
@@ -141,15 +703,11 @@ function renderCart() {
 
     cartBoxes.forEach((box, index) => {
 
-      /* KEEP ONLY FIRST BOX */
-
       if (index !== 0) {
 
         box.style.display = 'none';
       }
     });
-
-    /* HIDE SUMMARY */
 
     const summary =
       document.querySelector(
@@ -160,8 +718,6 @@ function renderCart() {
 
       summary.style.display = 'none';
     }
-
-    /* EMPTY STATE */
 
     cartItemsContainer.innerHTML = `
 
@@ -192,6 +748,14 @@ function renderCart() {
 
       </div>
     `;
+
+    const calorieContainer =
+      document.getElementById('calorie-summary');
+
+    if (calorieContainer) {
+
+      calorieContainer.innerHTML = '';
+    }
 
     updateSummary();
 
@@ -228,13 +792,13 @@ function renderCart() {
     cart.map((item, index) => {
 
       const itemPrice =
-  Number(item.price || 0);
+        Number(item.price || 0);
 
-const itemQty =
-  Number(item.quantity || 1);
+      const itemQty =
+        Number(item.quantity || 1);
 
-const itemTotal =
-  itemPrice * itemQty;
+      const itemTotal =
+        itemPrice * itemQty;
 
       return `
 
@@ -385,7 +949,10 @@ const itemTotal =
     }).join('');
 
   updateSummary();
+  renderCalorieSummary();
 }
+
+
 /* =========================================================
    REMOVE ADDON
 ========================================================= */
@@ -454,25 +1021,25 @@ function updateSummary() {
 
   cart.forEach(item => {
 
-   subtotal +=
-  Number(item.price || 0)
-  *
-  Number(item.quantity || 1);
+    subtotal +=
+      Number(item.price || 0)
+      *
+      Number(item.quantity || 1);
   });
 
   const total =
-  subtotal;
+    subtotal;
 
-subtotalPrice.innerText =
-  `RM ${Number(subtotal || 0).toFixed(2)}`;
+  subtotalPrice.innerText =
+    `RM ${Number(subtotal || 0).toFixed(2)}`;
 
-if (sstPrice) {
+  if (sstPrice) {
 
-  sstPrice.innerText = 'RM 0.00';
-}
+    sstPrice.innerText = 'RM 0.00';
+  }
 
-totalPrice.innerText =
-  `RM ${Number(total || 0).toFixed(2)}`;
+  totalPrice.innerText =
+    `RM ${Number(total || 0).toFixed(2)}`;
 }
 
 
@@ -535,49 +1102,22 @@ window.selectPaymentMethod = function(type) {
       'ewallet-select-wrapper'
     );
 
-  /* RESET */
-
-  fpxBtn.classList.remove(
-    'active'
-  );
-
-  ewalletBtn.classList.remove(
-    'active'
-  );
-
-  bankWrapper.classList.remove(
-    'active'
-  );
-
-  ewalletWrapper.classList.remove(
-    'active'
-  );
-
-  /* SHOW SELECTED */
+  fpxBtn.classList.remove('active');
+  ewalletBtn.classList.remove('active');
+  bankWrapper.classList.remove('active');
+  ewalletWrapper.classList.remove('active');
 
   if (type === 'fpx') {
 
-    fpxBtn.classList.add(
-      'active'
-    );
-
-    bankWrapper.classList.add(
-      'active'
-    );
+    fpxBtn.classList.add('active');
+    bankWrapper.classList.add('active');
 
   } else {
 
-    ewalletBtn.classList.add(
-      'active'
-    );
-
-    ewalletWrapper.classList.add(
-      'active'
-    );
+    ewalletBtn.classList.add('active');
+    ewalletWrapper.classList.add('active');
   }
 };
-
-
 
 
 /* =========================================================
@@ -597,11 +1137,7 @@ function generateTimeOptions() {
 
     ['00', '30'].forEach(min => {
 
-      if (
-        hour === 16
-        &&
-        min === '30'
-      ) return;
+      if (hour === 16 && min === '30') return;
 
       const formatted =
         `${hour.toString().padStart(2,'0')}:${min}`;
@@ -645,9 +1181,6 @@ function validateCheckout() {
   const phone =
     document.getElementById('customer-phone');
 
-
-  /* RESET */
-
   document
     .querySelectorAll('.form-error')
     .forEach(error => {
@@ -659,21 +1192,12 @@ function validateCheckout() {
     .querySelectorAll('.form-control')
     .forEach(input => {
 
-      input.classList.remove(
-        'invalid',
-        'valid'
-      );
+      input.classList.remove('invalid', 'valid');
     });
-
-  /* NAME */
 
   if (name.value.trim() === '') {
 
-    showError(
-      name,
-      'name-error',
-      'Please enter your name.'
-    );
+    showError(name, 'name-error', 'Please enter your name.');
 
     valid = false;
 
@@ -682,20 +1206,12 @@ function validateCheckout() {
     name.classList.add('valid');
   }
 
-  /* EMAIL */
-
   const emailRegex =
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  if (
-    !emailRegex.test(email.value)
-  ) {
+  if (!emailRegex.test(email.value)) {
 
-    showError(
-      email,
-      'email-error',
-      'Enter a valid email.'
-    );
+    showError(email, 'email-error', 'Enter a valid email.');
 
     valid = false;
 
@@ -704,20 +1220,12 @@ function validateCheckout() {
     email.classList.add('valid');
   }
 
-  /* PHONE */
-
   const phoneRegex =
     /^[0-9]{9,12}$/;
 
-  if (
-    !phoneRegex.test(phone.value)
-  ) {
+  if (!phoneRegex.test(phone.value)) {
 
-    showError(
-      phone,
-      'phone-error',
-      'Enter a valid phone number.'
-    );
+    showError(phone, 'phone-error', 'Enter a valid phone number.');
 
     valid = false;
 
@@ -725,7 +1233,6 @@ function validateCheckout() {
 
     phone.classList.add('valid');
   }
-
 
   return valid;
 }
@@ -735,17 +1242,11 @@ function validateCheckout() {
    SHOW ERROR
 ========================================================= */
 
-function showError(
-  input,
-  errorId,
-  message
-) {
+function showError(input, errorId, message) {
 
   input.classList.add('invalid');
 
-  document.getElementById(
-    errorId
-  ).innerText = message;
+  document.getElementById(errorId).innerText = message;
 }
 
 /* =========================================================
@@ -771,27 +1272,24 @@ async function sendReceiptEmail(order) {
 
       order_id:
         order.order_number
-        ||
-        order.order_code
-        ||
-        order.order_id
-        ||
-        '',
+        || order.order_code
+        || order.order_id
+        || '',
 
       queue_number:
         order.queue_number || '',
 
       pickup_location:
-      'Swinburne University, Borneo Atrium (Below The Junction)',
+        'Swinburne University, Borneo Atrium (Below The Junction)',
 
       total_price:
         Number(order.total || 0).toFixed(2),
 
       logo_url:
-'https://res.cloudinary.com/dj7porjaj/image/upload/v1779037888/Mcafe_logo_vvsyja.png',
+        'https://res.cloudinary.com/dj7porjaj/image/upload/v1779037888/Mcafe_logo_vvsyja.png',
 
       tracking_url:
-`${BASE_URL}/tracking.html?orderId=${order.order_id}&token=${order.tracking_token}`,
+        `${BASE_URL}/tracking.html?orderId=${order.order_id}&token=${order.tracking_token}`,
 
       orders:
 
@@ -804,59 +1302,34 @@ async function sendReceiptEmail(order) {
 
           if (options.temperature) {
 
-            customization.push(
-              options.temperature
-            );
-
+            customization.push(options.temperature);
           }
 
           if (options.milk) {
 
-            customization.push(
-              options.milk
-            );
-
+            customization.push(options.milk);
           }
 
-          if (
-            Array.isArray(options.addons)
-            &&
-            options.addons.length
-          ) {
+          if (Array.isArray(options.addons) && options.addons.length) {
 
-            customization.push(
-              options.addons.join(', ')
-            );
-
+            customization.push(options.addons.join(', '));
           }
 
           if (options.notes) {
 
-            customization.push(
-              `Note: ${options.notes}`
-            );
-
+            customization.push(`Note: ${options.notes}`);
           }
 
           return {
 
-            name:
-              item.name || '',
-
-            units:
-              item.quantity || 1,
-
-            price:
-              Number(item.price || 0).toFixed(2),
-
+            name: item.name || '',
+            units: item.quantity || 1,
+            price: Number(item.price || 0).toFixed(2),
             customization:
-              customization.join(' • ')
-              || 'No customization'
-
+              customization.join(' • ') || 'No customization'
           };
 
         }) || []
-
     };
 
     await emailjs.send(
@@ -865,19 +1338,12 @@ async function sendReceiptEmail(order) {
       templateParams
     );
 
-    console.log(
-      'Receipt email sent'
-    );
+    console.log('Receipt email sent');
 
   } catch (error) {
 
-    console.error(
-      'EmailJS Error:',
-      error
-    );
-
+    console.error('EmailJS Error:', error);
   }
-
 }
 
 
@@ -897,10 +1363,7 @@ window.confirmCheckout = function() {
 
   if (cart.length === 0) {
 
-    alert(
-      'Your cart is empty.'
-    );
-
+    alert('Your cart is empty.');
     return;
   }
 
@@ -911,90 +1374,62 @@ window.confirmCheckout = function() {
 
   if (!client) {
 
-    alert(
-      'Checkout service is not available. Please try again later.'
-    );
-
+    alert('Checkout service is not available. Please try again later.');
     return;
   }
 
   const name =
-    document.getElementById('customer-name')
-      ?.value
-      .trim();
+    document.getElementById('customer-name')?.value.trim();
 
   const email =
-    document.getElementById('customer-email')
-      ?.value
-      .trim();
+    document.getElementById('customer-email')?.value.trim();
 
   const phone =
-    document.getElementById('customer-phone')
-      ?.value
-      .trim();
+    document.getElementById('customer-phone')?.value.trim();
 
   const pickupMode =
-    document
-      .getElementById('pickup-schedule')
-      ?.classList
-      .contains('active')
+    document.getElementById('pickup-schedule')
+      ?.classList.contains('active')
       ? 'schedule'
       : 'asap';
 
   const pickupDate =
-    document.getElementById('pickup-date')
-      ?.value;
+    document.getElementById('pickup-date')?.value;
 
   const pickupTime =
-    document.getElementById('pickup-time')
-      ?.value;
+    document.getElementById('pickup-time')?.value;
 
   let pickupDateTime = null;
 
-  if (
-    pickupMode === 'schedule'
-    &&
-    pickupDate
-    &&
-    pickupTime
-  ) {
+  if (pickupMode === 'schedule' && pickupDate && pickupTime) {
 
     pickupDateTime =
-      new Date(
-        `${pickupDate}T${pickupTime}:00`
-      ).toISOString();
+      new Date(`${pickupDate}T${pickupTime}:00`).toISOString();
   }
 
   const paymentMethod =
-    document
-      .getElementById('payment-fpx')
-      ?.classList
-      .contains('active')
+    document.getElementById('payment-fpx')
+      ?.classList.contains('active')
       ? 'fpx'
       : 'ewallet';
 
   const bank =
-    document.getElementById('bank-select')
-      ?.value
-      ?.trim();
+    document.getElementById('bank-select')?.value?.trim();
 
   const ewallet =
-    document.getElementById('ewallet-select')
-      ?.value
-      ?.trim();
+    document.getElementById('ewallet-select')?.value?.trim();
 
   const paymentDetails =
-    paymentMethod === 'fpx'
-      ? { bank }
-      : { ewallet };
-
+    paymentMethod === 'fpx' ? { bank } : { ewallet };
 
   const itemsPayload =
     cart.map(item => ({
+
       name: item.name,
       price: Number(item.price || 0),
       quantity: Number(item.quantity || 1),
       options: {
+
         temperature: item.temperature || null,
         milk: item.milk || null,
         addons: item.addons || [],
@@ -1005,8 +1440,7 @@ window.confirmCheckout = function() {
   if (checkoutBtn) {
 
     checkoutBtn.disabled = true;
-    checkoutBtn.dataset.originalText =
-      checkoutBtn.innerHTML;
+    checkoutBtn.dataset.originalText = checkoutBtn.innerHTML;
     checkoutBtn.innerHTML = 'Placing order...';
   }
 
@@ -1029,72 +1463,42 @@ window.confirmCheckout = function() {
           }
         );
 
-      if (error) {
-
-        throw error;
-      }
+      if (error) throw error;
 
       const orderResult =
-        Array.isArray(data)
-          ? data[0]
-          : data;
+        Array.isArray(data) ? data[0] : data;
 
       if (!orderResult?.order_id) {
 
-        throw new Error(
-          'Order creation returned an empty response.'
-        );
+        throw new Error('Order creation returned an empty response.');
       }
 
       localStorage.removeItem('cart');
-      
-      // SEND EMAIL RECEIPT
+
       await sendReceiptEmail({
 
-        order_id:
-          orderResult.order_id,
-
-        order_number:
-          orderResult.order_number,
-
-        tracking_token:
-          orderResult.tracking_token,
-
-        customer_name:
-          name,
-
-        customer_email:
-          email,
-
-        queue_number:
-          orderResult.queue_number,
-
-        total:
-          cart.reduce(
-            (sum, item) =>
-              sum +
-              (
-                Number(item.price || 0)
-                *
-                Number(item.quantity || 1)
-              ),
-            0
-          ),
-
-        items:
-          itemsPayload
-
+        order_id: orderResult.order_id,
+        order_number: orderResult.order_number,
+        tracking_token: orderResult.tracking_token,
+        customer_name: name,
+        customer_email: email,
+        queue_number: orderResult.queue_number,
+        total: cart.reduce(
+          (sum, item) =>
+            sum + (Number(item.price || 0) * Number(item.quantity || 1)),
+          0
+        ),
+        items: itemsPayload
       });
 
       const params =
         new URLSearchParams({
+
           orderId: orderResult.order_id,
           token: orderResult.tracking_token || ''
         });
 
-      window.location.replace(
-        `tracking.html?${params.toString()}`
-      );
+      window.location.replace(`tracking.html?${params.toString()}`);
       return;
 
     } catch (err) {
@@ -1102,18 +1506,14 @@ window.confirmCheckout = function() {
       console.error('Checkout failed:', err);
 
       alert(
-        err?.message
-        ||
-        'Unable to place order right now. Please try again.'
+        err?.message || 'Unable to place order right now. Please try again.'
       );
 
       if (checkoutBtn) {
 
         checkoutBtn.disabled = false;
         checkoutBtn.innerHTML =
-          checkoutBtn.dataset.originalText
-          ||
-          'Place Order';
+          checkoutBtn.dataset.originalText || 'Place Order';
       }
     }
   })();
@@ -1129,9 +1529,7 @@ document.addEventListener(
   () => {
 
     generateTimeOptions();
-
     renderCart();
-
     updateCartBadge();
   }
 );

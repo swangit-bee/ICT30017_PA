@@ -42,6 +42,7 @@ create table if not exists public.orders (
   order_number text unique,
   queue_number integer,
   estimated_minutes integer not null default 5,
+  estimated_ready_at timestamptz,
 
   customer_name text not null,
   customer_email text not null,
@@ -53,6 +54,7 @@ create table if not exists public.orders (
 
   payment_method text,
   payment_details jsonb not null default '{}'::jsonb,
+  payment_status text not null default 'unpaid',
 
   pickup_mode text not null default 'asap',
   pickup_time timestamptz,
@@ -74,6 +76,9 @@ alter table public.orders
 
 alter table public.orders
   add column if not exists estimated_minutes integer not null default 5;
+
+alter table public.orders
+  add column if not exists estimated_ready_at timestamptz;
 
 alter table public.orders
   add column if not exists customer_name text;
@@ -98,6 +103,9 @@ alter table public.orders
 
 alter table public.orders
   add column if not exists payment_details jsonb not null default '{}'::jsonb;
+
+alter table public.orders
+  add column if not exists payment_status text not null default 'unpaid';
 
 alter table public.orders
   add column if not exists pickup_mode text not null default 'asap';
@@ -471,6 +479,35 @@ grant execute on function public.create_customer_order(
 ) to anon, authenticated;
 
 -- =========================================================
+-- RPC: get minimal order status for chatbot (by order number)
+-- =========================================================
+drop function if exists public.get_order_status_for_chatbot(text);
+
+create or replace function public.get_order_status_for_chatbot(
+  p_order_number text
+)
+returns table (
+  status public.order_status,
+  queue_number integer,
+  estimated_minutes integer
+)
+language sql
+security definer
+set search_path = public
+as $$
+  select
+    o.status,
+    o.queue_number,
+    o.estimated_minutes
+  from public.orders o
+  where o.order_number = upper(btrim(p_order_number))
+  limit 1;
+$$;
+
+revoke all on function public.get_order_status_for_chatbot(text) from public;
+grant execute on function public.get_order_status_for_chatbot(text) to anon, authenticated;
+
+-- =========================================================
 -- RPC: get order details for tracking (by id + token)
 -- =========================================================
 drop function if exists public.get_order_for_tracking(bigint, text);
@@ -670,7 +707,131 @@ end;
 $$;
 
 revoke all on function public.set_order_status(bigint, public.order_status, text) from public;
-grant execute on function public.set_order_status(bigint, public.order_status, text) to authenticated;
+revoke all on function public.set_order_status(bigint, public.order_status, text) from public, anon, authenticated;
+
+-- Optimistic-concurrency variant: callers must supply the status they last read.
+create or replace function public.set_order_status(
+  p_order_id bigint,
+  p_status public.order_status,
+  p_note text,
+  p_expected_current_status public.order_status
+)
+returns table (
+  id bigint,
+  status public.order_status,
+  updated_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+declare
+  v_previous public.order_status;
+  v_payment_status text;
+  v_is_admin boolean := public.is_admin();
+begin
+  if not (v_is_admin or public.is_staff()) then
+    raise exception 'Not authorized to update orders' using errcode = '42501';
+  end if;
+
+  if p_expected_current_status is null then
+    raise exception 'Expected current status is required; refresh the order and retry' using errcode = '22023';
+  end if;
+
+  select o.status, o.payment_status
+    into v_previous, v_payment_status
+  from public.orders o
+  where o.id = p_order_id
+  for update;
+
+  if not found then
+    raise exception 'Order not found';
+  end if;
+
+  if v_previous is distinct from p_expected_current_status then
+    raise exception 'Order status changed. Refresh the order before trying again.' using errcode = '40001';
+  end if;
+
+  if p_status = v_previous then
+    return query select o.id, o.status, o.updated_at from public.orders o where o.id = p_order_id;
+    return;
+  end if;
+
+  if v_payment_status is distinct from 'paid' then
+    raise exception 'This order is not paid. It cannot enter the kitchen workflow.' using errcode = '23514';
+  end if;
+
+  if p_status = 'cancelled' then
+    if not v_is_admin then
+      raise exception 'Only Owner/Admin can cancel orders' using errcode = '42501';
+    end if;
+    if nullif(btrim(p_note), '') is null then
+      raise exception 'A cancellation reason is required' using errcode = '22023';
+    end if;
+  end if;
+
+  if not (
+    (v_previous = 'queued' and p_status = 'preparing')
+    or (v_previous = 'preparing' and p_status = 'ready')
+    or (v_previous = 'ready' and p_status = 'completed')
+    or (v_is_admin and v_previous in ('queued', 'preparing', 'ready') and p_status = 'cancelled')
+  ) then
+    raise exception 'Invalid order status transition: % to %', v_previous, p_status using errcode = '22023';
+  end if;
+
+  update public.orders o
+  set status = p_status, updated_by = auth.uid(), updated_at = now()
+  where o.id = p_order_id;
+
+  insert into public.order_status_history (order_id, status, note, changed_by)
+  values (p_order_id, p_status, coalesce(nullif(btrim(p_note), ''), 'Status changed'), auth.uid());
+
+  return query select o.id, o.status, o.updated_at from public.orders o where o.id = p_order_id;
+end;
+$;
+
+revoke all on function public.set_order_status(bigint, public.order_status, text, public.order_status) from public;
+grant execute on function public.set_order_status(bigint, public.order_status, text, public.order_status) to authenticated;
+
+-- =========================================================
+-- RPC: staff/admin update estimated preparation time
+-- =========================================================
+create or replace function public.set_order_estimated_minutes(
+  p_order_id bigint,
+  p_minutes integer
+)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+begin
+  if not (public.is_staff() or public.is_admin()) then
+    raise exception 'Not authorized to update estimated preparation time';
+  end if;
+
+  if p_minutes is null or p_minutes < 0 or p_minutes > 240 then
+    raise exception 'Estimated preparation time must be between 0 and 240 minutes';
+  end if;
+
+  update public.orders
+  set estimated_minutes = p_minutes,
+      estimated_ready_at = case
+        when p_minutes = 0 then now()
+        else now() + make_interval(mins => p_minutes)
+      end,
+      updated_by = auth.uid(),
+      updated_at = now()
+  where id = p_order_id;
+
+  if not found then
+    raise exception 'Order not found';
+  end if;
+end;
+$;
+
+revoke all on function public.set_order_estimated_minutes(bigint, integer) from public;
+grant execute on function public.set_order_estimated_minutes(bigint, integer) to authenticated;
 
 -- Optional: if you need anonymous realtime directly on public.orders,
 -- you'd have to add a SELECT policy for anon, which is less secure.
