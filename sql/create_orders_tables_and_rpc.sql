@@ -657,8 +657,9 @@ $$;
 revoke all on function public.get_staff_orders() from public;
 grant execute on function public.get_staff_orders() to authenticated;
 
--- The Admin Orders page uses the date-filtered six-argument RPC below.
--- The legacy four-argument overload has been retired and is intentionally omitted.
+-- Remove obsolete overloads; the Admin Orders page uses the six-argument RPC below.
+drop function if exists public.get_staff_orders(integer, integer, public.order_status, text);
+drop function if exists public.get_staff_orders(integer, integer, text, text);
 
 -- =========================================================
 -- RPC: paginated customer aggregation for Admin Customers
