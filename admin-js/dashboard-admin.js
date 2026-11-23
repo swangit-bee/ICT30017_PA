@@ -51,6 +51,10 @@ async function requireDashboardAccess() {
   if (!employee) return null;
   const role = String(employee.role || '').trim().toLowerCase();
   const isAdmin = ['admin', 'owner'].includes(role);
+  if (!isAdmin) {
+    window.location.replace(role === 'staff' ? 'staff-ordermanagement.html' : 'Login.html');
+    return null;
+  }
   dashboardRole = role;
   dashboardCanViewFinance = isAdmin;
   document.body.classList.toggle('dashboard-operational-only', !isAdmin);
