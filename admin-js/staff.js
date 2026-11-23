@@ -89,65 +89,6 @@ function showStaffMessage(message, type = 'success') {
   console[type === 'error' ? 'error' : 'log'](message);
 }
 
-function makeTempPassword(length = 10) {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
-  let result = '';
-  for (let index = 0; index < length; index += 1) {
-    result += alphabet[Math.floor(Math.random() * alphabet.length)];
-  }
-  return result;
-}
-
-// Send temporary password email via EmailJS (client-side fallback)
-async function sendTemporaryPasswordEmail(staffName, staffEmail, temporaryPassword) {
-  try {
-    const serviceId = window.EMAILJS_SERVICE_ID || 'service_rj2lief';
-    const templateId = window.EMAILJS_TEMPLATE_ID || 'template_5fuzx45';
-
-    if (!staffEmail) {
-      throw new Error('Recipient email is empty');
-    }
-
-    if (typeof emailjs === 'undefined' || !emailjs.send) {
-      throw new Error('EmailJS not available');
-    }
-
-    // Send both canonical template variables and legacy aliases for compatibility
-    const templateParams = {
-      // canonical (what the current template expects)
-      email: staffEmail,
-      name: staffName,
-      temporary_password_hash: temporaryPassword,
-      // include email and temp password in the link so the staff page can auto-login
-      set_password_link: (window.FRONTEND_URL ? `${window.FRONTEND_URL.replace(/\/$/, '')}/staff-set-password.html` : 'http://127.0.0.1:5503/Login.html') + `?email=${encodeURIComponent(staffEmail)}&temp=${encodeURIComponent(temporaryPassword)}`,
-      // legacy aliases (older templates or dashboard test forms may use these)
-      to_email: staffEmail,
-      to_name: staffName,
-      staff_email: staffEmail,
-      staff_name: staffName,
-      temporary_password: temporaryPassword
-    };
-
-    console.log('EmailJS sending to:', staffEmail);
-    console.log('EmailJS templateParams (exact):', templateParams);
-
-    await emailjs.send(serviceId || window.EMAILJS_SERVICE_ID || 'service_rj2lief', templateId || window.EMAILJS_TEMPLATE_ID || 'template_5fuzx45', templateParams);
-
-    console.log('Temporary password email sent.');
-    showStaffMessage('Temporary password emailed to staff.', 'success');
-    return true;
-  } catch (error) {
-    // Log full error for debugging (status, text, response)
-    console.error('EmailJS failed - full error object:', error);
-    try { if (error && error.text) console.error('EmailJS response text:', error.text); } catch (e) {}
-    try { if (error && error.status) console.error('EmailJS status:', error.status); } catch (e) {}
-
-    const status = error?.status || (error && error.status) || 'unknown';
-    const text = error?.text || error?.message || String(error);
-    showStaffMessage(`Staff created, but email failed: ${status} ${text}`, 'error');
-    return false;
-  }
-}
 
 function makeUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -193,68 +134,61 @@ function isActive(status) {
 }
 
 async function requireAdminAccess() {
-  const sessionResponse = await supabase.auth.getSession();
-  const session = sessionResponse?.data?.session;
-
-  const isLocalDev = window.location?.protocol === 'file:' || window.location?.hostname === 'localhost' || window.location?.hostname === '127.0.0.1';
-
-  if (!session || !session.user) {
-    if (isLocalDev) {
-      window.currentUser = {
-        id: 'local-admin',
-        email: 'admin@gmail.com',
-        role: 'admin'
-      };
-      return window.currentUser;
-    }
-    window.location.href = 'Login.html';
+  const { data, error } = await supabase.auth.getSession();
+  const session = data?.session;
+  if (error || !session?.user?.id) {
+    window.location.replace('Login.html');
     return null;
   }
 
-  const sessionEmail = String(session.user.email || '').toLowerCase();
-  if (sessionEmail === 'admin@gmail.com') {
-    window.currentUser = session.user;
-    window.currentUser.role = 'admin';
-    return session.user;
-  }
-
-  const { data: employee } = await supabase
+  const { data: employee, error: employeeError } = await supabase
     .from(STAFF_TABLE)
-    .select('role, status')
-    .eq('id', session.user.id)
+    .select('auth_id, role, status')
+    .eq('auth_id', session.user.id)
     .maybeSingle();
 
-  if (employee?.role === 'admin') {
-    window.currentUser = session.user;
-    window.currentUser.role = 'admin';
-    return session.user;
+  if (employeeError || String(employee?.role || '').toLowerCase() !== 'admin' ||
+      String(employee?.status || '').toLowerCase() !== 'active') {
+    await supabase.auth.signOut();
+    window.location.replace('Login.html');
+    return null;
   }
 
-  await supabase.auth.signOut();
-  window.location.href = 'Login.html';
-  return null;
+  window.currentUser = session.user;
+  return session.user;
 }
 
-async function persistStaffRecord(record, successMessage, errorMessage) {
-  const { error } = await supabase.from(STAFF_TABLE).upsert([toStaffDatabaseRecord(record)], { onConflict: 'id' });
-  if (error) {
-    showStaffMessage(errorMessage, 'error');
-    return false;
+async function staffApiRequest(path, options = {}) {
+  const { data, error } = await supabase.auth.getSession();
+  const token = data?.session?.access_token;
+  if (error || !token) {
+    window.location.replace('Login.html');
+    throw new Error('Your session has expired. Please sign in again.');
   }
 
-  showStaffMessage(successMessage, 'success');
-  return true;
+  const response = await fetch(`${getAdminApiBaseUrl()}${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+      ...(options.headers || {})
+    }
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || 'Staff management request failed.');
+  return result;
 }
 
-async function removeStaffRecord(id, successMessage, errorMessage) {
-  const { error } = await supabase.from(STAFF_TABLE).delete().eq('id', id);
-  if (error) {
-    showStaffMessage(errorMessage, 'error');
-    return false;
-  }
-
-  showStaffMessage(successMessage, 'success');
-  return true;
+async function refreshStaffList() {
+  const { data, error } = await supabase
+    .from(STAFF_TABLE)
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  staffList = normalizeStaffList(data || []);
+  window.DATA[STAFF_TABLE] = staffList;
+  renderKPIs();
+  renderStaff();
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -349,12 +283,12 @@ function renderStaff() {
     const actions = isSuspended(record.status)
       ? `
         <div class="action-group">
-          <button class="btn btn-success btn-sm" onclick="reactivateStaff('${record.id}')"><i class="fas fa-redo"></i> Reactivate</button>
-          <button class="btn btn-danger btn-sm" onclick="deleteStaff('${record.id}')"><i class="fas fa-trash"></i> Delete</button>
+          <button class="btn btn-success btn-sm" onclick="reactivateStaff('${escapeHtml(record.auth_id || '')}')"><i class="fas fa-redo"></i> Reactivate</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteStaff('${escapeHtml(record.auth_id || '')}')"><i class="fas fa-trash"></i> Delete</button>
         </div>`
       : `
         <div class="action-group">
-          <button class="btn btn-danger btn-sm" onclick="suspendStaff('${record.id}')"><i class="fas fa-ban"></i> Suspend</button>
+          <button class="btn btn-danger btn-sm" onclick="suspendStaff('${escapeHtml(record.auth_id || '')}')"><i class="fas fa-ban"></i> Suspend</button>
         </div>`;
 
     return `
@@ -388,142 +322,75 @@ function openAddStaff() {
 }
 
 async function saveStaff() {
-  const fullName = document.getElementById('sf-name').value.trim();
-  const phone = document.getElementById('sf-phone').value.trim();
-  const email = document.getElementById('sf-email').value.trim().toLowerCase();
+  const fullName = document.getElementById('sf-name')?.value.trim() || '';
+  const phone = document.getElementById('sf-phone')?.value.trim() || '';
+  const email = document.getElementById('sf-email')?.value.trim().toLowerCase() || '';
 
   if (!fullName || !email) {
     showStaffMessage('Please fill in all required fields.', 'error');
     return;
   }
-
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     showStaffMessage('Please enter a valid email address.', 'error');
     return;
   }
-
   if (staffList.some(record => String(record.email || '').toLowerCase() === email)) {
     showStaffMessage('This email is already used by another staff account.', 'error');
     return;
   }
 
-  const tempPassword = makeTempPassword();
-  // Send create request to server admin API (server uses service_role key)
   try {
-    const serverUrl = `${getAdminApiBaseUrl()}/admin-api/staff`;
-    const resp = await fetch(serverUrl, {
+    await staffApiRequest('/admin-api/staff', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: fullName, email, phone })
     });
-    const body = await resp.json();
-    if (!resp.ok) {
-      console.error('Server error creating staff:', body);
-      showStaffMessage(body.error || 'Failed to create staff on server.', 'error');
-      return;
-    }
-
-    // Refresh staff list from Supabase (will require admin session)
-    loadData(STAFF_TABLE, MOCK.staff, () => {
-      staffList = normalizeStaffList(window.DATA[STAFF_TABLE] || MOCK.staff);
-      window.DATA[STAFF_TABLE] = staffList;
-      renderKPIs();
-      renderStaff();
-    });
-
-    // If server returned a temporary password, attempt to email it (client-side fallback)
-    if (body.tempPassword) {
-      showStaffMessage(`${fullName} added. Sending temporary password...`, 'success');
-      let sent = false;
-      if (typeof emailjs !== 'undefined') {
-        sent = await sendTemporaryPasswordEmail(fullName, email, body.tempPassword);
-      }
-
-      if (sent) {
-        alert('Staff created successfully and temporary password was emailed.');
-      } else {
-        alert('Staff created successfully. Temporary password: ' + body.tempPassword + '\n(Email send failed or not configured)');
-      }
-
-      closeModal('add-staff-modal');
-      // reload staff view
-      loadData(STAFF_TABLE, MOCK.staff, () => {
-        staffList = normalizeStaffList(window.DATA[STAFF_TABLE] || MOCK.staff);
-        window.DATA[STAFF_TABLE] = staffList;
-        renderKPIs();
-        renderStaff();
-      });
-      return;
-    }
-
     closeModal('add-staff-modal');
-    showStaffMessage(`${fullName} added. Password email sent (or temp password returned for local testing).`, 'success');
-  } catch (err) {
-    console.error('Failed to create staff via server API:', err);
-    const fallbackRecord = normalizeStaffRecord({
-      id: makeUuid(),
-      fullName,
-      email,
-      phone,
-      status: 'invited'
-    });
-
-    const saved = await persistStaffRecord(
-      fallbackRecord,
-      `${fullName} added locally. Start the admin API to create the matching login account.`,
-      'Failed to create staff.'
-    );
-
-    if (!saved) {
-      showStaffMessage('Failed to create staff. Make sure the admin API is running on port 8787.', 'error');
-      return;
-    }
-
-    closeModal('add-staff-modal');
+    showStaffMessage(`Invitation email sent to ${email}. No temporary password was generated.`, 'success');
+    await refreshStaffList();
+  } catch (error) {
+    console.error('Staff invitation failed:', error);
+    showStaffMessage(error.message || 'Failed to create staff invitation.', 'error');
   }
 }
 
-async function suspendStaff(id) {
-  const record = staffList.find(item => item.id === id);
-  if (!record) return;
-
+async function suspendStaff(authId) {
+  const record = staffList.find(item => item.auth_id === authId);
+  if (!record || !authId) return;
   if (!confirm(`Suspend ${record.fullName}? They will lose login access.`)) return;
-
-  const updatedRecord = { ...record, status: 'suspended' };
-  const saved = await persistStaffRecord(updatedRecord, `${record.fullName} has been suspended.`, 'Failed to suspend staff.');
-  if (!saved) return;
-
-  staffList = staffList.map(item => item.id === id ? normalizeStaffRecord(updatedRecord) : item);
-  window.DATA[STAFF_TABLE] = staffList;
-  renderKPIs();
-  renderStaff();
+  try {
+    await staffApiRequest(`/admin-api/staff/${encodeURIComponent(authId)}/status`, {
+      method: 'PATCH', body: JSON.stringify({ status: 'suspended' })
+    });
+    await refreshStaffList();
+    showStaffMessage(`${record.fullName} has been suspended.`, 'success');
+  } catch (error) {
+    showStaffMessage(error.message || 'Failed to suspend staff.', 'error');
+  }
 }
 
-async function reactivateStaff(id) {
-  const record = staffList.find(item => item.id === id);
-  if (!record) return;
-
-  const updatedRecord = { ...record, status: 'active' };
-  const saved = await persistStaffRecord(updatedRecord, `${record.fullName} reactivated successfully.`, 'Failed to reactivate staff.');
-  if (!saved) return;
-
-  staffList = staffList.map(item => item.id === id ? normalizeStaffRecord(updatedRecord) : item);
-  window.DATA[STAFF_TABLE] = staffList;
-  renderKPIs();
-  renderStaff();
+async function reactivateStaff(authId) {
+  const record = staffList.find(item => item.auth_id === authId);
+  if (!record || !authId) return;
+  try {
+    await staffApiRequest(`/admin-api/staff/${encodeURIComponent(authId)}/status`, {
+      method: 'PATCH', body: JSON.stringify({ status: 'active' })
+    });
+    await refreshStaffList();
+    showStaffMessage(`${record.fullName} reactivated successfully.`, 'success');
+  } catch (error) {
+    showStaffMessage(error.message || 'Failed to reactivate staff.', 'error');
+  }
 }
 
-async function deleteStaff(id) {
-  const record = staffList.find(item => item.id === id);
-  if (!record) return;
-
-  if (!confirm(`Delete ${record.fullName} permanently? This cannot be undone.`)) return;
-
-  const removed = await removeStaffRecord(id, `${record.fullName} removed from the database.`, 'Failed to delete staff.');
-  if (!removed) return;
-
-  staffList = staffList.filter(item => item.id !== id);
-  window.DATA[STAFF_TABLE] = staffList;
-  renderKPIs();
-  renderStaff();
+async function deleteStaff(authId) {
+  const record = staffList.find(item => item.auth_id === authId);
+  if (!record || !authId) return;
+  if (!confirm(`Remove ${record.fullName} from staff management? Their login will be disabled.`)) return;
+  try {
+    await staffApiRequest(`/admin-api/staff/${encodeURIComponent(authId)}`, { method: 'DELETE' });
+    await refreshStaffList();
+    showStaffMessage(`${record.fullName} has been removed.`, 'success');
+  } catch (error) {
+    showStaffMessage(error.message || 'Failed to remove staff.', 'error');
+  }
 }
