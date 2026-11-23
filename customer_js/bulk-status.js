@@ -1,129 +1,113 @@
-/* =========================================================
-   BULK STATUS PAGE LOGIC
-========================================================= */
+/* Secure customer bulk-order tracking.
+   A request reference alone is never sufficient: the private token is required. */
 
 document.addEventListener('DOMContentLoaded', () => {
-  
-  // 1. Get Reference Number from URL
-  const urlParams = new URLSearchParams(window.location.search);
-  const refNumber = urlParams.get('ref');
-
+  const params = new URLSearchParams(window.location.search);
+  const requestNumber = params.get('ref');
+  const trackingToken = params.get('token');
   const refEl = document.getElementById('status-ref');
-  
-  if (refEl) {
-    refEl.textContent = refNumber || 'Unknown';
-  }
+  const payButton = document.getElementById('status-pay-btn');
 
-  if (!refNumber) {
+  if (refEl) refEl.textContent = requestNumber || 'Unknown';
+  if (payButton) payButton.hidden = true;
+
+  if (!requestNumber || !trackingToken || !window.bulkSupabaseClient) {
     showState('not_found');
     return;
   }
 
-  // 2. Fetch Request from localStorage (Demo mode)
-  setTimeout(() => {
-    
-    const allRequests = JSON.parse(localStorage.getItem('bulk_order_requests')) || [];
-    const request = allRequests.find(r => r.request_number === refNumber);
+  let lastStatus = null;
+  let polling = false;
 
-    if (!request) {
-      showState('not_found');
-      return;
-    }
-
-    // 3. Show the correct UI state based on status
-    if (request.status === 'pending_approval') {
-      showState('pending');
-    } 
-    else if (request.status === 'approved') {
-      
-      // Populate summary data
-      document.getElementById('status-total').textContent = `RM ${Number(request.estimated_total).toFixed(2)}`;
-      
-      // Format date (e.g., "26 Oct 2026")
-      const dateObj = new Date(request.pickup_date);
-      const formattedDate = dateObj.toLocaleDateString('en-GB', {
-        day: 'numeric', month: 'short', year: 'numeric'
-      });
-      document.getElementById('status-pickup-date').textContent = formattedDate;
-
-      // Setup the Pay Button to go straight to ToyyibPay
-      const payBtn = document.getElementById('status-pay-btn');
-      
-      payBtn.addEventListener('click', async () => {
-        
-        // Show loading state on button
-        const originalText = payBtn.innerHTML;
-        payBtn.innerHTML = '<i class="ph ph-spinner-gap ph-spin"></i> Connecting to ToyyibPay...';
-        payBtn.disabled = true;
-
-        try {
-          // Provide fallback values in case they are missing in localStorage
-          const email = request.customer_email || "customer@example.com";
-          const phone = request.customer_phone || "0123456789";
-          const amount = Number(request.estimated_total) || 0;
-
-          // ✅ FIXED URL HERE (Removed YOUR_SUPABASE_URL placeholder)
-          const response = await fetch('https://oxbsomwdiaojhptewbks.supabase.co/functions/v1/create-toyyibpay-bill', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'apikey': 'sb_publishable_r904wCgVF2-LjaAWYk6m7Q_phdf5_Wn' 
-            },
-            body: JSON.stringify({
-              order_number: request.request_number,
-              customer_name: request.customer_name || "Bulk Customer",
-              customer_email: email,
-              customer_phone: phone,
-              amount: amount
-            })
-          });
-
-          // Check if the response is NOT ok, and extract the REAL error
-          if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.error || `Server error: ${response.status}`);
-          }
-
-          const data = await response.json();
-
-          if (data.payment_url) {
-            // Redirect to the REAL ToyyibPay page
-            window.location.href = data.payment_url;
-          } else {
-            throw new Error("No payment URL returned from server.");
-          }
-        } catch (error) {
-          console.error('Payment error:', error);
-          // Show the actual error message
-          alert(`Payment Failed: ${error.message}`); 
-          payBtn.innerHTML = originalText;
-          payBtn.disabled = false;
+  async function loadStatus() {
+    if (polling) return;
+    polling = true;
+    try {
+      const { data, error } = await window.bulkSupabaseClient.rpc(
+        'get_bulk_order_tracking',
+        {
+          p_request_number: requestNumber,
+          p_tracking_token: trackingToken
         }
-      });
+      );
+      if (error) throw error;
 
-      showState('approved');
-    } 
-    else if (request.status === 'rejected') {
-      document.getElementById('status-reason-text').textContent = request.rejection_reason || 'No reason provided by admin.';
-      showState('rejected');
-    } 
-    else {
-      showState('not_found');
+      const request = Array.isArray(data) ? data[0] : data;
+      if (!request?.request_number) {
+        showState('not_found');
+        return;
+      }
+
+      if (request.status !== lastStatus) {
+        lastStatus = request.status;
+        renderRequestStatus(request);
+      } else if (request.status === 'pending_approval') {
+        showState('pending');
+      }
+    } catch (error) {
+      console.error('[Bulk Tracking] Could not load status:', error);
+      if (lastStatus === null) showState('not_found');
+    } finally {
+      polling = false;
     }
+  }
 
-  }, 800); // Fake delay to show the loading spinner
+  loadStatus();
+  window.setInterval(() => {
+    if (!document.hidden) loadStatus();
+  }, 15000);
+  window.addEventListener('focus', loadStatus);
 });
 
-/* =========================================================
-   HELPER TO SWITCH STATES
-========================================================= */
+function renderRequestStatus(request) {
+  if (request.status === 'pending_approval') {
+    showState('pending');
+    return;
+  }
+
+  if (request.status === 'approved') {
+    const total = document.getElementById('status-total');
+    const pickup = document.getElementById('status-pickup-date');
+    if (total) total.textContent = `RM ${Number(request.estimated_total || 0).toFixed(2)}`;
+
+    if (pickup) {
+      const date = new Date(`${request.pickup_date}T00:00:00`);
+      pickup.textContent = Number.isNaN(date.getTime())
+        ? request.pickup_date
+        : date.toLocaleDateString('en-GB', {
+            day: 'numeric', month: 'short', year: 'numeric'
+          });
+    }
+
+    const payButton = document.getElementById('status-pay-btn');
+    if (payButton) payButton.hidden = true;
+
+    const approvedCard = document.getElementById('status-approved');
+    if (approvedCard && !document.getElementById('bulk-payment-note')) {
+      const note = document.createElement('p');
+      note.id = 'bulk-payment-note';
+      note.textContent = 'Your request is approved. M Coffee will provide the payment instructions separately.';
+      approvedCard.appendChild(note);
+    }
+    showState('approved');
+    return;
+  }
+
+  if (request.status === 'rejected') {
+    const reason = document.getElementById('status-reason-text');
+    if (reason) reason.textContent = request.rejection_reason || 'No reason provided.';
+    showState('rejected');
+    return;
+  }
+
+  showState('not_found');
+}
 
 function showState(state) {
-  document.getElementById('status-loading').style.display = 'none';
-  document.getElementById('status-pending').style.display = 'none';
-  document.getElementById('status-approved').style.display = 'none';
-  document.getElementById('status-rejected').style.display = 'none';
-  document.getElementById('status-not-found').style.display = 'none';
-
-  document.getElementById(`status-${state}`).style.display = 'block';
+  ['loading', 'pending', 'approved', 'rejected', 'not-found'].forEach(name => {
+    const element = document.getElementById(`status-${name}`);
+    if (element) element.style.display = 'none';
+  });
+  const target = document.getElementById(`status-${state.replace('_', '-')}`);
+  if (target) target.style.display = 'block';
 }
