@@ -354,7 +354,7 @@ language plpgsql
 stable
 security definer
 set search_path=pg_catalog,public
-as $
+as $$
 declare
  v_value jsonb;
  v_updated_at timestamptz;
@@ -367,7 +367,7 @@ begin
    'updated_at',v_updated_at
  );
 end;
-$;
+$$;
 
 revoke all on function public.get_public_order_settings() from public;
 revoke all on function public.get_public_pickup_slots(date) from public;
