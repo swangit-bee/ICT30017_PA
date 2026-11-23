@@ -96,11 +96,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
  document.getElementById('expenses-body').addEventListener('click',async event=>{
   const editButton=event.target.closest('[data-edit-expense]');
   if(editButton){
-   const range=financeRange();const rows=await financeRpc('finance_list_expenses',{p_start:range.start,p_end:range.end});
-   const row=(rows||[]).find(item=>Number(item.id)===Number(editButton.dataset.editExpense));if(!row)return;
-   document.getElementById('expense-id').value=row.id;document.getElementById('expense-date').value=row.expense_date;
-   document.getElementById('expense-category').value=row.category;document.getElementById('expense-description').value=row.description;
-   document.getElementById('expense-amount').value=Number(row.amount).toFixed(2);document.getElementById('expense-modal-title').textContent='Edit operating expense';openExpenseModal(true);return;
+   try{
+    const range=financeRange();const rows=await financeRpc('finance_list_expenses',{p_start:range.start,p_end:range.end});
+    const row=(rows||[]).find(item=>Number(item.id)===Number(editButton.dataset.editExpense));if(!row)return;
+    document.getElementById('expense-id').value=row.id;document.getElementById('expense-date').value=row.expense_date;
+    document.getElementById('expense-category').value=row.category;document.getElementById('expense-description').value=row.description;
+    document.getElementById('expense-amount').value=Number(row.amount).toFixed(2);document.getElementById('expense-modal-title').textContent='Edit operating expense';openExpenseModal(true);
+   }catch(error){financeError(error.message);}
+   return;
   }
   const button=event.target.closest('[data-delete-expense]');if(!button)return;
   if(!confirm('Delete this expense entry?'))return;
