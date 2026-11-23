@@ -57,36 +57,45 @@ document.addEventListener('DOMContentLoaded', () => {
         payBtn.disabled = true;
 
         try {
-          // Call the Supabase Edge Function
-          // Make sure you update YOUR_SUPABASE_URL and YOUR_SUPABASE_ANON_KEY
-          const response = await fetch('YOUR_SUPABASE_URL/functions/v1/create-toyyibpay-bill', {
+          // Provide fallback values in case they are missing in localStorage
+          const email = request.customer_email || "customer@example.com";
+          const phone = request.customer_phone || "0123456789";
+          const amount = Number(request.estimated_total) || 0;
+
+          // ✅ FIXED URL HERE (Removed YOUR_SUPABASE_URL placeholder)
+          const response = await fetch('https://oxbsomwdiaojhptewbks.supabase.co/functions/v1/create-toyyibpay-bill', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'Authorization': 'Bearer YOUR_SUPABASE_ANON_KEY'
+              'apikey': 'sb_publishable_r904wCgVF2-LjaAWYk6m7Q_phdf5_Wn' 
             },
             body: JSON.stringify({
               order_number: request.request_number,
-              customer_name: request.customer_name,
-              customer_email: request.customer_email,
-              customer_phone: request.customer_phone,
-              amount: request.estimated_total
+              customer_name: request.customer_name || "Bulk Customer",
+              customer_email: email,
+              customer_phone: phone,
+              amount: amount
             })
           });
 
+          // Check if the response is NOT ok, and extract the REAL error
+          if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.error || `Server error: ${response.status}`);
+          }
+
           const data = await response.json();
 
-          if (response.ok && data.payment_url) {
+          if (data.payment_url) {
             // Redirect to the REAL ToyyibPay page
             window.location.href = data.payment_url;
           } else {
-            alert('Failed to create payment bill. Please try again.');
-            payBtn.innerHTML = originalText;
-            payBtn.disabled = false;
+            throw new Error("No payment URL returned from server.");
           }
         } catch (error) {
           console.error('Payment error:', error);
-          alert('Network error. Please check your connection.');
+          // Show the actual error message
+          alert(`Payment Failed: ${error.message}`); 
           payBtn.innerHTML = originalText;
           payBtn.disabled = false;
         }
@@ -95,7 +104,6 @@ document.addEventListener('DOMContentLoaded', () => {
       showState('approved');
     } 
     else if (request.status === 'rejected') {
-      
       document.getElementById('status-reason-text').textContent = request.rejection_reason || 'No reason provided by admin.';
       showState('rejected');
     } 
