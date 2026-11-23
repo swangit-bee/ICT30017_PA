@@ -817,6 +817,8 @@ function initializeMenu() {
       renderStatusPills();
       renderCategoryFilters();
       renderMenu();
+      // Load the category registry so newly created categories appear even with zero menu items.
+      loadMenuCategories().catch(error => console.error('[Menu Categories]', error));
       watchData('menu', updated => {
         clearTimeout(realtimeRenderTimeout);
         realtimeRenderTimeout = setTimeout(() => {
