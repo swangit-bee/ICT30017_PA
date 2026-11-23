@@ -235,9 +235,9 @@ begin
   from (
     select * from filtered
     order by
-      case when v_sort='spend' then total_spent end desc nulls last,
-      case when v_sort='orders' then paid_order_count end desc nulls last,
-      case when v_sort='recent' then last_paid_order_at end desc nulls last,
+      case when v_sort='spend' then scoped_total_spent end desc nulls last,
+      case when v_sort='orders' then scoped_paid_order_count end desc nulls last,
+      case when v_sort='recent' then scoped_last_paid_order_at end desc nulls last,
       customer_key asc
     limit v_page_size offset (v_page-1)*v_page_size
   ) page_rows;
