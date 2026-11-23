@@ -16,9 +16,8 @@ async function signInWithRetry(email,password,attempts=3){
 }
 async function findEmployee(user){
  const {data,error}=await client.from('employees').select('id,auth_id,name,email,role,status,password_setup_required,dashboard_access').eq('auth_id',user.id).maybeSingle();
- if(error)throw error;if(data)return data;
- const {data:byEmail,error:emailError}=await client.from('employees').select('id,auth_id,name,email,role,status,password_setup_required').ilike('email',String(user.email||'').toLowerCase()).maybeSingle();
- if(emailError)throw emailError;return byEmail||null;
+ if(error)throw error;
+ return data||null;
 }
 document.addEventListener('DOMContentLoaded',async()=>{
  await window.supabaseAuthReady;
