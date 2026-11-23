@@ -11,6 +11,35 @@ let currentPaymentDetails = {};
 
 let realtimeChannel = null;
 
+// Match the Admin API URL configuration used by the existing admin pages.
+// Deployments may provide a separate API origin; otherwise use the same-origin
+// reverse proxy. Local development uses the Node Admin API on port 8787.
+function getStaffOrderManagementApiBaseUrl() {
+  const configuredBase =
+    window.ADMIN_API_BASE_URL ||
+    window.MCOFFEE_API_BASE_URL ||
+    document.querySelector('meta[name="admin-api-base-url"]')?.content?.trim();
+
+  if (configuredBase) {
+    return String(configuredBase).replace(/\/$/, '');
+  }
+
+  if (window.location && ['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+    return 'http://127.0.0.1:8787';
+  }
+
+  if (
+    window.location &&
+    window.location.origin &&
+    !window.location.origin.startsWith('file:') &&
+    window.location.origin !== 'null'
+  ) {
+    return window.location.origin.replace(/\/$/, '');
+  }
+
+  throw new Error('Admin API URL is not configured. Set window.ADMIN_API_BASE_URL to the deployed API origin.');
+}
+
 // Preparation warnings
 let preparationWarningOrders = new Set();
 let preparationTimeUpOrders = new Set();
@@ -1208,9 +1237,7 @@ async function updateOrderStatus(orderId, newStatus) {
           throw new Error('Staff authentication session not found');
         }
 
-        const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-        const defaultApiBase = isLocalHost ? 'http://localhost:8787' : window.location.origin;
-        const apiBase = String(window.MCOFFEE_API_BASE_URL || defaultApiBase).replace(/\/$/, '');
+        const apiBase = getStaffOrderManagementApiBaseUrl();
         const response = await fetch(
           `${apiBase}/admin-api/notifications/order-ready`,
           {
