@@ -244,17 +244,30 @@ app.patch('/admin-api/staff/:auth_id/status', requireAdmin, async (req, res) => 
     }
 
     const { data: target, error: lookupError } = await svc.from('employees')
-      .select('auth_id, role')
+      .select('auth_id, role, status')
       .eq('auth_id', authId)
       .maybeSingle();
     if (lookupError || !target || target.role !== 'staff') {
       return res.status(404).json({ error: 'Staff account not found' });
     }
 
-    const { error } = await svc.from('employees')
+    const previousStatus = String(target.status || 'invited').toLowerCase();
+    const { error: authUpdateError } = await svc.auth.admin.updateUserById(authId, {
+      ban_duration: status === 'active' ? 'none' : '876000h'
+    });
+    if (authUpdateError) {
+      return res.status(500).json({ error: 'Unable to update staff login access' });
+    }
+
+    const { error: dbError } = await svc.from('employees')
       .update({ status, updated_at: new Date().toISOString() })
       .eq('auth_id', authId);
-    if (error) return res.status(500).json({ error: 'Unable to update staff status' });
+    if (dbError) {
+      await svc.auth.admin.updateUserById(authId, {
+        ban_duration: previousStatus === 'active' ? 'none' : '876000h'
+      }).catch(() => {});
+      return res.status(500).json({ error: 'Unable to update staff status' });
+    }
     return res.json({ ok: true });
   } catch (error) {
     console.error('Staff status update failed:', error.message);
@@ -280,7 +293,14 @@ app.delete('/admin-api/staff/:auth_id', requireAdmin, async (req, res) => {
       if (delAuthErr || delRowErr) return res.status(500).json({ error: delAuthErr || delRowErr });
       return res.json({ ok: true });
     }
-    const { error } = await svc.from('employees').update({ status: 'deleted', updated_at: new Date().toISOString() }).eq('auth_id', auth_id);
+    const { error: banError } = await svc.auth.admin.updateUserById(auth_id, {
+      ban_duration: '876000h'
+    });
+    if (banError) return res.status(500).json({ error: 'Unable to disable staff login access' });
+
+    const { error } = await svc.from('employees')
+      .update({ status: 'deleted', updated_at: new Date().toISOString() })
+      .eq('auth_id', auth_id);
     if (error) return res.status(500).json({ error: 'Unable to delete staff account' });
     return res.json({ ok: true });
   } catch (err) {
