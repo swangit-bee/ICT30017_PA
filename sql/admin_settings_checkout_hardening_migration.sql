@@ -17,7 +17,14 @@ security definer
 set search_path=pg_catalog,public
 as $$
  select jsonb_build_object(
-   'orders',coalesce((select setting_value from public.admin_settings where setting_key='orders'),'{}'::jsonb),
+   'orders',coalesce((select jsonb_build_object(
+      'enableASAP',coalesce((setting_value->>'enableASAP')::boolean,true),
+      'enableScheduled',coalesce((setting_value->>'enableScheduled')::boolean,true),
+      'minLead',greatest(coalesce((setting_value->>'minLead')::integer,60),0),
+      'maxAdvance',greatest(coalesce((setting_value->>'maxAdvance')::integer,7),1),
+      'maxPerSlot',greatest(coalesce((setting_value->>'maxPerSlot')::integer,10),1)
+    ) from public.admin_settings where setting_key='orders'),
+    '{"enableASAP":true,"enableScheduled":true,"minLead":60,"maxAdvance":7,"maxPerSlot":10}'::jsonb),
    'hours',coalesce((select setting_value from public.admin_settings where setting_key='hours'),'[]'::jsonb),
    'storefront',coalesce((select jsonb_build_object(
       'status',coalesce(setting_value->>'status','open'),
