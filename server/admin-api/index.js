@@ -562,6 +562,91 @@ Thank you!`;
   }
 });
 
+
+/* Bulk-order WhatsApp notifications: Admin-only, database-backed, retryable. */
+app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
+  let logId = null;
+  try {
+    const notificationType = String(req.body?.notification_type || '');
+    const reference = String(req.body?.reference || '').trim();
+    const allowed = ['bulk_approved', 'bulk_rejected'];
+    if (!allowed.includes(notificationType) || !reference) {
+      return res.status(400).json({ error: 'A valid bulk notification type and request reference are required.' });
+    }
+    if (!twilioConfigured) {
+      return res.status(503).json({ error: 'Twilio WhatsApp is not configured on the server.' });
+    }
+
+    const { data: order, error: orderError } = await svc
+      .from('bulk_orders')
+      .select('request_number, customer_name, customer_phone, pickup_date, status, rejection_reason')
+      .eq('request_number', reference)
+      .maybeSingle();
+    if (orderError) throw orderError;
+    if (!order) return res.status(404).json({ error: 'Bulk order request not found.' });
+
+    const expectedStatus = notificationType === 'bulk_approved' ? 'approved' : 'rejected';
+    if (order.status !== expectedStatus) {
+      return res.status(409).json({ error: 'The bulk order status does not match this notification.' });
+    }
+    if (notificationType === 'bulk_rejected' && !String(req.body?.reason || order.rejection_reason || '').trim()) {
+      return res.status(400).json({ error: 'A rejection reason is required.' });
+    }
+
+    const recipient = formatMalaysianWhatsAppNumber(order.customer_phone);
+    const { data: log, error: logError } = await svc
+      .from('bulk_whatsapp_notifications')
+      .insert({
+        request_number: reference,
+        notification_type: notificationType,
+        recipient_phone: order.customer_phone,
+        status: 'pending',
+        attempt_count: 1
+      })
+      .select('id')
+      .single();
+    if (logError) throw logError;
+    logId = log.id;
+
+    const customerName = String(order.customer_name || 'Customer').slice(0, 120);
+    const pickupDate = order.pickup_date ? new Date(order.pickup_date).toLocaleDateString('en-MY') : '';
+    const message = notificationType === 'bulk_approved'
+      ? [
+          `Good news, ${customerName}!`,
+          '',
+          `Your M Coffee bulk order ${reference} has been approved.`,
+          pickupDate ? `Requested pickup date: ${pickupDate}` : '',
+          'Payment is not yet collected. Please contact M Coffee for payment arrangements.',
+          'Thank you for choosing M Coffee!'
+        ].filter(Boolean).join('\\n')
+      : [
+          `Hi ${customerName},`,
+          '',
+          `Your M Coffee bulk order ${reference} has been rejected.`,
+          `Reason: ${String(req.body?.reason || order.rejection_reason || 'Please contact M Coffee').slice(0, 500)}`,
+          'Please contact M Coffee if you need more information.'
+        ].join('\\n');
+
+    const sent = await sendWhatsAppMessage(recipient, message);
+    const sentAt = new Date().toISOString();
+    const { error: updateError } = await svc
+      .from('bulk_whatsapp_notifications')
+      .update({ status: 'sent', provider_sid: sent.sid || null, sent_at: sentAt, updated_at: sentAt, error_message: null })
+      .eq('id', logId);
+    if (updateError) console.error('Bulk WhatsApp log update failed:', updateError.message);
+
+    return res.json({ ok: true, sid: sent.sid || null, status: sent.status || 'accepted' });
+  } catch (error) {
+    console.error('Bulk WhatsApp notification failed:', error.message);
+    if (logId) {
+      await svc.from('bulk_whatsapp_notifications')
+        .update({ status: 'failed', error_message: String(error.message || 'Notification failed').slice(0, 1000), updated_at: new Date().toISOString() })
+        .eq('id', logId);
+    }
+    return res.status(502).json({ error: error.message || 'WhatsApp notification failed.' });
+  }
+});
+
 // Return safe, consistent errors for rejected origins and malformed requests.
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);

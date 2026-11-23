@@ -1,0 +1,254 @@
+/* =========================================================
+   BULK APPROVAL PAGE
+========================================================= */
+
+.bulk-stats {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.stat-pill {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  padding: 10px 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+}
+
+.stat-num {
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--green-accent);
+}
+
+/* =========================================================
+   GRID
+========================================================= */
+
+.bulk-requests {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 18px;
+}
+
+/* =========================================================
+   CARD
+========================================================= */
+
+.bulk-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  transition: var(--transition);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bulk-card:hover {
+  border-color: var(--border-bright);
+  box-shadow: var(--shadow-green);
+}
+
+/* HEADER ROW */
+.bulk-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.bulk-card-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bulk-card-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.bulk-card-name {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bulk-card-header-right {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.bulk-card-pickup {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.bulk-card-pickup-time {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* REF */
+.bulk-card-ref {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--green-accent);
+  font-family: monospace;
+  letter-spacing: 0.03em;
+}
+
+/* ITEMS */
+.bulk-card-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bulk-item-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.bulk-item-qty {
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+/* TOTAL */
+.bulk-card-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+
+.bulk-card-total span:first-child {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.bulk-card-total span:last-child {
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--green-accent);
+}
+
+/* ACTIONS */
+.bulk-card-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.bulk-card-actions .btn {
+  flex: 1;
+  justify-content: center;
+}
+
+/* STATUS BANNER */
+.bulk-status-banner {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bulk-status-banner.approved {
+  background: var(--success-pale);
+  color: var(--success);
+}
+
+.bulk-status-banner.rejected {
+  background: var(--danger-pale);
+  color: var(--danger);
+}
+
+.bulk-status-banner.pending_approval {
+  background: var(--warning-pale);
+  color: var(--warning);
+}
+
+.bulk-reject-reason {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-style: italic;
+  text-align: center;
+  padding-top: 4px;
+}
+
+/* EMPTY STATE */
+.bulk-empty {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--border-bright);
+  border-radius: var(--radius-lg);
+}
+
+.bulk-empty i {
+  font-size: 2.5rem;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+  opacity: 0.5;
+}
+
+.bulk-empty-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.bulk-empty-desc {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* RESPONSIVE */
+@media (max-width: 640px) {
+  .bulk-requests {
+    grid-template-columns: 1fr;
+  }
+  .bulk-card-actions {
+    flex-direction: column;
+  }
+}
