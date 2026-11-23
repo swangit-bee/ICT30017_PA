@@ -505,17 +505,19 @@ if (queueNumberHero) {
     const method = String(order.payment_method || '').toLowerCase();
     const paymentDetails = order.payment_details || {};
 
+    // The customer checkout only records a selected method. It does not
+    // receive a verified payment-provider callback, so never label this as paid.
     if (method === 'fpx') {
       paymentMethodLabel.textContent = paymentDetails.bank
-        ? `Paid with ${paymentDetails.bank} (FPX)`
-        : 'Paid with FPX';
+        ? `Selected method: ${paymentDetails.bank} (FPX)`
+        : 'Selected method: FPX';
     } else if (method === 'ewallet') {
       paymentMethodLabel.textContent = paymentDetails.ewallet
-        ? `Paid with ${paymentDetails.ewallet} (E-Wallet)`
-        : 'Paid with E-Wallet';
+        ? `Selected method: ${paymentDetails.ewallet} (E-Wallet)`
+        : 'Selected method: E-Wallet';
     } else {
       paymentMethodLabel.textContent = method
-        ? `Payment method: ${method.toUpperCase()}`
+        ? `Selected method: ${method.toUpperCase()}`
         : 'Payment method unavailable';
     }
   }
