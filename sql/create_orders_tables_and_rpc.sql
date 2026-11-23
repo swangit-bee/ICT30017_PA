@@ -1,9 +1,6 @@
--- Orders + Order Items + Status History + RPC reference/bootstrap source.
--- IMPORTANT: This is NOT the production migration runner. The live M Coffee database
--- is managed by ordered Supabase migrations. Do NOT rerun this full script against
--- an existing production database; it contains baseline table/policy definitions.
--- Keep this source aligned with the live RPC contracts for fresh-environment setup
--- and review. Apply only reviewed, versioned migrations to an existing project.
+-- Orders + Order Items + Status History + RPC flow
+-- Run in Supabase SQL editor.
+-- This migration is idempotent-safe for repeated runs where possible.
 
 begin;
 
@@ -77,13 +74,6 @@ alter table public.orders
 
 alter table public.orders
   add column if not exists estimated_minutes integer not null default 5;
-
-
-alter table public.orders add column if not exists estimated_ready_at timestamptz;
-alter table public.orders add column if not exists payment_status text not null default 'pending';
-alter table public.orders add column if not exists toyyibpay_bill_code text;
-alter table public.orders add column if not exists payment_reference text;
-alter table public.orders add column if not exists paid_at timestamptz;
 
 alter table public.orders
   add column if not exists customer_name text;
@@ -244,32 +234,35 @@ create or replace function public.is_admin()
 returns boolean
 language sql
 stable
-security definer
-set search_path = pg_catalog, public, auth
-as $
-  select auth.uid() is not null and exists (
-    select 1 from public.employees e
-    where e.auth_id = auth.uid()
-      and lower(coalesce(e.role,'')) in ('admin','owner')
-      and lower(coalesce(e.status,'')) in ('active','approved')
+as $$
+  select exists (
+    select 1
+    from public.employees e
+    where (
+      e.auth_id = auth.uid()
+      or lower(coalesce(e.email, '')) = lower(coalesce(auth.jwt() ->> 'email', ''))
+      or e.id::text = auth.uid()::text
+    )
+      and e.role = 'admin'
   );
-$;
+$$;
 
 create or replace function public.is_staff()
 returns boolean
 language sql
 stable
-security definer
-set search_path = pg_catalog, public, auth
-as $
-  select auth.uid() is not null and exists (
-    select 1 from public.employees e
-    where e.auth_id = auth.uid()
-      and lower(coalesce(e.role,'')) = 'staff'
-      and lower(coalesce(e.status,'')) in ('active','approved')
-      and coalesce(e.dashboard_access,false) = true
+as $$
+  select exists (
+    select 1
+    from public.employees e
+    where (
+      e.auth_id = auth.uid()
+      or lower(coalesce(e.email, '')) = lower(coalesce(auth.jwt() ->> 'email', ''))
+      or e.id::text = auth.uid()::text
+    )
+      and e.role = 'staff'
   );
-$;
+$$;
 
 -- =========================================================
 -- RLS
@@ -325,219 +318,160 @@ with check (public.is_staff() or public.is_admin());
 -- =========================================================
 -- RPC: create customer order (safe for anon/authenticated)
 -- =========================================================
--- Checkout pricing and availability are validated server-side from live menu/add-on rows.
-CREATE OR REPLACE FUNCTION public.create_customer_order(p_customer_name text, p_customer_email text, p_customer_phone text, p_pickup_mode text, p_pickup_time timestamp with time zone, p_payment_method text, p_payment_details jsonb, p_items jsonb)
- RETURNS TABLE(order_id bigint, order_number text, queue_number integer, tracking_token text)
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public'
-AS $function$
+create or replace function public.create_customer_order(
+  p_customer_name text,
+  p_customer_email text,
+  p_customer_phone text,
+  p_pickup_mode text,
+  p_pickup_time timestamptz,
+  p_payment_method text,
+  p_payment_details jsonb,
+  p_items jsonb
+)
+returns table (
+  order_id bigint,
+  order_number text,
+  queue_number integer,
+  tracking_token text
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
 declare
- v_order_id bigint;
- v_subtotal numeric(10,2):=0;
- v_tax numeric(10,2):=0;
- v_total numeric(10,2):=0;
- v_item jsonb;
- v_options jsonb;
- v_menu_id text;
- v_addon_id text;
- v_name text;
- v_temp text;
- v_qty integer;
- v_base_price numeric(10,2);
- v_addon_price numeric(10,2);
- v_unit_price numeric(10,2);
- v_line_total numeric(10,2);
- v_item_count integer:=0;
- v_estimated_minutes integer:=5;
- v_order_settings jsonb;
- v_hours jsonb;
- v_storefront jsonb;
- v_open time;
- v_close time;
- v_today date;
- v_max_date date;
- v_hours_row jsonb;
- v_local_pickup timestamp;
- v_day text;
- v_require_approval boolean:=true;
- v_enabled boolean;
- v_slot_count integer;
- v_addon_ids jsonb;
- v_addon_names jsonb;
- v_addon_name text;
+  v_order_id bigint;
+  v_subtotal numeric(10,2) := 0;
+  v_tax numeric(10,2) := 0;
+  v_total numeric(10,2) := 0;
+  v_item jsonb;
+  v_name text;
+  v_unit_price numeric(10,2);
+  v_qty integer;
+  v_line_total numeric(10,2);
+  v_options jsonb;
+  v_item_count integer := 0;
+  v_estimated_minutes integer := 5;
 begin
- if nullif(btrim(p_customer_name),'') is null then raise exception 'Customer name is required'; end if;
- if p_customer_email is null or btrim(p_customer_email)='' or position('@' in p_customer_email)=0 then raise exception 'A valid customer email is required'; end if;
- if p_customer_phone is null or btrim(p_customer_phone)='' or length(regexp_replace(p_customer_phone,'[^0-9]','','g')) not between 9 and 12 then raise exception 'Enter a valid customer phone number'; end if;
- if lower(coalesce(p_payment_method,'')) not in ('fpx','ewallet') then raise exception 'Choose a supported payment method'; end if;
- if lower(p_payment_method)='fpx' and nullif(btrim(p_payment_details->>'bank'),'') is null then raise exception 'Choose a bank for FPX payment'; end if;
- if lower(p_payment_method)='ewallet' and nullif(btrim(p_payment_details->>'ewallet'),'') is null then raise exception 'Choose an e-wallet'; end if;
- if p_items is null or jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 then raise exception 'At least one cart item is required'; end if;
+  if p_customer_name is null or btrim(p_customer_name) = '' then
+    raise exception 'Customer name is required';
+  end if;
 
- select setting_value into v_order_settings from public.admin_settings where setting_key='orders';
- select setting_value into v_hours from public.admin_settings where setting_key='hours';
- v_order_settings:=coalesce(v_order_settings,'{}'::jsonb);
- v_hours:=coalesce(v_hours,'[]'::jsonb);
- select setting_value into v_storefront from public.admin_settings where setting_key='storefront';
- v_storefront:=coalesce(v_storefront,'{}'::jsonb);
- v_require_approval:=coalesce((v_order_settings->>'requireApproval')::boolean,true);
+  if p_customer_email is null or btrim(p_customer_email) = '' then
+    raise exception 'Customer email is required';
+  end if;
 
- if v_storefront->>'status'='paused' then
-   raise exception '%',coalesce(nullif(btrim(v_storefront->>'pauseMessage'),''),'Online ordering is temporarily paused. Please check back soon.');
- end if;
- if not coalesce((v_order_settings->>'enableASAP')::boolean,true)
-    and not coalesce((v_order_settings->>'enableScheduled')::boolean,true) then
-   raise exception 'Online ordering is currently unavailable';
- end if;
+  if p_customer_phone is null or btrim(p_customer_phone) = '' then
+    raise exception 'Customer phone is required';
+  end if;
 
- if p_pickup_mode='asap' then
-   if not coalesce((v_order_settings->>'enableASAP')::boolean,true) then raise exception 'ASAP pickup is currently disabled'; end if;
-   v_local_pickup:=now() at time zone 'Asia/Kuching';
-   v_day:=trim(to_char(v_local_pickup,'FMDay'));
-   select h into v_hours_row from jsonb_array_elements(v_hours) h where h->>'day'=v_day limit 1;
-   if v_hours_row is null or coalesce((v_hours_row->>'open')::boolean,false)=false then raise exception 'M Coffee is closed today'; end if;
-   v_open:=(v_hours_row->>'from')::time;
-   v_close:=(v_hours_row->>'to')::time;
-   if v_hours_row is null or coalesce((v_hours_row->>'open')::boolean,false)=false
-      or v_local_pickup::time < v_open
-      or v_local_pickup::time >= v_close then
-     raise exception 'M Coffee is currently outside its operating hours';
-   end if;
- elsif p_pickup_mode='schedule' then
-   if not coalesce((v_order_settings->>'enableScheduled')::boolean,true) then raise exception 'Scheduled pickup is currently disabled'; end if;
-   if p_pickup_time is null then raise exception 'Choose a scheduled pickup date and time'; end if;
-   if p_pickup_time < now()+make_interval(mins=>greatest(coalesce((v_order_settings->>'minLead')::integer,60),0)) then
-     raise exception 'Scheduled pickup must be at least % minutes from now',greatest(coalesce((v_order_settings->>'minLead')::integer,60),0);
-   end if;
-   v_today:=(now() at time zone 'Asia/Kuching')::date;
-   v_max_date:=v_today+greatest(coalesce((v_order_settings->>'maxAdvance')::integer,7),1);
-   if (p_pickup_time at time zone 'Asia/Kuching')::date < v_today
-      or (p_pickup_time at time zone 'Asia/Kuching')::date > v_max_date then
-     raise exception 'Scheduled pickup is outside the allowed booking window';
-   end if;
-   v_local_pickup:=p_pickup_time at time zone 'Asia/Kuching';
-   v_day:=trim(to_char(v_local_pickup,'FMDay'));
-   select h into v_hours_row from jsonb_array_elements(v_hours) h where h->>'day'=v_day limit 1;
-   if v_hours_row is null or coalesce((v_hours_row->>'open')::boolean,false)=false then raise exception 'M Coffee is closed on the selected day'; end if;
-   v_open:=(v_hours_row->>'from')::time;
-   v_close:=(v_hours_row->>'to')::time;
-   if extract(second from v_local_pickup)<>0
-      or mod(extract(epoch from (v_local_pickup::time-v_open))::integer,1800)<>0 then
-     raise exception 'Choose one of the available 30-minute pickup slots';
-   end if;
-   if v_local_pickup::time < v_open or v_local_pickup::time >= v_close then
-     raise exception 'Selected pickup time is outside operating hours';
-   end if;
-   perform pg_advisory_xact_lock(hashtextextended('mcoffee-pickup:'||date_trunc('minute',p_pickup_time)::text,0));
-   select count(*) into v_slot_count from public.orders o
-   where o.pickup_mode='schedule' and o.status in ('queued','preparing','ready')
-     and o.payment_status in ('pending','paid')
-     and date_trunc('minute',o.pickup_time)=date_trunc('minute',p_pickup_time);
-   if v_slot_count >= greatest(coalesce((v_order_settings->>'maxPerSlot')::integer,10),1) then raise exception 'This pickup slot is full. Choose another time'; end if;
- else
-   raise exception 'Invalid pickup mode';
- end if;
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
+    raise exception 'At least one cart item is required';
+  end if;
 
- for v_item in select value from jsonb_array_elements(p_items)
- loop
-   v_menu_id:=nullif(btrim(v_item->>'menu_item_id'),'');
-   if v_menu_id is null then raise exception 'A valid menu item is required for every cart item'; end if;
-   v_qty:=coalesce((v_item->>'quantity')::integer,1);
-   if v_qty<1 or v_qty>50 then raise exception 'Item quantity must be between 1 and 50'; end if;
-   v_temp:=lower(coalesce(v_item->'options'->>'temperature',''));
-   select m.name,
-     case
-       when v_temp='hot' then case when m.available_hot then m.price_hot end
-       when v_temp='cold' then case when m.available_cold then m.price_cold end
-       when v_temp='blended' then case when m.available_blended then m.price_blended end
-       else coalesce(
-         case when m.available_cold then nullif(m.price_cold,0) end,
-         case when m.available_hot then nullif(m.price_hot,0) end,
-         case when m.available_blended then nullif(m.price_blended,0) end
-       )
-     end
-   into v_name,v_base_price
-   from public.menu m where m.id=v_menu_id and m.category<>'Add On' and m.available=true and coalesce(m.is_archived,false)=false;
-   if not found or v_base_price is null or v_base_price<=0 then raise exception 'Menu item % is unavailable or has no valid price',v_menu_id; end if;
+  for v_item in select value from jsonb_array_elements(p_items)
+  loop
+    v_name := coalesce(v_item->>'name', '');
+    v_unit_price := coalesce((v_item->>'price')::numeric, 0);
+    v_qty := coalesce((v_item->>'quantity')::integer, 1);
 
-   v_addon_ids:=coalesce(v_item->'options'->'addon_ids','[]'::jsonb);
-   if jsonb_typeof(v_addon_ids)<>'array' then raise exception 'Invalid add-on selection'; end if;
-   v_addon_price:=0;
-   v_addon_names:='[]'::jsonb;
-   for v_addon_id in select jsonb_array_elements_text(v_addon_ids)
-   loop
-     select m.name,
-       case when lower(m.name)='fresh milk' then 0
-       else coalesce(nullif(m.price_cold,0),nullif(m.price_hot,0),nullif(m.price_blended,0),0) end
-     into v_addon_name,v_unit_price
-     from public.menu m where m.id=v_addon_id and m.category='Add On' and m.available=true and coalesce(m.is_archived,false)=false;
-     if not found then raise exception 'Selected add-on % is unavailable',v_addon_id; end if;
-     v_addon_price:=v_addon_price+coalesce(v_unit_price,0);
-     v_addon_names:=v_addon_names||jsonb_build_array(v_addon_name);
-   end loop;
-   v_unit_price:=round(v_base_price+v_addon_price,2);
-   v_line_total:=round(v_unit_price*v_qty,2);
-   v_subtotal:=v_subtotal+v_line_total;
-   v_item_count:=v_item_count+v_qty;
- end loop;
+    if v_name = '' then
+      raise exception 'Each item must include name';
+    end if;
 
- v_subtotal:=round(v_subtotal,2);
- v_total:=round(v_subtotal+v_tax,2);
- v_estimated_minutes:=greatest(5,v_item_count*5);
+    if v_unit_price < 0 then
+      raise exception 'Item price cannot be negative';
+    end if;
 
- insert into public.orders(customer_name,customer_email,customer_phone,subtotal,tax,total,
-   payment_method,payment_details,pickup_mode,pickup_time,status,estimated_minutes,estimated_ready_at)
- values(btrim(p_customer_name),lower(btrim(p_customer_email)),btrim(p_customer_phone),v_subtotal,v_tax,v_total,
-   nullif(btrim(p_payment_method),''),coalesce(p_payment_details,'{}'::jsonb),
-   p_pickup_mode,case when p_pickup_mode='schedule' then p_pickup_time else null end,
-   case when v_require_approval then 'queued'::public.order_status else 'preparing'::public.order_status end,
-   v_estimated_minutes,now()+make_interval(mins=>v_estimated_minutes))
- returning id into v_order_id;
+    if v_qty <= 0 then
+      raise exception 'Item quantity must be > 0';
+    end if;
 
- for v_item in select value from jsonb_array_elements(p_items)
- loop
-   v_menu_id:=nullif(btrim(v_item->>'menu_item_id'),'');
-   v_qty:=coalesce((v_item->>'quantity')::integer,1);
-   v_temp:=lower(coalesce(v_item->'options'->>'temperature',''));
-   select m.name,
-     case when v_temp='hot' then case when m.available_hot then m.price_hot end
-       when v_temp='cold' then case when m.available_cold then m.price_cold end
-       when v_temp='blended' then case when m.available_blended then m.price_blended end
-       else coalesce(case when m.available_cold then nullif(m.price_cold,0) end,
-         case when m.available_hot then nullif(m.price_hot,0) end,
-         case when m.available_blended then nullif(m.price_blended,0) end) end
-   into v_name,v_base_price from public.menu m where m.id=v_menu_id and m.category<>'Add On' and m.available=true and coalesce(m.is_archived,false)=false;
-   v_addon_ids:=coalesce(v_item->'options'->'addon_ids','[]'::jsonb);
-   v_addon_price:=0; v_addon_names:='[]'::jsonb;
-   for v_addon_id in select jsonb_array_elements_text(v_addon_ids)
-   loop
-     select m.name,case when lower(m.name)='fresh milk' then 0 else coalesce(nullif(m.price_cold,0),nullif(m.price_hot,0),nullif(m.price_blended,0),0) end
-     into v_addon_name,v_unit_price from public.menu m where m.id=v_addon_id and m.category='Add On' and m.available=true and coalesce(m.is_archived,false)=false;
-     v_addon_price:=v_addon_price+coalesce(v_unit_price,0);
-     v_addon_names:=v_addon_names||jsonb_build_array(v_addon_name);
-   end loop;
-   v_unit_price:=round(v_base_price+v_addon_price,2);
-   v_line_total:=round(v_unit_price*v_qty,2);
-   v_options:=coalesce(v_item->'options','{}'::jsonb)||jsonb_build_object('addon_ids',v_addon_ids,'addons',v_addon_names);
-   insert into public.order_items(order_id,menu_item_id,name,unit_price,quantity,line_total,options)
-   values(v_order_id,v_menu_id,v_name,v_unit_price,v_qty,v_line_total,v_options);
- end loop;
+    v_line_total := round((v_unit_price * v_qty)::numeric, 2);
+    v_subtotal := v_subtotal + v_line_total;
+    v_item_count := v_item_count + v_qty;
+  end loop;
 
- insert into public.order_status_history(order_id,status,note,changed_by)
- values(v_order_id,case when v_require_approval then 'queued'::public.order_status else 'preparing'::public.order_status end,
-   case when v_require_approval then 'Order placed; awaiting staff approval' else 'Order auto-approved by cafe settings' end,auth.uid());
+  v_subtotal := round(v_subtotal, 2);
+  v_total := round((v_subtotal + v_tax), 2);
+  v_estimated_minutes := greatest(5, v_item_count * 5);
 
- return query select o.id,o.order_number,o.queue_number,o.tracking_token from public.orders o where o.id=v_order_id;
+  insert into public.orders (
+    customer_name,
+    customer_email,
+    customer_phone,
+    subtotal,
+    tax,
+    total,
+    payment_method,
+    payment_details,
+    pickup_mode,
+    pickup_time,
+    status,
+    estimated_minutes
+  )
+  values (
+    btrim(p_customer_name),
+    lower(btrim(p_customer_email)),
+    btrim(p_customer_phone),
+    v_subtotal,
+    v_tax,
+    v_total,
+    nullif(btrim(p_payment_method), ''),
+    coalesce(p_payment_details, '{}'::jsonb),
+    case when p_pickup_mode in ('asap', 'schedule') then p_pickup_mode else 'asap' end,
+    p_pickup_time,
+    'queued',
+    v_estimated_minutes
+  )
+  returning id into v_order_id;
+
+  for v_item in select value from jsonb_array_elements(p_items)
+  loop
+    v_name := coalesce(v_item->>'name', '');
+    v_unit_price := coalesce((v_item->>'price')::numeric, 0);
+    v_qty := coalesce((v_item->>'quantity')::integer, 1);
+    v_line_total := round((v_unit_price * v_qty)::numeric, 2);
+
+    -- Keep flexible item customizations in options JSONB.
+    v_options := coalesce(v_item->'options', '{}'::jsonb);
+
+    insert into public.order_items (
+      order_id,
+      name,
+      unit_price,
+      quantity,
+      line_total,
+      options
+    )
+    values (
+      v_order_id,
+      v_name,
+      v_unit_price,
+      v_qty,
+      v_line_total,
+      v_options
+    );
+  end loop;
+
+  insert into public.order_status_history (order_id, status, note, changed_by)
+  values (v_order_id, 'queued', 'Order placed', auth.uid());
+
+  return query
+  select o.id, o.order_number, o.queue_number, o.tracking_token
+  from public.orders o
+  where o.id = v_order_id;
 end;
-$function$;
+$$;
 
-revoke all on function public.create_customer_order(text,text,text,text,timestamptz,text,jsonb,jsonb) from public;
-grant execute on function public.create_customer_order(text,text,text,text,timestamptz,text,jsonb,jsonb) to anon, authenticated;
+revoke all on function public.create_customer_order(
+  text, text, text, text, timestamptz, text, jsonb, jsonb
+) from public;
+grant execute on function public.create_customer_order(
+  text, text, text, text, timestamptz, text, jsonb, jsonb
+) to anon, authenticated;
 
 -- =========================================================
 -- RPC: get order details for tracking (by id + token)
--- Exposes only the order associated with the unguessable tracking token.
 -- =========================================================
 drop function if exists public.get_order_for_tracking(bigint, text);
 
@@ -546,32 +480,64 @@ create or replace function public.get_order_for_tracking(
   p_tracking_token text
 )
 returns table (
-  id bigint, order_number text, queue_number integer, customer_email text,
-  payment_method text, payment_details jsonb, status public.order_status,
-  pickup_mode text, pickup_time timestamptz, subtotal numeric, tax numeric,
-  total numeric, estimated_minutes integer, estimated_ready_at timestamptz,
-  created_at timestamptz, items jsonb
+  id bigint,
+  order_number text,
+  queue_number integer,
+  customer_email text,
+  payment_details jsonb,
+  status public.order_status,
+  pickup_mode text,
+  pickup_time timestamptz,
+  subtotal numeric,
+  tax numeric,
+  total numeric,
+  estimated_minutes integer,
+  created_at timestamptz,
+  items jsonb
 )
 language sql
 security definer
-set search_path = pg_catalog, public
-as $
-  select o.id, o.order_number, o.queue_number, o.customer_email,
-    o.payment_method, o.payment_details, o.status, o.pickup_mode, o.pickup_time,
-    o.subtotal, o.tax, o.total, o.estimated_minutes, o.estimated_ready_at, o.created_at,
-    coalesce((
-      select jsonb_agg(jsonb_build_object(
-        'name', i.name, 'unit_price', i.unit_price, 'quantity', i.quantity,
-        'line_total', i.line_total, 'options', i.options
-      ) order by i.created_at asc)
-      from public.order_items i where i.order_id = o.id
-    ), '[]'::jsonb)
+set search_path = public
+as $$
+  select
+    o.id,
+    o.order_number,
+    o.queue_number,
+    o.customer_email,
+    o.payment_details,
+    o.status,
+    o.pickup_mode,
+    o.pickup_time,
+    o.subtotal,
+    o.tax,
+    o.total,
+    o.estimated_minutes,
+    o.created_at,
+    coalesce(
+      (
+        select jsonb_agg(
+          jsonb_build_object(
+            'name', i.name,
+            'unit_price', i.unit_price,
+            'quantity', i.quantity,
+            'line_total', i.line_total,
+            'options', i.options
+          )
+          order by i.created_at asc
+        )
+        from public.order_items i
+        where i.order_id = o.id
+      ),
+      '[]'::jsonb
+    ) as items
   from public.orders o
-  where o.id = p_order_id and o.tracking_token = p_tracking_token;
-$;
+  where o.id = p_order_id
+    and o.tracking_token = p_tracking_token;
+$$;
 
 revoke all on function public.get_order_for_tracking(bigint, text) from public;
 grant execute on function public.get_order_for_tracking(bigint, text) to anon, authenticated;
+
 -- =========================================================
 -- RPC: staff/admin fetch all orders with items
 -- =========================================================
@@ -657,9 +623,121 @@ $$;
 revoke all on function public.get_staff_orders() from public;
 grant execute on function public.get_staff_orders() to authenticated;
 
--- Remove obsolete overloads; the Admin Orders page uses the six-argument RPC below.
+-- =========================================================
+-- RPC: paginated staff/admin order retrieval for Admin Orders
+-- =========================================================
 drop function if exists public.get_staff_orders(integer, integer, public.order_status, text);
 drop function if exists public.get_staff_orders(integer, integer, text, text);
+
+create or replace function public.get_staff_orders(
+  p_page integer default 1,
+  p_page_size integer default 12,
+  p_search text default null,
+  p_status text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_page integer := greatest(coalesce(p_page, 1), 1);
+  v_page_size integer := least(greatest(coalesce(p_page_size, 12), 1), 100);
+  v_search text := nullif(lower(btrim(coalesce(p_search, ''))), '');
+  v_total_count integer;
+begin
+  if not (
+    public.is_staff()
+    or public.is_admin()
+  ) then
+    raise exception 'Not authorized to view orders';
+  end if;
+
+  select count(*)::integer
+  into v_total_count
+  from public.orders o
+  where (p_status is null or o.status = p_status::public.order_status)
+    and (
+      v_search is null
+      or lower(coalesce(o.order_number, '')) like '%' || v_search || '%'
+      or o.id::text like '%' || v_search || '%'
+      or lower(coalesce(o.customer_name, '')) like '%' || v_search || '%'
+      or lower(coalesce(o.customer_email, '')) like '%' || v_search || '%'
+      or lower(coalesce(o.customer_phone, '')) like '%' || v_search || '%'
+      or exists (
+        select 1
+        from public.order_items search_item
+        where search_item.order_id = o.id
+          and lower(coalesce(search_item.name, '')) like '%' || v_search || '%'
+      )
+    );
+
+  return jsonb_build_object(
+    'page', v_page,
+    'page_size', v_page_size,
+    'total_count', v_total_count,
+    'total_pages', case when v_total_count = 0 then 0 else ceil(v_total_count::numeric / v_page_size)::integer end,
+    'orders', coalesce((
+      select jsonb_agg(order_row order by order_row.created_at desc)
+      from (
+        select
+          o.id,
+          o.order_number,
+          o.queue_number,
+          o.customer_name,
+          o.customer_email,
+          o.customer_phone,
+          o.subtotal,
+          o.tax,
+          o.total,
+          o.payment_method,
+          o.payment_details,
+          o.pickup_mode,
+          o.pickup_time,
+          o.estimated_minutes,
+          o.status,
+          o.tracking_token,
+          o.created_at,
+          o.updated_at,
+          coalesce((
+            select jsonb_agg(jsonb_build_object(
+              'name', i.name,
+              'unit_price', i.unit_price,
+              'quantity', i.quantity,
+              'line_total', i.line_total,
+              'options', i.options,
+              'created_at', i.created_at
+            ) order by i.created_at asc)
+            from public.order_items i
+            where i.order_id = o.id
+          ), '[]'::jsonb) as items
+        from public.orders o
+        where (p_status is null or o.status = p_status::public.order_status)
+          and (
+            v_search is null
+            or lower(coalesce(o.order_number, '')) like '%' || v_search || '%'
+            or o.id::text like '%' || v_search || '%'
+            or lower(coalesce(o.customer_name, '')) like '%' || v_search || '%'
+            or lower(coalesce(o.customer_email, '')) like '%' || v_search || '%'
+            or lower(coalesce(o.customer_phone, '')) like '%' || v_search || '%'
+            or exists (
+              select 1
+              from public.order_items search_item
+              where search_item.order_id = o.id
+                and lower(coalesce(search_item.name, '')) like '%' || v_search || '%'
+            )
+          )
+        order by o.created_at desc
+        limit v_page_size
+        offset (v_page - 1) * v_page_size
+      ) order_row
+    ), '[]'::jsonb)
+  );
+end;
+$$;
+
+revoke all on function public.get_staff_orders(integer, integer, text, text) from public;
+grant execute on function public.get_staff_orders(integer, integer, text, text) to authenticated;
 
 -- =========================================================
 -- RPC: paginated customer aggregation for Admin Customers
@@ -667,570 +745,279 @@ drop function if exists public.get_staff_orders(integer, integer, text, text);
 drop function if exists public.get_admin_customers(integer, integer, text);
 drop function if exists public.get_admin_customers(integer, integer, text, timestamptz, timestamptz);
 
-CREATE OR REPLACE FUNCTION public.get_admin_customers(p_page integer DEFAULT 1, p_page_size integer DEFAULT 12, p_search text DEFAULT NULL::text, p_start_date timestamp with time zone DEFAULT NULL::timestamp with time zone, p_end_date timestamp with time zone DEFAULT NULL::timestamp with time zone, p_segment text DEFAULT 'all'::text, p_sort_by text DEFAULT 'recent'::text)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'auth'
-AS $function$
+create or replace function public.get_admin_customers(
+  p_page integer default 1,
+  p_page_size integer default 12,
+  p_search text default null,
+  p_start_date timestamptz default null,
+  p_end_date timestamptz default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
 declare
-  v_page integer := greatest(coalesce(p_page,1),1);
-  v_page_size integer := least(greatest(coalesce(p_page_size,12),1),100);
-  v_search text := nullif(lower(btrim(coalesce(p_search,''))),'');
-  v_segment text := lower(coalesce(nullif(btrim(p_segment),''),'all'));
-  v_sort text := lower(coalesce(nullif(btrim(p_sort_by),''),'recent'));
-  v_start timestamptz;
-  v_end timestamptz;
-  v_total_count integer := 0;
-  v_total_orders integer := 0;
-  v_total_revenue numeric(12,2) := 0;
-  v_customers jsonb := '[]'::jsonb;
+  v_page integer := greatest(coalesce(p_page, 1), 1);
+  v_page_size integer := least(greatest(coalesce(p_page_size, 12), 1), 100);
+  v_search text := nullif(lower(btrim(coalesce(p_search, ''))), '');
+  v_total_count integer;
+  v_global_customer_count integer;
+  v_total_orders integer;
+  v_total_revenue numeric(12,2);
 begin
   if not public.is_admin() then
-    raise exception 'Not authorized to view customers' using errcode='42501';
+    raise exception 'Not authorized to view customers';
   end if;
 
-  if v_segment not in ('all','frequent','one-time','inactive') then
-    raise exception 'Invalid customer segment' using errcode='22023';
-  end if;
-  if v_sort not in ('recent','spend','orders') then
-    raise exception 'Invalid customer sort order' using errcode='22023';
+  if p_start_date is not null and p_end_date is not null and p_end_date <= p_start_date then
+    raise exception 'Invalid customer activity date range';
   end if;
 
-  -- Interpret the incoming timestamps as Kuching calendar dates. The browser
-  -- sends local midnight / end-of-day offsets; normalize them here to avoid
-  -- browser timezone and UTC date-boundary drift.
-  if p_start_date is not null then
-    v_start := ((p_start_date at time zone 'Asia/Kuching')::date::timestamp
-                at time zone 'Asia/Kuching');
-  end if;
-  if p_end_date is not null then
-    v_end := (((p_end_date at time zone 'Asia/Kuching')::date + 1)::timestamp
-              at time zone 'Asia/Kuching');
-  end if;
-  if v_start is not null and v_end is not null and v_end <= v_start then
-    raise exception 'Invalid customer activity date range' using errcode='22023';
-  end if;
-
-  with all_orders as (
-    select
-      case
-        when nullif(btrim(o.customer_email),'') is not null then 'email:'||lower(btrim(o.customer_email))
-        when nullif(btrim(o.customer_phone),'') is not null then 'phone:'||regexp_replace(btrim(o.customer_phone),'[[:space:]().-]','','g')
-        else 'order:'||o.id::text
-      end as customer_key,
-      o.*
+  with customer_groups as (
+    select case
+      when nullif(btrim(o.customer_email), '') is not null then 'email:' || lower(btrim(o.customer_email))
+      when nullif(btrim(o.customer_phone), '') is not null then 'phone:' || btrim(o.customer_phone)
+      else 'order:' || o.id::text
+    end as customer_key
     from public.orders o
-  ),
-  paid_stats as (
-    select customer_key,
-      count(*) filter(where status='completed' and payment_status='paid')::integer as paid_order_count,
-      coalesce(sum(subtotal) filter(where status='completed' and payment_status='paid'),0)::numeric(12,2) as paid_spend,
-      max(created_at) filter(where status='completed' and payment_status='paid') as last_paid_order_at
-    from all_orders
-    group by customer_key
-  ),
-  scoped_orders as (
-    select *
-    from all_orders
-    where (v_start is null or created_at >= v_start)
-      and (v_end is null or created_at < v_end)
-  ),
-  customer_rows as (
-    select
-      so.customer_key,
-      (array_agg(so.customer_name order by so.created_at desc,so.id desc))[1] as name,
-      (array_agg(nullif(so.customer_email,'') order by so.created_at desc,so.id desc))[1] as email,
-      (array_agg(nullif(so.customer_phone,'') order by so.created_at desc,so.id desc))[1] as phone,
-      coalesce(ps.paid_order_count,0) as paid_order_count,
-      coalesce(ps.paid_spend,0)::numeric(12,2) as total_spent,
-      ps.last_paid_order_at,
-      max(so.created_at) as last_order_at,
-      count(*) filter(where so.status='completed' and so.payment_status='paid')::integer as scoped_paid_order_count,
-      coalesce(sum(so.subtotal) filter(where so.status='completed' and so.payment_status='paid'),0)::numeric(12,2) as scoped_total_spent
-    from scoped_orders so
-    left join paid_stats ps on ps.customer_key=so.customer_key
-    group by so.customer_key,ps.paid_order_count,ps.paid_spend,ps.last_paid_order_at
-    having v_search is null or bool_or(
-      lower(coalesce(so.customer_name,'')) like '%'||v_search||'%'
-      or lower(coalesce(so.customer_email,'')) like '%'||v_search||'%'
-      or lower(coalesce(so.customer_phone,'')) like '%'||v_search||'%'
-    )
-  ),
-  segmented as (
-    select cr.*,
-      case
-        when cr.paid_order_count=0 or cr.last_paid_order_at < now()-interval '30 days' then 'inactive'
-        when cr.paid_order_count>=2 then 'frequent'
-        when cr.paid_order_count=1 then 'one-time'
-        else 'inactive'
-      end as segment
-    from customer_rows cr
-  ),
-  filtered as (
-    select * from segmented
-    where v_segment='all' or segment=v_segment
   )
-  select count(*)::integer into v_total_count from filtered;
-
-  with all_orders as (
-    select
-      case
-        when nullif(btrim(o.customer_email),'') is not null then 'email:'||lower(btrim(o.customer_email))
-        when nullif(btrim(o.customer_phone),'') is not null then 'phone:'||regexp_replace(btrim(o.customer_phone),'[[:space:]().-]','','g')
-        else 'order:'||o.id::text
-      end as customer_key,
-      o.*
-    from public.orders o
-  ),
-  scoped_orders as (
-    select * from all_orders
-    where (v_start is null or created_at>=v_start)
-      and (v_end is null or created_at<v_end)
-  ),
-  matching_customers as (
-    select so.customer_key
-    from scoped_orders so
-    group by so.customer_key
-    having v_search is null or bool_or(
-      lower(coalesce(so.customer_name,'')) like '%'||v_search||'%'
-      or lower(coalesce(so.customer_email,'')) like '%'||v_search||'%'
-      or lower(coalesce(so.customer_phone,'')) like '%'||v_search||'%'
-    )
-  )
-  select count(*)::integer,
-         coalesce(sum(o.subtotal),0)::numeric(12,2)
-  into v_total_orders,v_total_revenue
-  from scoped_orders o
-  join matching_customers mc using(customer_key)
-  where o.status='completed' and o.payment_status='paid'
-    and exists (
-      select 1 from (
-        select
-          a.customer_key,
-          count(*) filter(where a.status='completed' and a.payment_status='paid')::integer as paid_count,
-          max(a.created_at) filter(where a.status='completed' and a.payment_status='paid') as last_paid
-        from all_orders a group by a.customer_key
-      ) stats
-      where stats.customer_key=o.customer_key
-        and (v_segment='all'
-          or (v_segment='inactive' and (stats.paid_count=0 or stats.last_paid < now()-interval '30 days'))
-          or (v_segment='frequent' and stats.paid_count>=2 and stats.last_paid >= now()-interval '30 days')
-          or (v_segment='one-time' and stats.paid_count=1 and stats.last_paid >= now()-interval '30 days'))
-    );
-
-  with all_orders as (
-    select
-      case
-        when nullif(btrim(o.customer_email),'') is not null then 'email:'||lower(btrim(o.customer_email))
-        when nullif(btrim(o.customer_phone),'') is not null then 'phone:'||regexp_replace(btrim(o.customer_phone),'[[:space:]().-]','','g')
-        else 'order:'||o.id::text
-      end as customer_key,
-      o.*
-    from public.orders o
-  ),
-  paid_stats as (
-    select customer_key,
-      count(*) filter(where status='completed' and payment_status='paid')::integer as paid_order_count,
-      coalesce(sum(subtotal) filter(where status='completed' and payment_status='paid'),0)::numeric(12,2) as paid_spend,
-      max(created_at) filter(where status='completed' and payment_status='paid') as last_paid_order_at
-    from all_orders group by customer_key
-  ),
-  scoped_orders as (
-    select * from all_orders
-    where (v_start is null or created_at>=v_start)
-      and (v_end is null or created_at<v_end)
-  ),
-  customer_rows as (
-    select so.customer_key,
-      (array_agg(so.customer_name order by so.created_at desc,so.id desc))[1] as name,
-      (array_agg(nullif(so.customer_email,'') order by so.created_at desc,so.id desc))[1] as email,
-      (array_agg(nullif(so.customer_phone,'') order by so.created_at desc,so.id desc))[1] as phone,
-      coalesce(ps.paid_order_count,0) as paid_order_count,
-      coalesce(ps.paid_spend,0)::numeric(12,2) as total_spent,
-      ps.last_paid_order_at,
-      max(so.created_at) as last_order_at,
-      count(*) filter(where so.status='completed' and so.payment_status='paid')::integer as scoped_paid_order_count,
-      coalesce(sum(so.subtotal) filter(where so.status='completed' and so.payment_status='paid'),0)::numeric(12,2) as scoped_total_spent,
-      max(so.created_at) filter(where so.status='completed' and so.payment_status='paid') as scoped_last_paid_order_at
-    from scoped_orders so
-    left join paid_stats ps using(customer_key)
-    group by so.customer_key,ps.paid_order_count,ps.paid_spend,ps.last_paid_order_at
-    having v_search is null or bool_or(
-      lower(coalesce(so.customer_name,'')) like '%'||v_search||'%'
-      or lower(coalesce(so.customer_email,'')) like '%'||v_search||'%'
-      or lower(coalesce(so.customer_phone,'')) like '%'||v_search||'%'
-    )
-  ),
-  segmented as (
-    select cr.*,
-      case
-        when paid_order_count=0 or last_paid_order_at < now()-interval '30 days' then 'inactive'
-        when paid_order_count>=2 then 'frequent'
-        when paid_order_count=1 then 'one-time'
-        else 'inactive'
-      end as segment
-    from customer_rows cr
-  ),
-  filtered as (
-    select * from segmented
-    where v_segment='all' or segment=v_segment
-  )
-  select coalesce(jsonb_agg(jsonb_build_object(
-    'customer_key',customer_key,'name',name,'email',email,'phone',phone,
-    'order_count',scoped_paid_order_count,'total_spent',scoped_total_spent,
-    'last_order_at',scoped_last_paid_order_at,'last_activity_at',last_order_at,
-    'segment',segment
-  ) order by
-    case when v_sort='spend' then scoped_total_spent end desc nulls last,
-    case when v_sort='orders' then scoped_paid_order_count end desc nulls last,
-    case when v_sort='recent' then scoped_last_paid_order_at end desc nulls last,
-    customer_key asc
-  ),'[]'::jsonb)
-  into v_customers
+  select count(*)::integer
+  into v_global_customer_count
   from (
-    select * from filtered
-    order by
-      case when v_sort='spend' then scoped_total_spent end desc nulls last,
-      case when v_sort='orders' then scoped_paid_order_count end desc nulls last,
-      case when v_sort='recent' then scoped_last_paid_order_at end desc nulls last,
-      customer_key asc
-    limit v_page_size offset (v_page-1)*v_page_size
-  ) page_rows;
+    select customer_key
+    from customer_groups
+    group by customer_key
+  ) grouped_customers;
+
+  with customer_groups as (
+    select case
+      when nullif(btrim(o.customer_email), '') is not null then 'email:' || lower(btrim(o.customer_email))
+      when nullif(btrim(o.customer_phone), '') is not null then 'phone:' || btrim(o.customer_phone)
+      else 'order:' || o.id::text
+    end as customer_key,
+    o.id,
+    o.customer_name,
+    o.customer_email,
+    o.customer_phone,
+    o.total,
+    o.status,
+    o.created_at
+    from public.orders o
+    where (p_start_date is null or o.created_at >= p_start_date)
+      and (p_end_date is null or o.created_at < p_end_date)
+  )
+  select count(*)::integer
+  into v_total_count
+  from (
+    select customer_key
+    from customer_groups
+    group by customer_key
+    having v_search is null or bool_or(
+      lower(coalesce(customer_name, '')) like '%' || v_search || '%'
+      or lower(coalesce(customer_email, '')) like '%' || v_search || '%'
+      or lower(coalesce(customer_phone, '')) like '%' || v_search || '%'
+    )
+  ) grouped_customers;
+
+  select count(*)::integer, coalesce(sum(case when o.status = 'completed' then o.total else 0 end), 0)::numeric(12,2)
+  into v_total_orders, v_total_revenue
+  from public.orders o;
 
   return jsonb_build_object(
-    'page',v_page,
-    'page_size',v_page_size,
-    'global_customer_count',v_total_count,
-    'total_count',v_total_count,
-    'total_pages',case when v_total_count=0 then 0 else ceil(v_total_count::numeric/v_page_size)::integer end,
-    'total_orders',v_total_orders,
-    'total_revenue',v_total_revenue,
-    'customers',v_customers
+    'page', v_page,
+    'page_size', v_page_size,
+    'global_customer_count', v_global_customer_count,
+    'total_count', v_total_count,
+    'total_pages', case when v_total_count = 0 then 0 else ceil(v_total_count::numeric / v_page_size)::integer end,
+    'total_orders', v_total_orders,
+    'total_revenue', v_total_revenue,
+    'customers', coalesce((
+      with customer_groups as (
+        select case
+          when nullif(btrim(o.customer_email), '') is not null then 'email:' || lower(btrim(o.customer_email))
+          when nullif(btrim(o.customer_phone), '') is not null then 'phone:' || btrim(o.customer_phone)
+          else 'order:' || o.id::text
+        end as customer_key,
+        o.id,
+        o.customer_name,
+        o.customer_email,
+        o.customer_phone,
+        o.total,
+        o.status,
+        o.created_at
+        from public.orders o
+        where (p_start_date is null or o.created_at >= p_start_date)
+          and (p_end_date is null or o.created_at < p_end_date)
+      )
+      select jsonb_agg(customer_row order by customer_row.last_order_at desc, customer_row.customer_key asc)
+      from (
+        select
+          customer_key,
+          (array_agg(customer_name order by created_at desc, id desc))[1] as name,
+          (array_agg(nullif(customer_email, '') order by created_at desc, id desc))[1] as email,
+          (array_agg(nullif(customer_phone, '') order by created_at desc, id desc))[1] as phone,
+          count(*)::integer as order_count,
+          coalesce(sum(case when status = 'completed' then total else 0 end), 0)::numeric(12,2) as total_spent,
+          max(created_at) as last_order_at
+        from customer_groups
+        group by customer_key
+        having v_search is null or bool_or(
+          lower(coalesce(customer_name, '')) like '%' || v_search || '%'
+          or lower(coalesce(customer_email, '')) like '%' || v_search || '%'
+          or lower(coalesce(customer_phone, '')) like '%' || v_search || '%'
+        )
+        order by last_order_at desc, customer_key asc
+        limit v_page_size
+        offset (v_page - 1) * v_page_size
+      ) customer_row
+    ), '[]'::jsonb)
   );
 end;
-$function$;
+$$;
 
-revoke all on function public.get_admin_customers(integer,integer,text,timestamptz,timestamptz,text,text) from public;
-grant execute on function public.get_admin_customers(integer,integer,text,timestamptz,timestamptz,text,text) to authenticated;
+revoke all on function public.get_admin_customers(integer, integer, text, timestamptz, timestamptz) from public;
+grant execute on function public.get_admin_customers(integer, integer, text, timestamptz, timestamptz) to authenticated;
 
 -- =========================================================
 -- RPC: customer order history for Admin Customers
 -- =========================================================
 drop function if exists public.get_admin_customer_orders(text);
 
-CREATE OR REPLACE FUNCTION public.get_admin_customer_orders(p_customer_key text)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'auth'
-AS $function$
+create or replace function public.get_admin_customer_orders(p_customer_key text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
 begin
   if not public.is_admin() then
-    raise exception 'Not authorized to view customer orders' using errcode='42501';
-  end if;
-  if p_customer_key is null or not (
-    p_customer_key like 'email:%' or p_customer_key like 'phone:%' or p_customer_key like 'order:%'
-  ) then
-    raise exception 'Invalid customer key' using errcode='22023';
+    raise exception 'Not authorized to view customer orders';
   end if;
 
   return coalesce((
     select jsonb_agg(jsonb_build_object(
-      'id',o.id,
-      'order_number',o.order_number,
-      'customer_name',o.customer_name,
-      'customer_email',o.customer_email,
-      'customer_phone',o.customer_phone,
-      'subtotal',o.subtotal,
-      'tax',o.tax,
-      'total',o.total,
-      'payment_method',o.payment_method,
-      'payment_status',o.payment_status,
-      'toyyibpay_bill_code',o.toyyibpay_bill_code,
-      'payment_reference',o.payment_reference,
-      'paid_at',o.paid_at,
-      'pickup_mode',o.pickup_mode,
-      'pickup_time',o.pickup_time,
-      'status',o.status,
-      'created_at',o.created_at,
-      'items',coalesce((
+      'id', o.id,
+      'order_number', o.order_number,
+      'customer_name', o.customer_name,
+      'customer_email', o.customer_email,
+      'customer_phone', o.customer_phone,
+      'total', o.total,
+      'payment_method', o.payment_method,
+      'pickup_mode', o.pickup_mode,
+      'pickup_time', o.pickup_time,
+      'status', o.status,
+      'created_at', o.created_at,
+      'items', coalesce((
         select jsonb_agg(jsonb_build_object(
-          'name',i.name,
-          'quantity',i.quantity,
-          'unit_price',i.unit_price,
-          'line_total',i.line_total,
-          'options',coalesce(i.options,'{}'::jsonb)
+          'name', i.name,
+          'quantity', i.quantity,
+          'line_total', i.line_total
         ) order by i.created_at asc)
-        from public.order_items i where i.order_id=o.id
-      ),'[]'::jsonb)
-    ) order by o.created_at desc,o.id desc)
+        from public.order_items i
+        where i.order_id = o.id
+      ), '[]'::jsonb)
+    ) order by o.created_at desc, o.id desc)
     from public.orders o
     where case
-      when p_customer_key like 'email:%' then 'email:'||lower(btrim(o.customer_email))=p_customer_key
-      when p_customer_key like 'phone:%' then 'phone:'||regexp_replace(btrim(o.customer_phone),'[[:space:]().-]','','g')=p_customer_key
-      when p_customer_key like 'order:%' then 'order:'||o.id::text=p_customer_key
+      when p_customer_key like 'email:%' then 'email:' || lower(btrim(o.customer_email)) = p_customer_key
+      when p_customer_key like 'phone:%' then 'phone:' || btrim(o.customer_phone) = p_customer_key
+      when p_customer_key like 'order:%' then 'order:' || o.id::text = p_customer_key
       else false
     end
-  ),'[]'::jsonb);
+  ), '[]'::jsonb);
 end;
-$function$;
+$$;
 
 revoke all on function public.get_admin_customer_orders(text) from public;
 grant execute on function public.get_admin_customer_orders(text) to authenticated;
 
 -- =========================================================
--- RPC: staff/admin update order status with compare-and-set protection
+-- RPC: staff/admin update order status
 -- =========================================================
-create or replace function public.is_order_admin()
-returns boolean
-language sql
-stable
-security definer
-set search_path = pg_catalog, public, auth
-as $ select public.is_admin(); $;
-
-drop function if exists public.set_order_status(bigint, public.order_status, text);
-drop function if exists public.set_order_status(bigint, public.order_status, text, public.order_status);
-
 create or replace function public.set_order_status(
   p_order_id bigint,
   p_status public.order_status,
-  p_note text,
-  p_expected_current_status public.order_status
+  p_note text default null
 )
-returns table (id bigint, status public.order_status, updated_at timestamptz)
+returns table (
+  id bigint,
+  status public.order_status,
+  updated_at timestamptz
+)
 language plpgsql
 security definer
-set search_path = pg_catalog, public, auth
-as $
+set search_path = public
+as $$
 declare
-  v_previous public.order_status;
-  v_payment_status text;
-  v_is_admin boolean := public.is_order_admin();
-  v_staff_allowed boolean;
+  v_previous_status public.order_status;
 begin
-  select exists (
-    select 1 from public.employees e
-    where e.auth_id = auth.uid()
-      and lower(coalesce(e.role,'')) = 'staff'
-      and lower(coalesce(e.status,'')) in ('active','approved')
-      and coalesce(e.dashboard_access,false) = true
-  ) into v_staff_allowed;
-  if not (v_is_admin or v_staff_allowed) then
-    raise exception 'Not authorized to update orders' using errcode='42501';
-  end if;
-  if p_expected_current_status is null then
-    raise exception 'Refresh this order and retry: expected current status is required' using errcode='22023';
-  end if;
-  if p_status = 'cancelled' then
-    if not v_is_admin then raise exception 'Only Owner/Admin can cancel orders' using errcode='42501'; end if;
-    if nullif(btrim(p_note),'') is null then
-      raise exception 'A cancellation reason is required' using errcode='22023';
-    end if;
-  end if;
-  select o.status, o.payment_status into v_previous, v_payment_status
-  from public.orders o where o.id = p_order_id for update;
-  if not found then raise exception 'Order not found'; end if;
-  if v_previous is distinct from p_expected_current_status then
-    raise exception 'Order status changed from % to %. Refresh the order before trying again.',
-      p_expected_current_status, v_previous using errcode='40001';
-  end if;
-  if p_status = v_previous then
-    return query select o.id, o.status, o.updated_at from public.orders o where o.id = p_order_id;
-    return;
-  end if;
-  if v_payment_status is distinct from 'paid' then
-    raise exception 'This order is not paid. It cannot enter the kitchen workflow.' using errcode='23514';
-  end if;
   if not (
-    (v_previous = 'queued' and p_status = 'preparing')
-    or (v_previous = 'preparing' and p_status = 'ready')
-    or (v_previous = 'ready' and p_status = 'completed')
-    or (v_is_admin and v_previous in ('queued','preparing','ready') and p_status = 'cancelled')
+    public.is_staff()
+    or public.is_admin()
   ) then
-    raise exception 'Invalid order status transition: % to %', v_previous, p_status using errcode='22023';
+    raise exception 'Not authorized to update order status';
   end if;
-  update public.orders o
-  set status = p_status, updated_by = auth.uid(), updated_at = now()
-  where o.id = p_order_id;
-  insert into public.order_status_history(order_id,status,note,changed_by)
-  values (p_order_id,p_status,coalesce(nullif(btrim(p_note),''),'Status changed'),auth.uid());
-  return query select o.id, o.status, o.updated_at from public.orders o where o.id = p_order_id;
-end;
-$;
 
-revoke all on function public.set_order_status(bigint, public.order_status, text, public.order_status) from public;
-grant execute on function public.set_order_status(bigint, public.order_status, text, public.order_status) to authenticated;
-
--- =========================================================
--- RPC: staff/admin update estimated preparation time
--- =========================================================
-create or replace function public.set_order_estimated_minutes(p_order_id bigint, p_minutes integer)
-returns void
-language plpgsql
-security definer
-set search_path = pg_catalog, public
-as $
-begin
-  if not (public.is_staff() or public.is_admin()) then
-    raise exception 'Not authorized' using errcode='42501';
-  end if;
-  if p_minutes is null or p_minutes < 0 or p_minutes > 240 then
-    raise exception 'Estimated wait must be between 0 and 240 minutes';
-  end if;
-  update public.orders
-  set estimated_minutes = p_minutes,
-      estimated_ready_at = case when p_minutes = 0 then now() else now() + make_interval(mins => p_minutes) end,
-      updated_by = auth.uid(), updated_at = now()
+  select status
+  into v_previous_status
+  from public.orders
   where id = p_order_id;
-  if not found then raise exception 'Order not found'; end if;
-end;
-$;
-revoke all on function public.set_order_estimated_minutes(bigint, integer) from public;
-grant execute on function public.set_order_estimated_minutes(bigint, integer) to authenticated;
--- =========================================================
--- RPC: date-filtered staff/admin order retrieval used by Admin Orders
--- Keeps staff limited to active kitchen orders; Owner/Admin can filter history.
--- =========================================================
-CREATE OR REPLACE FUNCTION public.get_staff_orders(p_page integer DEFAULT 1, p_page_size integer DEFAULT 12, p_search text DEFAULT NULL::text, p_status text DEFAULT NULL::text, p_date_from date DEFAULT CURRENT_DATE, p_date_to date DEFAULT CURRENT_DATE)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'auth'
-AS $function$
-declare
-  v_page integer := greatest(coalesce(p_page,1),1);
-  v_page_size integer := least(greatest(coalesce(p_page_size,12),1),100);
-  v_search text := nullif(lower(btrim(coalesce(p_search,''))),'');
-  v_start timestamptz;
-  v_end timestamptz;
-  v_total integer;
-  v_orders jsonb;
-  v_counts jsonb;
-  v_is_admin boolean := public.is_order_admin();
-  v_is_authorized_staff boolean;
-begin
-  select exists(
-    select 1 from public.employees e
-    where (e.auth_id=auth.uid()
-      or lower(coalesce(e.email,''))=lower(coalesce(auth.jwt()->>'email',''))
-      or e.id::text=auth.uid()::text)
-      and lower(coalesce(e.role,''))='staff'
-      and lower(coalesce(e.status,'active')) in ('active','approved')
-      and coalesce(e.dashboard_access,false)=true
-  ) into v_is_authorized_staff;
-  if not (v_is_admin or v_is_authorized_staff) then
-    raise exception 'Order access requires Owner/Admin or active staff with dashboard access'
-      using errcode='42501';
-  end if;
-  if p_status is not null and p_status not in ('queued','preparing','ready','completed','cancelled','unpaid') then
-    raise exception 'Unsupported order filter';
-  end if;
-  if not v_is_admin and (p_status is null or p_status not in ('queued','preparing','ready')) then
-    raise exception 'Staff can only view live kitchen orders' using errcode='42501';
-  end if;
-  if p_date_from is not null and p_date_to is not null and p_date_from>p_date_to then
-    raise exception 'The start date cannot be after the end date';
-  end if;
-  if p_date_from is not null then v_start:=p_date_from::timestamp at time zone 'Asia/Kuching'; end if;
-  if p_date_to is not null then v_end:=(p_date_to+1)::timestamp at time zone 'Asia/Kuching'; end if;
 
-  select jsonb_build_object(
-    'queued',count(*) filter(where o.status='queued' and o.payment_status='paid'),
-    'preparing',count(*) filter(where o.status='preparing' and o.payment_status='paid'),
-    'ready',count(*) filter(where o.status='ready' and o.payment_status='paid'),
-    'completed',count(*) filter(where o.status='completed' and o.payment_status='paid'
-      and (v_start is null or o.created_at>=v_start) and (v_end is null or o.created_at<v_end)),
-    'cancelled',count(*) filter(where o.status='cancelled' and o.payment_status='paid'
-      and (v_start is null or o.created_at>=v_start) and (v_end is null or o.created_at<v_end))
-  ) into v_counts from public.orders o;
+  if not found then
+    raise exception 'Order not found';
+  end if;
 
-  select count(*)::integer into v_total
+  update public.orders
+  set status = p_status,
+      created_by = case
+        when p_status = 'completed' then coalesce(created_by, auth.uid())
+        else created_by
+      end,
+      updated_by = auth.uid(),
+      updated_at = now()
+  where orders.id = p_order_id;
+
+  if v_previous_status is distinct from p_status then
+    insert into public.order_status_history (order_id, status, note, changed_by)
+    values (p_order_id, p_status, p_note, auth.uid());
+  end if;
+
+  return query
+  select o.id, o.status, o.updated_at
   from public.orders o
-  where (
-      (p_status='unpaid' and o.payment_status<>'paid')
-      or (coalesce(p_status,'all')<>'unpaid' and o.payment_status='paid'
-          and (p_status is null or o.status=p_status::public.order_status))
-    )
-    and (p_status in ('queued','preparing','ready')
-      or ((v_start is null or o.created_at>=v_start) and (v_end is null or o.created_at<v_end)))
-    and (
-      v_search is null
-      or lower(coalesce(o.order_number,'')) like '%'||v_search||'%'
-      or o.id::text like '%'||v_search||'%'
-      or lower(coalesce(o.customer_name,'')) like '%'||v_search||'%'
-      or lower(coalesce(o.customer_email,'')) like '%'||v_search||'%'
-      or regexp_replace(coalesce(o.customer_phone,''),'[^0-9]','','g') like '%'||regexp_replace(v_search,'[^0-9]','','g')||'%'
-      or lower(coalesce(o.toyyibpay_bill_code,'')) like '%'||v_search||'%'
-      or lower(coalesce(o.payment_reference,'')) like '%'||v_search||'%'
-      or lower(coalesce(o.payment_details->>'billCode','')) like '%'||v_search||'%'
-      or lower(coalesce(o.payment_details->>'bill_code','')) like '%'||v_search||'%'
-      or lower(coalesce(o.payment_details->>'BillCode','')) like '%'||v_search||'%'
-      or lower(coalesce(o.payment_details->>'billcode','')) like '%'||v_search||'%'
-      or exists(select 1 from public.order_items si where si.order_id=o.id and lower(coalesce(si.name,'')) like '%'||v_search||'%')
-    );
-
-  select coalesce(jsonb_agg(to_jsonb(q) order by q.created_at desc),'[]'::jsonb)
-  into v_orders
-  from (
-    select o.id,o.order_number,o.queue_number,o.customer_name,o.customer_email,o.customer_phone,
-      o.subtotal,o.tax,o.total,o.payment_method,o.payment_details,o.payment_status,
-      o.toyyibpay_bill_code,o.payment_reference,o.paid_at,o.pickup_mode,o.pickup_time,
-      o.estimated_minutes,o.status,o.tracking_token,o.created_at,o.updated_at,
-      exists(select 1 from public.order_status_history h
-        where h.order_id=o.id and lower(coalesce(h.note,'')) like '%reschedul%') as is_rescheduled,
-      coalesce((select jsonb_agg(jsonb_build_object(
-        'name',i.name,'unit_price',i.unit_price,'quantity',i.quantity,
-        'line_total',i.line_total,'options',i.options,'created_at',i.created_at
-      ) order by i.created_at asc) from public.order_items i where i.order_id=o.id),'[]'::jsonb) as items
-    from public.orders o
-    where (
-        (p_status='unpaid' and o.payment_status<>'paid')
-        or (coalesce(p_status,'all')<>'unpaid' and o.payment_status='paid'
-            and (p_status is null or o.status=p_status::public.order_status))
-      )
-      and (p_status in ('queued','preparing','ready')
-        or ((v_start is null or o.created_at>=v_start) and (v_end is null or o.created_at<v_end)))
-      and (
-        v_search is null
-        or lower(coalesce(o.order_number,'')) like '%'||v_search||'%'
-        or o.id::text like '%'||v_search||'%'
-        or lower(coalesce(o.customer_name,'')) like '%'||v_search||'%'
-        or lower(coalesce(o.customer_email,'')) like '%'||v_search||'%'
-        or regexp_replace(coalesce(o.customer_phone,''),'[^0-9]','','g') like '%'||regexp_replace(v_search,'[^0-9]','','g')||'%'
-        or lower(coalesce(o.toyyibpay_bill_code,'')) like '%'||v_search||'%'
-        or lower(coalesce(o.payment_reference,'')) like '%'||v_search||'%'
-        or lower(coalesce(o.payment_details->>'billCode','')) like '%'||v_search||'%'
-        or lower(coalesce(o.payment_details->>'bill_code','')) like '%'||v_search||'%'
-      or lower(coalesce(o.payment_details->>'BillCode','')) like '%'||v_search||'%'
-      or lower(coalesce(o.payment_details->>'billcode','')) like '%'||v_search||'%'
-        or exists(select 1 from public.order_items si where si.order_id=o.id and lower(coalesce(si.name,'')) like '%'||v_search||'%')
-      )
-    order by o.created_at desc limit v_page_size offset (v_page-1)*v_page_size
-  ) q;
-
-  return jsonb_build_object(
-    'page',v_page,'page_size',v_page_size,'total_count',v_total,
-    'total_pages',case when v_total=0 then 0 else ceil(v_total::numeric/v_page_size)::integer end,
-    'status_counts',coalesce(v_counts,'{}'::jsonb),'orders',coalesce(v_orders,'[]'::jsonb)
-  );
+  where o.id = p_order_id;
 end;
-$function$;
+$$;
 
-revoke all on function public.get_staff_orders(integer,integer,text,text,date,date) from public;
-grant execute on function public.get_staff_orders(integer,integer,text,text,date,date) to authenticated;
+revoke all on function public.set_order_status(bigint, public.order_status, text) from public;
+grant execute on function public.set_order_status(bigint, public.order_status, text) to authenticated;
 
 -- =========================================================
 -- RPC: staff/admin reports and analytics
--- Revenue is recognised only for completed, paid orders; subtotal excludes tax.
+-- Completed order value sums orders.total for completed orders only. The
+-- schema has no refund/payment-settlement field, so this is not net collected revenue.
 -- =========================================================
-CREATE OR REPLACE FUNCTION public.get_admin_reports(p_start_date timestamp with time zone, p_end_date timestamp with time zone, p_previous_start_date timestamp with time zone DEFAULT NULL::timestamp with time zone, p_previous_end_date timestamp with time zone DEFAULT NULL::timestamp with time zone, p_page integer DEFAULT 1, p_page_size integer DEFAULT 25, p_search text DEFAULT NULL::text, p_status text DEFAULT NULL::text, p_sort_by text DEFAULT 'created_at'::text, p_sort_direction text DEFAULT 'desc'::text)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
+drop function if exists public.get_admin_reports(timestamptz, timestamptz);
+drop function if exists public.get_admin_reports(timestamptz, timestamptz, timestamptz, timestamptz, integer, integer, text, text, text, text);
+
+create or replace function public.get_admin_reports(
+  p_start_date timestamptz,
+  p_end_date timestamptz,
+  p_previous_start_date timestamptz default null,
+  p_previous_end_date timestamptz default null,
+  p_page integer default 1,
+  p_page_size integer default 25,
+  p_search text default null,
+  p_status text default null,
+  p_sort_by text default 'created_at',
+  p_sort_direction text default 'desc'
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
 declare
   v_summary jsonb;
   v_trend jsonb;
@@ -1249,9 +1036,8 @@ declare
   v_sort_by text := case when p_sort_by in ('order_number', 'customer_name', 'total', 'created_at', 'status') then p_sort_by else 'created_at' end;
   v_sort_direction text := case when lower(p_sort_direction) = 'asc' then 'asc' else 'desc' end;
   v_filtered_order_count integer;
-  v_customer_count integer;
 begin
-  if not public.is_admin() then
+  if not (public.is_staff() or public.is_admin()) then
     raise exception 'Not authorized to view reports';
   end if;
 
@@ -1282,26 +1068,24 @@ begin
       coalesce(sum(i.line_total), 0)::numeric(12,2) as revenue
     from public.order_items i
     join filtered_orders o on o.id = i.order_id
-    where o.status = 'completed' AND lower(coalesce(o.payment_status,'')) = 'paid'
+    where o.status = 'completed'
     group by coalesce(i.menu_item_id, 'name:' || lower(i.name)), i.name
   )
   select jsonb_build_object(
-    'total_revenue', coalesce(sum(o.subtotal) filter (where o.status = 'completed' AND lower(coalesce(o.payment_status,'')) = 'paid'), 0)::numeric(12,2),
+    'total_revenue', coalesce(sum(o.total) filter (where o.status = 'completed'), 0)::numeric(12,2),
     'total_orders', count(*)::integer,
-    'completed_orders', count(*) filter (where o.status = 'completed' AND lower(coalesce(o.payment_status,'')) = 'paid')::integer,
+    'completed_orders', count(*) filter (where o.status = 'completed')::integer,
     'cancelled_orders', count(*) filter (where o.status = 'cancelled')::integer,
     'average_order_value', coalesce(
-      sum(o.subtotal) filter (where o.status = 'completed' AND lower(coalesce(o.payment_status,'')) = 'paid')
-      / nullif(count(*) filter (where o.status = 'completed' AND lower(coalesce(o.payment_status,'')) = 'paid'), 0),
+      sum(o.total) filter (where o.status = 'completed')
+      / nullif(count(*) filter (where o.status = 'completed'), 0),
       0
     )::numeric(12,2),
     'top_item', coalesce((select name from item_totals order by quantity desc, revenue desc, name limit 1), null),
-    'top_item_revenue', coalesce((select revenue from item_totals order by revenue desc, quantity desc, name limit 1), 0)
+    'top_item_revenue', coalesce((select revenue from item_totals order by quantity desc, revenue desc, name limit 1), 0)
   )
   into v_summary
   from filtered_orders o;
-
-  select count(distinct case when nullif(btrim(o.customer_email), '') is not null then 'email:' || lower(btrim(o.customer_email)) when nullif(btrim(o.customer_phone), '') is not null then 'phone:' || btrim(o.customer_phone) else 'order:' || o.id::text end)::integer into v_customer_count from public.orders o where o.created_at >= p_start_date and o.created_at < p_end_date;
 
   with days as (
     select generate_series(
@@ -1312,7 +1096,7 @@ begin
   ),
   day_totals as (
     select days.day,
-      coalesce(sum(o.subtotal) filter (where o.status = 'completed' AND lower(coalesce(o.payment_status,'')) = 'paid'), 0)::numeric(12,2) as revenue,
+      coalesce(sum(o.total) filter (where o.status = 'completed'), 0)::numeric(12,2) as revenue,
       count(o.id)::integer as orders
     from days
     left join public.orders o
@@ -1376,7 +1160,7 @@ begin
     join public.orders o on o.id = i.order_id
     where o.created_at >= p_start_date
       and o.created_at < p_end_date
-      and o.status = 'completed' AND lower(coalesce(o.payment_status,'')) = 'paid'
+      and o.status = 'completed'
     group by coalesce(i.menu_item_id, 'name:' || lower(i.name)), i.name
   )
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -1387,21 +1171,21 @@ begin
     'category', null
   ) order by item_totals.quantity desc, item_totals.revenue desc, item_totals.name), '[]'::jsonb)
   into v_top_items
-  from (select * from item_totals order by quantity desc, revenue desc, name limit 10) item_totals;
+  from item_totals;
 
   select coalesce(jsonb_agg(jsonb_build_object(
     'label', 'Selected period',
     'selected_revenue', coalesce((
-      select sum(o.subtotal)
+      select sum(o.total)
       from public.orders o
-      where o.status = 'completed' AND lower(coalesce(o.payment_status,'')) = 'paid'
+      where o.status = 'completed'
         and o.created_at >= p_start_date
         and o.created_at < p_end_date
     ), 0)::numeric(12,2),
     'previous_revenue', coalesce((
-      select sum(o.subtotal)
+      select sum(o.total)
       from public.orders o
-      where o.status = 'completed' AND lower(coalesce(o.payment_status,'')) = 'paid'
+      where o.status = 'completed'
         and o.created_at >= coalesce(p_previous_start_date, p_start_date - v_duration)
         and o.created_at < coalesce(p_previous_end_date, p_start_date)
     ), 0)::numeric(12,2)
@@ -1437,10 +1221,6 @@ begin
     'pickup_mode', o.pickup_mode,
     'total', o.total,
     'status', o.status,
-    'payment_status', coalesce(o.payment_status, 'unknown'),
-    'toyyibpay_bill_code', o.toyyibpay_bill_code,
-    'payment_reference', o.payment_reference,
-    'paid_at', o.paid_at,
     'created_at', o.created_at,
     'items', coalesce((
       select jsonb_agg(jsonb_build_object(
@@ -1502,7 +1282,6 @@ begin
 
   return jsonb_build_object(
     'summary', v_summary,
-    'customer_count', v_customer_count,
     'trend', v_trend,
     'status_breakdown', v_status_breakdown,
     'peak_hours', v_peak_hours,
@@ -1514,15 +1293,15 @@ begin
     'orders_total_count', v_filtered_order_count,
     'orders_total_pages', case when v_filtered_order_count = 0 then 0 else ceil(v_filtered_order_count::numeric / v_page_size)::integer end,
     'report_timezone', 'Asia/Kuching',
-    'recognised_sales_definition', 'Sales include only orders where status is completed and payment_status is paid; revenue is subtotal before tax.',
+    'recognised_sales_definition', 'Completed order value is the sum of completed orders.total; payment collection and refunds are not represented in the schema.',
     'peak_hours_definition', 'All orders grouped into one-hour buckets from 08:30 to 16:30 Asia/Kuching. Public holidays are not enforced.',
     'product_category_definition', 'Historical order items do not have a reliable category relationship, so category is shown only when supported by stored data.'
   );
 end;
-$function$;
+$$;
 
-revoke all on function public.get_admin_reports(timestamptz,timestamptz,timestamptz,timestamptz,integer,integer,text,text,text,text) from public;
-grant execute on function public.get_admin_reports(timestamptz,timestamptz,timestamptz,timestamptz,integer,integer,text,text,text,text) to authenticated;
+revoke all on function public.get_admin_reports(timestamptz, timestamptz, timestamptz, timestamptz, integer, integer, text, text, text, text) from public;
+grant execute on function public.get_admin_reports(timestamptz, timestamptz, timestamptz, timestamptz, integer, integer, text, text, text, text) to authenticated;
 
 -- Optional: if you need anonymous realtime directly on public.orders,
 -- you'd have to add a SELECT policy for anon, which is less secure.
