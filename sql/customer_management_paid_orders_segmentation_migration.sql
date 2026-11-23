@@ -193,7 +193,10 @@ begin
       coalesce(ps.paid_order_count,0) as paid_order_count,
       coalesce(ps.paid_spend,0)::numeric(12,2) as total_spent,
       ps.last_paid_order_at,
-      max(so.created_at) as last_order_at
+      max(so.created_at) as last_order_at,
+      count(*) filter(where so.status='completed' and so.payment_status='paid')::integer as scoped_paid_order_count,
+      coalesce(sum(so.subtotal) filter(where so.status='completed' and so.payment_status='paid'),0)::numeric(12,2) as scoped_total_spent,
+      max(so.created_at) filter(where so.status='completed' and so.payment_status='paid') as scoped_last_paid_order_at
     from scoped_orders so
     left join paid_stats ps using(customer_key)
     group by so.customer_key,ps.paid_order_count,ps.paid_spend,ps.last_paid_order_at
@@ -219,13 +222,13 @@ begin
   )
   select coalesce(jsonb_agg(jsonb_build_object(
     'customer_key',customer_key,'name',name,'email',email,'phone',phone,
-    'order_count',paid_order_count,'total_spent',total_spent,
-    'last_order_at',last_paid_order_at,'last_activity_at',last_order_at,
+    'order_count',scoped_paid_order_count,'total_spent',scoped_total_spent,
+    'last_order_at',scoped_last_paid_order_at,'last_activity_at',last_order_at,
     'segment',segment
   ) order by
-    case when v_sort='spend' then total_spent end desc nulls last,
-    case when v_sort='orders' then paid_order_count end desc nulls last,
-    case when v_sort='recent' then last_paid_order_at end desc nulls last,
+    case when v_sort='spend' then scoped_total_spent end desc nulls last,
+    case when v_sort='orders' then scoped_paid_order_count end desc nulls last,
+    case when v_sort='recent' then scoped_last_paid_order_at end desc nulls last,
     customer_key asc
   ),'[]'::jsonb)
   into v_customers
