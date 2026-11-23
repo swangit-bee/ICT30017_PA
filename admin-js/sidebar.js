@@ -1,6 +1,13 @@
 // ── M Coffee Admin — Sidebar Component ──
 
+let currentSidebarPage = 'dashboard';
+function applySidebarAccess(employee) {
+  if (employee) window.currentUser = { ...(window.currentUser || {}), role: String(employee.role || '').toLowerCase(), employeeId: employee.employee_id || employee.id || window.currentUser?.employeeId, name: employee.name || window.currentUser?.name, dashboardAccess: employee.dashboard_access === true };
+  createSidebar(currentSidebarPage);
+}
+
 function createSidebar(activePage) {
+  currentSidebarPage = activePage || currentSidebarPage;
   const sidebarContainer = document.getElementById('sidebar-container');
   if (!sidebarContainer) return;
 
@@ -15,7 +22,9 @@ function createSidebar(activePage) {
     { id: 'settings',  label: 'Settings',          icon: 'fa-gear',            href: 'admin-settings.html',   badge: null },
   ];
 
-  const navHTML = nav.map(item => `
+  const role = String(window.currentUser?.role || '').toLowerCase();
+  const visibleNav = role === 'staff' ? nav.filter(item => ['dashboard','orders','menu'].includes(item.id)) : nav;
+  const navHTML = visibleNav.map(item => `
     <a href="${item.href}" class="nav-item ${activePage === item.id ? 'active' : ''}" id="nav-${item.id}">
       <span class="nav-icon"><i class="fas ${item.icon}"></i></span>
       <span>${item.label}</span>
@@ -42,8 +51,8 @@ function createSidebar(activePage) {
         <div class="sidebar-user">
           <div class="sidebar-user-avatar">AD</div>
           <div class="sidebar-user-info">
-            <div class="sidebar-user-name">Admin</div>
-            <div class="sidebar-user-role">Super Administrator</div>
+            <div class="sidebar-user-name">${window.currentUser?.name || 'Team Member'}</div>
+            <div class="sidebar-user-role">${role === 'owner' ? 'Owner' : role === 'admin' ? 'Administrator' : role === 'staff' ? 'Authorized Staff' : 'Portal User'}</div>
           </div>
         </div>
         <button class="logout-btn" onclick="handleLogout()">
