@@ -10,7 +10,12 @@ alter table public.orders
 
 -- Existing records predate payment tracking. Preserve them as paid; new orders default pending
 -- until the trusted payment provider callback records successful settlement.
-update public.orders set payment_status='paid' where payment_status is null;
+update public.orders
+set payment_status=case
+  when status in ('completed','cancelled') then 'paid'
+  else 'pending'
+end
+where payment_status is null;
 alter table public.orders
   alter column payment_status set default 'pending',
   alter column payment_status set not null;
@@ -64,6 +69,9 @@ begin
   end if;
   if p_status is not null and p_status not in ('queued','preparing','ready','completed','cancelled','unpaid') then
     raise exception 'Unsupported order filter';
+  end if;
+  if not v_is_admin and (p_status is null or p_status not in ('queued','preparing','ready')) then
+    raise exception 'Staff can only view live kitchen orders' using errcode='42501';
   end if;
   if p_date_from is not null and p_date_to is not null and p_date_from>p_date_to then
     raise exception 'The start date cannot be after the end date';
@@ -248,6 +256,9 @@ begin
 end;
 $function$;
 
+-- Disable legacy overloads that bypass dashboard_access and optimistic concurrency.
+revoke all on function public.get_staff_orders() from public,anon,authenticated;
+revoke all on function public.set_order_status(bigint,public.order_status,text) from public,anon,authenticated;
 revoke all on function public.get_staff_orders(integer,integer,text,text,date,date) from public,anon;
 grant execute on function public.get_staff_orders(integer,integer,text,text,date,date) to authenticated;
 revoke all on function public.set_order_status(bigint,public.order_status,text,public.order_status) from public,anon;
