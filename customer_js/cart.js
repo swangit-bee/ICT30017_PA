@@ -529,109 +529,161 @@ function handlePlaceOrder() {
 }
 
 /* =========================================================
-   CONTINUE → CALL SUPABASE BACKEND + REDIRECT
+   CONTINUE → CREATE THE CUSTOMER ORDER IN SUPABASE
 ========================================================= */
 
+function getCustomerSupabaseClient() {
+  if (window.supabaseClient && typeof window.supabaseClient.rpc === 'function') {
+    return window.supabaseClient;
+  }
+
+  if (
+    window.supabase
+    && typeof window.supabase.createClient === 'function'
+    && typeof SUPABASE_URL !== 'undefined'
+    && typeof SUPABASE_ANON_KEY !== 'undefined'
+  ) {
+    window.supabaseClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_ANON_KEY
+    );
+    return window.supabaseClient;
+  }
+
+  return null;
+}
+
+function buildOrderItemsPayload() {
+  return cart.map(item => ({
+    name: String(item.name || '').trim(),
+    price: Number(item.price),
+    quantity: Math.max(1, Number.parseInt(item.quantity, 10) || 1),
+    options: {
+      temperature: item.temperature || '',
+      milk: item.milk || '',
+      addons: Array.isArray(item.addons) ? item.addons : [],
+      notes: item.notes || ''
+    }
+  }));
+}
+
 async function handleContactContinue() {
-
   const contact = validateContact();
-
   if (!contact) return;
 
   const btn = document.getElementById('ck-contact-continue');
-  const originalText = btn.textContent;
-
-  // Show loading state
-  btn.textContent = 'Redirecting to ToyyibPay...';
-  btn.disabled = true;
-
-  // Prepare data
-  const bank = sessionStorage.getItem('checkout_bank') || 'FPX';
-  const pickupMode = sessionStorage.getItem('checkout_pickup_mode') || 'asap';
-  const totalString = document.getElementById('ck-total').textContent;
-  const totalAmount = parseFloat(totalString.replace('RM ', '')) || 0;
-
-  const orderNumber = `#MC-${String(Math.floor(Math.random() * 9000) + 1000)}`;
-  sessionStorage.setItem('last_order_number', orderNumber);
-
-  // Format phone for Twilio/Backend (+60)
-  let formattedPhone = contact.phone.trim();
-  if (formattedPhone.startsWith('0')) {
-    formattedPhone = '+6' + formattedPhone;
-  } else if (!formattedPhone.startsWith('+')) {
-    formattedPhone = '+60' + formattedPhone;
+  const originalText = btn?.textContent || 'Continue';
+  if (btn) {
+    btn.textContent = 'Saving your order...';
+    btn.disabled = true;
   }
 
-  const orderPayload = {
-    order_number: orderNumber,
-    customer_name: contact.name,
-    customer_email: contact.email.toLowerCase(),
-    customer_phone: formattedPhone,
-    amount: totalAmount
-  };
-
   try {
-    // CALL SUPABASE EDGE FUNCTION
-    const response = await fetch('https://oxbsomwdiaojhptewbks.supabase.co/functions/v1/create-toyyibpay-bill', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': 'sb_publishable_r904wCgVF2-LjaAWYk6m7Q_phdf5_Wn' 
+    const client = getCustomerSupabaseClient();
+    if (!client) {
+      throw new Error('The ordering service is unavailable. Please refresh the page and try again.');
+    }
+
+    const bank = sessionStorage.getItem('checkout_bank') || '';
+    const selectedPickupMode = sessionStorage.getItem('checkout_pickup_mode') || 'asap';
+    const selectedPickupDate = sessionStorage.getItem('checkout_pickup_date') || '';
+    const selectedPickupTime = sessionStorage.getItem('checkout_pickup_time') || '';
+
+    let pickupTimestamp = null;
+    if (selectedPickupMode === 'schedule') {
+      if (!selectedPickupDate || !selectedPickupTime) {
+        throw new Error('Please choose a valid pickup date and time.');
+      }
+      const localPickupDate = new Date(`${selectedPickupDate}T${selectedPickupTime}`);
+      if (Number.isNaN(localPickupDate.getTime())) {
+        throw new Error('The selected pickup date or time is invalid.');
+      }
+      pickupTimestamp = localPickupDate.toISOString();
+    }
+
+    const orderItems = buildOrderItemsPayload();
+    if (!orderItems.length || orderItems.some(item =>
+      !item.name || !Number.isFinite(item.price) || item.price < 0 || item.quantity < 1
+    )) {
+      throw new Error('One or more cart items are invalid. Please review your cart.');
+    }
+
+    const { data, error } = await client.rpc('create_customer_order', {
+      p_customer_name: contact.name,
+      p_customer_email: contact.email.toLowerCase(),
+      p_customer_phone: contact.phone.startsWith('0')
+        ? '+6' + contact.phone
+        : (contact.phone.startsWith('+') ? contact.phone : '+60' + contact.phone),
+      p_pickup_mode: selectedPickupMode,
+      p_pickup_time: pickupTimestamp,
+      p_payment_method: 'ToyyibPay',
+      p_payment_details: {
+        provider: 'ToyyibPay',
+        bank,
+        status: 'pending',
+        note: 'Payment has not been completed.'
       },
-      body: JSON.stringify(orderPayload)
+      p_items: orderItems
     });
 
-    const data = await response.json();
+    if (error) {
+      console.error('create_customer_order failed:', error);
+      throw new Error(error.message || 'Unable to save your order.');
+    }
 
-    if (response.ok && data.payment_url) {
+    const createdOrder = Array.isArray(data) ? data[0] : data;
+    if (!createdOrder?.order_id || !createdOrder?.tracking_token) {
+      throw new Error('The database did not return a valid order confirmation. Please contact the café before retrying.');
+    }
 
-      // Send the order-received WhatsApp notification without changing the ToyyibPay flow.
-      // The payment URL creation and redirect remain exactly as before.
-      try {
-        const apiBase = document.querySelector('meta[name="admin-api-base-url"]')?.content?.trim()
-          || 'http://127.0.0.1:8787';
-        const notifyResponse = await fetch(`${apiBase.replace(/\/$/, '')}/admin-api/send-whatsapp`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            phone: formattedPhone,
-            notification_type: 'order_placed',
-            reference: orderNumber,
-            customer_name: contact.name
-          })
-        });
-        const notifyResult = await notifyResponse.json().catch(() => ({}));
-        if (!notifyResponse.ok || !notifyResult.ok) {
-          console.error('Order WhatsApp notification failed:', notifyResult.error || notifyResponse.statusText);
-        }
-      } catch (notifyError) {
-        // Notification failure must never block the existing payment redirect.
-        console.error('Order WhatsApp notification error:', notifyError);
+    // Save the real database identifiers for the confirmation/tracking page.
+    sessionStorage.setItem('last_order_number', createdOrder.order_number || String(createdOrder.order_id));
+    sessionStorage.setItem('last_order_id', String(createdOrder.order_id));
+    sessionStorage.setItem('last_tracking_token', createdOrder.tracking_token);
+    sessionStorage.setItem('last_queue_number', String(createdOrder.queue_number || ''));
+    sessionStorage.setItem('checkout_name', contact.name);
+    sessionStorage.setItem('checkout_email', contact.email.toLowerCase());
+    sessionStorage.setItem('checkout_phone', contact.phone);
+
+    // The regular customer checkout must not use the bulk-order payment bypass.
+    // Keep payment pending until a real payment provider callback confirms it.
+    localStorage.removeItem('cart');
+    cart = [];
+    updateNavCart();
+    closeContactModal();
+
+    // WhatsApp is best-effort and must not undo a successfully saved order.
+    try {
+      const formattedPhone = contact.phone.startsWith('0')
+        ? '+6' + contact.phone
+        : (contact.phone.startsWith('+') ? contact.phone : '+60' + contact.phone);
+      const apiBase = document.querySelector('meta[name="admin-api-base-url"]')?.content?.trim()
+        || 'http://127.0.0.1:8787';
+      const notifyResponse = await fetch(`${apiBase.replace(/\/$/, '')}/admin-api/send-whatsapp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: formattedPhone,
+          notification_type: 'order_placed',
+          reference: createdOrder.order_number,
+          customer_name: contact.name
+        })
+      });
+      if (!notifyResponse.ok) {
+        console.warn('Order saved, but WhatsApp notification failed:', notifyResponse.status);
       }
+    } catch (notifyError) {
+      console.warn('Order saved, but WhatsApp notification could not be sent:', notifyError);
+    }
 
-      // Success: Clear cart
-      localStorage.removeItem('cart');
-      cart = [];
-      
-      // Save contact for tracking page
-      sessionStorage.setItem('checkout_name', contact.name);
-      sessionStorage.setItem('checkout_email', contact.email.toLowerCase());
-      sessionStorage.setItem('checkout_phone', contact.phone);
-      
-      // Redirect to ToyyibPay
-      window.location.href = data.payment_url;
-      
-    } else {
-      alert('Failed to create payment bill. Please try again.');
+    window.location.href = `tracking.html?orderId=${encodeURIComponent(createdOrder.order_id)}&token=${encodeURIComponent(createdOrder.tracking_token)}`;
+  } catch (error) {
+    console.error('Customer order submission failed:', error);
+    showCartError(error.message || 'Unable to place your order. Your cart has been kept so you can try again.');
+    if (btn) {
       btn.textContent = originalText;
       btn.disabled = false;
     }
-
-  } catch (error) {
-    console.error('Payment error:', error);
-    alert('Network error. Please check your internet connection.');
-    btn.textContent = originalText;
-    btn.disabled = false;
   }
 }
 
