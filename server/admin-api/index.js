@@ -135,7 +135,7 @@ app.post('/admin-api/staff', requireAdmin, async (req, res) => {
     const phone = String(req.body?.phone || '').trim();
 
     if (!name || name.length > 120 || !email || email.length > 254 ||
-        !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)) {
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({ error: 'A valid name and email are required' });
     }
     if (phone.length > 40) {
