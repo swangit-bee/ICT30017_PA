@@ -66,16 +66,16 @@ function normalizeOrder(order) {
 }
 
 async function requireActiveOrderAccess(){
- const c=getSupabaseClient();if(!c?.auth)throw new Error('Supabase authentication is unavailable');await window.supabaseAuthReady;
- const {data:{session},error:se}=await c.auth.getSession();if(se)throw se;if(!session?.user){location.href='Login.html';return false;}
- const {data:p,error}=await c.rpc('get_dashboard_access');if(error)throw error;
- const role=String(p?.role||'').toLowerCase(),admin=['admin','owner'].includes(role),staff=role==='staff'&&p?.dashboard_access===true;
- if(!p?.employee_id||!(admin||staff)){showToast('Order access requires Owner/Admin or staff with dashboard access.','error');location.href='Login.html';return false;}
- canAdminOrderActions=admin;window.currentUser={...session.user,role,employeeId:p.employee_id,name:p.name};
+ const p=await requireOperationalPageAccess('orders');
+ if(!p)return false;
+ const role=String(p.role||'').toLowerCase(),admin=['admin','owner'].includes(role);
+ canAdminOrderActions=admin;
  document.querySelectorAll('[data-admin-only]').forEach(e=>e.hidden=!admin);
  if(!admin){activeTab='queued';document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.status==='queued'));}
- updateDateRangeVisibility();return true;
+ updateDateRangeVisibility();
+ return true;
 }
+
 async function loadOrdersFromSupabase(){
  if(ordersLoadInProgress){refreshRequestedDuringLoad=true;return;}ordersLoadInProgress=true;
  try{
