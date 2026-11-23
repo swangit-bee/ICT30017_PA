@@ -584,10 +584,14 @@ async function updateOrderStatus(orderId, newStatus) {
   }
 
   try {
+    const currentOrder = [...activeOrders, ...scheduledOrders].find(order => String(order.id) === String(orderId));
+    if (!currentOrder) throw new Error('Order is no longer available. Refresh the page and try again.');
+
     const { error } = await client.rpc('set_order_status', {
-      p_order_id: orderId,
+      p_order_id: Number(orderId),
       p_status: newStatus,
-      p_note: `Updated by staff to ${newStatus}`
+      p_note: 'Updated by staff to ' + newStatus,
+      p_expected_current_status: currentOrder.status
     });
 
     if (error) {
