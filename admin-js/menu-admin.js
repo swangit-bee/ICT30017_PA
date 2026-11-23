@@ -768,7 +768,8 @@ async function requireMenuAccess() {
   if (!profile) return false;
   const role = String(profile.role || '').toLowerCase();
   menuCanAdmin = role === 'admin' || role === 'owner';
-  menuCanStaff = role === 'staff' && profile.dashboard_access === true;
+  menuCanStaff = false;
+  if (!menuCanAdmin) { window.location.replace(role === 'staff' ? 'staff-ordermanagement.html' : 'Login.html'); return false; }
   document.querySelectorAll('[data-admin-only]').forEach(el => { el.hidden = !menuCanAdmin; });
   return true;
 }
