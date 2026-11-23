@@ -194,68 +194,50 @@ function getStaffRemainingSeconds() {
   );
 }
 
-function startStaffCountdown(order) {
+function getRemainingSecondsForOrder(order) {
+  if (!order?.estimated_ready_at) return null;
+  const readyAt = new Date(order.estimated_ready_at).getTime();
+  if (!Number.isFinite(readyAt)) return null;
+  return Math.max(0, Math.ceil((readyAt - Date.now()) / 1000));
+}
 
-  stopStaffCountdown();
+function formatCountdown(seconds) {
+  if (seconds === null) return 'Timer unavailable';
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
+}
 
-  if (!order) {
-    return;
-  }
-  
-  currentStaffAlertOrderId = order.id;
-
-  currentOrderStatus =
-    String(order.status || '').toLowerCase();
-
-  if (currentOrderStatus !== 'preparing') {
-    return;
-  }
-
-  currentEstimatedReadyAt =
-    getEstimatedReadyAtFromOrder(order);
-
-  if (!currentEstimatedReadyAt) {
-    console.warn(
-      '[Staff Orders] No estimated_ready_at found.'
+// Refresh visible staff countdowns from the database's estimated_ready_at.
+function updatePreparationCountdownDisplays() {
+  document.querySelectorAll('[data-countdown-order-id]').forEach(element => {
+    const order = activeOrders.find(
+      item => String(item.id) === String(element.dataset.countdownOrderId)
     );
-    return;
+    if (!order || String(order.status).toLowerCase() !== 'preparing') return;
+
+    const remainingSeconds = getRemainingSecondsForOrder(order);
+    element.textContent = formatCountdown(remainingSeconds);
+    element.classList.toggle('is-time-up', remainingSeconds === 0);
+  });
+
+  const modalCountdown = document.getElementById('modalCountdownDisplay');
+  if (modalCountdown && currentOrderId != null) {
+    const order = [...activeOrders, ...scheduledOrders].find(
+      item => String(item.id) === String(currentOrderId)
+    );
+
+    if (order && String(order.status).toLowerCase() === 'preparing') {
+      const remainingSeconds = getRemainingSecondsForOrder(order);
+      modalCountdown.textContent = `Time remaining: ${formatCountdown(remainingSeconds)}`;
+      modalCountdown.classList.toggle('is-time-up', remainingSeconds === 0);
+      modalCountdown.style.display = 'inline-flex';
+    } else {
+      modalCountdown.textContent = '';
+      modalCountdown.style.display = 'none';
+      modalCountdown.classList.remove('is-time-up');
+    }
   }
-
-  staffCountdownInterval =
-    setInterval(() => {
-
-      const remainingSeconds =
-        getStaffRemainingSeconds();
-
-      if (remainingSeconds === null) {
-        stopStaffCountdown();
-        return;
-      }
-
-      const minutes =
-        Math.floor(remainingSeconds / 60);
-
-      const seconds =
-        remainingSeconds % 60;
-
-      console.log(
-        `[Staff Countdown] ${minutes}:${String(seconds).padStart(2, '0')}`
-      );
-
-
-      // ===== TIME EXPIRED =====
-      if (remainingSeconds <= 0) {
-
-        stopStaffCountdown();
-
-        showToast(
-          `Preparation time is up for order ${order.order_number || order.id}.`
-        );
-
-        return;
-      }
-
-    }, 1000);
 }
 
 function syncEstimatedMinutesDisplay(minutes) {
@@ -580,6 +562,12 @@ function renderActiveOrdersWithSearch() {
         <div><strong>Email:</strong> ${escapeHtml(order.customer_email || '-')}</div>
         <div><strong>Items:</strong> ${itemsList || '-'}</div>
       </div>
+      ${String(order.status || '').toLowerCase() === 'preparing' ? `
+        <div class="order-preparation-countdown">
+          <strong>Preparation countdown:</strong>
+          <span data-countdown-order-id="${escapeHtml(order.id)}">--:--</span>
+        </div>
+      ` : ''}
       <div style="font-size:12px;color:#999;">
         Ordered: ${new Date(order.created_at).toLocaleString()}
       </div>
@@ -1372,8 +1360,9 @@ async function initializeOrderManagement() {
   }
 
   setInterval(updateClock, 1000);
-
   setInterval(checkPreparationTimeWarnings, 1000);
+  updatePreparationCountdownDisplays();
+  staffCountdownInterval = setInterval(updatePreparationCountdownDisplays, 1000);
 }
 
 const staffTimeAlertClose =
