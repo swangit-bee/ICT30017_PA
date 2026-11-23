@@ -17,20 +17,20 @@ declare
 begin
   select * into v_item from public.menu m
   where lower(m.name)=lower(btrim(coalesce(p_item_name,'')))
-    and coalesce(m.available,false)=true and coalesce(m.is_archived,false)=false
+    and coalesce(m.available,false)=true
   limit 1;
   if not found or v_item.category='Add On' then
     raise exception 'A selected menu item is unavailable: %', p_item_name;
   end if;
 
   if v_temp='hot' then
-    if not coalesce(v_item.available_hot,false) or coalesce(v_item.price_hot,0)<=0 then raise exception 'Hot option is unavailable for %',v_item.name; end if;
+    if coalesce(v_item.price_hot,0)<=0 then raise exception 'Hot option is unavailable for %',v_item.name; end if;
     v_price:=v_item.price_hot;
   elsif v_temp='cold' then
-    if not coalesce(v_item.available_cold,false) or coalesce(v_item.price_cold,0)<=0 then raise exception 'Cold option is unavailable for %',v_item.name; end if;
+    if coalesce(v_item.price_cold,0)<=0 then raise exception 'Cold option is unavailable for %',v_item.name; end if;
     v_price:=v_item.price_cold;
   elsif v_temp='blended' then
-    if not coalesce(v_item.available_blended,false) or coalesce(v_item.price_blended,0)<=0 then raise exception 'Blended option is unavailable for %',v_item.name; end if;
+    if coalesce(v_item.price_blended,0)<=0 then raise exception 'Blended option is unavailable for %',v_item.name; end if;
     v_price:=v_item.price_blended;
   else
     v_price:=coalesce(nullif(v_item.price_hot,0),nullif(v_item.price_cold,0),nullif(v_item.price_blended,0));
@@ -40,7 +40,7 @@ begin
   if nullif(btrim(coalesce(p_milk,'')),'') is not null then
     select * into v_option from public.menu where category='Add On'
       and lower(name)=lower(btrim(p_milk)) and available=true
-      and coalesce(is_archived,false)=false limit 1;
+      limit 1;
     if not found then raise exception 'Selected milk option is unavailable: %',p_milk; end if;
     if lower(v_option.name)<>'fresh milk' then
       v_price:=v_price+coalesce(nullif(v_option.price_hot,0),nullif(v_option.price_cold,0),nullif(v_option.price_blended,0),0);
@@ -53,7 +53,7 @@ begin
     if v_option_name='' then raise exception 'Invalid add-on'; end if;
     select * into v_option from public.menu where category='Add On'
       and lower(name)=lower(v_option_name) and available=true
-      and coalesce(is_archived,false)=false limit 1;
+      limit 1;
     if not found then raise exception 'Selected add-on is unavailable: %',v_option_name; end if;
     v_price:=v_price+coalesce(nullif(v_option.price_hot,0),nullif(v_option.price_cold,0),nullif(v_option.price_blended,0),0);
   end loop;

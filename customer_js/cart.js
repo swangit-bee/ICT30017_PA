@@ -495,6 +495,7 @@ function saveCart() {
   );
 
   updateCartBadge();
+  updateNavCart();
 }
 
 
