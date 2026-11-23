@@ -870,6 +870,17 @@ window.confirmCheckout = function() {
       ? { bank }
       : { ewallet };
 
+  if (paymentMethod === 'fpx' && !bank) {
+    alert('Please choose your bank before placing the order.');
+    document.getElementById('bank-select')?.focus();
+    return;
+  }
+
+  if (paymentMethod === 'ewallet' && !ewallet) {
+    alert('Please choose your e-wallet before placing the order.');
+    document.getElementById('ewallet-select')?.focus();
+    return;
+  }
 
   let itemsPayload = [];
 
