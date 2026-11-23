@@ -1,6 +1,9 @@
--- Orders + Order Items + Status History + RPC flow
--- Run in Supabase SQL editor.
--- This migration is idempotent-safe for repeated runs where possible.
+-- Orders + Order Items + Status History + RPC reference/bootstrap source.
+-- IMPORTANT: This is NOT the production migration runner. The live M Coffee database
+-- is managed by ordered Supabase migrations. Do NOT rerun this full script against
+-- an existing production database; it contains baseline table/policy definitions.
+-- Keep this source aligned with the live RPC contracts for fresh-environment setup
+-- and review. Apply only reviewed, versioned migrations to an existing project.
 
 begin;
 
