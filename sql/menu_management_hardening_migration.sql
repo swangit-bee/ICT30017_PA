@@ -99,7 +99,8 @@ create policy menu_delete_admin on public.menu
 for delete to authenticated
 using (public.is_admin());
 
-revoke all on function public.is_menu_staff() from public,anon,authenticated;
+revoke all on function public.is_menu_staff() from public,anon;
+grant execute on function public.is_menu_staff() to authenticated;
 
 CREATE OR REPLACE FUNCTION public.get_dashboard_operational_summary()
  RETURNS jsonb
