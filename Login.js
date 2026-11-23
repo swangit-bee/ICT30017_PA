@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
    if(role==='staff'&&employee.dashboard_access!==true){await client.auth.signOut();throw new Error('Dashboard access has not been enabled for your staff account. Please contact the Owner/Admin.');}
    try{sessionStorage.setItem('mcoffee-staff-session',JSON.stringify({user:{id:data.user.id,email:data.user.email,role}}));}catch(_){}
    message.className='success';message.textContent='Login successful. Redirecting…';
-   setTimeout(()=>location.href=['owner','admin'].includes(role)?'admin-dashboard.html':'admin-orders.html',500);
+   setTimeout(()=>location.href=['owner','admin'].includes(role)?'admin-dashboard.html':'staff-ordermanagement.html',500);
   }catch(error){message.className='error';message.textContent=error.message||'Unable to sign in.';passwordInput.value='';}
   finally{button.disabled=false;button.textContent='Login';passwordInput.type='password';if(toggle)toggle.textContent='Show';}
  });
