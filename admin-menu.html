@@ -191,7 +191,7 @@
           <div id="image-preview" style="width:40px; height:40px; border-radius:var(--radius-sm); background:var(--surface-2); border:1px dashed var(--border-bright); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0;">
             <i class="fas fa-camera" style="color:var(--text-muted); font-size:0.9rem;"></i>
           </div>
-          <input type="file" class="form-input" id="f-image-upload" accept="image/*" style="padding: 6px; font-size: 0.75rem;" onchange="handleImageUpload(event)" />
+          <input type="file" class="form-input" id="f-image-upload" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="padding: 6px; font-size: 0.75rem;" onchange="handleImageUpload(event)" />
         </div>
         <progress id="image-upload-progress" max="100" value="0" hidden></progress>
         <div class="image-upload-status" id="image-upload-status" aria-live="polite"></div>

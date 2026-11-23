@@ -784,7 +784,7 @@ function renderMenu() {
     const imageHtml = image && (/^https?:\/\//i.test(String(image)) || String(image).startsWith('data:image'))
       ? '<img class="lazy-image" data-src="' + escapeMenuHtml(image) + '" alt="' + escapeMenuHtml(item.name) + '" onerror="this.onerror=null;this.replaceWith(document.createTextNode(\'☕\'));" style="width:100%;height:100%;object-fit:cover;">'
       : escapeMenuHtml(image || '☕');
-    const variantHtml = usesThreePrices(item.category) ? '<div class="variant-stock-row">' +
+    const variantHtml = usesThreePrices(item.category) && !archived ? '<div class="variant-stock-row">' +
       [['hot','Hot',item.availableHot],['cold','Cold',item.availableCold],['blended','Blended',item.availableBlended]].map(variant =>
         '<label class="variant-stock"><input type="checkbox" ' + (variant[2]?'checked':'') +
         ' onchange="toggleVariantAvailability(\'' + item.id + '\',\'' + variant[0] + '\',this.checked)"><span>' + variant[1] + '</span></label>'
