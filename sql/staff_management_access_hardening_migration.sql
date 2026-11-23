@@ -258,6 +258,10 @@ end;
 $$;
 
 -- Current four-argument workflow with optimistic concurrency and payment guard.
+-- The deployed overload currently has defaults on trailing arguments; drop it so
+-- the four-argument RPC requires the expected status and cannot shadow the 3-arg call.
+drop function if exists public.set_order_status(bigint,public.order_status,text,public.order_status);
+
 create or replace function public.set_order_status(
   p_order_id bigint,
   p_status public.order_status,
