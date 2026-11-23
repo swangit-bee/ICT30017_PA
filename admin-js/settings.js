@@ -124,8 +124,12 @@ async function resetCafeInfo(){
  await saveCafeInfo();
 }
 async function saveHours(){
+ const expected=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+ if(expected.some(day=>!hoursData.some(row=>row.day===day))){settingsToast('Operating hours must include Monday through Sunday.','error');return;}
  for(const day of hoursData){
-  if(day.open&&(!day.from||!day.to||day.from>=day.to)){settingsToast(`Check the opening and closing time for ${day.day}.`,'error');return;}
+  if(day.open&&(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(day.from||'')||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(day.to||'')||day.from>=day.to)){
+   settingsToast(`Check the opening and closing time for ${day.day}. Closing must be later than opening.`,'error');return;
+  }
  }
  try{await saveSetting('hours',hoursData);markSettingsSaved('hours','hours');settingsToast('Operating hours saved and applied to checkout availability.');}
  catch(error){settingsError(error,'Unable to save operating hours');}
