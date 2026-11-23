@@ -133,6 +133,10 @@ function isActive(status) {
   return normalizeStatus(status) === 'active';
 }
 
+function isDeleted(status) {
+  return normalizeStatus(status) === 'deleted';
+}
+
 async function requireAdminAccess() {
   const { data, error } = await supabase.auth.getSession();
   const session = data?.session;
@@ -279,22 +283,25 @@ function renderStaff() {
     const safeStatusDetails = escapeHtml(statusUi.details);
     const safeStatusLabel = escapeHtml(statusUi.label);
 
-    const actions = isSuspended(record.status)
-      ? `
-        <div class="action-group">
-          <button class="btn btn-success btn-sm" onclick="reactivateStaff('${escapeHtml(record.auth_id || '')}')"><i class="fas fa-redo"></i> Reactivate</button>
-          <button class="btn btn-danger btn-sm" onclick="deleteStaff('${escapeHtml(record.auth_id || '')}')"><i class="fas fa-trash"></i> Delete</button>
-        </div>`
-      : `
-        <div class="action-group">
-          <button class="btn btn-danger btn-sm" onclick="suspendStaff('${escapeHtml(record.auth_id || '')}')"><i class="fas fa-ban"></i> Suspend</button>
-        </div>`;
+    const authId = escapeHtml(record.auth_id || '');
+    const actions = !authId || isDeleted(record.status) || isAwaitingSetup(record.status)
+      ? '<span class="text-muted">—</span>'
+      : isSuspended(record.status)
+        ? `
+          <div class="action-group">
+            <button class="btn btn-success btn-sm" onclick="reactivateStaff('${authId}')"><i class="fas fa-redo"></i> Reactivate</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteStaff('${authId}')"><i class="fas fa-trash"></i> Delete</button>
+          </div>`
+        : `
+          <div class="action-group">
+            <button class="btn btn-danger btn-sm" onclick="suspendStaff('${authId}')"><i class="fas fa-ban"></i> Suspend</button>
+          </div>`;
 
     return `
       <tr class="${isSuspended(record.status) ? 'suspended-highlight' : ''}">
         <td>
           <div style="display:flex;align-items:center;gap:10px;">
-            <div class="staff-avatar">${initials}</div>
+            <div class="staff-avatar">${escapeHtml(initials)}</div>
             <div>
               <div style="font-weight:700;color:var(--text-primary);">${safeName}</div>
               <div style="font-size:0.72rem;color:var(--text-muted);">${escapeHtml(record.id)}</div>
