@@ -113,7 +113,7 @@ async function loadAvailablePickupSlots(){
   if(error)throw error;
   const slots=Array.isArray(data)?data:[];
   timeSelect.innerHTML=slots.length?'<option value="">Choose an available time…</option>'+slots.map(slot=>'<option value="'+String(slot.time).replace(/[^0-9:]/g,'')+'">'+String(slot.time)+' ('+(Number(slot.remaining)||0)+' left)</option>').join(''):'<option value="">No available slots on this date</option>';
-  showPickupSettingsMessage(slots.length?'Pickup slots are based on Asia/Kuching operating hours and order capacity.':'No available pickup slots. Choose another date.');
+  showPickupSettingsMessage(slots.length?'Available slots follow Asia/Kuching hours, a minimum lead time of '+checkoutSettings.orders.minLead+' minutes, and a '+checkoutSettings.orders.maxAdvance+'-day booking window.':'No available pickup slots. Choose another date.');
  }catch(error){timeSelect.innerHTML='<option value="">Unable to load slots</option>';throw error;}
  finally{pickupSlotsLoading=false;timeSelect.disabled=false;}
 }
