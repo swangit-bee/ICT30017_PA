@@ -130,7 +130,7 @@ begin
  if p_email is null or lower(btrim(p_email)) !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' then raise exception 'A valid email address is required'; end if;
  select e.id into v_employee_id
  from public.employees e
- where e.role='admin'
+ where lower(e.role) in ('admin','owner')
    and (e.auth_id=auth.uid() or lower(e.email)=lower(coalesce(auth.jwt()->>'email','')))
  order by (e.auth_id=auth.uid()) desc
  limit 1
