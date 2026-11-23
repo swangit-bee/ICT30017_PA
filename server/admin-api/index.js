@@ -199,7 +199,7 @@ app.post('/admin-api/staff/:auth_id/reset', requireAdmin, async (req, res) => {
       .eq('auth_id', authId)
       .maybeSingle();
 
-    if (employeeError || !employee || employee.role !== 'staff' || employee.status === 'deleted') {
+    if (employeeError || !employee || String(employee.role || '').toLowerCase() !== 'staff' || String(employee.status || '').toLowerCase() === 'deleted') {
       return res.status(404).json({ error: 'Staff account not found' });
     }
 
@@ -299,7 +299,11 @@ app.delete('/admin-api/staff/:auth_id', requireAdmin, async (req, res) => {
       .select('auth_id, role')
       .eq('auth_id', auth_id)
       .maybeSingle();
-    if (lookupError || !target || target.role !== 'staff') return res.status(404).json({ error: 'Staff account not found' });
+    if (lookupError) {
+      console.error('Staff delete lookup failed:', lookupError.message);
+      return res.status(500).json({ error: 'Unable to verify staff account' });
+    }
+    if (!target || String(target.role || '').toLowerCase() !== 'staff') return res.status(404).json({ error: 'Staff account not found' });
     if (hard === 'true') {
       // remove auth user and employee row
       const { error: delAuthErr } = await svc.auth.admin.deleteUser(auth_id).catch(e => ({ error: e }));
@@ -371,8 +375,8 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
     if (
       employeeError ||
       !employee ||
-      !['staff', 'admin'].includes(employee.role) ||
-      ['deleted', 'suspended', 'invited'].includes(employee.status)
+      !['staff', 'admin'].includes(String(employee.role || '').toLowerCase()) ||
+      ['deleted', 'suspended', 'invited'].includes(String(employee.status || '').toLowerCase())
     ) {
       return res.status(403).json({
         error: 'You are not authorised to send notifications'
@@ -530,6 +534,22 @@ Thank you!`;
       error: err.message || String(err)
     });
   }
+});
+
+// Return safe, consistent errors for rejected origins and malformed requests.
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error?.message === 'Origin not allowed by CORS') {
+    return res.status(403).json({ error: 'Origin not allowed' });
+  }
+  if (error?.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Request body is too large' });
+  }
+  if (error instanceof SyntaxError && error.status === 400 && 'body' in error) {
+    return res.status(400).json({ error: 'Invalid JSON request body' });
+  }
+  console.error('Admin API request failed:', error?.message || 'Unknown error');
+  return res.status(500).json({ error: 'Internal server error' });
 });
 
 app.listen(PORT, () => console.log(`Admin API listening on port ${PORT}`));
