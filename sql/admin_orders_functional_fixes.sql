@@ -83,7 +83,7 @@ begin
       or o.id::text like '%'||v_search||'%'
       or lower(coalesce(o.customer_name,'')) like '%'||v_search||'%'
       or lower(coalesce(o.customer_email,'')) like '%'||v_search||'%'
-      or regexp_replace(coalesce(o.customer_phone,''),'[^0-9]','','g') like '%'||regexp_replace(v_search,'[^0-9]','','g')||'%'
+      or (regexp_replace(v_search,'[^0-9]','','g')<>'' and regexp_replace(coalesce(o.customer_phone,''),'[^0-9]','','g') like '%'||regexp_replace(v_search,'[^0-9]','','g')||'%')
       or lower(coalesce(o.toyyibpay_bill_code,'')) like '%'||v_search||'%'
       or lower(coalesce(o.payment_reference,'')) like '%'||v_search||'%'
       or lower(coalesce(o.payment_details->>'billCode','')) like '%'||v_search||'%'
@@ -122,7 +122,7 @@ begin
         or o.id::text like '%'||v_search||'%'
         or lower(coalesce(o.customer_name,'')) like '%'||v_search||'%'
         or lower(coalesce(o.customer_email,'')) like '%'||v_search||'%'
-        or regexp_replace(coalesce(o.customer_phone,''),'[^0-9]','','g') like '%'||regexp_replace(v_search,'[^0-9]','','g')||'%'
+        or (regexp_replace(v_search,'[^0-9]','','g')<>'' and regexp_replace(coalesce(o.customer_phone,''),'[^0-9]','','g') like '%'||regexp_replace(v_search,'[^0-9]','','g')||'%')
         or lower(coalesce(o.toyyibpay_bill_code,'')) like '%'||v_search||'%'
         or lower(coalesce(o.payment_reference,'')) like '%'||v_search||'%'
         or lower(coalesce(o.payment_details->>'billCode','')) like '%'||v_search||'%'
