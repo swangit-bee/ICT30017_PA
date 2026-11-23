@@ -14,7 +14,7 @@ function cleanPhone(value: unknown) {
 function roleOf(value: unknown) { return String(value ?? "staff").trim().toLowerCase(); }
 function statusOf(value: unknown) {
   const status = String(value ?? "").trim().toLowerCase();
-  return status === "approved" ? "active" : status === "deleted" ? "archived" : status;
+  return status === "approved" ? "active" : status === "pending" ? "invited" : status === "deleted" ? "archived" : status;
 }
 function isActive(value: unknown) { return ["active", "approved"].includes(String(value ?? "").toLowerCase()); }
 function redirectUrl(req: Request) {
