@@ -1,13 +1,9 @@
-// =========================================================
-// BULK APPROVAL — reads from localStorage & triggers Twilio
-// =========================================================
-
+// ADMIN BULK APPROVAL — Supabase-backed. This page remains admin-only.
 let bulkRequests = [];
 let activeTab = 'pending_approval';
 let pendingApproveId = null;
 let pendingRejectId = null;
 
-const STORAGE_KEY = 'bulk_order_requests';
 function getAdminApiBaseUrl() {
   const configured = document.querySelector('meta[name="admin-api-base-url"]')?.content?.trim();
   if (configured) return configured.replace(/\/$/, '');
@@ -18,22 +14,13 @@ function getAdminApiBaseUrl() {
 }
 
 async function sendWhatsAppNotification(payload) {
-  if (!window.supabaseClient?.auth) {
-    throw new Error('Supabase authentication is unavailable. Please reload the admin page.');
-  }
-
+  if (!window.supabaseClient?.auth) throw new Error('Supabase authentication is unavailable.');
   const { data: sessionData, error: sessionError } = await window.supabaseClient.auth.getSession();
   const accessToken = sessionData?.session?.access_token;
-  if (sessionError || !accessToken) {
-    throw new Error('Your admin session is missing or expired. Please sign in again.');
-  }
-
+  if (sessionError || !accessToken) throw new Error('Your admin session is missing or expired.');
   const response = await fetch(`${getAdminApiBaseUrl()}/admin-api/send-whatsapp`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${accessToken}`
-    },
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${accessToken}` },
     body: JSON.stringify(payload)
   });
   const data = await response.json().catch(() => ({}));
@@ -41,137 +28,84 @@ async function sendWhatsAppNotification(payload) {
   return data;
 }
 
-/* =========================================================
-   LOAD / SAVE
-========================================================= */
-
-function loadBulkRequests() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    bulkRequests = Array.isArray(raw) ? raw : [];
-  } catch {
-    bulkRequests = [];
+async function loadBulkRequests() {
+  if (!window.supabaseClient) throw new Error('Supabase client is unavailable.');
+  if (window.supabaseAuthReady) await window.supabaseAuthReady;
+  const role = String(window.currentUser?.role || '').toLowerCase();
+  if (!window.supabaseAuthenticated || role !== 'admin') {
+    throw new Error('An authenticated admin account is required to review bulk orders.');
   }
+  const { data, error } = await window.supabaseClient.rpc('get_admin_bulk_order_requests');
+  if (error) throw error;
+  bulkRequests = Array.isArray(data) ? data : [];
+  renderStats();
+  renderRequests();
 }
 
-function saveBulkRequests() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(bulkRequests));
-}
-
-/* =========================================================
-   FORMATTERS
-========================================================= */
-
-function formatRM(value) {
-  return `RM ${Number(value || 0).toFixed(2)}`;
-}
+function formatRM(value) { return `RM ${Number(value || 0).toFixed(2)}`; }
 
 function formatPickupDate(dateStr) {
   if (!dateStr) return '—';
-  const d = new Date(dateStr);
+  const d = new Date(`${dateStr}T00:00:00`);
   if (Number.isNaN(d.getTime())) return dateStr;
-  return d.toLocaleDateString('en-MY', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric'
-  });
+  return d.toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 function formatPickupTime(timeStr) {
   if (!timeStr) return '—';
   const [h, m] = String(timeStr).split(':');
-  if (!h) return timeStr;
   const hour = Number(h);
   const suffix = hour >= 12 ? 'PM' : 'AM';
-  const h12 = hour % 12 === 0 ? 12 : hour % 12;
-  return `${String(h12).padStart(2, '0')}:${m} ${suffix}`;
+  return `${String(hour % 12 || 12).padStart(2, '0')}:${m || '00'} ${suffix}`;
 }
-
-/* =========================================================
-   STATS
-========================================================= */
 
 function renderStats() {
-  const pending = bulkRequests.filter(r => r.status === 'pending_approval').length;
-  const approved = bulkRequests.filter(r => r.status === 'approved').length;
-  const rejected = bulkRequests.filter(r => r.status === 'rejected').length;
-
-  const set = (id, val) => {
+  const set = (id, value) => {
     const el = document.getElementById(id);
-    if (el) el.textContent = val;
+    if (el) el.textContent = value;
   };
-
-  set('stat-pending', pending);
-  set('stat-approved', approved);
-  set('stat-rejected', rejected);
+  set('stat-pending', bulkRequests.filter(r => r.status === 'pending_approval').length);
+  set('stat-approved', bulkRequests.filter(r => r.status === 'approved').length);
+  set('stat-rejected', bulkRequests.filter(r => r.status === 'rejected').length);
 }
-
-/* =========================================================
-   RENDER CARDS
-========================================================= */
 
 function renderRequests() {
   const container = document.getElementById('bulk-requests-list');
   if (!container) return;
-
-  const filtered = activeTab === 'all'
-    ? bulkRequests
-    : bulkRequests.filter(r => r.status === activeTab);
-
-  if (filtered.length === 0) {
+  const filtered = activeTab === 'all' ? bulkRequests : bulkRequests.filter(r => r.status === activeTab);
+  if (!filtered.length) {
     container.innerHTML = `
       <div class="bulk-empty">
         <i class="fas fa-inbox"></i>
         <div class="bulk-empty-title">No requests found</div>
-        <div class="bulk-empty-desc">
-          ${activeTab === 'all'
-            ? 'No bulk order requests submitted yet.'
-            : `No ${activeTab.replace('_', ' ')} requests.`}
-        </div>
-      </div>
-    `;
+        <div class="bulk-empty-desc">${activeTab === 'all' ? 'No bulk order requests submitted yet.' : `No ${activeTab.replace('_', ' ')} requests.`}</div>
+      </div>`;
     return;
   }
 
   container.innerHTML = filtered.map(req => {
-    const itemsHTML = (req.items || []).map(item => `
+    const itemsHTML = (Array.isArray(req.items) ? req.items : []).map(item => `
       <div class="bulk-item-line">
-        <span>
-          <span class="bulk-item-qty">${item.quantity}×</span>
-          ${escapeHtml(item.name)}
-        </span>
-        <span>${formatRM(item.price * item.quantity)}</span>
-      </div>
-    `).join('');
-
+        <span><span class="bulk-item-qty">${Number(item.quantity) || 0}×</span> ${escapeHtml(item.name)}</span>
+        <span>${formatRM((Number(item.price) || 0) * (Number(item.quantity) || 0))}</span>
+      </div>`).join('');
     const isPending = req.status === 'pending_approval';
-
     const actionsHTML = isPending ? `
       <div class="bulk-card-actions">
-        <button class="btn btn-danger" onclick="openReject('${escapeAttr(req.request_number || req.id)}')">
-          <i class="fas fa-times"></i> Reject
-        </button>
-        <button class="btn btn-success" onclick="openApprove('${escapeAttr(req.request_number || req.id)}')">
-          <i class="fas fa-check"></i> Approve
-        </button>
-      </div>
-    ` : `
-      <div class="bulk-status-banner ${req.status}">
-        ${req.status === 'approved' ? 'APPROVED' : 'REJECTED'}
-      </div>
-      ${req.rejection_reason
-        ? `<div class="bulk-reject-reason">Reason: ${escapeHtml(req.rejection_reason)}</div>`
-        : ''}
-    `;
+        <button class="btn btn-danger" onclick="openReject('${escapeAttr(req.request_number)}')"><i class="fas fa-times"></i> Reject</button>
+        <button class="btn btn-success" onclick="openApprove('${escapeAttr(req.request_number)}')"><i class="fas fa-check"></i> Approve</button>
+      </div>` : `
+      <div class="bulk-status-banner ${escapeAttr(req.status)}">${req.status === 'approved' ? 'APPROVED' : 'REJECTED'}</div>
+      ${req.rejection_reason ? `<div class="bulk-reject-reason">Reason: ${escapeHtml(req.rejection_reason)}</div>` : ''}`;
 
     return `
       <div class="bulk-card">
-
         <div class="bulk-card-header">
           <div class="bulk-card-header-left">
             <span class="bulk-card-label">Customer</span>
             <span class="bulk-card-name">${escapeHtml(req.customer_name || '—')}</span>
-            <span class="bulk-card-ref">${escapeHtml(req.request_number || req.id || '—')}</span>
+            <span class="bulk-card-ref">${escapeHtml(req.request_number || '—')}</span>
+            <span class="bulk-card-label">${escapeHtml(req.customer_email || '')} · ${escapeHtml(req.customer_phone || '')}</span>
           </div>
           <div class="bulk-card-header-right">
             <span class="bulk-card-label">Pickup</span>
@@ -179,43 +113,17 @@ function renderRequests() {
             <span class="bulk-card-pickup-time">${formatPickupTime(req.pickup_time)}</span>
           </div>
         </div>
-
-        <div class="bulk-card-items">
-          ${itemsHTML || '<div class="bulk-item-line">No items</div>'}
-        </div>
-
-        <div class="bulk-card-total">
-          <span>Estimated Total</span>
-          <span>${formatRM(req.estimated_total)}</span>
-        </div>
-
+        <div class="bulk-card-items">${itemsHTML || '<div class="bulk-item-line">No items</div>'}</div>
+        <div class="bulk-card-total"><span>Estimated Total · ${Number(req.total_cups) || 0} cups</span><span>${formatRM(req.estimated_total)}</span></div>
         ${actionsHTML}
-
-      </div>
-    `;
+      </div>`;
   }).join('');
 }
 
-/* =========================================================
-   HELPERS
-========================================================= */
-
 function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+  return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
-
-function escapeAttr(value) {
-  return String(value ?? '').replace(/'/g, "\\'");
-}
-
-/* =========================================================
-   APPROVE + TWILIO WHATSAPP
-========================================================= */
+function escapeAttr(value) { return escapeHtml(value).replace(/\`/g, '&#96;'); }
 
 function openApprove(ref) {
   pendingApproveId = ref;
@@ -226,45 +134,33 @@ function openApprove(ref) {
 
 async function confirmApprove() {
   if (!pendingApproveId) return;
-
-  const req = bulkRequests.find(
-    r => (r.request_number || r.id) === pendingApproveId
-  );
-
-  if (!req) return;
-
-  req.status = 'approved';
-  req.reviewed_at = new Date().toISOString();
-  saveBulkRequests();
-  
-  closeModal('approve-modal');
-  showToast(`Request ${pendingApproveId} approved. Sending WhatsApp...`, 'success');
-  
-  renderStats();
-  renderRequests();
-
-  const payload = {
-    phone: req.customer_phone,
-    notification_type: 'bulk_approved',
-    reference: req.request_number || req.id,
-    pickup_date: req.pickup_date,
-    customer_name: req.customer_name
-  };
-
+  const request = bulkRequests.find(r => r.request_number === pendingApproveId);
+  if (!request) return;
+  const ref = pendingApproveId;
   try {
-    await sendWhatsAppNotification(payload);
-    showToast(`WhatsApp notification accepted by Twilio for ${req.customer_name}.`, 'success');
-  } catch (err) {
-    console.error('Twilio error:', err);
-    showToast(`Approved, but WhatsApp failed to send.`, 'error');
+    const { error } = await window.supabaseClient.rpc('review_bulk_order_request', {
+      p_request_number: ref, p_decision: 'approved', p_rejection_reason: null
+    });
+    if (error) throw error;
+    closeModal('approve-modal');
+    pendingApproveId = null;
+    await loadBulkRequests();
+    showToast(`Request ${ref} approved.`, 'success');
+    try {
+      await sendWhatsAppNotification({
+        phone: request.customer_phone, notification_type: 'bulk_approved',
+        reference: ref, pickup_date: request.pickup_date, customer_name: request.customer_name
+      });
+      showToast(`WhatsApp notification accepted for ${request.customer_name}.`, 'success');
+    } catch (notifyError) {
+      console.error('[Bulk Approval] WhatsApp notification failed:', notifyError);
+      showToast('Request approved, but WhatsApp notification failed.', 'error');
+    }
+  } catch (error) {
+    console.error('[Bulk Approval] Approve failed:', error);
+    showToast(error.message || 'Could not approve this request.', 'error');
   }
-
-  pendingApproveId = null;
 }
-
-/* =========================================================
-   REJECT + TWILIO WHATSAPP
-========================================================= */
 
 function openReject(ref) {
   pendingRejectId = ref;
@@ -277,73 +173,58 @@ function openReject(ref) {
 
 async function confirmReject() {
   if (!pendingRejectId) return;
-
-  const reasonEl = document.getElementById('reject-reason');
-  const reason = (reasonEl?.value || '').trim() || 'No reason provided.';
-
-  const req = bulkRequests.find(
-    r => (r.request_number || r.id) === pendingRejectId
-  );
-
-  if (!req) return;
-
-  req.status = 'rejected';
-  req.rejection_reason = reason;
-  req.reviewed_at = new Date().toISOString();
-  saveBulkRequests();
-
-  closeModal('reject-modal');
-  showToast(`Request ${pendingRejectId} rejected. Sending WhatsApp...`, 'error');
-
-  renderStats();
-  renderRequests();
-
-  const payload = {
-    phone: req.customer_phone,
-    notification_type: 'bulk_rejected',
-    reference: req.request_number || req.id,
-    pickup_date: req.pickup_date,
-    reason,
-    customer_name: req.customer_name
-  };
-
-  try {
-    await sendWhatsAppNotification(payload);
-    showToast(`WhatsApp notification accepted by Twilio for ${req.customer_name}.`, 'success');
-  } catch (err) {
-    console.error('Twilio error:', err);
-    showToast(`Rejected, but WhatsApp failed to send.`, 'error');
+  const request = bulkRequests.find(r => r.request_number === pendingRejectId);
+  if (!request) return;
+  const reason = (document.getElementById('reject-reason')?.value || '').trim();
+  if (!reason) {
+    showToast('Please provide a rejection reason.', 'error');
+    return;
   }
-
-  pendingRejectId = null;
+  const ref = pendingRejectId;
+  try {
+    const { error } = await window.supabaseClient.rpc('review_bulk_order_request', {
+      p_request_number: ref, p_decision: 'rejected', p_rejection_reason: reason
+    });
+    if (error) throw error;
+    closeModal('reject-modal');
+    pendingRejectId = null;
+    await loadBulkRequests();
+    showToast(`Request ${ref} rejected.`, 'success');
+    try {
+      await sendWhatsAppNotification({
+        phone: request.customer_phone, notification_type: 'bulk_rejected',
+        reference: ref, pickup_date: request.pickup_date, reason, customer_name: request.customer_name
+      });
+      showToast(`WhatsApp notification accepted for ${request.customer_name}.`, 'success');
+    } catch (notifyError) {
+      console.error('[Bulk Approval] WhatsApp notification failed:', notifyError);
+      showToast('Request rejected, but WhatsApp notification failed.', 'error');
+    }
+  } catch (error) {
+    console.error('[Bulk Approval] Reject failed:', error);
+    showToast(error.message || 'Could not reject this request.', 'error');
+  }
 }
-
-/* =========================================================
-   TABS
-========================================================= */
 
 function setupTabs() {
   const tabs = document.querySelectorAll('#bulk-tabs .tab-btn');
-  tabs.forEach(btn => {
-    btn.addEventListener('click', () => {
-      activeTab = btn.dataset.tab || 'all';
-      tabs.forEach(t => t.classList.remove('active'));
-      btn.classList.add('active');
-      renderRequests();
-    });
-  });
+  tabs.forEach(btn => btn.addEventListener('click', () => {
+    activeTab = btn.dataset.tab || 'all';
+    tabs.forEach(tab => tab.classList.remove('active'));
+    btn.classList.add('active');
+    renderRequests();
+  }));
 }
 
-/* =========================================================
-   INIT
-========================================================= */
-
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   createSidebar('bulk-approvals');
   setHeaderDate();
-
-  loadBulkRequests();
   setupTabs();
-  renderStats();
-  renderRequests();
+  try {
+    await loadBulkRequests();
+  } catch (error) {
+    console.error('[Bulk Approval] Initial load failed:', error);
+    const container = document.getElementById('bulk-requests-list');
+    if (container) container.innerHTML = `<div class="bulk-empty"><div class="bulk-empty-title">Unable to load requests</div><div class="bulk-empty-desc">${escapeHtml(error.message || 'Please sign in with an admin account and refresh.')}</div></div>`;
+  }
 });
