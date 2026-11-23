@@ -93,10 +93,15 @@ async function loadAvailablePickupSlots(){
  if(!date){timeSelect.innerHTML='<option value="">Choose a date first</option>';return;}
  const dayHours=getHoursForDate(date);
  if(!dayHours){
-  timeSelect.innerHTML='<option value="">Cafe is closed on this day</option>';
+  dateInput.setCustomValidity('M Coffee is closed on '+getKuchingDayName(date)+'. Choose an open day.');
+  dateInput.reportValidity();
+  dateInput.value='';
+  dateInput.setCustomValidity('');
+  timeSelect.innerHTML='<option value="">Choose an open day</option>';
   showPickupSettingsMessage('M Coffee is closed on '+getKuchingDayName(date)+'. Choose another date.',true);
   return;
  }
+ dateInput.setCustomValidity('');
  if(date<kuchingToday()||date>kuchingDatePlusDays(checkoutSettings.orders.maxAdvance)){
   timeSelect.innerHTML='<option value="">Date outside booking window</option>';
   showPickupSettingsMessage('Choose a date within the allowed advance booking window.',true);
