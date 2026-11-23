@@ -15,7 +15,7 @@ async function signInWithRetry(email,password,attempts=3){
  return {error:lastError};
 }
 async function findEmployee(user){
- const {data,error}=await client.from('employees').select('id,auth_id,name,email,role,status,password_setup_required').eq('auth_id',user.id).maybeSingle();
+ const {data,error}=await client.from('employees').select('id,auth_id,name,email,role,status,password_setup_required,dashboard_access').eq('auth_id',user.id).maybeSingle();
  if(error)throw error;if(data)return data;
  const {data:byEmail,error:emailError}=await client.from('employees').select('id,auth_id,name,email,role,status,password_setup_required').ilike('email',String(user.email||'').toLowerCase()).maybeSingle();
  if(emailError)throw emailError;return byEmail||null;
@@ -46,16 +46,17 @@ document.addEventListener('DOMContentLoaded',async()=>{
    if(['suspended','deleted','pending'].includes(status)||!['active','approved','invited'].includes(status)){
     await client.auth.signOut();throw new Error(`Your account is ${status||'inactive'}. Contact the administrator.`);
    }
-   if(status==='invited'&&role!=='staff'){await client.auth.signOut();throw new Error('Only invited staff can complete password setup.');}
+   if(status==='invited'&&!['staff','admin'].includes(role)){await client.auth.signOut();throw new Error('This invitation role is not supported.');}
    if(status==='invited'&&employee.password_setup_required!==false){
     message.className='success';message.textContent='Invitation verified. Set your permanent password…';
     setTimeout(()=>location.href='staff-set-password.html',400);return;
    }
    if(status!=='active'&&status!=='approved'){await client.auth.signOut();throw new Error('Your account is not active.');}
-   if(role!=='admin'&&role!=='staff'){await client.auth.signOut();throw new Error('This account has no staff or admin role.');}
+   if(!['owner','admin','staff'].includes(role)){await client.auth.signOut();throw new Error('This account has no valid portal role.');}
+   if(role==='staff'&&employee.dashboard_access!==true){await client.auth.signOut();throw new Error('Dashboard access has not been enabled for your staff account. Please contact the Owner/Admin.');}
    try{sessionStorage.setItem('mcoffee-staff-session',JSON.stringify({user:{id:data.user.id,email:data.user.email,role}}));}catch(_){}
    message.className='success';message.textContent='Login successful. Redirecting…';
-   setTimeout(()=>location.href=role==='admin'?'admin-dashboard.html':'staff-ordermanagement.html',500);
+   setTimeout(()=>location.href=['owner','admin'].includes(role)?'admin-dashboard.html':'admin-orders.html',500);
   }catch(error){message.className='error';message.textContent=error.message||'Unable to sign in.';passwordInput.value='';}
   finally{button.disabled=false;button.textContent='Login';passwordInput.type='password';if(toggle)toggle.textContent='Show';}
  });
