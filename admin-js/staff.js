@@ -84,7 +84,7 @@ function renderStaff(){
 function openAddStaff(){
  ['sf-name','sf-phone','sf-email'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
  const role=document.getElementById('sf-role'),wrap=document.getElementById('sf-role-wrap');
- if(role){role.value='staff';role.disabled=!isOwner();}if(wrap)wrap.hidden=!isOwner();
+ if(role){role.value='staff';role.disabled=!isOwner();role.onchange=()=>{const access=document.getElementById('sf-dashboard-access');if(access){access.disabled=role.value!=='staff';if(role.value!=='staff')access.checked=false;}};}if(wrap)wrap.hidden=!isOwner();
  const access=document.getElementById('sf-dashboard-access');if(access){access.checked=false;access.disabled=false;}
  openModal('add-staff-modal');
 }
