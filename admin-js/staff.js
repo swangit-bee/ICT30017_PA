@@ -90,7 +90,13 @@ function openAddStaff(){
 }
 async function invokeStaffAction(body){
  const {data,error}=await staffClient().functions.invoke('admin-staff',{body});
- if(error)throw new Error(error.message||'Staff service request failed');
+ if(error){
+  let payload=data;
+  try{if(!payload&&error.context&&typeof error.context.json==='function')payload=await error.context.json();}catch(_){}
+  const e=new Error(payload?.error||error.message||'Staff service request failed');
+  e.code=payload?.code;e.employee=payload?.employee;e.allowed_action=payload?.allowed_action;
+  throw e;
+ }
  if(data?.error){const e=new Error(data.error);e.code=data.code;e.employee=data.employee;e.allowed_action=data.allowed_action;throw e;}
  return data;
 }
