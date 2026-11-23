@@ -16,13 +16,28 @@ insert into public.store_settings(setting_key,setting_value)
 values ('daily_sales_goal', jsonb_build_object('goal',1500))
 on conflict(setting_key) do nothing;
 
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path=pg_catalog,public
+as $$
+  select exists(
+    select 1 from public.employees e
+    where (e.auth_id=auth.uid() or lower(coalesce(e.email,''))=lower(coalesce(auth.jwt()->>'email','')) or e.id::text=auth.uid()::text)
+      and lower(coalesce(e.role,'')) in ('admin','owner')
+      and lower(coalesce(e.status,'active')) in ('active','approved')
+  );
+$$;
+
 create or replace function public.get_dashboard_access()
 returns jsonb
 language plpgsql
 stable
 security definer
 set search_path=pg_catalog,public
-as $
+as $$
 declare
   v_employee public.employees%rowtype;
 begin
@@ -47,7 +62,7 @@ begin
     'dashboard_access',coalesce(v_employee.dashboard_access,false)
   );
 end;
-$;
+$$;
 
 create or replace function public.get_dashboard_sales_goal()
 returns jsonb language plpgsql stable security definer

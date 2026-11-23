@@ -58,7 +58,7 @@ async function requireDashboardAccess() {
   if (result.error) throw result.error;
   const employee = result.data || null;
   const role = String(employee && employee.role || '').trim().toLowerCase();
-  const isAdmin = role === 'admin';
+  const isAdmin = ['admin', 'owner'].includes(role);
   if (!employee || !(isAdmin || employee.dashboard_access === true)) {
     window.location.href = 'Login.html'; return null;
   }
