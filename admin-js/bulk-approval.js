@@ -227,4 +227,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const container = document.getElementById('bulk-requests-list');
     if (container) container.innerHTML = `<div class="bulk-empty"><div class="bulk-empty-title">Unable to load requests</div><div class="bulk-empty-desc">${escapeHtml(error.message || 'Please sign in with an admin account and refresh.')}</div></div>`;
   }
+
+  // Keep this admin review list in sync with customer submissions from other sessions.
+  window.setInterval(() => {
+    if (!document.hidden) loadBulkRequests().catch(error => console.error('[Bulk Approval] Refresh failed:', error));
+  }, 15000);
+  window.addEventListener('focus', () => {
+    loadBulkRequests().catch(error => console.error('[Bulk Approval] Focus refresh failed:', error));
+  });
 });
