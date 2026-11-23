@@ -1210,29 +1210,14 @@ grant execute on function public.get_staff_orders(integer,integer,text,text,date
 
 -- =========================================================
 -- RPC: staff/admin reports and analytics
--- Completed order value sums orders.total for completed orders only. The
--- schema has no refund/payment-settlement field, so this is not net collected revenue.
+-- Revenue is recognised only for completed, paid orders; subtotal excludes tax.
 -- =========================================================
-drop function if exists public.get_admin_reports(timestamptz, timestamptz);
-drop function if exists public.get_admin_reports(timestamptz, timestamptz, timestamptz, timestamptz, integer, integer, text, text, text, text);
-
-create or replace function public.get_admin_reports(
-  p_start_date timestamptz,
-  p_end_date timestamptz,
-  p_previous_start_date timestamptz default null,
-  p_previous_end_date timestamptz default null,
-  p_page integer default 1,
-  p_page_size integer default 25,
-  p_search text default null,
-  p_status text default null,
-  p_sort_by text default 'created_at',
-  p_sort_direction text default 'desc'
-)
-returns jsonb
-language plpgsql
-security definer
-set search_path = public
-as $$
+CREATE OR REPLACE FUNCTION public.get_admin_reports(p_start_date timestamp with time zone, p_end_date timestamp with time zone, p_previous_start_date timestamp with time zone DEFAULT NULL::timestamp with time zone, p_previous_end_date timestamp with time zone DEFAULT NULL::timestamp with time zone, p_page integer DEFAULT 1, p_page_size integer DEFAULT 25, p_search text DEFAULT NULL::text, p_status text DEFAULT NULL::text, p_sort_by text DEFAULT 'created_at'::text, p_sort_direction text DEFAULT 'desc'::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
 declare
   v_summary jsonb;
   v_trend jsonb;
@@ -1251,8 +1236,9 @@ declare
   v_sort_by text := case when p_sort_by in ('order_number', 'customer_name', 'total', 'created_at', 'status') then p_sort_by else 'created_at' end;
   v_sort_direction text := case when lower(p_sort_direction) = 'asc' then 'asc' else 'desc' end;
   v_filtered_order_count integer;
+  v_customer_count integer;
 begin
-  if not (public.is_staff() or public.is_admin()) then
+  if not public.is_admin() then
     raise exception 'Not authorized to view reports';
   end if;
 
@@ -1283,24 +1269,26 @@ begin
       coalesce(sum(i.line_total), 0)::numeric(12,2) as revenue
     from public.order_items i
     join filtered_orders o on o.id = i.order_id
-    where o.status = 'completed'
+    where o.status = 'completed' AND lower(coalesce(o.payment_status,'')) = 'paid'
     group by coalesce(i.menu_item_id, 'name:' || lower(i.name)), i.name
   )
   select jsonb_build_object(
-    'total_revenue', coalesce(sum(o.total) filter (where o.status = 'completed'), 0)::numeric(12,2),
+    'total_revenue', coalesce(sum(o.subtotal) filter (where o.status = 'completed' AND lower(coalesce(o.payment_status,'')) = 'paid'), 0)::numeric(12,2),
     'total_orders', count(*)::integer,
-    'completed_orders', count(*) filter (where o.status = 'completed')::integer,
+    'completed_orders', count(*) filter (where o.status = 'completed' AND lower(coalesce(o.payment_status,'')) = 'paid')::integer,
     'cancelled_orders', count(*) filter (where o.status = 'cancelled')::integer,
     'average_order_value', coalesce(
-      sum(o.total) filter (where o.status = 'completed')
-      / nullif(count(*) filter (where o.status = 'completed'), 0),
+      sum(o.subtotal) filter (where o.status = 'completed' AND lower(coalesce(o.payment_status,'')) = 'paid')
+      / nullif(count(*) filter (where o.status = 'completed' AND lower(coalesce(o.payment_status,'')) = 'paid'), 0),
       0
     )::numeric(12,2),
     'top_item', coalesce((select name from item_totals order by quantity desc, revenue desc, name limit 1), null),
-    'top_item_revenue', coalesce((select revenue from item_totals order by quantity desc, revenue desc, name limit 1), 0)
+    'top_item_revenue', coalesce((select revenue from item_totals order by revenue desc, quantity desc, name limit 1), 0)
   )
   into v_summary
   from filtered_orders o;
+
+  select count(distinct case when nullif(btrim(o.customer_email), '') is not null then 'email:' || lower(btrim(o.customer_email)) when nullif(btrim(o.customer_phone), '') is not null then 'phone:' || btrim(o.customer_phone) else 'order:' || o.id::text end)::integer into v_customer_count from public.orders o where o.created_at >= p_start_date and o.created_at < p_end_date;
 
   with days as (
     select generate_series(
@@ -1311,7 +1299,7 @@ begin
   ),
   day_totals as (
     select days.day,
-      coalesce(sum(o.total) filter (where o.status = 'completed'), 0)::numeric(12,2) as revenue,
+      coalesce(sum(o.subtotal) filter (where o.status = 'completed' AND lower(coalesce(o.payment_status,'')) = 'paid'), 0)::numeric(12,2) as revenue,
       count(o.id)::integer as orders
     from days
     left join public.orders o
@@ -1375,7 +1363,7 @@ begin
     join public.orders o on o.id = i.order_id
     where o.created_at >= p_start_date
       and o.created_at < p_end_date
-      and o.status = 'completed'
+      and o.status = 'completed' AND lower(coalesce(o.payment_status,'')) = 'paid'
     group by coalesce(i.menu_item_id, 'name:' || lower(i.name)), i.name
   )
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -1386,21 +1374,21 @@ begin
     'category', null
   ) order by item_totals.quantity desc, item_totals.revenue desc, item_totals.name), '[]'::jsonb)
   into v_top_items
-  from item_totals;
+  from (select * from item_totals order by quantity desc, revenue desc, name limit 10) item_totals;
 
   select coalesce(jsonb_agg(jsonb_build_object(
     'label', 'Selected period',
     'selected_revenue', coalesce((
-      select sum(o.total)
+      select sum(o.subtotal)
       from public.orders o
-      where o.status = 'completed'
+      where o.status = 'completed' AND lower(coalesce(o.payment_status,'')) = 'paid'
         and o.created_at >= p_start_date
         and o.created_at < p_end_date
     ), 0)::numeric(12,2),
     'previous_revenue', coalesce((
-      select sum(o.total)
+      select sum(o.subtotal)
       from public.orders o
-      where o.status = 'completed'
+      where o.status = 'completed' AND lower(coalesce(o.payment_status,'')) = 'paid'
         and o.created_at >= coalesce(p_previous_start_date, p_start_date - v_duration)
         and o.created_at < coalesce(p_previous_end_date, p_start_date)
     ), 0)::numeric(12,2)
@@ -1436,6 +1424,10 @@ begin
     'pickup_mode', o.pickup_mode,
     'total', o.total,
     'status', o.status,
+    'payment_status', coalesce(o.payment_status, 'unknown'),
+    'toyyibpay_bill_code', o.toyyibpay_bill_code,
+    'payment_reference', o.payment_reference,
+    'paid_at', o.paid_at,
     'created_at', o.created_at,
     'items', coalesce((
       select jsonb_agg(jsonb_build_object(
@@ -1497,6 +1489,7 @@ begin
 
   return jsonb_build_object(
     'summary', v_summary,
+    'customer_count', v_customer_count,
     'trend', v_trend,
     'status_breakdown', v_status_breakdown,
     'peak_hours', v_peak_hours,
@@ -1508,15 +1501,15 @@ begin
     'orders_total_count', v_filtered_order_count,
     'orders_total_pages', case when v_filtered_order_count = 0 then 0 else ceil(v_filtered_order_count::numeric / v_page_size)::integer end,
     'report_timezone', 'Asia/Kuching',
-    'recognised_sales_definition', 'Completed order value is the sum of completed orders.total; payment collection and refunds are not represented in the schema.',
+    'recognised_sales_definition', 'Sales include only orders where status is completed and payment_status is paid; revenue is subtotal before tax.',
     'peak_hours_definition', 'All orders grouped into one-hour buckets from 08:30 to 16:30 Asia/Kuching. Public holidays are not enforced.',
     'product_category_definition', 'Historical order items do not have a reliable category relationship, so category is shown only when supported by stored data.'
   );
 end;
-$$;
+$function$;
 
-revoke all on function public.get_admin_reports(timestamptz, timestamptz, timestamptz, timestamptz, integer, integer, text, text, text, text) from public;
-grant execute on function public.get_admin_reports(timestamptz, timestamptz, timestamptz, timestamptz, integer, integer, text, text, text, text) to authenticated;
+revoke all on function public.get_admin_reports(timestamptz,timestamptz,timestamptz,timestamptz,integer,integer,text,text,text,text) from public;
+grant execute on function public.get_admin_reports(timestamptz,timestamptz,timestamptz,timestamptz,integer,integer,text,text,text,text) to authenticated;
 
 -- Optional: if you need anonymous realtime directly on public.orders,
 -- you'd have to add a SELECT policy for anon, which is less secure.
