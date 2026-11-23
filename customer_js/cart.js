@@ -1152,10 +1152,12 @@ window.confirmCheckout = function() {
     pickupTime
   ) {
 
-    pickupDateTime =
-      new Date(
-        `${pickupDate}T${pickupTime}:00`
-      ).toISOString();
+    const selectedPickupDateTime = new Date(`${pickupDate}T${pickupTime}:00`);
+    if (Number.isNaN(selectedPickupDateTime.getTime()) || selectedPickupDateTime.getTime() <= Date.now()) {
+      alert('Please choose a pickup date and time in the future.');
+      return;
+    }
+    pickupDateTime = selectedPickupDateTime.toISOString();
   }
 
   const paymentMethod = 'fpx';
