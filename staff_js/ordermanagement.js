@@ -610,7 +610,7 @@ async function initializeOrderManagement() {
   await hydrateCurrentUser();
 
   if (!window.currentUser?.id) {
-    window.location.replace('admin-login.html');
+    window.location.replace('Login.html');
     return;
   }
 
