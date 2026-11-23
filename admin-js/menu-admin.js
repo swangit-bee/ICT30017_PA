@@ -25,6 +25,7 @@ async function loadMenuCategories() {
   menuCategories = Array.isArray(data) ? data : [];
   populateMenuCategorySelect();
   renderCategoryManagerList();
+  renderCategoryFilters();
   return menuCategories;
 }
 
@@ -831,11 +832,16 @@ function initializeMenu() {
 }
 
 function getCategoryOptionsFromData() {
-  const active = menuItems.filter(item => !item.isArchived);
-  const categories = [...new Set(active.map(item => item.category).filter(Boolean))];
+  // Use the category registry, not only categories currently assigned to menu items.
+  // This keeps newly created categories visible even before an item is assigned to them.
+  const registered = menuCategories
+    .filter(category => category && category.is_active !== false && String(category.name || '').trim())
+    .map(category => String(category.name).trim());
+  const fromItems = menuItems.filter(item => !item.isArchived).map(item => item.category).filter(Boolean);
+  const categories = [...new Set([...registered, ...fromItems])];
   const known = CATEGORY_DISPLAY_ORDER.filter(category => categories.includes(category));
   const extra = categories.filter(category => !CATEGORY_DISPLAY_ORDER.includes(category)).sort((a,b) => a.localeCompare(b));
-  return [{ value: 'All', label: 'All' }, ...known.concat(extra).map(category => ({ value: category, label: toCategoryLabel(category) })), { value: 'Archived', label: 'Archived' }];
+  return [{ value: 'All', label: 'All' }, ...known.concat(extra).map(category => ({ value: category, label: toCategoryLabel(category) }))];
 }
 
 function renderStatusPills() {
@@ -859,7 +865,8 @@ function renderStatusPills() {
 
 function setStatusFilter(value) {
   activeStatusFilter = ['total','available','sold-out','archived'].includes(value) ? value : 'total';
-  activeCategory = activeStatusFilter === 'archived' ? 'Archived' : 'All';
+  // Status cards filter availability/archive state; category chips remain category-only.
+  activeCategory = 'All';
   currentPage = 1;
   renderStatusPills(); renderCategoryFilters(); renderMenu();
 }
@@ -875,8 +882,9 @@ function renderCategoryFilters() {
 }
 
 function setCategory(category) {
-  activeCategory = category;
-  activeStatusFilter = category === 'Archived' ? 'archived' : 'total';
+  const valid = getCategoryOptionsFromData().some(option => option.value === category);
+  activeCategory = valid ? category : 'All';
+  activeStatusFilter = 'total';
   currentPage = 1;
   renderStatusPills(); renderCategoryFilters(); renderMenu();
 }
