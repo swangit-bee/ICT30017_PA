@@ -241,7 +241,7 @@ create or replace function public.set_order_status(
   p_order_id bigint,
   p_status public.order_status,
   p_note text default null,
-  p_expected_current_status public.order_status default null
+  p_expected_current_status public.order_status
 )
 returns table(id bigint,status public.order_status,updated_at timestamptz)
 language plpgsql
@@ -314,6 +314,11 @@ revoke all on function public.is_staff() from public,anon;
 revoke all on function public.get_dashboard_access() from public,anon;
 revoke all on function public.complete_staff_password_setup() from public,anon;
 revoke all on function public.get_dashboard_operational_summary() from public,anon;
+revoke all on function public.set_order_estimated_minutes(bigint,integer) from public,anon;
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.is_order_admin() to authenticated;
+grant execute on function public.is_staff() to authenticated;
+grant execute on function public.set_order_estimated_minutes(bigint,integer) to authenticated;
 revoke all on function public.set_order_status(bigint,public.order_status,text) from public,anon;
 revoke all on function public.set_order_status(bigint,public.order_status,text,public.order_status) from public,anon;
 
