@@ -70,7 +70,7 @@
 
       <div class="kpi-grid fade-in-1">
         <div class="kpi-card green" id="kpi-card-revenue"><div class="kpi-icon"><i class="fas fa-wallet"></i></div><div class="kpi-value" id="kpi-revenue">—</div><div class="kpi-label" id="kpi-revenue-label">Completed Sales Today</div><div class="kpi-change" id="kpi-revenue-change">—</div></div>
-        <div class="kpi-card gold" id="kpi-card-orders"><div class="kpi-icon"><i class="fas fa-receipt"></i></div><div class="kpi-value" id="kpi-orders">—</div><div class="kpi-label" id="kpi-orders-label">Completed Orders Today</div><div class="kpi-change" id="kpi-orders-change">Completed / paid only</div></div>
+        <div class="kpi-card gold" id="kpi-card-orders"><div class="kpi-icon"><i class="fas fa-receipt"></i></div><div class="kpi-value" id="kpi-orders">—</div><div class="kpi-label" id="kpi-orders-label">Total Orders Today</div><div class="kpi-change" id="kpi-orders-change">All order statuses</div></div>
         <div class="kpi-card green" id="kpi-card-customers"><div class="kpi-icon"><i class="fas fa-users"></i></div><div class="kpi-value" id="kpi-customers">—</div><div class="kpi-label" id="kpi-customers-label">Customers Today</div><div class="kpi-change">Distinct identities</div></div>
         <div class="kpi-card gold" id="kpi-card-aov"><div class="kpi-icon"><i class="fas fa-calculator"></i></div><div class="kpi-value" id="kpi-aov">—</div><div class="kpi-label">Average Order Value</div><div class="kpi-change">Completed orders</div></div>
         <div class="kpi-card red" id="kpi-card-open-orders"><div class="kpi-icon"><i class="fas fa-hourglass-half"></i></div><div class="kpi-value" id="kpi-pending">—</div><div class="kpi-label">Open Orders</div><div class="kpi-change">Queued, preparing and ready</div></div>
@@ -95,7 +95,7 @@
 
       <div class="analytics-grid fade-in-3">
         <div class="card">
-          <div class="card-header"><div><div class="card-title">Completed Sales Overview</div><div class="card-subtitle" id="revenue-chart-subtitle">Completed-order subtotal before tax</div></div><div class="chart-toggle"><button class="chart-toggle-btn active" id="btn-daily" onclick="switchRevChart('daily')">Daily</button><button class="chart-toggle-btn" id="btn-hourly" onclick="switchRevChart('hourly')">By Hour</button></div></div>
+          <div class="card-header"><div><div class="card-title">Completed Sales Overview</div><div class="card-subtitle" id="revenue-chart-subtitle">Paid & completed order subtotal before tax</div></div><div class="chart-toggle"><button class="chart-toggle-btn active" id="btn-daily" onclick="switchRevChart('daily')">Daily</button><button class="chart-toggle-btn" id="btn-hourly" onclick="switchRevChart('hourly')">By Hour</button></div></div>
           <div class="chart-container"><canvas id="revenueChart"></canvas><div id="hourly-empty" class="empty-state" hidden>Hourly revenue data is unavailable. Reporting data needs to be updated.</div></div>
         </div>
         <div class="card">
