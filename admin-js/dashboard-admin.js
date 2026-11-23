@@ -47,27 +47,15 @@ function getTodayRange() {
 }
 
 async function requireDashboardAccess() {
-  const client = getDashboardClient();
-  if (!client || !client.auth) throw new Error('Supabase client is unavailable.');
-  await window.supabaseAuthReady;
-  const sessionResult = await client.auth.getSession();
-  if (sessionResult.error) throw sessionResult.error;
-  const user = sessionResult.data && sessionResult.data.session && sessionResult.data.session.user;
-  if (!user) { window.location.href = 'Login.html'; return null; }
-  const result = await client.rpc('get_dashboard_access');
-  if (result.error) throw result.error;
-  const employee = result.data || null;
-  const role = String(employee && employee.role || '').trim().toLowerCase();
+  const employee = await requireOperationalPageAccess('dashboard');
+  if (!employee) return null;
+  const role = String(employee.role || '').trim().toLowerCase();
   const isAdmin = ['admin', 'owner'].includes(role);
-  if (!employee || !(isAdmin || employee.dashboard_access === true)) {
-    window.location.href = 'Login.html'; return null;
-  }
   dashboardRole = role;
   dashboardCanViewFinance = isAdmin;
   document.body.classList.toggle('dashboard-operational-only', !isAdmin);
   const header = document.querySelector('.header-user');
   if (header) header.lastChild.textContent = employee.name || role;
-  window.currentUser = Object.assign({}, user, { role: role, employeeId: employee.employee_id, name: employee.name });
   return employee;
 }
 
