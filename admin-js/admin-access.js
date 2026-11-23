@@ -9,10 +9,10 @@ async function requireActiveAdmin(redirect=true){
  const {data:employee,error:profileError}=await client.from('employees')
   .select('id,auth_id,name,email,role,status').eq('auth_id',session.user.id).maybeSingle();
  if(profileError)throw profileError;
- if(employee?.role!=='admin'||String(employee.status||'').toLowerCase()!=='active'){
+ if(!['admin','owner'].includes(String(employee?.role||'').toLowerCase())||!['active','approved'].includes(String(employee?.status||'').toLowerCase())){
   if(redirect){await client.auth.signOut();window.location.href='Login.html';}
   return null;
  }
- window.currentUser={...session.user,role:'admin',employeeId:employee.id,name:employee.name};
+ window.currentUser={...session.user,role:String(employee.role).toLowerCase(),employeeId:employee.id,name:employee.name};
  return employee;
 }
