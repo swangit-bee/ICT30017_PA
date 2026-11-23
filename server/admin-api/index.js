@@ -573,10 +573,6 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
     if (!allowed.includes(notificationType) || !reference) {
       return res.status(400).json({ error: 'A valid bulk notification type and request reference are required.' });
     }
-    if (!twilioConfigured) {
-      return res.status(503).json({ error: 'Twilio WhatsApp is not configured on the server.' });
-    }
-
     const { data: order, error: orderError } = await svc
       .from('bulk_orders')
       .select('request_number, customer_name, customer_phone, pickup_date, status, rejection_reason')
@@ -614,6 +610,14 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
       .single();
     if (logError) throw logError;
     logId = log.id;
+
+    if (!twilioConfigured) {
+      const configError = 'Twilio WhatsApp is not configured on the server.';
+      await svc.from('bulk_whatsapp_notifications')
+        .update({ status: 'failed', error_message: configError, updated_at: new Date().toISOString() })
+        .eq('id', logId);
+      return res.status(503).json({ error: configError });
+    }
 
     const customerName = String(order.customer_name || 'Customer').slice(0, 120);
     const pickupDate = order.pickup_date ? new Date(order.pickup_date).toLocaleDateString('en-MY') : '';
