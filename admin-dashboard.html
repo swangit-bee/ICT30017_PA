@@ -33,6 +33,7 @@
     .chart-toggle-btn { padding:4px 12px; border-radius:var(--radius-sm); font-size:.75rem; font-weight:600; color:var(--text-muted); transition:var(--transition); border:1px solid var(--border); background:var(--surface-2); }
     .chart-toggle-btn.active { background:var(--green-accent); color:#fff; border-color:var(--green-accent); }
     .dashboard-status { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:24px; padding:12px 16px; border:1px solid var(--border); border-radius:var(--radius-md); background:var(--surface); color:var(--text-secondary); }
+    .dashboard-operational-only #kpi-card-revenue, .dashboard-operational-only #kpi-card-orders, .dashboard-operational-only #kpi-card-customers, .dashboard-operational-only #kpi-card-aov, .dashboard-operational-only #goal-tracker-card, .dashboard-operational-only #recent-orders-card, .dashboard-operational-only .analytics-grid:not(:has(#open-order-queue-card)) { display:none !important; }
     @media (max-width:1200px) { .kpi-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
     @media (max-width:900px) { .analytics-grid { grid-template-columns:1fr; } .kpi-grid, .quick-actions { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
     @media (max-width:560px) { .kpi-grid, .quick-actions { grid-template-columns:1fr; } .chart-container { height:240px; } }
@@ -65,11 +66,11 @@
       </div>
 
       <div class="kpi-grid fade-in-1">
-        <div class="kpi-card green"><div class="kpi-icon"><i class="fas fa-wallet"></i></div><div class="kpi-value" id="kpi-revenue">—</div><div class="kpi-label" id="kpi-revenue-label">Completed Sales Today</div><div class="kpi-change" id="kpi-revenue-change">—</div></div>
-        <div class="kpi-card gold"><div class="kpi-icon"><i class="fas fa-receipt"></i></div><div class="kpi-value" id="kpi-orders">—</div><div class="kpi-label" id="kpi-orders-label">Orders Today</div><div class="kpi-change" id="kpi-orders-change">—</div></div>
-        <div class="kpi-card green"><div class="kpi-icon"><i class="fas fa-users"></i></div><div class="kpi-value" id="kpi-customers">—</div><div class="kpi-label" id="kpi-customers-label">Customers Today</div><div class="kpi-change">Distinct identities</div></div>
-        <div class="kpi-card gold"><div class="kpi-icon"><i class="fas fa-calculator"></i></div><div class="kpi-value" id="kpi-aov">—</div><div class="kpi-label">Average Order Value</div><div class="kpi-change">Completed orders</div></div>
-        <div class="kpi-card red"><div class="kpi-icon"><i class="fas fa-hourglass-half"></i></div><div class="kpi-value" id="kpi-pending">—</div><div class="kpi-label">Open Orders</div><div class="kpi-change">Queued, preparing and ready</div></div>
+        <div class="kpi-card green" id="kpi-card-revenue"><div class="kpi-icon"><i class="fas fa-wallet"></i></div><div class="kpi-value" id="kpi-revenue">—</div><div class="kpi-label" id="kpi-revenue-label">Completed Sales Today</div><div class="kpi-change" id="kpi-revenue-change">—</div></div>
+        <div class="kpi-card gold" id="kpi-card-orders"><div class="kpi-icon"><i class="fas fa-receipt"></i></div><div class="kpi-value" id="kpi-orders">—</div><div class="kpi-label" id="kpi-orders-label">Completed Orders Today</div><div class="kpi-change" id="kpi-orders-change">Completed / paid only</div></div>
+        <div class="kpi-card green" id="kpi-card-customers"><div class="kpi-icon"><i class="fas fa-users"></i></div><div class="kpi-value" id="kpi-customers">—</div><div class="kpi-label" id="kpi-customers-label">Customers Today</div><div class="kpi-change">Distinct identities</div></div>
+        <div class="kpi-card gold" id="kpi-card-aov"><div class="kpi-icon"><i class="fas fa-calculator"></i></div><div class="kpi-value" id="kpi-aov">—</div><div class="kpi-label">Average Order Value</div><div class="kpi-change">Completed orders</div></div>
+        <div class="kpi-card red" id="kpi-card-open-orders"><div class="kpi-icon"><i class="fas fa-hourglass-half"></i></div><div class="kpi-value" id="kpi-pending">—</div><div class="kpi-label">Open Orders</div><div class="kpi-change">Queued, preparing and ready</div></div>
       </div>
 
       <div class="quick-actions fade-in-1" aria-label="Quick actions">
@@ -80,13 +81,13 @@
       </div>
 
       <div class="card fade-in-2" style="margin-bottom:24px;" id="goal-tracker-card">
-        <div class="card-header"><div><div class="card-title"><i class="fas fa-bullseye" style="color:var(--green-accent);margin-right:7px;"></i>Daily Completed Sales Goal</div><div class="card-subtitle" id="goal-subtitle">Tracking today's performance</div></div><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:.78rem;color:var(--text-muted);">Goal:</span><div style="position:relative;display:flex;align-items:center;"><span style="position:absolute;left:10px;font-size:.8rem;color:var(--text-muted);">RM</span><input type="number" id="goal-input" value="1500" min="100" step="100" style="background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px 6px 34px;color:var(--text-primary);font-size:.85rem;font-weight:700;width:110px;outline:none;" onchange="updateGoal(this.value)" /></div></div></div>
+        <div class="card-header"><div><div class="card-title"><i class="fas fa-bullseye" style="color:var(--green-accent);margin-right:7px;"></i>Daily Completed Sales Goal</div><div class="card-subtitle" id="goal-subtitle">Tracking today's performance</div></div><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:.78rem;color:var(--text-muted);">Goal:</span><div style="position:relative;display:flex;align-items:center;"><span style="position:absolute;left:10px;font-size:.8rem;color:var(--text-muted);">RM</span><input type="number" id="goal-input" value="1500" min="100" step="100" style="background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px 6px 34px;color:var(--text-primary);font-size:.85rem;font-weight:700;width:110px;outline:none;" onchange="updateGoal(this.value)" /><span id="goal-save-status" class="kpi-change" aria-live="polite"></span></div></div></div>
         <div style="padding:0 0 4px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:.82rem;color:var(--text-muted);">Current: <strong style="color:var(--text-primary);" id="goal-current">—</strong></span><span style="font-size:.82rem;font-weight:700;" id="goal-pct-label">—</span></div><div style="height:10px;background:var(--surface-3);border-radius:var(--radius-full);overflow:hidden;"><div id="goal-bar" style="height:100%;border-radius:var(--radius-full);transition:width .8s cubic-bezier(.4,0,.2,1);background:linear-gradient(90deg,var(--green-primary),var(--green-accent));width:0%;"></div></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-size:.72rem;color:var(--text-muted);"><span>RM 0</span><span id="goal-remaining"></span><span id="goal-target-label">Goal: RM 1,500</span></div></div>
       </div>
 
       <div class="analytics-grid fade-in-3">
-        <div class="card"><div class="card-header"><div><div class="card-title">Open Order Queue</div><div class="card-subtitle">Orders still being prepared or awaiting pickup</div></div></div><div id="pending-actions" class="empty-state">Open orders will appear here.</div></div>
-        <div class="card"><div class="card-header"><div><div class="card-title">Recent Orders</div><div class="card-subtitle">Latest 5 orders</div></div><a href="admin-orders.html" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-right"></i> View All</a></div><div id="recent-orders-list"></div></div>
+        <div class="card" id="open-order-queue-card"><div class="card-header"><div><div class="card-title">Open Order Queue</div><div class="card-subtitle">Today · Asia/Kuching <strong id="oldest-open-order" style="margin-left:8px;">Oldest waiting: —</strong></div></div></div><div id="pending-actions" class="empty-state">Open orders will appear here.</div></div>
+        <div class="card" id="recent-orders-card"><div class="card-header"><div><div class="card-title">Recent Orders</div><div class="card-subtitle">Latest 5 orders</div></div><a href="admin-orders.html" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-right"></i> View All</a></div><div id="recent-orders-list"></div></div>
       </div>
 
       <div class="analytics-grid fade-in-3">
@@ -95,7 +96,7 @@
           <div class="chart-container"><canvas id="revenueChart"></canvas><div id="hourly-empty" class="empty-state" hidden>Hourly revenue data is unavailable. Reporting data needs to be updated.</div></div>
         </div>
         <div class="card">
-          <div class="card-header"><div><div class="card-title">Popular Items</div><div class="card-subtitle">Top 5 completed-sales products</div></div></div>
+          <div class="card-header"><div><div class="card-title">Popular Items</div><div class="card-subtitle">Top 5 completed-sales products</div></div><a id="sold-out-alert" class="btn btn-ghost btn-sm" href="admin-menu.html" hidden><i class="fas fa-triangle-exclamation"></i> <span id="sold-out-alert-count">0 Items Sold Out</span></a></div>
           <div class="chart-container"><canvas id="popularChart"></canvas><div id="popular-empty" class="empty-state" hidden>No completed sales yet.</div></div>
         </div>
       </div>
