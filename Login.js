@@ -52,7 +52,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
    }
    if(status!=='active'&&status!=='approved'){await client.auth.signOut();throw new Error('Your account is not active.');}
    if(!['owner','admin','staff'].includes(role)){await client.auth.signOut();throw new Error('This account has no valid portal role.');}
-   if(role==='staff'&&employee.dashboard_access!==true){await client.auth.signOut();throw new Error('Dashboard access has not been enabled for your staff account. Please contact the Owner/Admin.');}
    try{sessionStorage.setItem('mcoffee-staff-session',JSON.stringify({user:{id:data.user.id,email:data.user.email,role}}));}catch(_){}
    message.className='success';message.textContent='Login successful. Redirecting…';
    setTimeout(()=>location.href=['owner','admin'].includes(role)?'admin-dashboard.html':'staff-ordermanagement.html',500);
