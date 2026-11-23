@@ -4,7 +4,7 @@ const cors = require('cors');
 const { createClient } = require('@supabase/supabase-js');
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const PORT = process.env.PORT || 8787;
 
 // Twilio WhatsApp configuration
@@ -406,7 +406,7 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
       employeeError ||
       !employee ||
       !['staff', 'admin'].includes(String(employee.role || '').toLowerCase()) ||
-      ['deleted', 'suspended', 'invited'].includes(String(employee.status || '').toLowerCase())
+      String(employee.status || '').toLowerCase() !== 'active'
     ) {
       return res.status(403).json({
         error: 'You are not authorised to send notifications'
