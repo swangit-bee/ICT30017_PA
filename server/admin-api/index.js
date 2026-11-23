@@ -594,6 +594,13 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
     }
 
     const recipient = formatMalaysianWhatsAppNumber(order.customer_phone);
+    const { count: priorAttempts, error: countError } = await svc
+      .from('bulk_whatsapp_notifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('request_number', reference)
+      .eq('notification_type', notificationType);
+    if (countError) throw countError;
+
     const { data: log, error: logError } = await svc
       .from('bulk_whatsapp_notifications')
       .insert({
@@ -601,7 +608,7 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
         notification_type: notificationType,
         recipient_phone: order.customer_phone,
         status: 'pending',
-        attempt_count: 1
+        attempt_count: (priorAttempts || 0) + 1
       })
       .select('id')
       .single();

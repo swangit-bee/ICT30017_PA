@@ -16,6 +16,7 @@ create index if not exists idx_bulk_whatsapp_notifications_request
   on public.bulk_whatsapp_notifications(request_number, created_at desc);
 alter table public.bulk_whatsapp_notifications enable row level security;
 revoke all on public.bulk_whatsapp_notifications from public, anon, authenticated;
+grant select, insert, update on public.bulk_whatsapp_notifications to service_role;
 
 create or replace function public.admin_list_bulk_orders(p_status text default 'pending_approval')
 returns jsonb
