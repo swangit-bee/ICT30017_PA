@@ -157,7 +157,7 @@
             <select class="form-select" id="f-category" onchange="syncPriceInputs()">
               <option value="">Select category</option>
             </select>
-            <button type="button" class="btn btn-secondary category-manage-inline" onclick="openCategoryManager()" title="Manage menu categories" aria-label="Manage menu categories">
+            <button type="button" class="btn btn-secondary category-manage-inline" data-admin-only onclick="openCategoryManager()" title="Manage menu categories" aria-label="Manage menu categories">
               <i class="fas fa-tags"></i>
             </button>
           </div>
@@ -219,7 +219,7 @@
 </div>
 
 <!-- Menu Category Manager -->
-<div class="modal-overlay" id="category-modal">
+<div class="modal-overlay" id="category-modal" data-admin-only>
   <div class="modal" style="max-width:620px;">
     <div class="modal-header">
       <div class="modal-title">Manage Menu Categories</div>
