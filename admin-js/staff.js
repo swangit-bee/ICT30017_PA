@@ -16,11 +16,16 @@ function getAdminApiBaseUrl() {
     return configuredBase.replace(/\/$/, '');
   }
 
+  if (window.location && ['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+    return 'http://127.0.0.1:8787';
+  }
+
   if (window.location && window.location.origin && !window.location.origin.startsWith('file:') && window.location.origin !== 'null') {
+    // Same-origin deployment: reverse-proxy /admin-api to the Node service.
     return window.location.origin.replace(/\/$/, '');
   }
 
-  return 'http://127.0.0.1:8787';
+  throw new Error('Admin API URL is not configured. Set window.ADMIN_API_BASE_URL to the deployed API origin.');
 }
 
 function escapeHtml(value) {
