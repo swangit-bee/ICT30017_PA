@@ -66,12 +66,13 @@ async function waitForAllowedRole() {
   await window.supabaseAuthReady;
   const {data:{session},error}=await client.auth.getSession();
   if(error)throw error;
-  if(!session?.user)return false;
-  const {data:employee,error:profileError}=await client.from('employees')
-    .select('id,auth_id,name,email,role,status').eq('auth_id',session.user.id).maybeSingle();
-  if(profileError)throw profileError;
-  if(!employee||!['staff','admin'].includes(employee.role)||!['active','approved'].includes(String(employee.status||'').toLowerCase()))return false;
-  window.currentUser={...session.user,role:employee.role,employeeId:employee.id,name:employee.name};
+  if(!session?.user){window.location.href='Login.html';return false;}
+  const {data:profile,error:accessError}=await client.rpc('get_dashboard_access');
+  if(accessError){await client.auth.signOut();window.location.href='Login.html';return false;}
+  const role=String(profile?.role||'').toLowerCase();
+  const allowed=['owner','admin'].includes(role)||(role==='staff'&&profile?.dashboard_access===true);
+  if(!profile?.employee_id||!allowed){await client.auth.signOut();window.location.href='Login.html';return false;}
+  window.currentUser={...session.user,role,employeeId:profile.employee_id,name:profile.name,dashboardAccess:profile.dashboard_access===true};
   return true;
 }
 
