@@ -13,14 +13,9 @@ cart = Array.isArray(cart)
 localStorage.setItem('cart', JSON.stringify(cart));
 
 let supabaseClient = null;
-
 /* =========================================================
    EMAILJS
 ========================================================= */
-
-emailjs.init(
-  'FVayC4kJwEUoTynMh'
-);
 
 function initializeSupabaseClient() {
 
@@ -78,156 +73,6 @@ const totalPrice =
   document.getElementById('total-price');
 
 
-/* =========================================================
-   SPOONACULAR API
-========================================================= */
-
-const SPOONACULAR_API_KEY =
-  '0572bf5ca2a34a6bbf7bc98fc7c15b9b'; 
-
-let calorieCache = {};
-
-async function fetchCalories(itemName) {
-
-  const cacheKey =
-    itemName.toLowerCase().trim();
-
-  if (calorieCache[cacheKey]) {
-
-    return calorieCache[cacheKey];
-  }
-
-  try {
-
-    const searchResponse =
-      await fetch(
-        `https://api.spoonacular.com/food/ingredients/search?query=${encodeURIComponent(itemName)}&number=1&apiKey=${SPOONACULAR_API_KEY}`
-      );
-
-    if (!searchResponse.ok) {
-
-      console.warn(
-        'Spoonacular search error:',
-        searchResponse.status
-      );
-
-      return null;
-    }
-
-    const searchData =
-      await searchResponse.json();
-
-    if (
-      searchData.results
-      &&
-      searchData.results.length > 0
-    ) {
-
-      const ingredientId =
-        searchData.results[0].id;
-
-      const detailResponse =
-        await fetch(
-          `https://api.spoonacular.com/food/ingredients/${ingredientId}/information?amount=1&unit=cup&apiKey=${SPOONACULAR_API_KEY}`
-        );
-
-      if (!detailResponse.ok) {
-
-        return null;
-      }
-
-      const detailData =
-        await detailResponse.json();
-
-      const nutrients =
-        detailData.nutrition?.nutrients || [];
-
-      const result = {
-
-        calories:
-          Math.round(
-            nutrients.find(
-              n => n.name === 'Calories'
-            )?.amount || 0
-          ),
-
-        protein:
-          nutrients.find(
-            n => n.name === 'Protein'
-          )?.amount || 0,
-
-        carbs:
-          nutrients.find(
-            n => n.name === 'Carbohydrates'
-          )?.amount || 0,
-
-        fat:
-          nutrients.find(
-            n => n.name === 'Fat'
-          )?.amount || 0
-      };
-
-      /* =========================================================
-         SANITY GUARD
-         A single drink cannot realistically exceed 500 kcal.
-         Spoonacular sometimes returns per-100g / per-kg values
-         or matches the wrong ingredient, producing absurd numbers
-         like 767 or 1296 kcal for a plain Americano.
-         Reject anything above 500 and let the fallback map handle it.
-      ========================================================= */
-
-      if (result.calories > 500) {
-
-        console.warn(
-          `[Spoonacular] Ignoring unrealistic value for "${itemName}": ${result.calories} kcal`
-        );
-
-        return null;
-      }
-
-      calorieCache[cacheKey] = result;
-
-      return result;
-    }
-
-    return null;
-
-  } catch (error) {
-
-    console.warn(
-      'Calorie fetch failed:',
-      error
-    );
-
-    return null;
-  }
-}
-
-
-/* 
-   CALORIE ADJUSTMENTS
-*/
-
-const MILK_CALORIES = {
-
-  'fresh milk': 0,
-  'oat milk': 30,
-  'coconut milk': 60
-};
-
-const ADDON_CALORIES = {
-
-  'choc chip': 30,
-  'coffee shot': 5,
-  'sauce / syrup': 20,
-  'whipping cream': 50
-};
-
-
-/* 
-   CALCULATE ITEM CALORIES
-*/
-
 async function calculateItemCalories(item) {
 
   const itemName = item.name || '';
@@ -242,14 +87,9 @@ async function calculateItemCalories(item) {
      and use the curated fallback directly.
   ========================================================= */
 
-  const isSmoothie =
-    itemName.toLowerCase().includes('smoothie');
+  let nutrition = null;
 
-  let nutrition = isSmoothie
-    ? null
-    : await fetchCalories(itemName);
-
-  if (!nutrition || nutrition.calories === 0) {
+  {
 
     const fallbackMap = {
   /* ---- Coffee ---- */
@@ -409,6 +249,7 @@ nutrition = {
 /* =========================================================
    RENDER CALORIE SUMMARY (Just the Button)
 ========================================================= */
+
 
 async function renderCalorieSummary() {
 
@@ -641,6 +482,7 @@ window.closeCalorieModal = function() {
 };
 
 
+
 /* =========================================================
    SAVE CART
 ========================================================= */
@@ -669,6 +511,7 @@ function updateCartBadge() {
 
   if (!badge) return;
 
+  // Ensure we only count valid cart items
   const items = Array.isArray(cart)
     ? cart.filter(i => i && typeof i === 'object')
     : [];
@@ -696,6 +539,8 @@ function renderCart() {
 
   if (cart.length === 0) {
 
+    /* HIDE CHECKOUT SECTIONS */
+
     const cartBoxes =
       document.querySelectorAll(
         '.cart-left .cart-box'
@@ -703,11 +548,15 @@ function renderCart() {
 
     cartBoxes.forEach((box, index) => {
 
+      /* KEEP ONLY FIRST BOX */
+
       if (index !== 0) {
 
         box.style.display = 'none';
       }
     });
+
+    /* HIDE SUMMARY */
 
     const summary =
       document.querySelector(
@@ -718,6 +567,8 @@ function renderCart() {
 
       summary.style.display = 'none';
     }
+
+    /* EMPTY STATE */
 
     cartItemsContainer.innerHTML = `
 
@@ -749,15 +600,8 @@ function renderCart() {
       </div>
     `;
 
-    const calorieContainer =
-      document.getElementById('calorie-summary');
-
-    if (calorieContainer) {
-
-      calorieContainer.innerHTML = '';
-    }
-
     updateSummary();
+    renderCalorieSummary();
 
     return;
   }
@@ -792,13 +636,13 @@ function renderCart() {
     cart.map((item, index) => {
 
       const itemPrice =
-        Number(item.price || 0);
+  Number(item.price || 0);
 
-      const itemQty =
-        Number(item.quantity || 1);
+const itemQty =
+  Number(item.quantity || 1);
 
-      const itemTotal =
-        itemPrice * itemQty;
+const itemTotal =
+  itemPrice * itemQty;
 
       return `
 
@@ -951,8 +795,6 @@ function renderCart() {
   updateSummary();
   renderCalorieSummary();
 }
-
-
 /* =========================================================
    REMOVE ADDON
 ========================================================= */
@@ -960,28 +802,42 @@ function renderCart() {
 window.removeAddon = function(index, addonName) {
 
   const addonPrices = {
-
-    'Choco chip': 2,
-    'Sauce / syrup': 2,
-    'Coffee shot': 2.5,
+    'Choc Chip': 2,
+    'Sauce/Syrup': 2,
+    'Coffee Shot': 2.5,
     'Whipping Cream': 2.5
   };
 
   const item = cart[index];
 
-  item.addons =
-    item.addons.filter(
-      addon => addon !== addonName
-    );
+  item.addons = Array.isArray(item.addons)
+    ? item.addons.filter(addon => addon !== addonName)
+    : [];
 
-  const addonPrice =
-    addonPrices[addonName] || 0;
+  const fallbackPrice = Object.entries(addonPrices).find(([name]) =>
+    name.trim().toLowerCase() === String(addonName).trim().toLowerCase()
+  )?.[1] ?? 0;
 
-  item.price =
-    Math.max(
-      0,
-      item.price - addonPrice
+  const addonPrice = Number(
+    item.addon_prices?.[addonName] ?? fallbackPrice
+  );
+
+  const removedAddonId = item.addon_id_map?.[addonName];
+  if (removedAddonId != null && Array.isArray(item.addon_ids)) {
+    item.addon_ids = item.addon_ids.filter(
+      id => String(id) !== String(removedAddonId)
     );
+  }
+
+  if (item.addon_id_map) {
+    delete item.addon_id_map[addonName];
+  }
+
+  if (item.addon_prices) {
+    delete item.addon_prices[addonName];
+  }
+
+  item.price = Math.max(0, Number(item.price || 0) - addonPrice);
 
   saveCart();
 
@@ -1021,25 +877,25 @@ function updateSummary() {
 
   cart.forEach(item => {
 
-    subtotal +=
-      Number(item.price || 0)
-      *
-      Number(item.quantity || 1);
+   subtotal +=
+  Number(item.price || 0)
+  *
+  Number(item.quantity || 1);
   });
 
   const total =
-    subtotal;
+  subtotal;
 
-  subtotalPrice.innerText =
-    `RM ${Number(subtotal || 0).toFixed(2)}`;
+subtotalPrice.innerText =
+  `RM ${Number(subtotal || 0).toFixed(2)}`;
 
-  if (sstPrice) {
+if (sstPrice) {
 
-    sstPrice.innerText = 'RM 0.00';
-  }
+  sstPrice.innerText = 'RM 0.00';
+}
 
-  totalPrice.innerText =
-    `RM ${Number(total || 0).toFixed(2)}`;
+totalPrice.innerText =
+  `RM ${Number(total || 0).toFixed(2)}`;
 }
 
 
@@ -1102,22 +958,49 @@ window.selectPaymentMethod = function(type) {
       'ewallet-select-wrapper'
     );
 
-  fpxBtn.classList.remove('active');
-  ewalletBtn.classList.remove('active');
-  bankWrapper.classList.remove('active');
-  ewalletWrapper.classList.remove('active');
+  /* RESET */
+
+  fpxBtn.classList.remove(
+    'active'
+  );
+
+  ewalletBtn.classList.remove(
+    'active'
+  );
+
+  bankWrapper.classList.remove(
+    'active'
+  );
+
+  ewalletWrapper.classList.remove(
+    'active'
+  );
+
+  /* SHOW SELECTED */
 
   if (type === 'fpx') {
 
-    fpxBtn.classList.add('active');
-    bankWrapper.classList.add('active');
+    fpxBtn.classList.add(
+      'active'
+    );
+
+    bankWrapper.classList.add(
+      'active'
+    );
 
   } else {
 
-    ewalletBtn.classList.add('active');
-    ewalletWrapper.classList.add('active');
+    ewalletBtn.classList.add(
+      'active'
+    );
+
+    ewalletWrapper.classList.add(
+      'active'
+    );
   }
 };
+
+
 
 
 /* =========================================================
@@ -1137,7 +1020,11 @@ function generateTimeOptions() {
 
     ['00', '30'].forEach(min => {
 
-      if (hour === 16 && min === '30') return;
+      if (
+        hour === 16
+        &&
+        min === '30'
+      ) return;
 
       const formatted =
         `${hour.toString().padStart(2,'0')}:${min}`;
@@ -1181,6 +1068,9 @@ function validateCheckout() {
   const phone =
     document.getElementById('customer-phone');
 
+
+  /* RESET */
+
   document
     .querySelectorAll('.form-error')
     .forEach(error => {
@@ -1192,12 +1082,21 @@ function validateCheckout() {
     .querySelectorAll('.form-control')
     .forEach(input => {
 
-      input.classList.remove('invalid', 'valid');
+      input.classList.remove(
+        'invalid',
+        'valid'
+      );
     });
+
+  /* NAME */
 
   if (name.value.trim() === '') {
 
-    showError(name, 'name-error', 'Please enter your name.');
+    showError(
+      name,
+      'name-error',
+      'Please enter your name.'
+    );
 
     valid = false;
 
@@ -1206,12 +1105,20 @@ function validateCheckout() {
     name.classList.add('valid');
   }
 
+  /* EMAIL */
+
   const emailRegex =
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  if (!emailRegex.test(email.value)) {
+  if (
+    !emailRegex.test(email.value)
+  ) {
 
-    showError(email, 'email-error', 'Enter a valid email.');
+    showError(
+      email,
+      'email-error',
+      'Enter a valid email.'
+    );
 
     valid = false;
 
@@ -1220,12 +1127,20 @@ function validateCheckout() {
     email.classList.add('valid');
   }
 
+  /* PHONE */
+
   const phoneRegex =
     /^[0-9]{9,12}$/;
 
-  if (!phoneRegex.test(phone.value)) {
+  if (
+    !phoneRegex.test(phone.value)
+  ) {
 
-    showError(phone, 'phone-error', 'Enter a valid phone number.');
+    showError(
+      phone,
+      'phone-error',
+      'Enter a valid phone number.'
+    );
 
     valid = false;
 
@@ -1233,6 +1148,7 @@ function validateCheckout() {
 
     phone.classList.add('valid');
   }
+
 
   return valid;
 }
@@ -1242,110 +1158,22 @@ function validateCheckout() {
    SHOW ERROR
 ========================================================= */
 
-function showError(input, errorId, message) {
+function showError(
+  input,
+  errorId,
+  message
+) {
 
   input.classList.add('invalid');
 
-  document.getElementById(errorId).innerText = message;
+  document.getElementById(
+    errorId
+  ).innerText = message;
 }
 
 /* =========================================================
    SEND RECEIPT EMAIL
 ========================================================= */
-
-async function sendReceiptEmail(order) {
-
-  if (!order) return;
-
-  try {
-
-    const BASE_URL =
-      'https://symptom-musty-rockstar.ngrok-free.dev';
-
-    const templateParams = {
-
-      customer_name:
-        order.customer_name || 'Customer',
-
-      email:
-        order.customer_email || '',
-
-      order_id:
-        order.order_number
-        || order.order_code
-        || order.order_id
-        || '',
-
-      queue_number:
-        order.queue_number || '',
-
-      pickup_location:
-        'Swinburne University, Borneo Atrium (Below The Junction)',
-
-      total_price:
-        Number(order.total || 0).toFixed(2),
-
-      logo_url:
-        'https://res.cloudinary.com/dj7porjaj/image/upload/v1779037888/Mcafe_logo_vvsyja.png',
-
-      tracking_url:
-        `${BASE_URL}/tracking.html?orderId=${order.order_id}&token=${order.tracking_token}`,
-
-      orders:
-
-        order.items?.map(item => {
-
-          const options =
-            item.options || {};
-
-          const customization = [];
-
-          if (options.temperature) {
-
-            customization.push(options.temperature);
-          }
-
-          if (options.milk) {
-
-            customization.push(options.milk);
-          }
-
-          if (Array.isArray(options.addons) && options.addons.length) {
-
-            customization.push(options.addons.join(', '));
-          }
-
-          if (options.notes) {
-
-            customization.push(`Note: ${options.notes}`);
-          }
-
-          return {
-
-            name: item.name || '',
-            units: item.quantity || 1,
-            price: Number(item.price || 0).toFixed(2),
-            customization:
-              customization.join(' • ') || 'No customization'
-          };
-
-        }) || []
-    };
-
-    await emailjs.send(
-      'service_eex1gag',
-      'template_63k3bbr',
-      templateParams
-    );
-
-    console.log('Receipt email sent');
-
-  } catch (error) {
-
-    console.error('EmailJS Error:', error);
-  }
-}
-
 
 /* =========================================================
    CHECKOUT
@@ -1363,7 +1191,10 @@ window.confirmCheckout = function() {
 
   if (cart.length === 0) {
 
-    alert('Your cart is empty.');
+    alert(
+      'Your cart is empty.'
+    );
+
     return;
   }
 
@@ -1374,79 +1205,191 @@ window.confirmCheckout = function() {
 
   if (!client) {
 
-    alert('Checkout service is not available. Please try again later.');
+    alert(
+      'Checkout service is not available. Please try again later.'
+    );
+
     return;
   }
 
   const name =
-    document.getElementById('customer-name')?.value.trim();
+    document.getElementById('customer-name')
+      ?.value
+      .trim();
 
   const email =
-    document.getElementById('customer-email')?.value.trim();
+    document.getElementById('customer-email')
+      ?.value
+      .trim();
 
   const phone =
-    document.getElementById('customer-phone')?.value.trim();
+    document.getElementById('customer-phone')
+      ?.value
+      .trim();
 
   const pickupMode =
-    document.getElementById('pickup-schedule')
-      ?.classList.contains('active')
+    document
+      .getElementById('pickup-schedule')
+      ?.classList
+      .contains('active')
       ? 'schedule'
       : 'asap';
 
   const pickupDate =
-    document.getElementById('pickup-date')?.value;
+    document.getElementById('pickup-date')
+      ?.value;
 
   const pickupTime =
-    document.getElementById('pickup-time')?.value;
+    document.getElementById('pickup-time')
+      ?.value;
 
   let pickupDateTime = null;
 
-  if (pickupMode === 'schedule' && pickupDate && pickupTime) {
+  if (
+    pickupMode === 'schedule'
+    &&
+    pickupDate
+    &&
+    pickupTime
+  ) {
 
     pickupDateTime =
-      new Date(`${pickupDate}T${pickupTime}:00`).toISOString();
+      new Date(
+        `${pickupDate}T${pickupTime}:00`
+      ).toISOString();
   }
 
   const paymentMethod =
-    document.getElementById('payment-fpx')
-      ?.classList.contains('active')
+    document
+      .getElementById('payment-fpx')
+      ?.classList
+      .contains('active')
       ? 'fpx'
       : 'ewallet';
 
   const bank =
-    document.getElementById('bank-select')?.value?.trim();
+    document.getElementById('bank-select')
+      ?.value
+      ?.trim();
 
   const ewallet =
-    document.getElementById('ewallet-select')?.value?.trim();
+    document.getElementById('ewallet-select')
+      ?.value
+      ?.trim();
 
   const paymentDetails =
-    paymentMethod === 'fpx' ? { bank } : { ewallet };
+    paymentMethod === 'fpx'
+      ? { bank }
+      : { ewallet };
 
-  const itemsPayload =
-    cart.map(item => ({
+  if (paymentMethod === 'fpx' && !bank) {
+    alert('Please choose your bank before placing the order.');
+    document.getElementById('bank-select')?.focus();
+    return;
+  }
 
-      name: item.name,
-      price: Number(item.price || 0),
-      quantity: Number(item.quantity || 1),
-      options: {
+  if (paymentMethod === 'ewallet' && !ewallet) {
+    alert('Please choose your e-wallet before placing the order.');
+    document.getElementById('ewallet-select')?.focus();
+    return;
+  }
 
-        temperature: item.temperature || null,
-        milk: item.milk || null,
-        addons: item.addons || [],
-        notes: item.notes || ''
-      }
-    }));
+  let itemsPayload = [];
 
   if (checkoutBtn) {
 
     checkoutBtn.disabled = true;
-    checkoutBtn.dataset.originalText = checkoutBtn.innerHTML;
+    checkoutBtn.dataset.originalText =
+      checkoutBtn.innerHTML;
     checkoutBtn.innerHTML = 'Placing order...';
   }
 
   (async () => {
 
     try {
+
+      // Resolve products and add-ons against the live database catalogue.
+      // The RPC recalculates every price server-side; browser cart prices
+      // are display-only and are never sent as trusted order amounts.
+      const { data: catalogue, error: catalogueError } = await client
+        .from('menu')
+        .select('id, name, category, available');
+
+      if (catalogueError) {
+        throw catalogueError;
+      }
+
+      const findCatalogueItem = (id, name, categoryFilter) => {
+        if (id) {
+          return (catalogue || []).find(item =>
+            String(item.id) === String(id)
+            && (!categoryFilter || item.category === categoryFilter)
+          ) || null;
+        }
+
+        const normalizedName = String(name || '').trim().toLowerCase();
+        return (catalogue || []).find(item =>
+          String(item.name || '').trim().toLowerCase() === normalizedName
+          && (!categoryFilter || item.category === categoryFilter)
+        ) || null;
+      };
+
+      itemsPayload = cart.map((item, index) => {
+        const menuItem = findCatalogueItem(item.menu_item_id, item.name, null);
+
+        if (!menuItem || menuItem.category === 'Add On') {
+          throw new Error(`Cart item ${index + 1} ("${item.name || 'Unknown item'}") no longer matches a menu product. Please remove it and add it again.`);
+        }
+
+        if (menuItem.available !== true) {
+          throw new Error(`${menuItem.name} is currently unavailable. Please remove it from your cart.`);
+        }
+
+        const selectedAddonNames = [
+          ...(item.milk ? [item.milk] : []),
+          ...(Array.isArray(item.addons) ? item.addons : [])
+        ];
+
+        const addonIds = new Set(
+          Array.isArray(item.addon_ids) ? item.addon_ids.map(String) : []
+        );
+
+        selectedAddonNames.forEach(addonName => {
+          const addon = findCatalogueItem(null, addonName, 'Add On');
+          if (!addon || addon.available !== true) {
+            throw new Error(`The add-on "${addonName}" is no longer available. Please edit your cart item.`);
+          }
+          addonIds.add(String(addon.id));
+        });
+
+        const validatedAddonIds = [...addonIds].filter(Boolean);
+        validatedAddonIds.forEach(id => {
+          const addon = findCatalogueItem(id, null, 'Add On');
+          if (!addon || addon.available !== true) {
+            throw new Error('A selected add-on is no longer available. Please edit your cart item.');
+          }
+        });
+
+        const quantity = Number(item.quantity);
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
+          throw new Error(`Invalid quantity for ${menuItem.name}. Quantity must be between 1 and 50.`);
+        }
+
+        return {
+          name: menuItem.name,
+          menu_item_id: menuItem.id,
+          quantity,
+          options: {
+            temperature: item.temperature
+              ? String(item.temperature).toLowerCase()
+              : null,
+            milk: item.milk || null,
+            addon_ids: validatedAddonIds,
+            addons: Array.isArray(item.addons) ? item.addons : [],
+            notes: item.notes || ''
+          }
+        };
+      });
 
       const { data, error } =
         await client.rpc(
@@ -1463,42 +1406,34 @@ window.confirmCheckout = function() {
           }
         );
 
-      if (error) throw error;
+      if (error) {
+
+        throw error;
+      }
 
       const orderResult =
-        Array.isArray(data) ? data[0] : data;
+        Array.isArray(data)
+          ? data[0]
+          : data;
 
       if (!orderResult?.order_id) {
 
-        throw new Error('Order creation returned an empty response.');
+        throw new Error(
+          'Order creation returned an empty response.'
+        );
       }
 
       localStorage.removeItem('cart');
-
-      await sendReceiptEmail({
-
-        order_id: orderResult.order_id,
-        order_number: orderResult.order_number,
-        tracking_token: orderResult.tracking_token,
-        customer_name: name,
-        customer_email: email,
-        queue_number: orderResult.queue_number,
-        total: cart.reduce(
-          (sum, item) =>
-            sum + (Number(item.price || 0) * Number(item.quantity || 1)),
-          0
-        ),
-        items: itemsPayload
-      });
-
+      
       const params =
         new URLSearchParams({
-
           orderId: orderResult.order_id,
           token: orderResult.tracking_token || ''
         });
 
-      window.location.replace(`tracking.html?${params.toString()}`);
+      window.location.replace(
+        `tracking.html?${params.toString()}`
+      );
       return;
 
     } catch (err) {
@@ -1506,14 +1441,18 @@ window.confirmCheckout = function() {
       console.error('Checkout failed:', err);
 
       alert(
-        err?.message || 'Unable to place order right now. Please try again.'
+        err?.message
+        ||
+        'Unable to place order right now. Please try again.'
       );
 
       if (checkoutBtn) {
 
         checkoutBtn.disabled = false;
         checkoutBtn.innerHTML =
-          checkoutBtn.dataset.originalText || 'Place Order';
+          checkoutBtn.dataset.originalText
+          ||
+          'Place Order';
       }
     }
   })();
@@ -1529,7 +1468,9 @@ document.addEventListener(
   () => {
 
     generateTimeOptions();
+
     renderCart();
+
     updateCartBadge();
   }
 );

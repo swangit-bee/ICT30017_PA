@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Staff Management — M Coffee Admin</title>
   <meta name="description" content="Manage M Coffee staff accounts — add, suspend, reactivate, and delete staff." />
-  <meta name="admin-api-base-url" content="http://127.0.0.1:8787" />
+  <!-- Set window.ADMIN_API_BASE_URL in deployment config when the API is hosted separately. -->
   <link rel="icon" type="image/png" href="assets/images/Mcafe_logo.png?v=20260524" />
   <link rel="stylesheet" href="admin-css/global-admin.css" />
   <link rel="stylesheet" href="admin-css/sidebar-admin.css" />
@@ -119,7 +119,7 @@
       </div>
       <div style="background:var(--info-pale);border:1px solid rgba(76,201,240,0.2);border-radius:var(--radius-sm);padding:10px 12px;font-size:0.78rem;color:var(--info);">
         <i class="fas fa-info-circle" style="margin-right:6px;"></i>
-        Staff role is fixed to <strong>staff</strong>. The system will create the account, mark it active, and send the first-login password setup email.
+        Staff role is fixed to <strong>staff</strong>. The system will create an invited account and send a secure password setup invitation email.
       </div>
     </form>
     <div class="modal-footer">

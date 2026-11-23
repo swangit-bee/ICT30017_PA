@@ -4,50 +4,191 @@ const cors = require('cors');
 const { createClient } = require('@supabase/supabase-js');
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const PORT = process.env.PORT || 8787;
+
+// Twilio WhatsApp configuration
+const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID;
+const TWILIO_AUTH_TOKEN = process.env.TWILIO_AUTH_TOKEN;
+const TWILIO_WHATSAPP_FROM = process.env.TWILIO_WHATSAPP_FROM;
 
 if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
   console.error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in environment');
   process.exit(1);
 }
 
+// WhatsApp is optional for local/admin API operation. The notification route
+// returns 503 until all Twilio credentials are configured server-side.
+const twilioConfigured = Boolean(
+  TWILIO_ACCOUNT_SID && TWILIO_AUTH_TOKEN && TWILIO_WHATSAPP_FROM
+);
+if (!twilioConfigured) {
+  console.warn('Twilio is not configured; WhatsApp notifications will be unavailable.');
+}
+
 const svc = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-const app = express();
-app.use(cors());
-app.use(express.json());
+// Send WhatsApp messages directly through Twilio's REST API. This avoids
+// requiring an extra runtime package or an out-of-sync package lockfile.
+async function sendWhatsAppMessage(to, body) {
+  const credentials = Buffer.from(
+    `${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`
+  ).toString('base64');
+  const payload = new URLSearchParams({
+    From: TWILIO_WHATSAPP_FROM,
+    To: to,
+    Body: body
+  });
 
-function generateTempPassword(length = 12) {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
-  let result = '';
-  for (let i = 0; i < length; i++) result += alphabet[Math.floor(Math.random() * alphabet.length)];
+  const response = await fetch(
+    `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(TWILIO_ACCOUNT_SID)}/Messages.json`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${credentials}`,
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: payload
+    }
+  );
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error('Twilio message request failed');
+    error.status = response.status;
+    throw error;
+  }
   return result;
 }
 
-// Create staff: creates auth user and inserts into employees table
-app.post('/admin-api/staff', async (req, res) => {
+const app = express();
+const allowedOrigins = String(process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || '')
+  .split(',')
+  .map(origin => origin.trim())
+  .filter(Boolean);
+
+app.use(cors({
+  origin(origin, callback) {
+    // Permit server-to-server and local health requests without an Origin header.
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error('Origin not allowed by CORS'));
+  },
+  methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+app.use(express.json({ limit: '32kb' }));
+
+// Every endpoint that uses the service-role client for staff administration
+// must independently authenticate the caller and verify an active admin row.
+async function requireAdmin(req, res, next) {
   try {
-    const { name, email, phone, created_by } = req.body;
-    if (!name || !email) return res.status(400).json({ error: 'name and email required' });
+    const authorization = req.headers.authorization || '';
+    const accessToken = authorization.startsWith('Bearer ')
+      ? authorization.slice(7).trim()
+      : '';
 
-    const tempPw = generateTempPassword();
-
-    const createResp = await svc.auth.admin.createUser({
-      email,
-      password: tempPw,
-      email_confirm: true,
-      user_metadata: { full_name: name, role: 'staff' }
-    });
-
-    if (createResp.error) {
-      return res.status(500).json({ error: createResp.error.message || createResp.error });
+    if (!accessToken) {
+      return res.status(401).json({ error: 'Authentication required' });
     }
 
-    const auth_id = createResp.user?.id;
+    const { data: authData, error: authError } = await svc.auth.getUser(accessToken);
+    if (authError || !authData?.user?.id) {
+      return res.status(401).json({ error: 'Invalid or expired authentication token' });
+    }
 
-    const { error: insertErr } = await svc.from('employees').insert([{
-      auth_id,
+    const { data: employee, error: employeeError } = await svc
+      .from('employees')
+      .select('auth_id, role, status')
+      .eq('auth_id', authData.user.id)
+      .maybeSingle();
+
+    if (employeeError) {
+      console.error('Admin authorization lookup failed:', employeeError.message);
+      return res.status(500).json({ error: 'Unable to verify administrator access' });
+    }
+
+    if (
+      !employee ||
+      String(employee.role || '').toLowerCase() !== 'admin' ||
+      String(employee.status || '').toLowerCase() !== 'active'
+    ) {
+      return res.status(403).json({ error: 'Active administrator access required' });
+    }
+
+    req.adminUser = authData.user;
+    next();
+  } catch (error) {
+    console.error('Admin authorization failed:', error.message);
+    return res.status(500).json({ error: 'Unable to verify administrator access' });
+  }
+}
+
+// Format Malaysian mobile numbers for WhatsApp
+function formatMalaysianWhatsAppNumber(phone) {
+  if (!phone) {
+    throw new Error('Customer phone number is missing');
+  }
+
+  // Remove spaces, +, dashes and other non-digit characters
+  let cleaned = String(phone).replace(/\D/g, '');
+
+  // Convert local format: 0166674821 -> 166674821
+  if (cleaned.startsWith('0')) {
+    cleaned = cleaned.substring(1);
+  }
+
+  // Accept numbers already containing Malaysia country code
+  else if (cleaned.startsWith('60')) {
+    cleaned = cleaned.substring(2);
+  }
+
+  // Check that it is a Malaysian mobile number
+  if (!/^1\d{8,9}$/.test(cleaned)) {
+    throw new Error(
+      'Invalid Malaysian mobile number. Please check the customer phone number.'
+    );
+  }
+
+  // Return WhatsApp E.164 format
+  return `whatsapp:+60${cleaned}`;
+}
+
+// Create staff with Supabase's invitation email; never generate or return a password.
+app.post('/admin-api/staff', requireAdmin, async (req, res) => {
+  let authId = null;
+  try {
+    const name = String(req.body?.name || '').trim();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const phone = String(req.body?.phone || '').trim();
+
+    if (!name || name.length > 120 || !email || email.length > 254 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'A valid name and email are required' });
+    }
+    if (phone.length > 40) {
+      return res.status(400).json({ error: 'Phone number is too long' });
+    }
+
+    const redirectTo = process.env.STAFF_INVITE_REDIRECT_URL || (
+      process.env.FRONTEND_URL
+        ? `${process.env.FRONTEND_URL.replace(/\/$/, '')}/staff-set-password.html`
+        : undefined
+    );
+
+    const { data: inviteData, error: inviteError } = await svc.auth.admin.inviteUserByEmail(
+      email,
+      {
+        data: { full_name: name, role: 'staff' },
+        ...(redirectTo ? { redirectTo } : {})
+      }
+    );
+
+    if (inviteError || !inviteData?.user?.id) {
+      return res.status(400).json({ error: inviteError?.message || 'Unable to send staff invitation' });
+    }
+
+    authId = inviteData.user.id;
+    const { error: insertError } = await svc.from('employees').insert([{
+      auth_id: authId,
       name,
       email,
       phone_number: phone || null,
@@ -56,77 +197,385 @@ app.post('/admin-api/staff', async (req, res) => {
       password_setup_required: true
     }]);
 
-    if (insertErr) {
-      console.error('Insert error:', JSON.stringify(insertErr, null, 2));
-      // rollback user
-      await svc.auth.admin.deleteUser(auth_id).catch(() => {});
-      return res.status(500).json({ error: insertErr.message || insertErr });
+    if (insertError) {
+      console.error('Employee insert failed after invitation:', insertError.message);
+      await svc.auth.admin.deleteUser(authId).catch(() => {});
+      return res.status(500).json({ error: 'Invitation was created but the employee record could not be saved. Please retry after checking the account.' });
     }
 
-    // In production: send transactional email with tempPw and link to set password.
-    // For local testing we return the temp password in the response (not secure for production).
-    return res.json({ ok: true, auth_id, tempPassword: tempPw });
-  } catch (err) {
-    console.error(err);
-    return res.status(500).json({ error: err.message || String(err) });
+    return res.status(201).json({ ok: true, auth_id: authId, invitation_sent: true });
+  } catch (error) {
+    console.error('Create staff failed:', error.message);
+    if (authId) await svc.auth.admin.deleteUser(authId).catch(() => {});
+    return res.status(500).json({ error: 'Unable to create staff invitation' });
   }
 });
 
-// Reset password: generate new temp password, update Auth and flag must_change_password
-app.post('/admin-api/staff/:auth_id/reset', async (req, res) => {
+// Generate a one-time recovery link for an authenticated administrator to deliver securely.
+app.post('/admin-api/staff/:auth_id/reset', requireAdmin, async (req, res) => {
   try {
-    const { auth_id } = req.params;
-    if (!auth_id) return res.status(400).json({ error: 'auth_id required' });
+    const authId = String(req.params.auth_id || '');
+    if (!authId || authId === req.adminUser.id) {
+      return res.status(400).json({ error: 'A valid staff account is required' });
+    }
 
-    const tempPw = generateTempPassword();
-    const { error: updateErr } = await svc.auth.admin.updateUserById(auth_id, { password: tempPw });
-    if (updateErr) return res.status(500).json({ error: updateErr.message || updateErr });
+    const { data: employee, error: employeeError } = await svc
+      .from('employees')
+      .select('auth_id, email, role, status')
+      .eq('auth_id', authId)
+      .maybeSingle();
 
-    const { error: dbErr } = await svc.from('employees').update({ password_setup_required: true, updated_at: new Date().toISOString() }).eq('auth_id', auth_id);
-    if (dbErr) return res.status(500).json({ error: dbErr.message || dbErr });
+    if (employeeError || !employee || String(employee.role || '').toLowerCase() !== 'staff' || String(employee.status || '').toLowerCase() === 'deleted') {
+      return res.status(404).json({ error: 'Staff account not found' });
+    }
 
-    return res.json({ ok: true, tempPassword: tempPw });
-  } catch (err) {
-    console.error(err);
-    return res.status(500).json({ error: err.message || String(err) });
+    const redirectTo = process.env.STAFF_INVITE_REDIRECT_URL || (
+      process.env.FRONTEND_URL
+        ? `${process.env.FRONTEND_URL.replace(/\/$/, '')}/staff-set-password.html`
+        : undefined
+    );
+    const { data, error } = await svc.auth.admin.generateLink({
+      type: 'recovery',
+      email: employee.email,
+      options: redirectTo ? { redirectTo } : {}
+    });
+
+    if (error || !data?.properties?.action_link) {
+      return res.status(400).json({ error: error?.message || 'Unable to generate password recovery link' });
+    }
+
+    const { error: updateError } = await svc.from('employees')
+      .update({ password_setup_required: true, updated_at: new Date().toISOString() })
+      .eq('auth_id', authId);
+    if (updateError) return res.status(500).json({ error: 'Recovery link generated but staff record could not be updated' });
+
+    // The link is returned only to an authenticated active admin; it is not logged or exposed publicly.
+    return res.json({ ok: true, recovery_link: data.properties.action_link });
+  } catch (error) {
+    console.error('Staff password reset failed:', error.message);
+    return res.status(500).json({ error: 'Unable to generate password recovery link' });
   }
 });
 
-// Update status (suspend/reactivate/delete)
-app.patch('/admin-api/staff/:auth_id/status', async (req, res) => {
+// Update status. Only allow the explicit lifecycle values used by the staff portal.
+app.patch('/admin-api/staff/:auth_id/status', requireAdmin, async (req, res) => {
   try {
-    const { auth_id } = req.params;
-    const { status } = req.body;
-    if (!auth_id || !status) return res.status(400).json({ error: 'auth_id and status required' });
-    const { error } = await svc.from('employees').update({ status, updated_at: new Date().toISOString() }).eq('auth_id', auth_id);
-    if (error) return res.status(500).json({ error: error.message || error });
+    const authId = String(req.params.auth_id || '');
+    const status = String(req.body?.status || '').toLowerCase();
+    if (!authId || authId === req.adminUser.id) {
+      return res.status(400).json({ error: 'A valid staff account is required' });
+    }
+    if (!['active', 'suspended'].includes(status)) {
+      return res.status(400).json({ error: 'Status must be active or suspended. Use DELETE to remove a staff account.' });
+    }
+
+    const { data: target, error: lookupError } = await svc.from('employees')
+      .select('auth_id, role, status')
+      .eq('auth_id', authId)
+      .maybeSingle();
+    if (lookupError) {
+      console.error('Staff lookup failed:', lookupError.message);
+      return res.status(500).json({ error: 'Unable to verify staff account' });
+    }
+    if (!target || String(target.role || '').toLowerCase() !== 'staff') {
+      return res.status(404).json({ error: 'Staff account not found' });
+    }
+
+    const previousStatus = String(target.status || 'invited').toLowerCase();
+    if (previousStatus === 'deleted') {
+      return res.status(409).json({ error: 'Deleted staff accounts cannot be reactivated. Create a new invitation instead.' });
+    }
+    if (status === 'active' && previousStatus !== 'suspended') {
+      return res.status(409).json({ error: 'Only suspended staff accounts can be reactivated.' });
+    }
+    if (status === 'suspended' && previousStatus !== 'active') {
+      return res.status(409).json({ error: 'Only active staff accounts can be suspended.' });
+    }
+
+    const { error: authUpdateError } = await svc.auth.admin.updateUserById(authId, {
+      ban_duration: status === 'active' ? 'none' : '876000h'
+    });
+    if (authUpdateError) {
+      return res.status(500).json({ error: 'Unable to update staff login access' });
+    }
+
+    const { error: dbError } = await svc.from('employees')
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq('auth_id', authId);
+    if (dbError) {
+      await svc.auth.admin.updateUserById(authId, {
+        ban_duration: previousStatus === 'active' ? 'none' : '876000h'
+      }).catch(() => {});
+      return res.status(500).json({ error: 'Unable to update staff status' });
+    }
     return res.json({ ok: true });
-  } catch (err) {
-    console.error(err);
-    return res.status(500).json({ error: err.message || String(err) });
+  } catch (error) {
+    console.error('Staff status update failed:', error.message);
+    return res.status(500).json({ error: 'Unable to update staff status' });
   }
 });
 
 // Soft delete
-app.delete('/admin-api/staff/:auth_id', async (req, res) => {
+app.delete('/admin-api/staff/:auth_id', requireAdmin, async (req, res) => {
   try {
     const { auth_id } = req.params;
     const { hard } = req.query;
-    if (!auth_id) return res.status(400).json({ error: 'auth_id required' });
-    if (hard === 'true') {
-      // remove auth user and employee row
-      const { error: delAuthErr } = await svc.auth.admin.deleteUser(auth_id).catch(e => ({ error: e }));
-      const { error: delRowErr } = await svc.from('employees').delete().eq('auth_id', auth_id);
-      if (delAuthErr || delRowErr) return res.status(500).json({ error: delAuthErr || delRowErr });
-      return res.json({ ok: true });
+    if (!auth_id || auth_id === req.adminUser.id) return res.status(400).json({ error: 'A valid staff account is required' });
+    const { data: target, error: lookupError } = await svc.from('employees')
+      .select('auth_id, role, status')
+      .eq('auth_id', auth_id)
+      .maybeSingle();
+    if (lookupError) {
+      console.error('Staff delete lookup failed:', lookupError.message);
+      return res.status(500).json({ error: 'Unable to verify staff account' });
     }
-    const { error } = await svc.from('employees').update({ status: 'deleted', updated_at: new Date().toISOString() }).eq('auth_id', auth_id);
-    if (error) return res.status(500).json({ error: error.message || error });
+    if (!target || String(target.role || '').toLowerCase() !== 'staff') return res.status(404).json({ error: 'Staff account not found' });
+    if (String(target.status || '').toLowerCase() === 'deleted') {
+      return res.status(409).json({ error: 'Staff account is already removed' });
+    }
+    // Hard deletion is intentionally disabled: it can orphan related order/audit
+    // records and is not needed by the staff portal. Use the reversible soft delete.
+    if (hard === 'true') {
+      return res.status(400).json({ error: 'Permanent deletion is disabled. Use the standard remove action.' });
+    }
+    const previousStatus = String(target.status || 'invited').toLowerCase();
+    const { error: banError } = await svc.auth.admin.updateUserById(auth_id, {
+      ban_duration: '876000h'
+    });
+    if (banError) return res.status(500).json({ error: 'Unable to disable staff login access' });
+
+    const { error } = await svc.from('employees')
+      .update({ status: 'deleted', updated_at: new Date().toISOString() })
+      .eq('auth_id', auth_id);
+    if (error) {
+      console.error('Staff soft-delete failed:', error.message);
+      // Keep Auth access and the employee record consistent if the DB write fails.
+      await svc.auth.admin.updateUserById(auth_id, {
+        ban_duration: previousStatus === 'active' ? 'none' : '876000h'
+      }).catch(() => {});
+      return res.status(500).json({ error: 'Unable to delete staff account' });
+    }
     return res.json({ ok: true });
   } catch (err) {
     console.error(err);
-    return res.status(500).json({ error: err.message || String(err) });
+    return res.status(500).json({ error: 'Unable to delete staff account' });
   }
+});
+
+
+// ==========================================
+// WHATSAPP NOTIFICATION - ORDER READY
+// ==========================================
+
+app.post('/admin-api/notifications/order-ready', async (req, res) => {
+  try {
+    if (!twilioConfigured) {
+      return res.status(503).json({ error: 'WhatsApp notifications are not configured on the server' });
+    }
+
+    // 1. Verify staff authentication
+    const authHeader = req.headers.authorization;
+
+    const accessToken = authHeader?.startsWith('Bearer ')
+      ? authHeader.substring(7)
+      : null;
+
+    if (!accessToken) {
+      return res.status(401).json({
+        error: 'Authentication required'
+      });
+    }
+
+    const { data: authData, error: authError } =
+      await svc.auth.getUser(accessToken);
+
+    if (authError || !authData?.user) {
+      return res.status(401).json({
+        error: 'Invalid or expired authentication token'
+      });
+    }
+
+    // 2. Verify staff role
+    const { data: employee, error: employeeError } = await svc
+      .from('employees')
+      .select('auth_id, role, status')
+      .eq('auth_id', authData.user.id)
+      .maybeSingle();
+
+    if (
+      employeeError ||
+      !employee ||
+      !['staff', 'admin'].includes(String(employee.role || '').toLowerCase()) ||
+      String(employee.status || '').toLowerCase() !== 'active'
+    ) {
+      return res.status(403).json({
+        error: 'You are not authorised to send notifications'
+      });
+    }
+
+    // 3. Get order ID from staff dashboard
+    const { orderId } = req.body;
+
+    if (!orderId) {
+      return res.status(400).json({
+        error: 'orderId is required'
+      });
+    }
+
+    // 4. Retrieve order information from Supabase
+    const { data: order, error: orderError } = await svc
+      .from('orders')
+      .select(`
+        id,
+        order_number,
+        queue_number,
+        customer_name,
+        customer_phone,
+        status
+      `)
+      .eq('id', orderId)
+      .maybeSingle();
+
+    if (orderError || !order) {
+      return res.status(404).json({
+        error: 'Order not found'
+      });
+    }
+
+    // 5. Check order status
+    if (order.status !== 'ready') {
+      return res.status(400).json({
+        error: 'Order must be marked as ready first'
+      });
+    }
+
+    if (!order.customer_phone) {
+      return res.status(400).json({
+        error: 'Customer phone number is missing'
+      });
+    }
+
+    // 6. Format customer WhatsApp number
+  let whatsappTo;
+
+  try {
+    whatsappTo = formatMalaysianWhatsAppNumber(
+      order.customer_phone
+    );
+  } catch (phoneError) {
+    return res.status(400).json({
+      error: phoneError.message
+    });
+  }
+
+
+    // 7. Format queue number
+    const queueNumber = order.queue_number
+      ? `#${String(order.queue_number).padStart(3, '0')}`
+      : 'Not assigned';
+
+    // 8. Prevent duplicate notifications
+    const { error: logError } = await svc
+      .from('whatsapp_notification_logs')
+      .insert({
+        order_id: order.id,
+        notification_type: 'order_ready',
+        status: 'pending'
+      });
+
+    if (logError) {
+      if (logError.code === '23505') {
+        return res.status(409).json({
+          error: 'Notification already sent or attempted'
+        });
+      }
+
+      console.error('Notification log error:', logError);
+
+      return res.status(500).json({
+        error: 'Unable to record notification'
+      });
+    }
+
+    // 9. Prepare WhatsApp message
+    const customerName = order.customer_name || 'Customer';
+    const orderReference = order.order_number || order.id;
+
+    const message = `Hi ${customerName}! ☕
+
+Your order is ready for pickup!
+
+Queue Number: ${queueNumber}
+Order Reference: ${orderReference}
+
+Please collect your order at M Coffee.
+
+Thank you!`;
+
+    // 10. Send WhatsApp message using Twilio
+    try {
+      const twilioMessage = await sendWhatsAppMessage(whatsappTo, message);
+
+      // 11. Update notification log
+      const { error: updateLogError } = await svc
+        .from('whatsapp_notification_logs')
+        .update({
+          status: 'sent',
+          sent_at: new Date().toISOString()
+        })
+        .eq('order_id', order.id)
+        .eq('notification_type', 'order_ready');
+
+      if (updateLogError) {
+        console.error('Notification log update error:', updateLogError);
+      }
+
+      return res.json({
+        ok: true,
+        message: 'WhatsApp notification sent successfully',
+        sid: twilioMessage.sid,
+        queueNumber
+      });
+
+    } catch (twilioError) {
+      console.error('Twilio error:', twilioError);
+
+      // Remove failed pending record to allow retry
+      await svc
+        .from('whatsapp_notification_logs')
+        .delete()
+        .eq('order_id', order.id)
+        .eq('notification_type', 'order_ready')
+        .eq('status', 'pending');
+
+      return res.status(500).json({
+        error: 'Failed to send WhatsApp notification'
+      });
+    }
+
+  } catch (err) {
+    console.error('Order-ready notification error:', err);
+
+    return res.status(500).json({
+      error: err.message || String(err)
+    });
+  }
+});
+
+// Return safe, consistent errors for rejected origins and malformed requests.
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error?.message === 'Origin not allowed by CORS') {
+    return res.status(403).json({ error: 'Origin not allowed' });
+  }
+  if (error?.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Request body is too large' });
+  }
+  if (error instanceof SyntaxError && error.status === 400 && 'body' in error) {
+    return res.status(400).json({ error: 'Invalid JSON request body' });
+  }
+  console.error('Admin API request failed:', error?.message || 'Unknown error');
+  return res.status(500).json({ error: 'Internal server error' });
 });
 
 app.listen(PORT, () => console.log(`Admin API listening on port ${PORT}`));

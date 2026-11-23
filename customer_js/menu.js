@@ -30,6 +30,7 @@ let modalQty = 1;
 
 
 let selectedAddons = [];
+let currentMenuItemId = null;
 
 let hasTemperatureOption = true;
 
@@ -184,6 +185,15 @@ function getVisibleMenuItems() {
   });
 }
 
+function getDatabaseAddonPrice(addon) {
+  return Number(
+    addon?.priceCold
+    || addon?.priceHot
+    || addon?.priceBlended
+    || 0
+  );
+}
+
 function getItemPriceValues(item) {
   const prices = [
     toNumber(item.priceHot),
@@ -288,6 +298,7 @@ function buildDrinkCard(item) {
   return `
     <div
   class="drink-card${isAvailable ? '' : ' unavailable'}"
+  data-menu-id="${escapeHtml(item.id)}"
   ${getCardAvailabilityAttributes(item)}
 >
       <div class="drink-image-container">
@@ -650,6 +661,17 @@ window.openDrinkModal = function(event) {
     return;
   }
 
+  const selectedMenuItem = menuItems.find(
+    item => String(item.id) === String(card.dataset.menuId)
+  );
+
+  if (!selectedMenuItem || selectedMenuItem.available === false) {
+    alert('This menu item is no longer available. Please refresh the menu.');
+    return;
+  }
+
+  currentMenuItemId = selectedMenuItem.id;
+
   const btn =
     card.querySelector('.btn-icon');
 
@@ -1009,12 +1031,7 @@ function populateAddOnsContainer() {
         return false;
       }
 
-      const price =
-        addon.priceFixed
-        || addon.priceHot
-        || addon.priceCold
-        || addon.priceBlended
-        || 0;
+      const price = getDatabaseAddonPrice(addon);
 
       return price > 0;
     });
@@ -1023,12 +1040,7 @@ function populateAddOnsContainer() {
 
   nonMilkAddons.forEach(addon => {
 
-    const price =
-      addon.priceFixed
-      || addon.priceHot
-      || addon.priceCold
-      || addon.priceBlended
-      || 0;
+    const price = getDatabaseAddonPrice(addon);
 
     const priceDisplay =
       `(+RM ${price.toFixed(2)})`;
@@ -1111,12 +1123,7 @@ function populateMilkOptions() {
         return false;
       }
 
-      const price =
-        addon.priceFixed
-        || addon.priceHot
-        || addon.priceCold
-        || addon.priceBlended
-        || 0;
+      const price = getDatabaseAddonPrice(addon);
 
       return price > 0;
     });
@@ -1127,12 +1134,7 @@ function populateMilkOptions() {
 
     milkAddons.forEach(milk => {
 
-      let price =
-      milk.priceFixed
-      || milk.priceHot
-      || milk.priceCold
-      || milk.priceBlended
-      || 0;
+      let price = getDatabaseAddonPrice(milk);
 
     /* FRESH MILK IS FREE */
 
@@ -1550,9 +1552,61 @@ window.confirmAddToCart = function() {
       ? notesInput.value
       : '';
 
+  const selectedAddonRecords = selectedAddons.map(name =>
+    addOnItems.find(addon =>
+      String(addon.name || '').trim().toLowerCase() === String(name).trim().toLowerCase()
+    )
+  );
+
+  const selectedMilkRecord = selectedMilk
+    ? addOnItems.find(addon =>
+        String(addon.name || '').trim().toLowerCase() === String(selectedMilk).trim().toLowerCase()
+      )
+    : null;
+
+  if (!currentMenuItemId) {
+    alert('The selected drink could not be matched to the database menu. Please refresh the page and try again.');
+    return;
+  }
+
+  if (selectedAddons.some((name, index) => !selectedAddonRecords[index])) {
+    alert('One of the selected add-ons is no longer available. Please refresh the menu and try again.');
+    return;
+  }
+
+  if (selectedMilk && !selectedMilkRecord) {
+    alert('The selected milk option could not be matched to the database menu. Please refresh the menu and try again.');
+    return;
+  }
+
+  const selectedAddonRecordsIncludingMilk = [
+    ...(selectedMilkRecord ? [selectedMilkRecord] : []),
+    ...selectedAddonRecords
+  ];
+
+  const selectedAddonIds = selectedAddonRecordsIncludingMilk
+    .map(addon => addon.id)
+    .filter(Boolean);
+
+  const addonIdMap = Object.fromEntries(
+    selectedAddonRecordsIncludingMilk.map(addon => [addon.name, addon.id])
+  );
+
+  const addonPrices = Object.fromEntries(
+    selectedAddonRecords.map(addon => [
+      addon.name,
+      getDatabaseAddonPrice(addon)
+    ])
+  );
+
   const cartItem = {
 
     id: Date.now(),
+
+    menu_item_id: currentMenuItemId,
+    addon_ids: [...new Set(selectedAddonIds)],
+    addon_id_map: addonIdMap,
+    addon_prices: addonPrices,
 
     name: drinkName,
 
@@ -1752,7 +1806,7 @@ if (!parsed.fromEdit) {
     const menuId = card.dataset.menuId;
     const name = card.querySelector('.drink-name')?.innerText.trim();
 
-    if (menuId && String(menuId) === String(item.id)) {
+    if (menuId && String(menuId) === String(item.menu_item_id || '')) {
 
       matchedCard = card;
 

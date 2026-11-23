@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="customer_css/components.css">
   <link rel="stylesheet" href="customer_css/cart.css">
 
+
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
 </head>
 
@@ -46,24 +47,19 @@
 
   <!-- LEFT CONTENT -->
   <div class="cart-left">
-<!-- CART ITEMS -->
-<section class="cart-box">
 
-  <div class="order-header-row">
+    <!-- CART ITEMS -->
+    <section class="cart-box">
 
-    <h2 class="section-title">
-      <i class="ph ph-coffee"></i>
-      Your Order
-    </h2>
+      <div class="order-header-row"><h2 class="section-title">
+        <i class="ph ph-coffee"></i>
+        Your Order
+      </h2>
+      <div id="calorie-summary"></div></div>
 
-    <!-- CALORIE BUTTON -->
-    <div id="calorie-summary"></div>
+      <div id="cart-items"></div>
 
-  </div>
-
-  <div id="cart-items"></div>
-
-</section>
+    </section>
 
     <!-- CONTACT -->
     <section class="cart-box">
@@ -380,7 +376,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="admin-js/supabase-config.js"></script>
   <script src="customer_js/main.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script src="customer_js/cart.js"></script>
 
 </body>
