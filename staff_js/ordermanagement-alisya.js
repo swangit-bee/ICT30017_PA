@@ -1266,22 +1266,9 @@ async function updateOrderStatus(orderId, newStatus) {
       throw error;
     }
 
-    // Starting preparation must also create the authoritative ready timestamp.
-    // set_order_status changes status only; set_order_estimated_minutes sets
-    // estimated_minutes and estimated_ready_at using the database clock.
-    let preparationTimerError = null;
-    if (newStatus === 'preparing') {
-      const initialMinutes = getEstimatedMinutesFromOrder(order);
-      const { error: timerError } = await client.rpc('set_order_estimated_minutes', {
-        p_order_id: Number(orderId),
-        p_minutes: initialMinutes
-      });
-
-      if (timerError) {
-        preparationTimerError = timerError;
-        console.error('[Staff Orders] Status changed, but countdown setup failed:', timerError);
-      }
-    }
+    // The status RPC now starts the preparation countdown in the same
+    // database transaction as Queued -> Preparing. Do not call the timer RPC
+    // separately here, or the deadline would be reset in a second transaction.
 
     // 2. Send WhatsApp notification only when order is Ready
     if (newStatus === 'ready') {
@@ -1343,10 +1330,6 @@ async function updateOrderStatus(orderId, newStatus) {
     // 3. Close modal and refresh staff orders
     closeModal();
     await loadOrdersFromSupabase();
-
-    if (preparationTimerError) {
-      showError(`Order moved to Preparing, but its countdown could not start: ${preparationTimerError.message}. Please use Add Time to set the preparation time.`);
-    }
 
   } catch (error) {
     console.error('[Staff Orders] Error updating order:', error);
