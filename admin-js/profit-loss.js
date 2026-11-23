@@ -79,6 +79,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
  await window.supabaseAuthReady;
  if(!await requireActiveAdmin())return;
  document.getElementById('finance-refresh').addEventListener('click',loadFinanceReport);
+ const costFilter=document.getElementById('menu-cost-filter');
+ if(costFilter)costFilter.addEventListener('change',()=>{menuCostFilter=costFilter.value==='missing'?'missing':'all';renderMenuCosts();});
  document.getElementById('add-expense').addEventListener('click',()=>{document.getElementById('expense-form').reset();document.getElementById('expense-id').value='';document.getElementById('expense-modal-title').textContent='Add operating expense';document.getElementById('expense-date').value=financeRange().end;openExpenseModal(true);});
  ['close-expense','cancel-expense'].forEach(id=>document.getElementById(id).addEventListener('click',()=>openExpenseModal(false)));
  document.getElementById('expense-form').addEventListener('submit',async event=>{
