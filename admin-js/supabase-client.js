@@ -38,7 +38,7 @@ function readCachedStaffSession() {
   }
 }
 
-function cacheStaffSession(user, role) {
+function cacheStaffSession(user, role, employee = {}) {
   if (!user?.id) return;
 
   try {
@@ -46,7 +46,9 @@ function cacheStaffSession(user, role) {
       user: {
         id: user.id,
         email: user.email || '',
-        role: role || user.role || ''
+        role: role || user.role || '',
+        employeeId: employee.id || user.employeeId || null,
+        dashboardAccess: employee.dashboard_access === true
       }
     }));
   } catch (error) {
@@ -68,7 +70,9 @@ function hydrateCachedStaffSession() {
 
   window.currentUser = {
     ...cached.user,
-    role: cached.user.role || window.currentUser?.role || 'staff'
+    role: cached.user.role || window.currentUser?.role || 'staff',
+    employeeId: cached.user.employeeId || null,
+    dashboardAccess: cached.user.dashboardAccess === true
   };
   window.supabaseAuthenticated = true;
   return true;
@@ -132,7 +136,7 @@ async function fetchUserRole(userId) {
   try {
     const email=String(window.currentUser?.email||'').trim().toLowerCase();
     const {data,error}=await supabaseClient.from('employees')
-      .select('id,auth_id,email,role,status,name,password_setup_required')
+      .select('id,auth_id,email,role,status,name,password_setup_required,dashboard_access')
       .eq('auth_id',userId).maybeSingle();
     if(error)throw error;
     const profile=data;
@@ -144,7 +148,8 @@ async function fetchUserRole(userId) {
     window.currentUser.role=profile.role;
     window.currentUser.employeeId=profile.id;
     window.currentUser.name=profile.name;
-    cacheStaffSession(window.currentUser,profile.role);
+    window.currentUser.dashboardAccess=profile.dashboard_access===true;
+    cacheStaffSession(window.currentUser,profile.role,profile);
   } catch(error) {
     console.error('[Supabase] Error fetching active employee profile:',error.message);
     window.currentUser.role='public';
