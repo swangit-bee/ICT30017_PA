@@ -617,10 +617,17 @@ async function handleContactContinue() {
     }
 
     const orderItems = buildOrderItemsPayload();
+    // The RPC payload intentionally contains menu_item_id, quantity and options.
+    // Prices and item names are looked up and calculated securely by the database,
+    // so they are not expected in this transformed payload.
     if (!orderItems.length || orderItems.some(item =>
-      !item.name || !Number.isFinite(item.price) || item.price < 0 || item.quantity < 1
+      !item.menu_item_id
+      || !Number.isInteger(item.quantity)
+      || item.quantity < 1
+      || !item.options
+      || !Array.isArray(item.options.addon_ids)
     )) {
-      throw new Error('One or more cart items are invalid. Please review your cart.');
+      throw new Error('One or more cart items are invalid. Please remove and re-add the affected item from the live menu.');
     }
 
     const { data, error } = await client.rpc('create_customer_order', {
