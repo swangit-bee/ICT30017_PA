@@ -554,17 +554,36 @@ function getCustomerSupabaseClient() {
 }
 
 function buildOrderItemsPayload() {
-  return cart.map(item => ({
-    name: String(item.name || '').trim(),
-    price: Number(item.price),
-    quantity: Math.max(1, Number.parseInt(item.quantity, 10) || 1),
-    options: {
-      temperature: item.temperature || '',
-      milk: item.milk || '',
-      addons: Array.isArray(item.addons) ? item.addons : [],
-      notes: item.notes || ''
+  return cart.map(item => {
+    const selectedAddonNames = [
+      ...(Array.isArray(item.addons) ? item.addons : []),
+      ...(item.milk ? [item.milk] : [])
+    ];
+    const addonIds = selectedAddonNames.map(name => {
+      const match = (typeof addOnItems !== 'undefined' ? addOnItems : [])
+        .find(addon => String(addon.name || '').trim().toLowerCase() === String(name).trim().toLowerCase());
+      return match?.id ? String(match.id) : null;
+    });
+
+    if (!item.menu_item_id) {
+      throw new Error(`"${item.name || 'A cart item'}" is missing its menu database ID. Please remove it and add it again from the live menu.`);
     }
-  }));
+    if (addonIds.some(id => !id)) {
+      throw new Error(`An add-on selected for "${item.name}" is no longer available. Please edit the item and choose the add-ons again.`);
+    }
+
+    return {
+      menu_item_id: String(item.menu_item_id),
+      quantity: Math.max(1, Number.parseInt(item.quantity, 10) || 1),
+      options: {
+        temperature: String(item.temperature || '').toLowerCase(),
+        addon_ids: addonIds,
+        milk: item.milk || '',
+        addons: Array.isArray(item.addons) ? item.addons : [],
+        notes: item.notes || ''
+      }
+    };
+  });
 }
 
 async function handleContactContinue() {
@@ -616,7 +635,7 @@ async function handleContactContinue() {
         : (contact.phone.startsWith('+') ? contact.phone : '+60' + contact.phone),
       p_pickup_mode: selectedPickupMode,
       p_pickup_time: pickupTimestamp,
-      p_payment_method: 'ToyyibPay',
+      p_payment_method: 'fpx',
       p_payment_details: {
         provider: 'ToyyibPay',
         bank,
