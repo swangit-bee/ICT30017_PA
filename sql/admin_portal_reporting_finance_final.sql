@@ -593,6 +593,8 @@ begin
 end;
 $function$;
 
+drop function if exists public.get_staff_orders(integer,integer,text,text);
+
 create or replace function public.get_staff_orders(
   p_page integer default 1,
   p_page_size integer default 12,
@@ -724,6 +726,13 @@ begin
   );
 end;
 $function$;
+
+-- Restrict API execution to authenticated users and preserve the optimistic status contract.
+revoke all on function public.get_staff_orders(integer,integer,text,text,date,date) from public,anon;
+grant execute on function public.get_staff_orders(integer,integer,text,text,date,date) to authenticated;
+revoke all on function public.set_order_status(bigint,public.order_status,text) from public,anon,authenticated;
+revoke all on function public.set_order_status(bigint,public.order_status,text,public.order_status) from public,anon;
+grant execute on function public.set_order_status(bigint,public.order_status,text,public.order_status) to authenticated;
 
 commit;
 notify pgrst,'reload schema';
