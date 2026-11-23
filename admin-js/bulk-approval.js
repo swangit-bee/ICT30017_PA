@@ -182,7 +182,7 @@ async function confirmReject() {
   }
   const ref = pendingRejectId;
   try {
-    const { error } = await window.supabaseClient.rpc('review_bulk_order_request', {
+    const { error } = await window.supabaseClient.rpc('admin_review_bulk_order', {
       p_request_number: ref, p_decision: 'rejected', p_rejection_reason: reason
     });
     if (error) throw error;
