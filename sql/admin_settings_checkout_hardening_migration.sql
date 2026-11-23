@@ -337,7 +337,7 @@ begin
 
  return query select o.id,o.order_number,o.queue_number,o.tracking_token from public.orders o where o.id=v_order_id;
 end;
-$function$
+$function$;
 
 create or replace function public.get_dashboard_sales_goal_details()
 returns jsonb
