@@ -194,7 +194,7 @@ begin
     )
   ) grouped_customers;
 
-  select count(*)::integer, coalesce(sum(case when o.status = 'completed' then o.subtotal else 0 end), 0)::numeric(12,2)
+  select count(*)::integer, coalesce(sum(case when o.status = 'completed' and o.payment_status = 'paid' then o.subtotal else 0 end), 0)::numeric(12,2)
   into v_total_orders, v_total_revenue
   from public.orders o;
 
@@ -232,7 +232,7 @@ begin
           (array_agg(nullif(customer_email, '') order by created_at desc, id desc))[1] as email,
           (array_agg(nullif(customer_phone, '') order by created_at desc, id desc))[1] as phone,
           count(*)::integer as order_count,
-          coalesce(sum(case when status = 'completed' then subtotal else 0 end), 0)::numeric(12,2) as total_spent,
+          coalesce(sum(case when status = 'completed' and payment_status = 'paid' then subtotal else 0 end), 0)::numeric(12,2) as total_spent,
           max(created_at) as last_order_at
         from customer_groups
         group by customer_key
@@ -421,6 +421,7 @@ begin
       select sum(o.subtotal)
       from public.orders o
       where o.status = 'completed'
+        and o.payment_status = 'paid'
         and o.created_at >= p_start_date
         and o.created_at < p_end_date
     ), 0)::numeric(12,2),
@@ -428,6 +429,7 @@ begin
       select sum(o.subtotal)
       from public.orders o
       where o.status = 'completed'
+        and o.payment_status = 'paid'
         and o.created_at >= coalesce(p_previous_start_date, p_start_date - v_duration)
         and o.created_at < coalesce(p_previous_end_date, p_start_date)
     ), 0)::numeric(12,2)
