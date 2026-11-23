@@ -28,6 +28,24 @@ create index if not exists idx_orders_status_payment_created
 create index if not exists idx_orders_payment_bill_code
   on public.orders(toyyibpay_bill_code) where toyyibpay_bill_code is not null;
 
+-- Owner/Admin helper for order-only operations. Keep it non-callable by API roles.
+create or replace function public.is_order_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path=pg_catalog,public,auth
+as $function$
+  select exists(
+    select 1 from public.employees e
+    where (e.auth_id=auth.uid()
+      or lower(coalesce(e.email,''))=lower(coalesce(auth.jwt()->>'email',''))
+      or e.id::text=auth.uid()::text)
+      and lower(coalesce(e.role,'')) in ('admin','owner')
+      and lower(coalesce(e.status,'active')) in ('active','approved')
+  );
+$function$;
+
 drop function if exists public.get_staff_orders(integer,integer,text,text);
 create or replace function public.get_staff_orders(
   p_page integer default 1,
@@ -51,7 +69,7 @@ declare
   v_total integer;
   v_orders jsonb;
   v_counts jsonb;
-  v_is_admin boolean := public.is_admin();
+  v_is_admin boolean := public.is_order_admin();
   v_is_authorized_staff boolean;
 begin
   select exists(
@@ -171,7 +189,7 @@ as $function$
 declare
   v_previous public.order_status;
   v_payment_status text;
-  v_is_admin boolean := public.is_admin();
+  v_is_admin boolean := public.is_order_admin();
   v_staff_allowed boolean;
 begin
   select exists(
@@ -236,7 +254,7 @@ set search_path=pg_catalog,public,auth
 as $function$
 declare v_current public.order_status; v_previous public.order_status;
 begin
-  if not public.is_admin() then raise exception 'Only Owner/Admin can revert order status' using errcode='42501'; end if;
+  if not public.is_order_admin() then raise exception 'Only Owner/Admin can revert order status' using errcode='42501'; end if;
   select o.status into v_current from public.orders o where o.id=p_order_id for update;
   if not found then raise exception 'Order not found'; end if;
   if v_current is distinct from p_expected_current_status then
@@ -259,6 +277,67 @@ $function$;
 -- Disable legacy overloads that bypass dashboard_access and optimistic concurrency.
 revoke all on function public.get_staff_orders() from public,anon,authenticated;
 revoke all on function public.set_order_status(bigint,public.order_status,text) from public,anon,authenticated;
+create or replace function public.admin_reschedule_order(
+  p_order_id bigint,
+  p_pickup_time timestamptz,
+  p_note text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path=pg_catalog,public,auth
+as $function$
+declare
+  v_status public.order_status;
+  v_hours jsonb;
+  v_hours_row jsonb;
+  v_local timestamp;
+  v_max integer;
+  v_count integer;
+  v_day text;
+begin
+  if not public.is_order_admin() then
+    raise exception 'Administrator access required' using errcode='42501';
+  end if;
+  if p_pickup_time is null or p_pickup_time<=now() then
+    raise exception 'Choose a future pickup time';
+  end if;
+  v_local:=p_pickup_time at time zone 'Asia/Kuching';
+  if extract(minute from v_local)::integer % 30 <> 0 or extract(second from v_local) <> 0 then
+    raise exception 'Choose a 30-minute pickup slot';
+  end if;
+  select setting_value into v_hours from public.admin_settings where setting_key='hours';
+  v_day:=trim(to_char(v_local,'FMDay'));
+  select h into v_hours_row from jsonb_array_elements(coalesce(v_hours,'[]'::jsonb)) h
+  where h->>'day'=v_day limit 1;
+  if v_hours_row is null or coalesce((v_hours_row->>'open')::boolean,false)=false then
+    raise exception 'M Coffee is closed on the selected day';
+  end if;
+  if v_local::time < (v_hours_row->>'from')::time or v_local::time >= (v_hours_row->>'to')::time then
+    raise exception 'Pickup time is outside operating hours';
+  end if;
+  select greatest(coalesce((setting_value->>'maxPerSlot')::integer,10),1)
+  into v_max from public.admin_settings where setting_key='orders';
+  select count(*) into v_count from public.orders o
+  where o.id<>p_order_id and o.pickup_mode='schedule'
+    and o.status in ('queued','preparing','ready') and o.payment_status='paid'
+    and date_trunc('minute',o.pickup_time)=date_trunc('minute',p_pickup_time);
+  if v_count>=coalesce(v_max,10) then raise exception 'Selected pickup slot is full'; end if;
+  select status into v_status from public.orders where id=p_order_id for update;
+  if not found then raise exception 'Order not found'; end if;
+  if v_status in ('completed','cancelled') then
+    raise exception 'Completed or cancelled orders cannot be rescheduled';
+  end if;
+  update public.orders set pickup_mode='schedule',pickup_time=p_pickup_time,
+    updated_by=auth.uid(),updated_at=now() where id=p_order_id;
+  insert into public.order_status_history(order_id,status,note,changed_by)
+  values(p_order_id,v_status,coalesce(nullif(btrim(p_note),''),'Pickup time rescheduled'),auth.uid());
+end;
+$function$;
+
+revoke all on function public.is_order_admin() from public,anon,authenticated;
+revoke all on function public.admin_reschedule_order(bigint,timestamptz,text) from public,anon;
+grant execute on function public.admin_reschedule_order(bigint,timestamptz,text) to authenticated;
 revoke all on function public.get_staff_orders(integer,integer,text,text,date,date) from public,anon;
 grant execute on function public.get_staff_orders(integer,integer,text,text,date,date) to authenticated;
 revoke all on function public.set_order_status(bigint,public.order_status,text,public.order_status) from public,anon;
