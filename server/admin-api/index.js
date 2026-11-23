@@ -341,17 +341,64 @@ app.post('/admin-api/create-toyyibpay', async (req, res) => {
 // 3. ToyyibPay Callback (Webhook)
 app.post('/admin-api/toyyibpay-callback', async (req, res) => {
   try {
-    const { refno, status, billcode, order_id } = req.body;
-    
-    console.log('ToyyibPay Callback Received:', req.body);
+    const { refno, status, billcode, order_id } = req.body || {};
+    const requestNumber = String(order_id || refno || '').trim();
 
-    if (status === '1') {
-      console.log(`Payment Success for Order ${order_id}`);
+    console.log('ToyyibPay Callback Received:', {
+      refno, status, billcode, order_id
+    });
+
+    if (!requestNumber) {
+      return res.status(400).send('Missing order reference');
+    }
+
+    // ToyyibPay status "1" means successful payment. The update is idempotent:
+    // repeated success callbacks keep the order marked as paid.
+    if (String(status) === '1') {
+      const paidAt = new Date().toISOString();
+      const orderUpdate = {
+        payment_status: 'paid',
+        paid_at: paidAt,
+        payment_reference: refno ? String(refno) : null,
+        payment_bill_code: billcode ? String(billcode) : null,
+        payment_updated_at: paidAt
+      };
+
+      const { data: order, error: orderError } = await svc
+        .from('bulk_orders')
+        .update(orderUpdate)
+        .eq('request_number', requestNumber)
+        .select('id, request_number')
+        .maybeSingle();
+
+      if (orderError) throw orderError;
+      if (!order) {
+        console.warn('ToyyibPay callback order not found:', requestNumber);
+        return res.status(404).send('Order not found');
+      }
+
+      // Keep the payment ledger in sync when a real bill attempt exists.
+      let attemptQuery = svc
+        .from('bulk_payment_attempts')
+        .update({
+          status: 'paid',
+          gateway_reference: refno ? String(refno) : null,
+          gateway_payload: req.body || {},
+          paid_at: paidAt,
+          updated_at: paidAt
+        })
+        .eq('request_number', requestNumber);
+
+      if (billcode) attemptQuery = attemptQuery.eq('bill_code', String(billcode));
+      const { error: attemptError } = await attemptQuery;
+      if (attemptError) throw attemptError;
+
+      console.log(`Payment marked paid for bulk order ${requestNumber}`);
     }
 
     return res.status(200).send('OK');
   } catch (err) {
-    console.error('Callback Error:', err);
+    console.error('ToyyibPay Callback Error:', err);
     return res.status(500).send('Error');
   }
 });
