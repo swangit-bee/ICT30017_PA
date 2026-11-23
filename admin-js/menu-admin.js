@@ -11,6 +11,150 @@ let realtimeRenderTimeout = null;
 
 const CATEGORY_DISPLAY_ORDER = ['Coffee', 'Non-Coffee', 'Tea', 'Smoothies', 'Add On'];
 
+let menuCategories = [];
+const escapeCategoryHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[character]));
+
+async function loadMenuCategories() {
+  const { data, error } = await supabase.from('menu_categories')
+    .select('id,name,is_active,is_system,display_order')
+    .order('display_order', { ascending: true })
+    .order('name', { ascending: true });
+  if (error) throw error;
+  menuCategories = Array.isArray(data) ? data : [];
+  populateMenuCategorySelect();
+  renderCategoryManagerList();
+  return menuCategories;
+}
+
+function populateMenuCategorySelect() {
+  const select = document.getElementById('f-category');
+  if (!select) return;
+  const previous = select.value;
+  const active = menuCategories.filter(category => category.is_active !== false);
+  const names = active.length ? active.map(category => category.name) :
+    [...new Set(menuItems.map(item => item.category).filter(Boolean))];
+  select.innerHTML = '<option value="">Select category</option>' + names.map(name =>
+    '<option value="' + escapeCategoryHtml(name) + '">' +
+      escapeCategoryHtml(toCategoryLabel(name)) + '</option>'
+  ).join('');
+  if (names.includes(previous)) select.value = previous;
+}
+
+function setCategoryManagerMessage(message, isError = false) {
+  const element = document.getElementById('category-manager-message');
+  if (!element) return;
+  element.textContent = message || '';
+  element.style.color = isError ? 'var(--danger)' : 'var(--text-secondary)';
+}
+
+function renderCategoryManagerList() {
+  const container = document.getElementById('category-manager-list');
+  if (!container) return;
+  if (!menuCategories.length) {
+    container.innerHTML = '<div class="empty-state">No categories found.</div>';
+    return;
+  }
+  container.innerHTML = menuCategories.map(category => {
+    const count = menuItems.filter(item => item.category === category.name).length;
+    const active = category.is_active !== false;
+    const system = category.is_system === true;
+    const controls = system
+      ? '<span class="category-status system">Built-in</span>'
+      : '<button type="button" class="btn btn-secondary" data-category-action="rename" data-category-id="' + Number(category.id) + '">Rename</button>' +
+        '<button type="button" class="btn btn-secondary" data-category-action="toggle" data-category-id="' + Number(category.id) + '"' +
+        (active && count > 0 ? ' disabled title="Reassign menu items before deactivating"' : '') + '>' +
+        (active ? (count > 0 ? 'In use' : 'Deactivate') : 'Activate') + '</button>';
+    return '<div class="category-manager-row"><div><div class="category-manager-name">' +
+      escapeCategoryHtml(category.name) + '</div><div class="category-manager-meta">' +
+      count + ' menu item' + (count === 1 ? '' : 's') + '</div></div><div class="category-manager-actions">' +
+      '<span class="category-status ' + (active ? '' : 'inactive') + '">' + (active ? 'Active' : 'Inactive') +
+      '</span>' + controls + '</div></div>';
+  }).join('');
+}
+
+async function openCategoryManager() {
+  openModal('category-modal');
+  setCategoryManagerMessage('Loading categories…');
+  try {
+    await loadMenuCategories();
+    setCategoryManagerMessage('');
+  } catch (error) {
+    console.error('[Menu Categories] Load failed:', error);
+    setCategoryManagerMessage(error.message || 'Unable to load categories.', true);
+  }
+}
+
+async function createMenuCategory() {
+  const input = document.getElementById('new-category-name');
+  const name = String(input?.value || '').trim().replace(/\\s+/g, ' ');
+  if (!name) return setCategoryManagerMessage('Enter a category name first.', true);
+  if (menuCategories.some(category => category.name.toLowerCase() === name.toLowerCase())) {
+    return setCategoryManagerMessage('A category with this name already exists.', true);
+  }
+  const displayOrder = menuCategories.reduce((max, category) =>
+    Math.max(max, Number(category.display_order) || 0), 0) + 10;
+  try {
+    const { error } = await supabase.from('menu_categories').insert([{ name, display_order: displayOrder }]);
+    if (error) throw error;
+    input.value = '';
+    await loadMenuCategories();
+    setCategoryManagerMessage('Category added successfully.');
+    if (typeof showToast === 'function') showToast('Category added successfully.', 'success');
+  } catch (error) {
+    console.error('[Menu Categories] Create failed:', error);
+    setCategoryManagerMessage(error.message || 'Unable to add category.', true);
+  }
+}
+
+async function renameMenuCategory(id) {
+  const category = menuCategories.find(item => Number(item.id) === Number(id));
+  if (!category || category.is_system) return;
+  const requested = window.prompt('Enter the new category name:', category.name);
+  if (requested === null) return;
+  const name = requested.trim().replace(/\\s+/g, ' ');
+  if (!name) return setCategoryManagerMessage('Category name cannot be empty.', true);
+  if (menuCategories.some(item => Number(item.id) !== Number(id) && item.name.toLowerCase() === name.toLowerCase())) {
+    return setCategoryManagerMessage('A category with this name already exists.', true);
+  }
+  try {
+    const { error } = await supabase.from('menu_categories').update({ name }).eq('id', id);
+    if (error) throw error;
+    const { data, error: menuError } = await supabase.from('menu').select('*');
+    if (menuError) throw menuError;
+    menuItems = normalizeMenuCollection(data);
+    await loadMenuCategories();
+    renderCategoryFilters();
+    renderMenu();
+    setCategoryManagerMessage('Category renamed and linked menu items updated.');
+  } catch (error) {
+    console.error('[Menu Categories] Rename failed:', error);
+    setCategoryManagerMessage(error.message || 'Unable to rename category.', true);
+  }
+}
+
+async function toggleMenuCategoryStatus(id) {
+  const category = menuCategories.find(item => Number(item.id) === Number(id));
+  if (!category || category.is_system) return;
+  const itemCount = menuItems.filter(item => item.category === category.name).length;
+  if (category.is_active !== false && itemCount > 0) {
+    return setCategoryManagerMessage('Reassign all menu items before deactivating this category.', true);
+  }
+  try {
+    const { error } = await supabase.from('menu_categories')
+      .update({ is_active: category.is_active === false }).eq('id', id);
+    if (error) throw error;
+    await loadMenuCategories();
+    setCategoryManagerMessage(category.is_active === false ? 'Category activated.' : 'Category deactivated.');
+  } catch (error) {
+    console.error('[Menu Categories] Status update failed:', error);
+    setCategoryManagerMessage(error.message || 'Unable to update category status.', true);
+  }
+}
+
+
+
 function toCategoryLabel(category) {
   return category === 'Non-Coffee' ? 'Non Coffee' : category;
 }
@@ -155,6 +299,7 @@ function initializeMenu() {
       console.info(`[Menu] ✓ Menu loaded: ${menuItems.length} items`);
       renderCategoryFilters();
       renderMenu();
+      loadMenuCategories().catch(error => { console.error('[Menu Categories]', error); setCategoryManagerMessage(error.message, true); });
 
       // Watch for real-time changes AFTER initial load (debounced to prevent excessive re-renders)
       watchData('menu', (data) => {
@@ -166,6 +311,7 @@ function initializeMenu() {
         realtimeRenderTimeout = setTimeout(() => {
           renderCategoryFilters();
           renderMenu();
+          renderCategoryManagerList();
         }, 500);
       });
     });
