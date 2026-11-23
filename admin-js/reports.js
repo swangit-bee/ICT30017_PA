@@ -1,7 +1,7 @@
 // M Coffee Admin - Supabase-backed reports
 
 const REPORT_TIMEZONE = 'Asia/Kuching';
-let currentPeriod = 'daily';
+let currentPeriod = 'monthly';
 let reportData = null;
 let reportRequestId = 0;
 let rptChart;
@@ -173,7 +173,7 @@ function renderReports(range) {
   renderRevenueChart(reportData.trend || []);
   renderPeakBars(reportData.peak_hours || []);
   renderMonthlyComparison(reportData.comparison || []);
-  renderSalesByItem(reportData.top_items || []);
+  renderSalesByItem((reportData.top_items || []).slice(0, 10));
   renderOrderHistory(reportData.orders || []);
   renderPagination();
 }
@@ -233,6 +233,7 @@ function renderMonthlyComparison(comparison) {
 
 function renderSalesByItem(items) {
   const tbody = document.getElementById('sales-by-item-tbody');
+  items = (items || []).slice(0, 10);
   if (!items.length) { tbody.innerHTML = getEmptyMessage(5); return; }
   const totalRevenue = items.reduce((sum, item) => sum + Number(item.revenue || 0), 0);
   tbody.innerHTML = items.map((item, index) => {
@@ -336,6 +337,10 @@ function getExportFilterDescription() {
   return filters.length ? filters.join(' | ') : 'No order-detail search filters';
 }
 
+function getReportExportTimestamp() {
+  return new Intl.DateTimeFormat('en-MY', { timeZone: REPORT_TIMEZONE, dateStyle: 'medium', timeStyle: 'medium' }).format(new Date()) + ' (' + REPORT_TIMEZONE + ')';
+}
+
 function getReportOrderRows(orders) {
   return orders.map(order => [
     order.order_number || `#${order.id}`,
@@ -345,7 +350,10 @@ function getReportOrderRows(orders) {
     order.pickup_mode === 'schedule' ? 'Scheduled' : 'ASAP',
     Number(order.total || 0),
     formatDateTime(order.created_at),
-    getStatusLabel(order.status)
+    getStatusLabel(order.status),
+    getStatusLabel(order.payment_status || 'unknown'),
+    order.toyyibpay_bill_code || '',
+    order.payment_reference || ''
   ]);
 }
 
@@ -354,16 +362,18 @@ function getReportSummaryRows() {
   const range = getReportRange();
   return [
     ['Report period', document.getElementById('report-period-label').textContent],
+    ['Export generated', getReportExportTimestamp()],
+    ['Timezone', REPORT_TIMEZONE],
     ['Comparison period', range.error ? 'Unavailable' : `${range.previousStart} to ${addDays(range.previousEnd, -1)} (${REPORT_TIMEZONE})`],
-    ['Completed Order Value (not confirmed collected revenue)', Number(summary.total_revenue || 0)],
+    ['Paid & Completed Order Value (RM)', Number(summary.total_revenue || 0)],
     ['All Orders in Period', Number(summary.total_orders || 0)],
-    ['Completed Orders', Number(summary.completed_orders || 0)],
+    ['Paid & Completed Orders', Number(summary.completed_orders || 0)],
     ['Cancelled Orders', Number(summary.cancelled_orders || 0)],
     ['Average Completed Order Value', Number(summary.average_order_value || 0)],
     ['Top Item by Quantity', summary.top_item || '—'],
     [],
     ['Definitions'],
-    ['Completed Order Value', reportData.recognised_sales_definition || 'Completed orders.total only; payment collection and refunds are not tracked.'],
+    ['Revenue definition', reportData.recognised_sales_definition || 'Only status=completed and payment_status=paid orders are included; subtotal before tax.'],
     ['Order-detail filters', getExportFilterDescription()],
     ['Filter scope', 'Order-detail status and search filters apply only to the Order Details sheet/table. Aggregate metrics use the selected report period.']
   ];
@@ -388,7 +398,7 @@ async function exportExcel() {
     appendWorksheet(workbook, 'Product Performance', [
       ['Item', 'Quantity Sold', 'Completed Order Value (RM)', 'Share of Product Value'],
       ...(() => {
-        const products = reportData.top_items || [];
+        const products = (reportData.top_items || []).slice(0, 10);
         const totalProductValue = products.reduce((sum, product) => sum + Number(product.revenue || 0), 0);
         return products.map(item => [
           item.name,
@@ -399,10 +409,10 @@ async function exportExcel() {
       })()
     ]);
     appendWorksheet(workbook, 'Order Details', [
-      ['Order ID', 'Customer', 'Phone', 'Items', 'Type', 'Total (RM)', 'Date', 'Status'],
+      ['Order ID', 'Customer', 'Phone', 'Items', 'Type', 'Total (RM)', 'Date', 'Order Status', 'Payment Status', 'ToyyibPay Bill Code', 'Payment Reference'],
       ...getReportOrderRows(orders)
     ]);
-    window.XLSX.writeFile(workbook, `mcoffee_report_${currentPeriod}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    window.XLSX.writeFile(workbook, `mcoffee_report_${currentPeriod}_${getKuchingDateParts().year}-${getKuchingDateParts().month}-${getKuchingDateParts().day}.xlsx`);
     showToast('Excel report downloaded!', 'success');
   } catch (error) { showToast(`Unable to export Excel: ${error.message}`, 'error'); }
 }
@@ -418,15 +428,16 @@ async function exportPDF() {
     doc.text('M Coffee — Sales Report', 14, 12);
     doc.setFontSize(9);
     doc.text(`Period: ${document.getElementById('report-period-label').textContent}`, 14, 20);
-    doc.text(`Completed Order Value (not confirmed collected revenue): RM ${Number(summary.total_revenue || 0).toFixed(2)}`, 14, 28);
-    doc.text(`All orders: ${Number(summary.total_orders || 0)} | Completed: ${Number(summary.completed_orders || 0)} | Cancelled: ${Number(summary.cancelled_orders || 0)} | Avg completed value: RM ${Number(summary.average_order_value || 0).toFixed(2)}`, 14, 34);
+    doc.text(`Generated: ${getReportExportTimestamp()}`, 14, 25);
+    doc.text(`Paid & completed order value: RM ${Number(summary.total_revenue || 0).toFixed(2)}`, 14, 31);
+    doc.text(`All orders: ${Number(summary.total_orders || 0)} | Paid & completed: ${Number(summary.completed_orders || 0)} | Cancelled: ${Number(summary.cancelled_orders || 0)} | Avg: RM ${Number(summary.average_order_value || 0).toFixed(2)}`, 14, 36);
     doc.setFontSize(8);
-    doc.text(`Order-detail filters: ${getExportFilterDescription()}. Payment collection and refunds are not tracked.`, 14, 40);
+    doc.text(`Order-detail filters: ${getExportFilterDescription()}. Revenue includes paid + completed orders only.`, 14, 42);
     if (typeof doc.autoTable !== 'function') throw new Error('PDF table library is unavailable');
-    doc.autoTable({ startY: 46, head: [['Status', 'Order Count']], body: (reportData.status_breakdown || []).map(item => [getStatusLabel(item.status), Number(item.count || 0)]), styles: { fontSize: 8 }, theme: 'grid' });
-    doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Item', 'Qty', 'Completed Order Value']], body: (reportData.top_items || []).map(item => [item.name, Number(item.quantity || 0), `RM ${Number(item.revenue || 0).toFixed(2)}`]), styles: { fontSize: 8 }, theme: 'grid' });
-    doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Order ID', 'Customer', 'Items', 'Type', 'Total', 'Date', 'Status']], body: getReportOrderRows(orders).map(row => [row[0], row[1], row[3], row[4], `RM ${Number(row[5] || 0).toFixed(2)}`, row[6], row[7]]), styles: { fontSize: 8 }, theme: 'grid' });
-    doc.save(`mcoffee_report_${currentPeriod}_${new Date().toISOString().slice(0, 10)}.pdf`);
+    doc.autoTable({ startY: 48, head: [['Status', 'Order Count']], body: (reportData.status_breakdown || []).map(item => [getStatusLabel(item.status), Number(item.count || 0)]), styles: { fontSize: 8 }, theme: 'grid' });
+    doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Item', 'Qty', 'Completed Order Value']], body: (reportData.top_items || []).slice(0, 10).map(item => [item.name, Number(item.quantity || 0), `RM ${Number(item.revenue || 0).toFixed(2)}`]), styles: { fontSize: 8 }, theme: 'grid' });
+    doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Order ID', 'Customer', 'Items', 'Type', 'Total', 'Date', 'Order Status', 'Payment Status', 'ToyyibPay Bill', 'Payment Ref']], body: getReportOrderRows(orders).map(row => [row[0], row[1], row[3], row[4], `RM ${Number(row[5] || 0).toFixed(2)}`, row[6], row[7], row[8], row[9], row[10]]), styles: { fontSize: 8 }, theme: 'grid' });
+    doc.save(`mcoffee_report_${currentPeriod}_${getKuchingDateParts().year}-${getKuchingDateParts().month}-${getKuchingDateParts().day}.pdf`);
     showToast('PDF report downloaded!', 'success');
   } catch (error) { showToast(`Unable to export PDF: ${error.message}`, 'error'); }
 }
@@ -448,10 +459,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       Chart.defaults.borderColor = 'rgba(27,67,50,0.07)';
       Chart.defaults.font.family = "'Inter', sans-serif";
     }
-    const initial = getPeriodDates('daily');
+    const initial = getPeriodDates('monthly');
     document.getElementById('report-start-date').value = initial.start;
     document.getElementById('report-end-date').value = addDays(initial.end, -1);
-    setPeriod('daily');
+    setPeriod('monthly');
     subscribeToReportChanges();
   } catch (error) {
     document.body.classList.remove('reports-auth-pending');

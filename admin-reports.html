@@ -102,9 +102,9 @@
               <div class="report-period-controls">
                 <div class="report-period-heading">
                   <div class="tab-nav">
-                    <button class="tab-btn active" data-period="daily" onclick="setPeriod('daily')">Daily</button>
+                    <button class="tab-btn" data-period="daily" onclick="setPeriod('daily')">Daily</button>
                     <button class="tab-btn" data-period="weekly" onclick="setPeriod('weekly')">Weekly</button>
-                    <button class="tab-btn" data-period="monthly" onclick="setPeriod('monthly')">Monthly</button>
+                    <button class="tab-btn active" data-period="monthly" onclick="setPeriod('monthly')">Monthly</button>
                   </div>
                   <span class="report-period-label">Report period</span>
                 </div>
@@ -212,7 +212,7 @@
         </div>
         <div class="table-wrapper" style="border:none;">
           <table class="data-table" id="order-history-table">
-            <thead><tr><th>Order ID</th><th>Customer</th><th>Phone</th><th>Items</th><th>Type</th><th>Total</th><th>Date</th><th>Status</th></tr></thead>
+            <thead><tr><th>Order ID</th><th>Customer</th><th>Phone</th><th>Items</th><th>Type</th><th>Total</th><th>Date</th><th>Order Status</th><th>Payment Status</th><th>ToyyibPay Bill Code</th><th>Payment Reference</th></tr></thead>
             <tbody id="order-history-tbody"></tbody>
           </table>
         </div>
