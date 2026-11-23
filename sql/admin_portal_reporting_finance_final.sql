@@ -740,9 +740,9 @@ begin
     'queued',count(*) filter(where o.status='queued' and o.payment_status='paid'),
     'preparing',count(*) filter(where o.status='preparing' and o.payment_status='paid'),
     'ready',count(*) filter(where o.status='ready' and o.payment_status='paid'),
-    'completed',count(*) filter(where o.status='completed' and o.payment_status='paid'
+    'completed',count(*) filter(where v_is_admin and o.status='completed' and o.payment_status='paid'
       and (v_start is null or o.created_at>=v_start) and (v_end is null or o.created_at<v_end)),
-    'cancelled',count(*) filter(where o.status='cancelled' and o.payment_status='paid'
+    'cancelled',count(*) filter(where v_is_admin and o.status='cancelled' and o.payment_status='paid'
       and (v_start is null or o.created_at>=v_start) and (v_end is null or o.created_at<v_end))
   ) into v_counts from public.orders o;
 
