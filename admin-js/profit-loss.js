@@ -1,4 +1,4 @@
-const FINANCE_CATEGORIES=['Utilities','Rent','Staff Wages','Marketing','Maintenance','Other'];
+const FINANCE_CATEGORIES=['Utilities','Rent','Staff Wages','Packaging','Marketing','Maintenance','Other'];
 let menuCostRows=[];
 let menuCostFilter='all';
 const financeClient=()=>window.supabaseClient||window.supabase;
@@ -6,13 +6,15 @@ const rm=value=>'RM '+Number(value||0).toLocaleString('en-MY',{minimumFractionDi
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kuchingToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kuching',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 function financeRange(){return {start:document.getElementById('finance-start').value,end:document.getElementById('finance-end').value};}
+function validateFinanceRange(){const {start,end}=financeRange();if(!start||!end||start>end)throw new Error('Choose a valid start and end date.');if(end>kuchingToday())throw new Error('Future dates are not available for financial reports.');return {start,end};}
 function financeError(message){const el=document.getElementById('finance-error');el.textContent=message;el.hidden=!message;}
 async function financeRpc(name,args={}){const client=financeClient();if(!client)throw new Error('Supabase client is unavailable.');const {data,error}=await client.rpc(name,args);if(error){console.error('[P&L] RPC failed:',{name,args,code:error.code,message:error.message,details:error.details,hint:error.hint});if(error.code==='PGRST202')throw new Error('The Supabase API schema cache cannot find '+name+'. Apply sql/estimated_profit_loss_phase2_migration.sql in the Supabase SQL Editor, then run NOTIFY pgrst, \'reload schema\';. Original error: '+error.message);throw error;}return data;}
 async function loadFinanceReport(){
   financeError('');
-  const {start,end}=financeRange();
-  if(!start||!end||start>end){financeError('Choose a valid date range.');return;}
+  let range;
   try{
+    range=validateFinanceRange();
+    const {start,end}=range;
     const [report,expenses,breakdown]=await Promise.all([
       financeRpc('finance_get_report',{p_start:start,p_end:end}),
       financeRpc('finance_list_expenses',{p_start:start,p_end:end}),
@@ -73,6 +75,7 @@ function openExpenseModal(open){const modal=document.getElementById('expense-mod
 document.addEventListener('DOMContentLoaded',async()=>{
  createSidebar('profit-loss');if(typeof setHeaderDate==='function')setHeaderDate();
  const today=kuchingToday();document.getElementById('finance-start').value=today.slice(0,8)+'01';document.getElementById('finance-end').value=today;
+ document.getElementById('finance-start').max=today;document.getElementById('finance-end').max=today;document.getElementById('expense-date').max=today;
  await window.supabaseAuthReady;
  if(!await requireActiveAdmin())return;
  document.getElementById('finance-refresh').addEventListener('click',loadFinanceReport);
