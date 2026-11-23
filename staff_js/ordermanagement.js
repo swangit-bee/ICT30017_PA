@@ -41,7 +41,7 @@ function getSupabaseClient() {
 function showToast(message) {
   const toast = document.createElement('div');
   toast.className = 'toast-notification';
-  toast.innerHTML = message;
+  toast.textContent = String(message ?? '');
   document.body.appendChild(toast);
   setTimeout(() => toast.remove(), 3000);
 }
@@ -82,16 +82,24 @@ function formatOrderTime(value) {
   return `${diffMinutes} mins ago`;
 }
 
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
 function formatItemModifiers(options) {
   const parts = [];
   const data = options || {};
-
   if (data.temperature) parts.push(data.temperature);
   if (data.milk) parts.push(data.milk);
   if (Array.isArray(data.addons) && data.addons.length) parts.push(data.addons.join(', '));
   if (data.notes) parts.push(data.notes);
-
-  return parts.join(' • ') || 'No modifiers';
+  return parts.map(escapeHtml).join(' • ') || 'No modifiers';
 }
 
 function normalizeOrderRow(order, itemsByOrderId) {
@@ -99,7 +107,7 @@ function normalizeOrderRow(order, itemsByOrderId) {
   return {
     ...order,
     items,
-    queueTime: order.queue_time ?? 0,
+    queueTime: Number(order.estimated_minutes ?? 5),
     scheduledTime: order.pickup_time,
     isScheduled: isScheduledOrder(order),
     time: formatOrderTime(order.created_at)
@@ -143,11 +151,11 @@ function statusBadgeClass(status) {
 }
 
 function safeEmail(value) {
-  return String(value || '').trim() || '-';
+  return escapeHtml(String(value || '').trim() || '-');
 }
 
 function safeText(value) {
-  return String(value || '').trim() || '-';
+  return escapeHtml(String(value || '').trim() || '-');
 }
 
 function roleIsAllowed() {
@@ -240,7 +248,7 @@ async function loadOrdersFromSupabase() {
   const [ordersResult, itemsResult] = await Promise.all([
     client
       .from('orders')
-      .select('id, order_number, customer_name, customer_email, customer_phone, subtotal, tax, total, pickup_mode, pickup_time, status, created_at, updated_at, queue_number')
+      .select('id, order_number, customer_name, customer_email, customer_phone, subtotal, tax, total, pickup_mode, pickup_time, status, created_at, updated_at, queue_number, estimated_minutes')
       .order('created_at', { ascending: false }),
     client
       .from('order_items')
@@ -370,17 +378,22 @@ async function updateQueueTime(orderId, newTime) {
   if (!client) return;
 
   try {
+    const minutes = Number(newTime);
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 240) {
+      throw new Error('Estimated preparation time must be between 1 and 240 minutes.');
+    }
+
     const { error } = await client
       .from('orders')
-      .update({ queue_number: newTime, updated_at: new Date().toISOString() })
+      .update({ estimated_minutes: minutes, updated_at: new Date().toISOString() })
       .eq('id', Number(orderId));
 
     if (error) throw error;
 
     await loadOrdersFromSupabase();
   } catch (error) {
-    console.error('[Staff Orders] Error updating queue time:', error);
-    showToast(`Error updating wait time: ${error.message}`);
+    console.error('[Staff Orders] Error updating estimated preparation time:', error);
+    showToast(`Error updating estimated time: ${error.message}`);
   }
 }
 
@@ -389,7 +402,7 @@ function increaseTime() {
     currentQueueTime++;
     if (modalQueueTimeSpan) modalQueueTimeSpan.innerText = currentQueueTime;
     updateQueueTime(currentOrderId, currentQueueTime);
-    showToast(`Wait time increased to ${currentQueueTime} min${currentQueueTime !== 1 ? 's' : ''}`);
+    showToast(`Estimated preparation time increased to ${currentQueueTime} min${currentQueueTime !== 1 ? 's' : ''}`);
   }
 }
 
@@ -398,9 +411,9 @@ function decreaseTime() {
     currentQueueTime--;
     if (modalQueueTimeSpan) modalQueueTimeSpan.innerText = currentQueueTime;
     updateQueueTime(currentOrderId, currentQueueTime);
-    showToast(`Wait time decreased to ${currentQueueTime} min${currentQueueTime !== 1 ? 's' : ''}`);
+    showToast(`Estimated preparation time decreased to ${currentQueueTime} min${currentQueueTime !== 1 ? 's' : ''}`);
   } else if (currentQueueTime === 0) {
-    showToast('Wait time cannot be negative');
+    showToast('Estimated preparation time cannot be negative');
   }
 }
 
@@ -595,6 +608,11 @@ function renderAll() {
 // ========== INITIALIZATION ==========
 async function initializeOrderManagement() {
   await hydrateCurrentUser();
+
+  if (!window.currentUser?.id) {
+    window.location.replace('admin-login.html');
+    return;
+  }
 
   if (!roleIsAllowed()) {
     setUnauthorizedState();
