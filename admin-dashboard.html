@@ -12,8 +12,13 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    .dashboard-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:24px; }
-    .dashboard-select { padding:7px 10px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface-2); color:var(--text-primary); }
+    .dashboard-controls { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:24px; }
+    .reporting-period { display:inline-flex; align-items:center; gap:4px; padding:6px; border:1px solid var(--border); border-radius:20px; background:var(--surface); box-shadow:var(--shadow-sm); }
+    .reporting-period-btn { min-width:112px; padding:12px 22px; border:0; border-radius:14px; background:transparent; color:var(--text-secondary); font:inherit; font-weight:600; cursor:pointer; transition:background .18s ease,color .18s ease,box-shadow .18s ease; }
+    .reporting-period-btn:hover { background:var(--surface-2); color:var(--green-accent); }
+    .reporting-period-btn.active { background:linear-gradient(110deg,var(--green-dark),var(--green-accent)); color:#fff; box-shadow:var(--shadow-green); }
+    .reporting-period-btn:focus-visible { outline:3px solid var(--border-focus); outline-offset:2px; }
+    @media(max-width:560px){.dashboard-controls{align-items:stretch}.reporting-period{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.reporting-period-btn{min-width:0;padding:11px 8px}.dashboard-controls #dashboard-refresh{align-self:flex-end}}
     .kpi-grid { grid-template-columns:repeat(5, minmax(0, 1fr)); margin-bottom:24px; }
     .quick-actions { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin-bottom:24px; }
     .quick-actions .btn { justify-content:center; }
@@ -58,13 +63,12 @@
     </header>
     <div class="page-body">
       <div class="dashboard-controls fade-in-1">
-        <label for="dashboard-period" style="font-size:.8rem;color:var(--text-muted);">Reporting period</label>
-        <select id="dashboard-period" class="dashboard-select">
-          <option value="today">Today</option>
-          <option value="yesterday">Yesterday</option>
-          <option value="last7">Last 7 Days</option>
-          <option value="last30">Last 30 Days</option>
-        </select>
+        <span class="dashboard-control-label" style="font-size:.8rem;color:var(--text-muted);">Reporting period</span>
+        <div class="reporting-period" id="dashboard-period" role="group" aria-label="Reporting period">
+          <button type="button" class="reporting-period-btn active" data-period="daily" aria-pressed="true">Daily</button>
+          <button type="button" class="reporting-period-btn" data-period="weekly" aria-pressed="false">Weekly</button>
+          <button type="button" class="reporting-period-btn" data-period="monthly" aria-pressed="false">Monthly</button>
+        </div>
         <button id="dashboard-refresh" class="btn btn-ghost btn-sm" type="button"><i class="fas fa-refresh"></i> Refresh</button>
       </div>
 
