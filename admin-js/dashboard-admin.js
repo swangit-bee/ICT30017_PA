@@ -141,7 +141,7 @@ function updateKpiLabels() {
   const suffix = selectedReportingPeriod === 'today' ? 'Today' : '(' + getReportingPeriodLabel() + ')';
   const labels = {
     'kpi-revenue-label': 'Completed Sales ' + suffix,
-    'kpi-orders-label': 'Completed Orders ' + suffix,
+    'kpi-orders-label': 'Total Orders ' + suffix,
     'kpi-customers-label': 'Customers ' + suffix
   };
   Object.entries(labels).forEach(([id, label]) => {
@@ -378,7 +378,7 @@ function renderDashboard() {
   updateKpiLabels();
   document.getElementById('kpi-revenue').textContent = formatDashboardMoney(summary.total_revenue);
   const completedOrders = Number(summary.completed_orders || 0);
-  document.getElementById('kpi-orders').textContent = String(completedOrders);
+  document.getElementById('kpi-orders').textContent = String(Number(summary.total_orders || 0));
   document.getElementById('kpi-customers').textContent = dashboardReport.customer_count === null ? '—' : String(dashboardReport.customer_count);
   document.getElementById('kpi-aov').textContent = formatDashboardMoney(completedOrders > 0 ? Number(summary.total_revenue || 0) / completedOrders : 0);
   renderComparison(comparison);
@@ -875,7 +875,7 @@ async function initializeDashboard() {
 
       const employee = await requireDashboardAccess();
       if (!employee) return;
-      dashboardAuthorizedUserId = user.id;
+      dashboardAuthorizedUserId = window.currentUser?.id || employee.auth_id || null;
 
       Chart.defaults.color = '#7A9E8A';
       Chart.defaults.borderColor = 'rgba(27,67,50,0.07)';
