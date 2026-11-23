@@ -1380,3 +1380,41 @@ mark {
 
     color: #8A9A8A;
 }
+
+/* Live preparation countdown */
+.order-preparation-countdown {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #eef4e9;
+    color: #315b37;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.order-preparation-countdown span,
+.modal-countdown-display {
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.modal-countdown-display {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 11px;
+    border-radius: 20px;
+    background: #e5eee1;
+    color: #315b37;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.order-preparation-countdown .is-time-up,
+.modal-countdown-display.is-time-up {
+    color: #b42318;
+    background: #fee4e2;
+}
