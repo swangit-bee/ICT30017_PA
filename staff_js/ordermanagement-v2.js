@@ -1163,11 +1163,26 @@ async function updateOrderStatus(orderId, newStatus) {
   }
 
   try {
-    // 1. Update order status in Supabase
+    // The live RPC requires the status currently shown on the staff dashboard.
+    // This prevents an outdated dashboard from overwriting a newer order status.
+    const order = [...activeOrders, ...scheduledOrders]
+      .find(item => String(item.id) === String(orderId));
+
+    if (!order) {
+      throw new Error('Order not found in the current staff order list. Please refresh and try again.');
+    }
+
+    const expectedCurrentStatus = String(order.status || '').toLowerCase();
+    if (!expectedCurrentStatus) {
+      throw new Error('The current order status is unavailable. Please refresh and try again.');
+    }
+
+    // 1. Update order status using the four-parameter, status-checked RPC.
     const { error } = await client.rpc('set_order_status', {
       p_order_id: orderId,
       p_status: newStatus,
-      p_note: `Updated by staff to ${newStatus}`
+      p_note: `Updated by staff to ${newStatus}`,
+      p_expected_current_status: expectedCurrentStatus
     });
 
     if (error) {
