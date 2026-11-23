@@ -288,6 +288,7 @@ function buildDrinkCard(item) {
   return `
     <div
   class="drink-card${isAvailable ? '' : ' unavailable'}"
+  data-menu-id="${escapeHtml(item.id)}"
   ${getCardAvailabilityAttributes(item)}
 >
       <div class="drink-image-container">
@@ -649,6 +650,30 @@ window.openDrinkModal = function(event) {
   if (card.dataset.available === 'false') {
     return;
   }
+
+  // Resolve the clicked card to its authoritative Supabase menu record.
+  // Dynamic cards use data-menu-id; static fallback cards use their displayed name.
+  const cardMenuId = card.dataset.menuId;
+  const cardName = card.querySelector('.drink-name')?.innerText?.trim().toLowerCase() || '';
+
+  const selectedMenuItem = menuItems.find(item =>
+    (cardMenuId && String(item.id) === String(cardMenuId))
+    || (!cardMenuId && String(item.name || '').trim().toLowerCase() === cardName)
+  );
+
+  if (!selectedMenuItem) {
+    alert(menuItems.length
+      ? 'This menu item could not be matched. Please refresh the menu.'
+      : 'The menu is still loading. Please wait a moment and try again.');
+    return;
+  }
+
+  if (selectedMenuItem.available === false) {
+    alert('This menu item is no longer available. Please refresh the menu.');
+    return;
+  }
+
+  currentMenuItemId = selectedMenuItem.id;
 
   const btn =
     card.querySelector('.btn-icon');
