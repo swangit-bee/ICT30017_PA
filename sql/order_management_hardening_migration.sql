@@ -127,6 +127,8 @@ begin
       or lower(coalesce(o.payment_reference,'')) like '%'||v_search||'%'
       or lower(coalesce(o.payment_details->>'billCode','')) like '%'||v_search||'%'
       or lower(coalesce(o.payment_details->>'bill_code','')) like '%'||v_search||'%'
+      or lower(coalesce(o.payment_details->>'BillCode','')) like '%'||v_search||'%'
+      or lower(coalesce(o.payment_details->>'billcode','')) like '%'||v_search||'%'
       or exists(select 1 from public.order_items si where si.order_id=o.id and lower(coalesce(si.name,'')) like '%'||v_search||'%')
     );
 
@@ -162,6 +164,8 @@ begin
         or lower(coalesce(o.payment_reference,'')) like '%'||v_search||'%'
         or lower(coalesce(o.payment_details->>'billCode','')) like '%'||v_search||'%'
         or lower(coalesce(o.payment_details->>'bill_code','')) like '%'||v_search||'%'
+      or lower(coalesce(o.payment_details->>'BillCode','')) like '%'||v_search||'%'
+      or lower(coalesce(o.payment_details->>'billcode','')) like '%'||v_search||'%'
         or exists(select 1 from public.order_items si where si.order_id=o.id and lower(coalesce(si.name,'')) like '%'||v_search||'%')
       )
     order by o.created_at desc limit v_page_size offset (v_page-1)*v_page_size
