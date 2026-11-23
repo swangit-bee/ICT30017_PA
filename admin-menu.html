@@ -11,7 +11,19 @@
   <link rel="stylesheet" href="admin-css/component-admin.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <style>
-    .menu-status-pills{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.status-pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text-secondary);font-size:.8rem;font-weight:650;cursor:pointer}.status-pill strong{min-width:22px;text-align:center;padding:2px 6px;border-radius:999px;background:var(--surface-2);font-size:.72rem}.status-pill.active{border-color:var(--border-bright);background:var(--green-pale);color:var(--green-accent)}.variant-stock-row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2)}.variant-stock{display:inline-flex;align-items:center;gap:4px;font-size:.7rem;color:var(--text-secondary)}.variant-stock input{accent-color:var(--green-accent)}.image-upload-status{font-size:.75rem;color:var(--text-muted);margin-top:5px}#image-upload-progress{width:100%;height:7px;margin-top:7px;accent-color:var(--green-accent)}.menu-card .menu-price-stack{display:flex;flex-wrap:wrap;gap:6px}.menu-card .menu-price-line{font-size:.75rem;border:1px solid var(--border);border-radius:999px;padding:4px 8px;background:var(--surface-2)}[hidden]{display:none!important}
+    .menu-status-pills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0 0 20px}
+    .menu-status-card{width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit}
+    .menu-status-card .kpi-label{display:block}
+    .menu-status-card.active{border-color:var(--green-accent);box-shadow:0 0 0 2px rgba(45,106,79,.12),var(--shadow-green)}
+    .menu-status-card:focus-visible{outline:3px solid var(--border-focus);outline-offset:3px}
+    .menu-status-card .kpi-value{margin-bottom:5px}
+    @media(max-width:1000px){.menu-status-pills{grid-template-columns:repeat(2,minmax(0,1fr));}}
+    @media(max-width:520px){.menu-status-pills{grid-template-columns:1fr;}}
+    .menu-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);margin-bottom:12px}
+    .menu-toolbar .search-wrap{flex:1 1 280px;min-width:220px}
+    .menu-toolbar .search-input{width:100%}
+    .menu-category-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+    .menu-category-row .category-filter{width:100%;}.variant-stock-row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2)}.variant-stock{display:inline-flex;align-items:center;gap:4px;font-size:.7rem;color:var(--text-secondary)}.variant-stock input{accent-color:var(--green-accent)}.image-upload-status{font-size:.75rem;color:var(--text-muted);margin-top:5px}#image-upload-progress{width:100%;height:7px;margin-top:7px;accent-color:var(--green-accent)}.menu-card .menu-price-stack{display:flex;flex-wrap:wrap;gap:6px}.menu-card .menu-price-line{font-size:.75rem;border:1px solid var(--border);border-radius:999px;padding:4px 8px;background:var(--surface-2)}[hidden]{display:none!important}
     .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; align-items: stretch; }
     .menu-card {
       background: var(--surface);
@@ -111,17 +123,20 @@
 
       <div class="menu-status-pills fade-in-1" id="menu-status-pills" aria-label="Menu status filters"></div>
 
-      <!-- Toolbar -->
-      <div class="filter-row fade-in-1">
+      <!-- Search and primary action -->
+      <div class="menu-toolbar fade-in-1">
         <div class="search-wrap">
           <i class="fas fa-search"></i>
-          <input type="text" class="search-input" id="menu-search" placeholder="Search menu..." oninput="filterMenu()" />
+          <input type="text" class="search-input" id="menu-search" placeholder="Search menu items..." oninput="filterMenu()" />
         </div>
-        <div class="category-filter" id="category-filter"></div>
-        <span id="menu-count" style="margin-left:auto;"></span>
+        <span id="menu-count" style="white-space:nowrap;"></span>
         <button class="btn btn-primary" data-admin-only onclick="openAddModal()">
           <i class="fas fa-plus"></i> Add Item
         </button>
+      </div>
+      <!-- Category filters -->
+      <div class="menu-category-row fade-in-1">
+        <div class="category-filter" id="category-filter"></div>
       </div>
 
       <!-- Menu Grid -->
