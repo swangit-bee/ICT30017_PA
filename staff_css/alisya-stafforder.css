@@ -380,6 +380,15 @@
     background: var(--primary-dark);
 }
 
+.modal-time-control button:disabled,
+.modal-time-control button:disabled:hover {
+    opacity: 0.42 !important;
+    cursor: not-allowed;
+    transform: none;
+    filter: grayscale(0.2);
+    background: var(--primary-sage);
+}
+
 .modal-time-control span {
     font-size: 16px;
     font-weight: 600;
