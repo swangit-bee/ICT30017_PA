@@ -52,8 +52,8 @@ create or replace function public.get_staff_orders(
   p_page_size integer default 12,
   p_search text default null,
   p_status text default null,
-  p_date_from date default current_date,
-  p_date_to date default current_date
+  p_date_from date default null,
+  p_date_to date default null
 )
 returns jsonb
 language plpgsql
