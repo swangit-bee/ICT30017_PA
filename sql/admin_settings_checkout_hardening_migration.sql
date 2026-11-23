@@ -99,6 +99,7 @@ begin
    v_slot_timestamp:=(p_date+v_slot) at time zone 'Asia/Kuching';
    select count(*) into v_count from public.orders o
    where o.pickup_mode='schedule' and o.status in ('queued','preparing','ready')
+     and o.payment_status in ('pending','paid')
      and date_trunc('minute',o.pickup_time)=date_trunc('minute',v_slot_timestamp);
    if v_slot_timestamp>=now()+make_interval(mins=>v_min_lead) and v_count<v_max then
      v_slots:=v_slots||jsonb_build_array(jsonb_build_object('time',to_char(v_slot,'HH24:MI'),'remaining',v_max-v_count));
@@ -240,6 +241,7 @@ begin
    perform pg_advisory_xact_lock(hashtextextended('mcoffee-pickup:'||date_trunc('minute',p_pickup_time)::text,0));
    select count(*) into v_slot_count from public.orders o
    where o.pickup_mode='schedule' and o.status in ('queued','preparing','ready')
+     and o.payment_status in ('pending','paid')
      and date_trunc('minute',o.pickup_time)=date_trunc('minute',p_pickup_time);
    if v_slot_count >= greatest(coalesce((v_order_settings->>'maxPerSlot')::integer,10),1) then raise exception 'This pickup slot is full. Choose another time'; end if;
  else
