@@ -185,22 +185,13 @@ function getVisibleMenuItems() {
   });
 }
 
-function getItemPriceValues(item) {
-  const prices = [
-    toNumber(item.priceHot),
-    toNumber(item.priceCold),
-    toNumber(item.priceBlended)
-  ].filter(value => value != null && value > 0);
-
-  if (!prices.length && item.price != null) {
-    const fallback = toNumber(item.price);
-
-    if (fallback != null && fallback > 0) {
-      prices.push(fallback);
-    }
-  }
-
-  return prices;
+function getItemPriceValues(item){
+ const prices=[];
+ if(item.availableHot!==false&&toNumber(item.priceHot)>0)prices.push(toNumber(item.priceHot));
+ if(item.availableCold!==false&&toNumber(item.priceCold)>0)prices.push(toNumber(item.priceCold));
+ if(item.availableBlended!==false&&toNumber(item.priceBlended)>0)prices.push(toNumber(item.priceBlended));
+ if(!prices.length&&item.price!=null&&toNumber(item.price)>0)prices.push(toNumber(item.price));
+ return prices;
 }
 
 function getItemPriceLabel(item) {
@@ -217,48 +208,26 @@ function getItemPriceLabel(item) {
   return `RM ${prices[0].toFixed(2)}`;
 }
 
-function getCardPriceAttributes(item) {
-  const prices = getItemPriceValues(item);
-  const categoryKey = getCategoryKey(item.category);
-  const attributes = [];
-
-  if (prices.length === 1 || !MENU_MULTI_PRICE_CATEGORIES.has(categoryKey)) {
-    if (prices[0] != null) {
-      attributes.push(`data-fixed="${prices[0].toFixed(2)}"`);
-    }
-  }
-
-  const hot = toNumber(item.priceHot);
-  const cold = toNumber(item.priceCold);
-  const blended = toNumber(item.priceBlended);
-
-  if (hot != null) {
-    attributes.push(`data-hot="${hot.toFixed(2)}"`);
-  }
-
-  if (cold != null) {
-    attributes.push(`data-cold="${cold.toFixed(2)}"`);
-  }
-
-  if (blended != null) {
-    attributes.push(`data-blended="${blended.toFixed(2)}"`);
-  }
-
-  if (MENU_MILK_CATEGORIES.has(categoryKey)) {
-    attributes.push('data-milk="true"');
-  }
-
-  if (categoryKey === 'newdrinks' || categoryKey === 'special') {
-    attributes.push('data-optional-milk="true"');
-  }
-
-  return attributes.join(' ');
+function getCardPriceAttributes(item){
+ const attributes=[];
+ const categoryKey=getCategoryKey(item.category);
+ if(!MENU_MULTI_PRICE_CATEGORIES.has(categoryKey)){
+  const first=[['cold',item.priceCold,item.availableCold],['hot',item.priceHot,item.availableHot],['blended',item.priceBlended,item.availableBlended]].find(v=>v[2]!==false&&toNumber(v[1])>0);
+  if(first)attributes.push('data-fixed="'+Number(first[1]).toFixed(2)+'"');
+ }
+ const hot=toNumber(item.priceHot),cold=toNumber(item.priceCold),blended=toNumber(item.priceBlended);
+ if(item.availableHot!==false&&hot!=null&&hot>0)attributes.push('data-hot="'+hot.toFixed(2)+'"');
+ if(item.availableCold!==false&&cold!=null&&cold>0)attributes.push('data-cold="'+cold.toFixed(2)+'"');
+ if(item.availableBlended!==false&&blended!=null&&blended>0)attributes.push('data-blended="'+blended.toFixed(2)+'"');
+ if(MENU_MILK_CATEGORIES.has(categoryKey))attributes.push('data-milk="true"');
+ if(categoryKey==='newdrinks'||categoryKey==='special')attributes.push('data-optional-milk="true"');
+ return attributes.join(' ');
 }
 
-function getCardAvailabilityAttributes(item) {
-  return item.available === false
-    ? 'data-available="false" aria-disabled="true"'
-    : 'data-available="true"';
+function getCardAvailabilityAttributes(item){
+ const hasEnabledVariant=getItemPriceValues(item).length>0;
+ return item.available===false||item.is_archived===true||item.isArchived===true||!hasEnabledVariant
+  ?'data-available="false" aria-disabled="true"':'data-available="true"';
 }
 
 function getCardImageMarkup(item) {
@@ -519,8 +488,8 @@ async function loadMenuItemsFromSupabase() {
   const normalized = normalizeMenuCollection(data);
   
   // Separate add-ons from menu items
-  menuItems = normalized.filter(item => item.category !== 'Add On');
-  addOnItems = normalized.filter(item => item.category === 'Add On');
+  menuItems = normalized.filter(item => item.category !== 'Add On' && item.is_archived !== true && item.isArchived !== true);
+  addOnItems = normalized.filter(item => item.category === 'Add On' && item.is_archived !== true && item.isArchived !== true);
   
   menuLoaded = true;
   /* RESET DYNAMIC OPTION STATES */

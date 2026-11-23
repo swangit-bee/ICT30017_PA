@@ -948,21 +948,21 @@ async function refreshCartPricing(client){
  const addonIds=cart.flatMap(item=>Array.isArray(item.addonIds)?item.addonIds:[]);
  if(baseIds.length!==cart.length)throw new Error('Some cart items are from an older menu version. Remove and add those items again before checkout.');
  const ids=[...new Set([...baseIds,...addonIds])];
- const {data,error}=await client.from('menu').select('id,name,category,price_hot,price_cold,price_blended,available').in('id',ids);
+ const {data,error}=await client.from('menu').select('id,name,category,price_hot,price_cold,price_blended,available,available_hot,available_cold,available_blended,is_archived').in('id',ids);
  if(error)throw error;
  const menuById=new Map((data||[]).map(row=>[row.id,row]));
  let changed=false;
  for(const item of cart){
   const base=menuById.get(item.menuItemId);
-  if(!base||!base.available)throw new Error(`${item.name} is no longer available. Remove it from your cart.`);
+  if(!base||!base.available||base.is_archived)throw new Error(`${item.name} is no longer available. Remove it from your cart.`);
   const temp=String(item.temperature||'').toLowerCase();
-  let basePrice=temp==='hot'?Number(base.price_hot):temp==='blended'?Number(base.price_blended):temp==='cold'?Number(base.price_cold):0;
-  if(!basePrice||basePrice<=0)basePrice=[base.price_cold,base.price_hot,base.price_blended].map(Number).find(value=>value>0)||0;
+  let basePrice=temp==='hot'?(base.available_hot?Number(base.price_hot):0):temp==='blended'?(base.available_blended?Number(base.price_blended):0):temp==='cold'?(base.available_cold?Number(base.price_cold):0):0;
+  if(!temp)basePrice=[[base.price_cold,base.available_cold],[base.price_hot,base.available_hot],[base.price_blended,base.available_blended]].find(pair=>pair[1]&&Number(pair[0])>0)?.[0]||0;
   if(basePrice<=0)throw new Error(`${item.name} no longer has a valid price.`);
   let addonsPrice=0;
   for(const id of (item.addonIds||[])){
    const addon=menuById.get(id);
-   if(!addon||!addon.available||addon.category!=='Add On')throw new Error('A selected add-on is no longer available. Review your cart.');
+   if(!addon||!addon.available||addon.is_archived||addon.category!=='Add On')throw new Error('A selected add-on is no longer available. Review your cart.');
    const addonPrice=String(addon.name).toLowerCase()==='fresh milk'?0:[addon.price_cold,addon.price_hot,addon.price_blended].map(Number).find(value=>value>0)||0;
    addonsPrice+=addonPrice;
   }
