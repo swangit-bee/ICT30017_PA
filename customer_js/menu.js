@@ -70,6 +70,7 @@ let menuLoaded = false;
 let menuRealtimeChannel = null;
 let menuRenderTimeout = null;
 let supabaseClient = null;
+let selectedMenuItemId = null;
 let activeCategory = 'all';
 let searchQuery = '';
 
@@ -288,6 +289,7 @@ function buildDrinkCard(item) {
   return `
     <div
   class="drink-card${isAvailable ? '' : ' unavailable'}"
+  data-menu-id="${escapeHtml(item.id || '')}"
   ${getCardAvailabilityAttributes(item)}
 >
       <div class="drink-image-container">
@@ -649,6 +651,8 @@ window.openDrinkModal = function(event) {
   if (card.dataset.available === 'false') {
     return;
   }
+
+  selectedMenuItemId = card.dataset.menuId || null;
 
   const btn =
     card.querySelector('.btn-icon');
@@ -1532,6 +1536,8 @@ window.confirmAddToCart = function() {
 
     id: Date.now(),
 
+    menu_item_id: selectedMenuItemId,
+
     name: drinkName,
 
     image: drinkImage,
@@ -1730,7 +1736,7 @@ if (!parsed.fromEdit) {
     const menuId = card.dataset.menuId;
     const name = card.querySelector('.drink-name')?.innerText.trim();
 
-    if (menuId && String(menuId) === String(item.id)) {
+    if (menuId && String(menuId) === String(item.menu_item_id || '')) {
 
       matchedCard = card;
 
