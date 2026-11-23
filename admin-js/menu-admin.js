@@ -72,6 +72,13 @@ function renderCategoryManagerList() {
       '<span class="category-status ' + (active ? '' : 'inactive') + '">' + (active ? 'Active' : 'Inactive') +
       '</span>' + controls + '</div></div>';
   }).join('');
+  container.querySelectorAll('[data-category-action]').forEach(button => {
+    button.addEventListener('click', () => {
+      const id = Number(button.dataset.categoryId);
+      if (button.dataset.categoryAction === 'rename') renameMenuCategory(id);
+      if (button.dataset.categoryAction === 'toggle') toggleMenuCategoryStatus(id);
+    });
+  });
 }
 
 async function openCategoryManager() {
