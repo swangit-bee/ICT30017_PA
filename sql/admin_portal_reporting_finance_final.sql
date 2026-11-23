@@ -614,6 +614,8 @@ as $function$
   );
 $function$;
 
+drop function if exists public.set_order_status(bigint,public.order_status,text);
+
 create or replace function public.set_order_status(
   p_order_id bigint,
   p_status public.order_status,
@@ -821,7 +823,6 @@ revoke all on function public.is_order_admin() from public,anon,authenticated;
 -- Restrict API execution to authenticated users and preserve the optimistic status contract.
 revoke all on function public.get_staff_orders(integer,integer,text,text,date,date) from public,anon;
 grant execute on function public.get_staff_orders(integer,integer,text,text,date,date) to authenticated;
-revoke all on function public.set_order_status(bigint,public.order_status,text) from public,anon,authenticated;
 revoke all on function public.set_order_status(bigint,public.order_status,text,public.order_status) from public,anon;
 grant execute on function public.set_order_status(bigint,public.order_status,text,public.order_status) to authenticated;
 
