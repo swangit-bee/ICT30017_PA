@@ -10,21 +10,47 @@ const DEFAULT_HOURS=[
 ];
 let hoursData=DEFAULT_HOURS.map(day=>({...day}));
 let settingsCache={};
+let settingsSavedAt={};
+const dirtySettingsSections=new Set();
 let settingsSaving=false;
 function settingsClient(){return window.supabaseClient||window.supabase;}
 function settingsToast(message,type='success'){if(typeof showToast==='function')showToast(message,type);else alert(message);}
 function settingsError(error,action){console.error('[Settings]',action,error);settingsToast(action+': '+(error?.message||'Unknown error'),'error');}
 async function requireSettingsAdmin(){return Boolean(await requireActiveAdmin());}
 async function readSettings(){
- const {data,error}=await settingsClient().from('admin_settings').select('setting_key,setting_value');
+ const {data,error}=await settingsClient().from('admin_settings').select('setting_key,setting_value,updated_at');
  if(error)throw error;
  settingsCache=Object.fromEntries((data||[]).map(row=>[row.setting_key,row.setting_value]));
+ settingsSavedAt=Object.fromEntries((data||[]).map(row=>[row.setting_key,row.updated_at]));
 }
 async function saveSetting(key,value){
  const client=settingsClient();const {data:{user}}=await client.auth.getUser();
  const {error}=await client.from('admin_settings').upsert({setting_key:key,setting_value:value,updated_by:user?.id||null,updated_at:new Date().toISOString()},{onConflict:'setting_key'});
- if(error)throw error;settingsCache[key]=value;
+ if(error)throw error;settingsCache[key]=value;settingsSavedAt[key]=new Date().toISOString();
 }
+function formatSettingsSaved(value){
+ if(!value)return 'Not saved yet';
+ const date=new Date(value);
+ return Number.isNaN(date.getTime())?'Not saved yet':date.toLocaleString('en-MY',{timeZone:'Asia/Kuching',dateStyle:'medium',timeStyle:'short'});
+}
+function updateSavedLabel(id,value){
+ const el=document.getElementById(id);if(el)el.textContent='Last saved: '+formatSettingsSaved(value);
+}
+function markSettingsSaved(section,key){
+ const card=document.getElementById('card-'+section);
+ if(card)dirtySettingsSections.delete(card.id);
+ updateSavedLabel('saved-'+section,settingsSavedAt[key]||new Date().toISOString());
+ const notice=document.getElementById('settings-unsaved');
+ if(notice)notice.hidden=dirtySettingsSections.size===0;
+}
+function markSettingsDirty(event){
+ const card=event.target.closest?.('.settings-card');
+ if(!card)return;
+ dirtySettingsSections.add(card.id||'settings');
+ const notice=document.getElementById('settings-unsaved');if(notice)notice.hidden=false;
+}
+document.addEventListener('input',markSettingsDirty);
+document.addEventListener('change',markSettingsDirty);
 function renderHoursGrid(){
  const grid=document.getElementById('hours-grid');if(!grid)return;
  grid.innerHTML=hoursData.map((day,index)=>`
@@ -45,10 +71,19 @@ function showPanel(id){
 }
 function populateSettings(){
  const cafe=settingsCache.cafe||{};
- for(const [id,key] of [['cafe-name','name'],['cafe-tagline','tagline'],['cafe-phone','phone'],['cafe-email','email'],['cafe-desc','description']]){
+ for(const [id,key] of [['cafe-name','name'],['cafe-tagline','tagline'],['cafe-address','address'],['cafe-phone','phone'],['cafe-email','email'],['cafe-desc','description']]){
   const el=document.getElementById(id);if(el&&cafe[key]!=null)el.value=cafe[key];
  }
  hoursData=Array.isArray(settingsCache.hours)?settingsCache.hours:DEFAULT_HOURS.map(d=>({...d}));renderHoursGrid();
+ updateSavedLabel('saved-cafe',settingsSavedAt.cafe);
+ updateSavedLabel('saved-hours',settingsSavedAt.hours);
+ updateSavedLabel('saved-orders',settingsSavedAt.orders);
+ updateSavedLabel('saved-storefront',settingsSavedAt.storefront);
+ updateSavedLabel('saved-profile',settingsSavedAt.adminProfile);
+ const storefront=settingsCache.storefront||{};
+ const accepting=document.getElementById('toggle-store-open'),pauseMessage=document.getElementById('pause-message');
+ if(accepting)accepting.checked=storefront.status!=='paused';
+ if(pauseMessage)pauseMessage.value=storefront.pauseMessage||'';
  const orders=settingsCache.orders||{};
  for(const [id,key,def] of [['toggle-asap','enableASAP',true],['toggle-scheduled','enableScheduled',true],['toggle-approval','requireApproval',true]]){
   const el=document.getElementById(id);if(el)el.checked=orders[key]??def;
@@ -63,26 +98,35 @@ function populateSettings(){
 }
 document.addEventListener('DOMContentLoaded',async()=>{
  createSidebar('settings');setHeaderDate();
- try{await window.supabaseAuthReady;if(!await requireSettingsAdmin())return;await readSettings();populateSettings();}
- catch(error){settingsError(error,'Unable to load settings');}
+ try{
+  await window.supabaseAuthReady;
+  if(!await requireSettingsAdmin())return;
+  await readSettings();
+  populateSettings();
+  const {data:goal,error:goalError}=await settingsClient().rpc('get_dashboard_sales_goal');
+  if(goalError)throw goalError;
+  const goalInput=document.getElementById('daily-sales-goal');
+  if(goalInput)goalInput.value=Number(goal?.goal??1500);
+  updateSavedLabel('saved-goal',null);
+ }catch(error){settingsError(error,'Unable to load settings');}
 });
 async function saveCafeInfo(){
- const value={name:document.getElementById('cafe-name').value.trim(),tagline:document.getElementById('cafe-tagline').value.trim(),phone:document.getElementById('cafe-phone').value.trim(),email:document.getElementById('cafe-email').value.trim(),description:document.getElementById('cafe-desc').value.trim()};
+ const value={name:document.getElementById('cafe-name').value.trim(),address:document.getElementById('cafe-address').value.trim(),tagline:document.getElementById('cafe-tagline').value.trim(),phone:document.getElementById('cafe-phone').value.trim(),email:document.getElementById('cafe-email').value.trim(),description:document.getElementById('cafe-desc').value.trim()};
  if(!value.name){settingsToast('Cafe name is required.','error');return;}
  if(value.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email)){settingsToast('Enter a valid cafe contact email.','error');return;}
- try{await saveSetting('cafe',value);settingsToast('Cafe information saved. Customer-facing cafe details are now updated.');}
+ try{await saveSetting('cafe',value);markSettingsSaved('cafe','cafe');settingsToast('Cafe information saved. Customer-facing cafe details are now updated.');}
  catch(error){settingsError(error,'Unable to save cafe information');}
 }
 async function resetCafeInfo(){
- const defaults={name:'M Coffee',tagline:'Your daily brew at Swinburne',phone:'082-000000',email:'mcoffee@swinburne.edu.my',description:''};
- for(const [id,key] of [['cafe-name','name'],['cafe-tagline','tagline'],['cafe-phone','phone'],['cafe-email','email'],['cafe-desc','description']])document.getElementById(id).value=defaults[key];
+ const defaults={name:'M Coffee',address:'Ground Floor, Swinburne University Sarawak Campus, Jalan Simpang Tiga, 93350 Kuching',tagline:'Your daily brew at Swinburne',phone:'082-000000',email:'mcoffee@swinburne.edu.my',description:''};
+ for(const [id,key] of [['cafe-name','name'],['cafe-tagline','tagline'],['cafe-address','address'],['cafe-phone','phone'],['cafe-email','email'],['cafe-desc','description']])document.getElementById(id).value=defaults[key];
  await saveCafeInfo();
 }
 async function saveHours(){
  for(const day of hoursData){
   if(day.open&&(!day.from||!day.to||day.from>=day.to)){settingsToast(`Check the opening and closing time for ${day.day}.`,'error');return;}
  }
- try{await saveSetting('hours',hoursData);settingsToast('Operating hours saved and applied to checkout availability.');}
+ try{await saveSetting('hours',hoursData);markSettingsSaved('hours','hours');settingsToast('Operating hours saved and applied to checkout availability.');}
  catch(error){settingsError(error,'Unable to save operating hours');}
 }
 async function saveOrderSettings(){
@@ -94,28 +138,49 @@ async function saveOrderSettings(){
  }
  const value={enableASAP:document.getElementById('toggle-asap').checked,enableScheduled:document.getElementById('toggle-scheduled').checked,requireApproval:document.getElementById('toggle-approval').checked,minLead,maxAdvance,maxPerSlot};
  if(!value.enableASAP&&!value.enableScheduled){settingsToast('At least one pickup method must remain enabled.','error');return;}
- try{await saveSetting('orders',value);settingsToast('Order settings saved and applied to checkout validation.');}
+ try{await saveSetting('orders',value);markSettingsSaved('orders','orders');settingsToast('Order settings saved and applied to checkout validation.');}
  catch(error){settingsError(error,'Unable to save order settings');}
+}
+async function saveStorefrontSettings(){
+ const accepting=document.getElementById('toggle-store-open').checked;
+ const pauseMessage=document.getElementById('pause-message').value.trim();
+ const value={status:accepting?'open':'paused',pauseMessage};
+ if(!accepting&&!pauseMessage){settingsToast('Add a short customer-facing message explaining why online orders are paused.','error');return;}
+ try{await saveSetting('storefront',value);markSettingsSaved('storefront','storefront');settingsToast(accepting?'Online orders are accepting again.':'Online orders have been paused for customers.');}
+ catch(error){settingsError(error,'Unable to save storefront status');}
+}
+async function saveDailySalesGoal(){
+ const goal=Number(document.getElementById('daily-sales-goal').value);
+ if(!Number.isFinite(goal)||goal<100||goal>1000000){settingsToast('Daily sales target must be between RM100 and RM1,000,000.','error');return;}
+ try{
+  const {error}=await settingsClient().rpc('save_dashboard_sales_goal',{p_goal:goal});
+  if(error)throw error;
+  markSettingsSaved('goal','daily_sales_goal');
+  settingsToast('Daily sales target saved. Dashboard (Page 01) uses this same target.');
+ }catch(error){settingsError(error,'Unable to save daily sales target');}
 }
 async function saveProfile(){
  const client=settingsClient(),displayName=document.getElementById('admin-name').value.trim(),email=document.getElementById('admin-email').value.trim().toLowerCase();
  const currentPassword=document.getElementById('curr-pw').value,newPassword=document.getElementById('new-pw').value,confirmPassword=document.getElementById('confirm-pw').value;
- if(!displayName||!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){settingsToast('Enter a valid display name and email.','error');return;}
+ if(!displayName||!email||! /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){settingsToast('Enter a valid display name and email.','error');return;}
  if((newPassword||confirmPassword)&&(!currentPassword||newPassword.length<8||newPassword!==confirmPassword)){settingsToast('Enter your current password and a matching new password of at least 8 characters.','error');return;}
  try{
-  const {data:{user},error:userError}=await client.auth.getUser();if(userError)throw userError;
-  if(newPassword||email!==String(user.email||'').toLowerCase()){
+  const {data:{user},error:userError}=await client.auth.getUser();if(userError||!user)throw userError||new Error('Your admin session has expired. Sign in again.');
+  const emailChanged=email!==String(user.email||'').toLowerCase();
+  if(newPassword||emailChanged){
+   if(!currentPassword)throw new Error('Enter your current password to change your password or login email.');
    const {error:verifyError}=await client.auth.signInWithPassword({email:user.email,password:currentPassword});
-   if(verifyError)throw new Error('Current password is incorrect.');
+   if(verifyError)throw new Error('Current password is incorrect. No profile changes were saved.');
   }
-  const updates={data:{...(user.user_metadata||{}),display_name:displayName}};
-  if(email!==String(user.email||'').toLowerCase())updates.email=email;
+  const updates={data:{...(user.user_metadata||{}),display_name:displayName,full_name:displayName}};
+  if(emailChanged)updates.email=email;
   if(newPassword)updates.password=newPassword;
   const {error:updateError}=await client.auth.updateUser(updates);if(updateError)throw updateError;
-  const {error:employeeError}=await client.from('employees').update({name:displayName,email,updated_at:new Date().toISOString()}).eq('auth_id',user.id);
-  if(employeeError)throw employeeError;
+  const {error:syncError}=await client.rpc('sync_admin_profile',{p_display_name:displayName,p_email:email});
+  if(syncError)throw new Error('Supabase Auth was updated, but employee profile sync failed. Contact an Owner/Admin before signing out. Details: '+syncError.message);
   await saveSetting('adminProfile',{displayName,email});
   ['curr-pw','new-pw','confirm-pw'].forEach(id=>document.getElementById(id).value='');
-  settingsToast(email!==String(user.email||'').toLowerCase()?'Profile saved. Confirm the email change using the message sent to your new address.':'Admin profile saved.');
+  markSettingsSaved('profile','adminProfile');
+  settingsToast(emailChanged?'Profile saved. Supabase Auth may require you to confirm the new email before it becomes your login email. Your employee admin link remains tied to your Auth user ID.':'Admin profile saved.');
  }catch(error){settingsError(error,'Unable to save admin profile');}
 }
