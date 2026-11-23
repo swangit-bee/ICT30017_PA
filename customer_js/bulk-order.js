@@ -1,6 +1,6 @@
 /* =========================================================
    BULK ORDER PAGE
-   Stores requests in localStorage for progress demo.
+   Stores the editable cart locally; requests are submitted to Supabase.
 ========================================================= */
 
 let bulkCart = [];
@@ -383,8 +383,6 @@ async function submitBulkOrder(event) {
       throw new Error('The server did not return a valid tracking reference.');
     }
 
-    localStorage.setItem('last_bulk_request_ref', result.request_number);
-    localStorage.setItem('last_bulk_tracking_token', result.tracking_token);
 
     localStorage.removeItem('cart');
     bulkCart = [];
