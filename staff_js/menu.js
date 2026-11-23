@@ -255,7 +255,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const {data:profile,error:accessError}=await client.rpc('get_dashboard_access');
       if(accessError)throw accessError;
       const role=String(profile?.role||'').toLowerCase();
-      const allowed=['owner','admin'].includes(role)||(role==='staff'&&profile?.dashboard_access===true);
+      const allowed=role==='staff'&&profile?.dashboard_access===true;
       if(!profile?.employee_id||!allowed){await client.auth.signOut();window.location.href='Login.html';return;}
       window.currentUser={...session.user,role,employeeId:profile.employee_id,name:profile.name,dashboardAccess:profile.dashboard_access===true};
       initializeMenu();
