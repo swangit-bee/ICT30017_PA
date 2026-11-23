@@ -140,7 +140,7 @@ function getReportingPeriodLabel() {
 function updateKpiLabels() {
   const suffix = selectedReportingPeriod === 'today' ? 'Today' : '(' + getReportingPeriodLabel() + ')';
   const labels = {
-    'kpi-revenue-label': 'Completed Sales ' + suffix,
+    'kpi-revenue-label': 'Paid & Completed Sales ' + suffix,
     'kpi-orders-label': 'Total Orders ' + suffix,
     'kpi-customers-label': 'Customers ' + suffix
   };
