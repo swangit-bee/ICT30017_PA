@@ -187,7 +187,7 @@ function renderRevenueChart(trend) {
   if (rptChart) rptChart.destroy();
   rptChart = new Chart(context, {
     type: 'line',
-    data: { labels: trend.map(point => point.label), datasets: [{ label: 'Completed order value (RM)', data: trend.map(point => Number(point.revenue || 0)), fill: true, backgroundColor: gradient, borderColor: '#2D6A4F', borderWidth: 2.5, pointBackgroundColor: '#2D6A4F', pointRadius: 4, tension: 0.4 }] },
+    data: { labels: trend.map(point => point.label), datasets: [{ label: 'Paid & completed order value (RM)', data: trend.map(point => Number(point.revenue || 0)), fill: true, backgroundColor: gradient, borderColor: '#2D6A4F', borderWidth: 2.5, pointBackgroundColor: '#2D6A4F', pointRadius: 4, tension: 0.4 }] },
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => ` RM ${Number(context.parsed.y || 0).toFixed(2)}` } } }, scales: { y: { ticks: { callback: value => `RM ${value}` } } } }
   });
 }
