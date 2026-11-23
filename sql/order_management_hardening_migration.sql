@@ -181,6 +181,8 @@ begin
 end;
 $function$;
 
+drop function if exists public.set_order_status(bigint,public.order_status,text);
+
 create or replace function public.set_order_status(
   p_order_id bigint,
   p_status public.order_status,
