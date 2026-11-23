@@ -282,6 +282,41 @@ function syncEstimatedMinutesDisplay(minutes) {
   }
 }
 
+// Preparation-time controls are only available once an order is Preparing.
+function findStaffOrder(orderId) {
+  if (orderId == null) return null;
+
+  return [...activeOrders, ...scheduledOrders].find(
+    order => String(order.id) === String(orderId)
+  ) || null;
+}
+
+function syncPreparationTimeControls(order) {
+  const isPreparing = String(order?.status || '').toLowerCase() === 'preparing';
+  const canDecrease = isPreparing && currentEstimatedMinutes > 0;
+  const canIncrease = isPreparing && currentEstimatedMinutes < 240;
+
+  if (modalTimeDown) {
+    modalTimeDown.disabled = !canDecrease;
+    modalTimeDown.setAttribute('aria-disabled', String(!canDecrease));
+  }
+
+  if (modalTimeUp) {
+    modalTimeUp.disabled = !canIncrease;
+    modalTimeUp.setAttribute('aria-disabled', String(!canIncrease));
+  }
+}
+
+function getCurrentPreparingOrder() {
+  const order = findStaffOrder(currentOrderId);
+
+  if (!order || String(order.status || '').toLowerCase() !== 'preparing') {
+    return null;
+  }
+
+  return order;
+}
+
 function updateClock() {
   const clockElement = document.getElementById('clock');
   if (!clockElement) return;
@@ -634,6 +669,7 @@ currentEstimatedReadyAt =
 syncEstimatedMinutesDisplay(
   currentEstimatedMinutes
 );
+syncPreparationTimeControls(order);
 
   const itemsHtml = (order.items || []).map(item => `
     <div style="padding:10px 0;border-bottom:1px solid rgba(0,0,0,0.08);">
@@ -673,6 +709,15 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
 
     if (!client) {
         showError('Supabase client is unavailable');
+        return false;
+    }
+
+    const order = findStaffOrder(orderId);
+    if (!order || String(order.status || '').toLowerCase() !== 'preparing') {
+        if (order && String(order.id) === String(currentOrderId)) {
+            syncPreparationTimeControls(order);
+        }
+        showToast('Preparation time can only be adjusted while an order is Preparing.');
         return false;
     }
 
@@ -740,6 +785,7 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
         syncEstimatedMinutesDisplay(
             currentEstimatedMinutes
         );
+        syncPreparationTimeControls(refreshedOrder);
 
        console.log(
     '[Staff Orders] Warning state reset for order:',
@@ -780,7 +826,14 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
 }
 
 async function increaseEstimatedMinutes() {
-    if (!currentOrderId) return;
+    if (currentOrderId == null) return;
+
+    const order = getCurrentPreparingOrder();
+    if (!order) {
+        syncPreparationTimeControls(findStaffOrder(currentOrderId));
+        showToast('Preparation time can only be adjusted while an order is Preparing.');
+        return;
+    }
 
     if (currentEstimatedMinutes >= 240) {
         showToast('Estimated prep time cannot exceed 240 minutes');
@@ -797,7 +850,14 @@ async function increaseEstimatedMinutes() {
 }
 
 async function decreaseEstimatedMinutes() {
-    if (!currentOrderId) return;
+    if (currentOrderId == null) return;
+
+    const order = getCurrentPreparingOrder();
+    if (!order) {
+        syncPreparationTimeControls(findStaffOrder(currentOrderId));
+        showToast('Preparation time can only be adjusted while an order is Preparing.');
+        return;
+    }
 
     if (currentEstimatedMinutes <= 0) {
         showToast('Estimated prep time cannot go below 0 minutes');
