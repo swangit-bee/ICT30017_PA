@@ -80,7 +80,9 @@ declare
 begin
   select lower(coalesce(e.role,'')),coalesce(e.dashboard_access,false)
   into v_role,v_dashboard_access from public.employees e
-  where e.auth_id=auth.uid() and lower(coalesce(e.status,'active')) in ('active','approved') limit 1;
+  where (e.auth_id=auth.uid() or lower(coalesce(e.email,''))=lower(coalesce(auth.jwt()->>'email','')) or e.id::text=auth.uid()::text)
+    and lower(coalesce(e.status,'active')) in ('active','approved')
+  order by case when e.auth_id=auth.uid() then 0 else 1 end limit 1;
   if v_role is null or not (v_role='admin' or v_dashboard_access) then
     raise exception 'Dashboard access is not enabled for this account' using errcode='42501';
   end if;
