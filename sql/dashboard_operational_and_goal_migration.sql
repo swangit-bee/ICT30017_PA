@@ -16,6 +16,39 @@ insert into public.store_settings(setting_key,setting_value)
 values ('daily_sales_goal', jsonb_build_object('goal',1500))
 on conflict(setting_key) do nothing;
 
+create or replace function public.get_dashboard_access()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path=pg_catalog,public
+as $
+declare
+  v_employee public.employees%rowtype;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode='42501';
+  end if;
+  select e.* into v_employee
+  from public.employees e
+  where e.auth_id=auth.uid()
+     or lower(coalesce(e.email,''))=lower(coalesce(auth.jwt()->>'email',''))
+     or e.id::text=auth.uid()::text
+  order by case when e.auth_id=auth.uid() then 0 else 1 end
+  limit 1;
+  if v_employee.id is null
+     or lower(coalesce(v_employee.status,'active')) not in ('active','approved') then
+    raise exception 'No active employee profile is linked to this account' using errcode='42501';
+  end if;
+  return jsonb_build_object(
+    'employee_id',v_employee.id,
+    'name',v_employee.name,
+    'role',lower(coalesce(v_employee.role,'')),
+    'dashboard_access',coalesce(v_employee.dashboard_access,false)
+  );
+end;
+$;
+
 create or replace function public.get_dashboard_sales_goal()
 returns jsonb language plpgsql stable security definer
 set search_path=pg_catalog,public as $$
@@ -88,7 +121,7 @@ begin
 end;
 $$;
 
-revoke all on function public.get_dashboard_sales_goal() from public,anon;
+revoke all on function public.get_dashboard_access() from public,anon;\ngrant execute on function public.get_dashboard_access() to authenticated;\nrevoke all on function public.get_dashboard_sales_goal() from public,anon;
 revoke all on function public.save_dashboard_sales_goal(numeric) from public,anon;
 revoke all on function public.get_dashboard_operational_summary() from public,anon;
 revoke all on function public.get_dashboard_hourly_revenue(timestamptz,timestamptz) from public,anon;

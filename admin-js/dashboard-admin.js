@@ -54,15 +54,12 @@ async function requireDashboardAccess() {
   if (sessionResult.error) throw sessionResult.error;
   const user = sessionResult.data && sessionResult.data.session && sessionResult.data.session.user;
   if (!user) { window.location.href = 'Login.html'; return null; }
-  const result = await client.from('employees')
-    .select('id,auth_id,name,email,role,status,dashboard_access')
-    .eq('auth_id', user.id).maybeSingle();
+  const result = await client.rpc('get_dashboard_access');
   if (result.error) throw result.error;
-  const employee = result.data;
+  const employee = result.data || null;
   const role = String(employee && employee.role || '').trim().toLowerCase();
-  const active = ['active','approved'].includes(String(employee && employee.status || '').toLowerCase());
   const isAdmin = role === 'admin';
-  if (!employee || !active || !(isAdmin || employee.dashboard_access === true)) {
+  if (!employee || !(isAdmin || employee.dashboard_access === true)) {
     window.location.href = 'Login.html'; return null;
   }
   dashboardRole = role;
@@ -886,7 +883,7 @@ async function initializeDashboard() {
 
       const employee = await requireDashboardAccess();
       if (!employee) return;
-      dashboardAuthorizedUserId = employee.auth_id;
+      dashboardAuthorizedUserId = user.id;
 
       Chart.defaults.color = '#7A9E8A';
       Chart.defaults.borderColor = 'rgba(27,67,50,0.07)';
