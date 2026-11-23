@@ -1424,147 +1424,34 @@ async function sendReceiptEmail(order) {
 }
 
 
-function normalizeMenuLookupName(value) {
-  return String(value || '').trim().toLocaleLowerCase().replace(/\\s+/g, ' ');
-}
-
-async function refreshCartPricing(client) {
-  if (!Array.isArray(cart) || cart.length === 0) {
-    throw new Error('Your cart is empty.');
+async function refreshCartPricing(client){
+ const baseIds=cart.map(item=>item.menuItemId).filter(Boolean);
+ const addonIds=cart.flatMap(item=>Array.isArray(item.addonIds)?item.addonIds:[]);
+ if(baseIds.length!==cart.length)throw new Error('Some cart items are from an older menu version. Remove and add those items again before checkout.');
+ const ids=[...new Set([...baseIds,...addonIds])];
+ const {data,error}=await client.from('menu').select('id,name,category,price_hot,price_cold,price_blended,available,available_hot,available_cold,available_blended,is_archived').in('id',ids);
+ if(error)throw error;
+ const menuById=new Map((data||[]).map(row=>[row.id,row]));
+ let changed=false;
+ for(const item of cart){
+  const base=menuById.get(item.menuItemId);
+  if(!base||!base.available||base.is_archived)throw new Error(`${item.name} is no longer available. Remove it from your cart.`);
+  const temp=String(item.temperature||'').toLowerCase();
+  let basePrice=temp==='hot'?(base.available_hot?Number(base.price_hot):0):temp==='blended'?(base.available_blended?Number(base.price_blended):0):temp==='cold'?(base.available_cold?Number(base.price_cold):0):0;
+  if(!temp)basePrice=[[base.price_cold,base.available_cold],[base.price_hot,base.available_hot],[base.price_blended,base.available_blended]].find(pair=>pair[1]&&Number(pair[0])>0)?.[0]||0;
+  if(basePrice<=0)throw new Error(`${item.name} no longer has a valid price.`);
+  let addonsPrice=0;
+  for(const id of (item.addonIds||[])){
+   const addon=menuById.get(id);
+   if(!addon||!addon.available||addon.is_archived||addon.category!=='Add On')throw new Error('A selected add-on is no longer available. Review your cart.');
+   const addonPrice=String(addon.name).toLowerCase()==='fresh milk'?0:[addon.price_cold,addon.price_hot,addon.price_blended].map(Number).find(value=>value>0)||0;
+   addonsPrice+=addonPrice;
   }
-
-  // Read the current menu as the source of truth. This also lets us safely
-  // migrate older localStorage cart entries that predate menuItemId/addonIds.
-  const { data, error } = await client
-    .from('menu')
-    .select('id,name,category,price_hot,price_cold,price_blended,available,available_hot,available_cold,available_blended,is_archived');
-
-  if (error) throw error;
-
-  const menuRows = data || [];
-  const menuById = new Map(menuRows.map(row => [String(row.id), row]));
-  const menuByName = new Map();
-
-  for (const row of menuRows) {
-    const key = normalizeMenuLookupName(row.name);
-    if (!menuByName.has(key)) menuByName.set(key, []);
-    menuByName.get(key).push(row);
-  }
-
-  const findUniqueMenuItem = (name, predicate, label) => {
-    const matches = (menuByName.get(normalizeMenuLookupName(name)) || []).filter(predicate);
-    if (matches.length !== 1) {
-      if (matches.length > 1) {
-        throw new Error(`We couldn't safely identify ${label} "${name}". Please remove that item and add it again.`);
-      }
-      throw new Error(`The menu item "${name}" is no longer available. Please review your cart.`);
-    }
-    return matches[0];
-  };
-
-  let changed = false;
-
-  for (const item of cart) {
-    if (!item.menuItemId) {
-      const matchedBase = findUniqueMenuItem(
-        item.name,
-        row => row.category !== 'Add On',
-        'menu item'
-      );
-      item.menuItemId = matchedBase.id;
-      changed = true;
-    }
-
-    const base = menuById.get(String(item.menuItemId));
-    if (!base || base.category === 'Add On' || !base.available || base.is_archived) {
-      throw new Error(`${item.name || 'A cart item'} is no longer available. Remove it from your cart.`);
-    }
-
-    // Older carts stored add-on names but not their database IDs. Resolve
-    // those names only when the match is unambiguous.
-    const legacyAddonNames = [
-      ...(Array.isArray(item.addons) ? item.addons : []),
-      ...(item.milk ? [item.milk] : [])
-    ].filter(Boolean);
-    const resolvedAddonIds = [];
-
-    for (const name of legacyAddonNames) {
-      const matchedAddon = findUniqueMenuItem(
-        name,
-        row => row.category === 'Add On',
-        'add-on'
-      );
-      resolvedAddonIds.push(String(matchedAddon.id));
-    }
-
-    const existingAddonIds = Array.isArray(item.addonIds)
-      ? item.addonIds.map(String)
-      : [];
-    const existingAddonsValid = existingAddonIds.every(id => {
-      const row = menuById.get(id);
-      return row && row.category === 'Add On' && row.available && !row.is_archived;
-    });
-
-    let finalAddonIds = existingAddonIds;
-    if (!existingAddonsValid || (legacyAddonNames.length && existingAddonIds.length === 0)) {
-      finalAddonIds = [...new Set(resolvedAddonIds)];
-      changed = true;
-    } else if (!Array.isArray(item.addonIds)) {
-      finalAddonIds = [];
-      changed = true;
-    }
-
-    item.addonIds = finalAddonIds;
-
-    let addonsPrice = 0;
-    for (const id of finalAddonIds) {
-      const addon = menuById.get(String(id));
-      if (!addon || !addon.available || addon.is_archived || addon.category !== 'Add On') {
-        throw new Error('A selected add-on is no longer available. Please review your cart.');
-      }
-      const addonPrice = normalizeMenuLookupName(addon.name) === 'fresh milk'
-        ? 0
-        : [addon.price_cold, addon.price_hot, addon.price_blended]
-            .map(Number)
-            .find(value => value > 0) || 0;
-      addonsPrice += addonPrice;
-    }
-
-    const temperature = String(item.temperature || '').toLowerCase();
-    let basePrice = temperature === 'hot'
-      ? (base.available_hot ? Number(base.price_hot) : 0)
-      : temperature === 'blended'
-        ? (base.available_blended ? Number(base.price_blended) : 0)
-        : temperature === 'cold'
-          ? (base.available_cold ? Number(base.price_cold) : 0)
-          : 0;
-
-    if (!temperature) {
-      basePrice = [
-        [base.price_cold, base.available_cold],
-        [base.price_hot, base.available_hot],
-        [base.price_blended, base.available_blended]
-      ].find(([price, available]) => available && Number(price) > 0)?.[0] || 0;
-    }
-
-    if (basePrice <= 0) {
-      throw new Error(`${item.name} is not available in the selected temperature. Please edit the item.`);
-    }
-
-    const currentPrice = Number((basePrice + addonsPrice).toFixed(2));
-    if (Math.abs(Number(item.price || 0) - currentPrice) > 0.001) {
-      item.price = currentPrice;
-      changed = true;
-    }
-  }
-
-  if (changed) {
-    saveCart();
-    renderCart();
-    updateSummary();
-  }
-
-  return changed;
+  const current=Number((basePrice+addonsPrice).toFixed(2));
+  if(Math.abs(Number(item.price||0)-current)>0.001){item.price=current;changed=true;}
+ }
+ if(changed){saveCart();renderCart();updateSummary();}
+ return changed;
 }
 
 /* =========================================================
