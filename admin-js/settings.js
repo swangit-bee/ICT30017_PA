@@ -103,8 +103,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
   if(!await requireSettingsAdmin())return;
   await readSettings();
   populateSettings();
-  const {data:goal,error:goalError}=await settingsClient().rpc('get_dashboard_sales_goal_details');
-  if(goalError)throw goalError;
+  let goal,goalError;
+  const details=await settingsClient().rpc('get_dashboard_sales_goal_details');
+  if(!details.error)goal=details.data;
+  else{
+   const fallback=await settingsClient().rpc('get_dashboard_sales_goal');
+   if(fallback.error)throw fallback.error;
+   goal=fallback.data;
+  }
   const goalInput=document.getElementById('daily-sales-goal');
   if(goalInput)goalInput.value=Number(goal?.goal??1500);
   settingsSavedAt.daily_sales_goal=goal?.updated_at||null;
