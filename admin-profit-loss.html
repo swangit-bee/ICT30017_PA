@@ -26,7 +26,7 @@
         <div class="form-group"><label class="form-label" for="finance-end">End date</label><input class="form-input" type="date" id="finance-end"></div>
         <button class="btn btn-primary" id="finance-refresh"><i class="fas fa-filter"></i> Apply</button>
       </div>
-      <div class="finance-note"><i class="fas fa-circle-info"></i> Completed Order Value is not verified collected payment. Profit figures depend on recorded historical item costs; missing costs are not assumed to be zero.</div>
+      <div class="finance-note" id="finance-historical-note"><i class="fas fa-circle-info"></i><span>Historical orders created before cost snapshots were introduced are not automatically assigned costs. Current menu costs do not rewrite historical order costs.</span></div>
       <section class="finance-kpis">
         <article class="kpi-card green"><div class="kpi-icon"><i class="fas fa-wallet"></i></div><div class="kpi-value" id="pl-revenue">—</div><div class="kpi-label">Completed Order Value</div></article>
         <article class="kpi-card blue"><div class="kpi-icon"><i class="fas fa-box"></i></div><div class="kpi-value" id="pl-cogs">—</div><div class="kpi-label">Recorded COGS</div></article>
@@ -40,8 +40,12 @@
         <p id="pl-coverage-detail" class="card-subtitle">Loading costing coverage…</p>
         <p class="finance-footnote">*Gross and net profit are provisional when any completed-order items are missing cost snapshots.</p>
       </section>
+      <section class="card finance-section" id="expense-category-summary">
+        <div class="card-header"><div><div class="card-title">Expense category summary</div><div class="card-subtitle">Operating expenses grouped by category for the selected period</div></div></div>
+        <div class="expense-category-grid" id="expense-category-grid"><div class="card-subtitle">Loading category totals…</div></div>
+      </section>
       <section class="card finance-section">
-        <div class="card-header"><div><div class="card-title">Menu item costs</div><div class="card-subtitle">Maintain current unit cost for each menu item. Historical snapshots are not overwritten.</div></div></div>
+        <div class="card-header"><div><div class="card-title">Menu item costs</div><div class="card-subtitle">Maintain current unit cost for each menu item. Historical snapshots are not overwritten.</div></div><label class="finance-filter-label" for="menu-cost-filter">Show <select class="form-input" id="menu-cost-filter"><option value="all">All Items</option><option value="missing">Missing Cost</option></select></label></div>
         <div class="table-wrapper"><table class="data-table"><thead><tr><th>Item</th><th>Category</th><th>Selling price</th><th>Unit cost (RM)</th><th>Action</th></tr></thead><tbody id="menu-costs-body"><tr><td colspan="5">Loading menu costs…</td></tr></tbody></table></div>
         <p id="menu-costs-empty" class="empty-state" hidden>No menu items are available in the database yet.</p>
       </section>

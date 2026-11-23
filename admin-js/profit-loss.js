@@ -1,4 +1,6 @@
 const FINANCE_CATEGORIES=['Utilities','Rent','Staff Wages','Marketing','Maintenance','Other'];
+let menuCostRows=[];
+let menuCostFilter='all';
 const financeClient=()=>window.supabaseClient||window.supabase;
 const rm=value=>'RM '+Number(value||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -11,21 +13,32 @@ async function loadFinanceReport(){
   const {start,end}=financeRange();
   if(!start||!end||start>end){financeError('Choose a valid date range.');return;}
   try{
-    const [report,expenses]=await Promise.all([
+    const [report,expenses,breakdown]=await Promise.all([
       financeRpc('finance_get_report',{p_start:start,p_end:end}),
-      financeRpc('finance_list_expenses',{p_start:start,p_end:end})
+      financeRpc('finance_list_expenses',{p_start:start,p_end:end}),
+      financeRpc('finance_get_expense_breakdown',{p_start:start,p_end:end})
     ]);
     document.getElementById('pl-revenue').textContent=rm(report.completed_order_value);
     document.getElementById('pl-cogs').textContent=rm(report.cogs);
     document.getElementById('pl-gross').textContent=report.gross_profit==null?'Incomplete':rm(report.gross_profit);
+    document.getElementById('pl-gross').closest('.kpi-card').querySelector('.kpi-label').textContent=report.gross_profit==null?'Gross Profit — Incomplete':'Gross Profit';
     document.getElementById('pl-expenses').textContent=rm(report.operating_expenses);
     document.getElementById('pl-net').textContent=report.net_profit==null?'Incomplete':rm(report.net_profit);
+    document.getElementById('pl-net').closest('.kpi-card').querySelector('.kpi-label').textContent=report.net_profit==null?'Net Profit — Incomplete':'Net Profit';
     const coverage=Number(report.cost_coverage_percent||0);
     document.getElementById('pl-coverage').textContent=coverage.toFixed(1)+'%';
     document.getElementById('pl-coverage-bar').style.width=Math.max(0,Math.min(100,coverage))+'%';
     document.getElementById('pl-coverage-detail').textContent=
       report.costed_item_count+' of '+report.item_count+' completed-order items have recorded costs; '+report.missing_cost_count+' are missing.';
+    const historicalNote=document.getElementById('finance-historical-note');
+    if(historicalNote){
+      const message=report.missing_cost_count>0
+        ? report.missing_cost_count+' cost component(s) have no historical snapshot. This can include orders created before cost snapshot tracking was introduced. Adding a current menu cost does not backfill those older orders.'
+        : 'All completed-order cost components in this date range have snapshots. Historical orders are never assigned invented costs.';
+      historicalNote.querySelector('span').textContent=message;
+    }
     renderExpenses(expenses||[]);
+    renderExpenseCategorySummary(breakdown||[]);
   }catch(error){financeError(error.message||'Unable to load financial data.');}
 }
 function renderExpenses(rows){
@@ -33,14 +46,28 @@ function renderExpenses(rows){
  if(!rows.length){body.innerHTML='<tr><td colspan="5">No operating expenses for this period.</td></tr>';return;}
  body.innerHTML=rows.map(row=>'<tr><td>'+esc(row.expense_date)+'</td><td>'+esc(row.category)+'</td><td>'+esc(row.description)+'</td><td>'+rm(row.amount)+'</td><td><button class="btn btn-secondary btn-sm" data-edit-expense="'+Number(row.id)+'">Edit</button> <button class="finance-delete" data-delete-expense="'+Number(row.id)+'" aria-label="Delete expense"><i class="fas fa-trash"></i></button></td></tr>').join('');
 }
+function renderMenuCosts(){
+ const body=document.getElementById('menu-costs-body');
+ const rows=menuCostFilter==='missing'?menuCostRows.filter(row=>row.cost_price==null):menuCostRows;
+ if(!rows.length){
+  body.innerHTML='<tr><td colspan="5">'+(menuCostFilter==='missing'?'All menu items have a recorded current cost.':'No menu items are available.')+'</td></tr>';
+  return;
+ }
+ body.innerHTML=rows.map(row=>'<tr><td>'+esc(row.item_name)+'</td><td>'+esc(row.category)+'</td><td>'+rm(row.selling_price)+'</td><td><input class="form-input finance-cost-input" type="number" min="0" step="0.01" value="'+(row.cost_price==null?'':Number(row.cost_price).toFixed(2))+'" data-cost-input="'+esc(row.menu_item_id)+'" aria-label="Unit cost for '+esc(row.item_name)+'"></td><td><button class="btn btn-secondary btn-sm" data-save-cost="'+esc(row.menu_item_id)+'">Save</button></td></tr>').join('');
+}
 async function loadMenuCosts(){
  const body=document.getElementById('menu-costs-body');
  try{
-  const rows=await financeRpc('finance_get_menu_costs');
-  if(!rows?.length){body.innerHTML='';document.getElementById('menu-costs-empty').hidden=false;return;}
-  document.getElementById('menu-costs-empty').hidden=true;
-  body.innerHTML=rows.map(row=>'<tr><td>'+esc(row.item_name)+'</td><td>'+esc(row.category)+'</td><td>'+rm(row.selling_price)+'</td><td><input class="form-input finance-cost-input" type="number" min="0" step="0.01" value="'+(row.cost_price==null?'':Number(row.cost_price).toFixed(2))+'" data-cost-input="'+esc(row.menu_item_id)+'" aria-label="Unit cost for '+esc(row.item_name)+'"></td><td><button class="btn btn-secondary btn-sm" data-save-cost="'+esc(row.menu_item_id)+'">Save</button></td></tr>').join('');
+  menuCostRows=await financeRpc('finance_get_menu_costs')||[];
+  document.getElementById('menu-costs-empty').hidden=menuCostRows.length>0;
+  renderMenuCosts();
  }catch(error){body.innerHTML='<tr><td colspan="5">Unable to load menu costs: '+esc(error.message)+'</td></tr>';}
+}
+function renderExpenseCategorySummary(rows){
+ const host=document.getElementById('expense-category-grid');if(!host)return;
+ const totals=new Map(FINANCE_CATEGORIES.map(category=>[category,0]));
+ (rows||[]).forEach(row=>{if(totals.has(row.category))totals.set(row.category,Number(row.amount||0));});
+ host.innerHTML=FINANCE_CATEGORIES.map(category=>'<div class="expense-category-item"><span>'+esc(category)+'</span><strong>'+rm(totals.get(category))+'</strong></div>').join('');
 }
 function openExpenseModal(open){const modal=document.getElementById('expense-modal');modal.classList.toggle('open',open);modal.setAttribute('aria-hidden',String(!open));}
 document.addEventListener('DOMContentLoaded',async()=>{
