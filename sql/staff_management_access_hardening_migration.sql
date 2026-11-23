@@ -240,7 +240,7 @@ $$;
 create or replace function public.set_order_status(
   p_order_id bigint,
   p_status public.order_status,
-  p_note text default null,
+  p_note text,
   p_expected_current_status public.order_status
 )
 returns table(id bigint,status public.order_status,updated_at timestamptz)
