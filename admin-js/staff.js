@@ -182,8 +182,7 @@ async function staffApiRequest(path, options = {}) {
 async function refreshStaffList() {
   const { data, error } = await supabase
     .from(STAFF_TABLE)
-    .select('*')
-    .order('created_at', { ascending: false });
+    .select('*');
   if (error) throw error;
   staffList = normalizeStaffList(data || []);
   window.DATA[STAFF_TABLE] = staffList;
