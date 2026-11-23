@@ -63,15 +63,14 @@
     .order-card-footer { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
     .order-card-footer .btn { flex: 1; justify-content: center; }
     .note-box { background: var(--surface-2); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 0.78rem; color: var(--text-muted); font-style: italic; margin-top: 8px; border-left: 3px solid var(--border-bright); }
-    .stats-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:1fr; gap:16px; margin-bottom:20px; align-items:stretch; }
-    .order-status-card { width:100%; min-height:148px; height:100%; box-sizing:border-box; text-align:left; cursor:pointer; color:inherit; font:inherit; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; }
-    .order-status-card .kpi-label { display:block; }
+    .stats-row { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:12px; margin-bottom:20px; align-items:stretch; width:100%; }
+    .order-status-card { width:100%; min-width:0; min-height:148px; height:100%; box-sizing:border-box; text-align:left; cursor:pointer; color:inherit; font:inherit; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; }
+    .order-status-card .kpi-label { display:block; white-space:nowrap; }
     .order-status-card.active { border-color:var(--green-accent); box-shadow:0 0 0 2px rgba(45,106,79,.12),var(--shadow-green); }
     .order-status-card:focus-visible { outline:3px solid var(--border-focus); outline-offset:3px; }
     .order-status-card .kpi-value { margin-bottom:5px; }
-    @media(max-width:1100px){.stats-row{grid-template-columns:repeat(3,minmax(0,1fr));}}
-    @media(max-width:640px){.stats-row{grid-template-columns:repeat(2,minmax(0,1fr));}}
-    @media(max-width:420px){.stats-row{grid-template-columns:1fr;}}
+    @media(max-width:1100px){.stats-row{grid-template-columns:repeat(7,minmax(145px,1fr));overflow-x:auto;padding:2px 2px 10px;}}
+    @media(max-width:640px){.stats-row{grid-template-columns:repeat(7,minmax(140px,1fr));overflow-x:auto;}}
     .stat-pill { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-full); padding: 8px 16px; font-size: 0.8rem; font-weight: 600; display: flex; align-items: center; gap: 7px; }
     .stat-num { font-family: var(--font-heading); font-size: 1rem; font-weight: 800; }
     .pagination-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; flex-wrap: wrap; }
