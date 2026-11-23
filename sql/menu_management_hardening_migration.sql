@@ -73,6 +73,10 @@ begin
     raise exception 'Menu update requires Owner/Admin or authorized dashboard staff'
       using errcode='42501';
   end if;
+  if coalesce(old.is_archived,false) then
+    raise exception 'Archived menu items can only be restored by Owner/Admin'
+      using errcode='42501';
+  end if;
   if (to_jsonb(old)-'available'-'available_hot'-'available_cold'-'available_blended'-'updated_at')
      is distinct from
      (to_jsonb(new)-'available'-'available_hot'-'available_cold'-'available_blended'-'updated_at') then
