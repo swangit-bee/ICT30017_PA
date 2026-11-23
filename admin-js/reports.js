@@ -63,7 +63,7 @@ function getKuchingDateParts(date = new Date()) {
 function addDays(dateString, days) {
   const date = new Date(`${dateString}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 5);
+  return date.toISOString().slice(0, 10);
 }
 
 function previousMonthStart(dateString) {
@@ -113,7 +113,7 @@ function getReportRange() {
   return getPeriodDates(currentPeriod);
 }
 
-function getRpcParams(range, page = 1, pageSize = 25) {
+function getRpcParams(range, page = 1, pageSize = 5) {
   return {
     p_start_date: kuchingDateToUtcIso(range.start),
     p_end_date: kuchingDateToUtcIso(range.end),
@@ -173,7 +173,7 @@ function renderReports(range) {
   renderRevenueChart(reportData.trend || []);
   renderPeakBars(reportData.peak_hours || []);
   renderMonthlyComparison(reportData.comparison || []);
-  renderSalesByItem((reportData.top_items || []).slice(0, 5));
+  renderSalesByItem((reportData.top_items || []).slice(0, 10));
   renderOrderHistory(reportData.orders || []);
   renderPagination();
 }
@@ -233,22 +233,13 @@ function renderMonthlyComparison(comparison) {
 
 function renderSalesByItem(items) {
   const tbody = document.getElementById('sales-by-item-tbody');
-  items = (items || []).slice(0, 5);
+  items = (items || []).slice(0, 10);
   if (!items.length) { tbody.innerHTML = getEmptyMessage(5); return; }
-
   const totalRevenue = items.reduce((sum, item) => sum + Number(item.revenue || 0), 0);
   tbody.innerHTML = items.map((item, index) => {
     const revenue = Number(item.revenue || 0);
-    const share = totalRevenue ? (revenue / totalRevenue * 100) : 0;
-    const shareLabel = share.toFixed(1);
-    const rankClass = index < 3 ? 'sales-item-rank is-top' : 'sales-item-rank';
-    return `<tr>
-      <td><span class="${rankClass}">${index + 1}</span></td>
-      <td><span class="sales-item-name" title="${escapeReportHtml(item.name)}">${escapeReportHtml(item.name)}</span></td>
-      <td><span class="sales-item-qty">${Number(item.quantity || 0).toLocaleString()}</span></td>
-      <td><span class="sales-item-revenue">${formatRM(revenue)}</span></td>
-      <td><div class="sales-item-share"><span class="sales-item-share-track"><span class="sales-item-share-fill" style="width:${Math.min(100, Math.max(0, share)).toFixed(1)}%"></span></span><span class="sales-item-share-value">${shareLabel}%</span></div></td>
-    </tr>`;
+    const share = totalRevenue ? (revenue / totalRevenue * 100).toFixed(1) : '0.0';
+    return `<tr><td>${index + 1}</td><td>${escapeReportHtml(item.name)}</td><td>${Number(item.quantity || 0)}</td><td>${formatRM(revenue)}</td><td>${share}%</td></tr>`;
   }).join('');
 }
 
@@ -258,11 +249,16 @@ function statusBadge(status) {
 }
 
 function renderOrderHistory(orders) {
-  document.getElementById('order-history-count').textContent = `${reportData.orders_total_count || 0} records`;
+  const totalRecords = Number(reportData.orders_total_count || 0);
+  const page = Number(reportData.orders_page || 1);
+  const pageSize = 5;
+  const firstRecord = totalRecords ? ((page - 1) * pageSize) + 1 : 0;
+  const lastRecord = Math.min(page * pageSize, totalRecords);
+  document.getElementById('order-history-count').textContent = totalRecords ? `${firstRecord}–${lastRecord} of ${totalRecords} orders` : '0 orders';
   document.getElementById('order-history-tbody').innerHTML = orders.length ? orders.map(order => {
     const items = (order.items || []).map(item => `${escapeReportHtml(item.name)} ×${Number(item.quantity || 0)}`).join(', ');
     return `<tr><td>${escapeReportHtml(order.order_number || `#${order.id}`)}</td><td>${escapeReportHtml(order.customer_name)}</td><td>${escapeReportHtml(order.customer_phone)}</td><td>${items || '—'}</td><td>${order.pickup_mode === 'schedule' ? 'Scheduled' : 'ASAP'}</td><td>${formatRM(order.total)}</td><td>${formatDateTime(order.created_at)}</td><td>${statusBadge(order.status)}</td><td>${escapeReportHtml(getStatusLabel(order.payment_status || 'unknown'))}</td><td>${escapeReportHtml(order.toyyibpay_bill_code || '—')}</td><td>${escapeReportHtml(order.payment_reference || '—')}</td></tr>`;
-  }).join('') : getEmptyMessage(8);
+  }).join('') : getEmptyMessage(11);
 }
 
 function renderPagination() {
@@ -407,7 +403,7 @@ async function exportExcel() {
     appendWorksheet(workbook, 'Product Performance', [
       ['Item', 'Quantity Sold', 'Completed Order Value (RM)', 'Share of Product Value'],
       ...(() => {
-        const products = (reportData.top_items || []).slice(0, 5);
+        const products = (reportData.top_items || []).slice(0, 10);
         const totalProductValue = products.reduce((sum, product) => sum + Number(product.revenue || 0), 0);
         return products.map(item => [
           item.name,
@@ -444,7 +440,7 @@ async function exportPDF() {
     doc.text(`Order-detail filters: ${getExportFilterDescription()}. Revenue includes paid + completed orders only.`, 14, 42);
     if (typeof doc.autoTable !== 'function') throw new Error('PDF table library is unavailable');
     doc.autoTable({ startY: 48, head: [['Status', 'Order Count']], body: (reportData.status_breakdown || []).map(item => [getStatusLabel(item.status), Number(item.count || 0)]), styles: { fontSize: 8 }, theme: 'grid' });
-    doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Item', 'Qty', 'Completed Order Value']], body: (reportData.top_items || []).slice(0, 5).map(item => [item.name, Number(item.quantity || 0), `RM ${Number(item.revenue || 0).toFixed(2)}`]), styles: { fontSize: 8 }, theme: 'grid' });
+    doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Item', 'Qty', 'Completed Order Value']], body: (reportData.top_items || []).slice(0, 10).map(item => [item.name, Number(item.quantity || 0), `RM ${Number(item.revenue || 0).toFixed(2)}`]), styles: { fontSize: 8 }, theme: 'grid' });
     doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Order ID', 'Customer', 'Items', 'Type', 'Total', 'Date', 'Order Status', 'Payment Status', 'ToyyibPay Bill', 'Payment Ref']], body: getReportOrderRows(orders).map(row => [row[0], row[1], row[3], row[4], `RM ${Number(row[5] || 0).toFixed(2)}`, row[6], row[7], row[8], row[9], row[10]]), styles: { fontSize: 8 }, theme: 'grid' });
     doc.save(`mcoffee_report_${currentPeriod}_${getKuchingDateParts().year}-${getKuchingDateParts().month}-${getKuchingDateParts().day}.pdf`);
     showToast('PDF report downloaded!', 'success');
