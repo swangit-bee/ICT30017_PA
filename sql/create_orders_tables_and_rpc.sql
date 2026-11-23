@@ -42,6 +42,7 @@ create table if not exists public.orders (
   order_number text unique,
   queue_number integer,
   estimated_minutes integer not null default 5,
+  estimated_ready_at timestamptz,
 
   customer_name text not null,
   customer_email text not null,
@@ -74,6 +75,9 @@ alter table public.orders
 
 alter table public.orders
   add column if not exists estimated_minutes integer not null default 5;
+
+alter table public.orders
+  add column if not exists estimated_ready_at timestamptz;
 
 alter table public.orders
   add column if not exists customer_name text;
@@ -700,6 +704,46 @@ $$;
 
 revoke all on function public.set_order_status(bigint, public.order_status, text) from public;
 grant execute on function public.set_order_status(bigint, public.order_status, text) to authenticated;
+
+-- =========================================================
+-- RPC: staff/admin update estimated preparation time
+-- =========================================================
+create or replace function public.set_order_estimated_minutes(
+  p_order_id bigint,
+  p_minutes integer
+)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+begin
+  if not (public.is_staff() or public.is_admin()) then
+    raise exception 'Not authorized to update estimated preparation time';
+  end if;
+
+  if p_minutes is null or p_minutes < 0 or p_minutes > 240 then
+    raise exception 'Estimated preparation time must be between 0 and 240 minutes';
+  end if;
+
+  update public.orders
+  set estimated_minutes = p_minutes,
+      estimated_ready_at = case
+        when p_minutes = 0 then now()
+        else now() + make_interval(mins => p_minutes)
+      end,
+      updated_by = auth.uid(),
+      updated_at = now()
+  where id = p_order_id;
+
+  if not found then
+    raise exception 'Order not found';
+  end if;
+end;
+$;
+
+revoke all on function public.set_order_estimated_minutes(bigint, integer) from public;
+grant execute on function public.set_order_estimated_minutes(bigint, integer) to authenticated;
 
 -- Optional: if you need anonymous realtime directly on public.orders,
 -- you'd have to add a SELECT policy for anon, which is less secure.
