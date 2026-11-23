@@ -1532,11 +1532,23 @@ window.confirmAddToCart = function() {
       ? notesInput.value
       : '';
 
+  const selectedAddonIds = [
+    ...selectedAddons,
+    ...(selectedMilk ? [selectedMilk] : [])
+  ].map(addonName => {
+    const addon = addOnItems.find(item =>
+      String(item.name || '').trim().toLowerCase() === String(addonName).trim().toLowerCase()
+    );
+    return addon?.id ? String(addon.id) : null;
+  });
+
   const cartItem = {
 
     id: Date.now(),
 
     menu_item_id: selectedMenuItemId,
+
+    addon_ids: selectedAddonIds,
 
     name: drinkName,
 
