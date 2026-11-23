@@ -90,7 +90,7 @@
       <!-- Tabs + Search -->
       <div class="filter-row fade-in-2" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
         <div class="tab-nav" id="order-tabs">
-          <button class="tab-btn active" data-status="all" onclick="setTab('all')">All</button>
+          <button class="tab-btn active" data-status="all" data-admin-only onclick="setTab('all')">All</button>
           <button class="tab-btn" data-status="queued" onclick="setTab('queued')">Queued</button>
           <button class="tab-btn" data-status="preparing" onclick="setTab('preparing')">Preparing</button>
           <button class="tab-btn" data-status="ready" onclick="setTab('ready')">Ready <span class="tab-count" id="ready-count">0</span></button>
