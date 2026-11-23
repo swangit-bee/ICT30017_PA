@@ -310,6 +310,7 @@ begin
     from public.order_items i
     join filtered_orders o on o.id = i.order_id
     where o.status = 'completed'
+      and o.payment_status = 'paid'
     group by coalesce(i.menu_item_id, 'name:' || lower(i.name)), i.name
   )
   select jsonb_build_object(
