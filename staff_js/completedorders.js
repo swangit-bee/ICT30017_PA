@@ -29,19 +29,21 @@ function getSupabaseClient() {
 }
 
 async function waitForAllowedRole() {
- const client=getSupabaseClient();if(!client)return false;
- await window.supabaseAuthReady;
- const {data:{session},error}=await client.auth.getSession();if(error)throw error;
- if(!session?.user){window.location.href='Login.html';return false;}
- const {data:profile,error:accessError}=await client.rpc('get_dashboard_access');
- if(accessError){await client.auth.signOut();window.location.href='Login.html';return false;}
- const role=String(profile?.role||'').toLowerCase();
- const allowed=role==='staff'&&profile?.dashboard_access===true;
- if(!profile?.employee_id||!allowed){await client.auth.signOut();window.location.href='Login.html';return false;}
- window.currentUser={...session.user,role,employeeId:profile.employee_id,name:profile.name,dashboardAccess:profile.dashboard_access===true};
- return true;
+  const client=getSupabaseClient();if(!client)return false;
+  await window.supabaseAuthReady;
+  const {data:{session},error}=await client.auth.getSession();if(error)throw error;
+  if(!session?.user){window.location.href='Login.html';return false;}
+  const {data:employee,error:profileError}=await client.from('employees')
+    .select('id,auth_id,name,role,status,dashboard_access')
+    .eq('auth_id',session.user.id).maybeSingle();
+  if(profileError)throw profileError;
+  const role=String(employee?.role||'').toLowerCase();
+  const status=String(employee?.status||'').toLowerCase();
+  const allowed=role==='staff'&&['active','approved'].includes(status);
+  if(!employee?.id||!allowed){await client.auth.signOut();window.location.href='Login.html';return false;}
+  window.currentUser={...session.user,role,employeeId:employee.id,name:employee.name,dashboardAccess:employee.dashboard_access===true};
+  return true;
 }
-
 function showError(message) {
     console.error('[Staff Completed Orders]', message);
     const errorDiv = document.getElementById('errorMessage');
