@@ -347,10 +347,14 @@ async function updateOrderStatus(orderId, newStatus, message) {
   if (!client) return false;
 
   try {
+    const currentOrder = [...orders, ...scheduledOrders].find(order => String(order.id) === String(orderId));
+    if (!currentOrder) throw new Error('Order is no longer available. Refresh the page and try again.');
+
     const { error } = await client.rpc('set_order_status', {
       p_order_id: Number(orderId),
       p_status: newStatus,
-      p_note: message || null
+      p_note: message || null,
+      p_expected_current_status: currentOrder.status
     });
 
     if (error) throw error;
@@ -364,23 +368,28 @@ async function updateOrderStatus(orderId, newStatus, message) {
     return false;
   }
 }
-
 async function updateQueueTime(orderId, newTime) {
   const client = getSupabaseClient();
   if (!client) return;
+
   try {
+    const minutes = Number(newTime);
+    if (!Number.isInteger(minutes) || minutes < 0 || minutes > 240) {
+      throw new Error('Estimated preparation time must be between 0 and 240 minutes.');
+    }
+
     const { error } = await client.rpc('set_order_estimated_minutes', {
       p_order_id: Number(orderId),
-      p_minutes: Number(newTime)
+      p_minutes: minutes
     });
+
     if (error) throw error;
     await loadOrdersFromSupabase();
   } catch (error) {
-    console.error('[Staff Orders] Error updating estimated wait:', error);
-    showToast(`Error updating estimated wait: ${error.message}`);
+    console.error('[Staff Orders] Error updating estimated preparation time:', error);
+    showToast('Error updating estimated time: ' + error.message);
   }
 }
-
 function increaseTime() {
   if (currentOrderId) {
     currentQueueTime++;
