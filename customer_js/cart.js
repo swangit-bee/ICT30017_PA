@@ -601,6 +601,7 @@ function renderCart() {
     `;
 
     updateSummary();
+    renderCalorieSummary();
 
     return;
   }
