@@ -239,19 +239,33 @@ app.patch('/admin-api/staff/:auth_id/status', requireAdmin, async (req, res) => 
     if (!authId || authId === req.adminUser.id) {
       return res.status(400).json({ error: 'A valid staff account is required' });
     }
-    if (!['active', 'suspended', 'deleted'].includes(status)) {
-      return res.status(400).json({ error: 'Status must be active, suspended, or deleted' });
+    if (!['active', 'suspended'].includes(status)) {
+      return res.status(400).json({ error: 'Status must be active or suspended. Use DELETE to remove a staff account.' });
     }
 
     const { data: target, error: lookupError } = await svc.from('employees')
       .select('auth_id, role, status')
       .eq('auth_id', authId)
       .maybeSingle();
-    if (lookupError || !target || target.role !== 'staff') {
+    if (lookupError) {
+      console.error('Staff lookup failed:', lookupError.message);
+      return res.status(500).json({ error: 'Unable to verify staff account' });
+    }
+    if (!target || String(target.role || '').toLowerCase() !== 'staff') {
       return res.status(404).json({ error: 'Staff account not found' });
     }
 
     const previousStatus = String(target.status || 'invited').toLowerCase();
+    if (previousStatus === 'deleted') {
+      return res.status(409).json({ error: 'Deleted staff accounts cannot be reactivated. Create a new invitation instead.' });
+    }
+    if (status === 'active' && previousStatus !== 'suspended') {
+      return res.status(409).json({ error: 'Only suspended staff accounts can be reactivated.' });
+    }
+    if (status === 'suspended' && previousStatus !== 'active') {
+      return res.status(409).json({ error: 'Only active staff accounts can be suspended.' });
+    }
+
     const { error: authUpdateError } = await svc.auth.admin.updateUserById(authId, {
       ban_duration: status === 'active' ? 'none' : '876000h'
     });
@@ -301,7 +315,12 @@ app.delete('/admin-api/staff/:auth_id', requireAdmin, async (req, res) => {
     const { error } = await svc.from('employees')
       .update({ status: 'deleted', updated_at: new Date().toISOString() })
       .eq('auth_id', auth_id);
-    if (error) return res.status(500).json({ error: 'Unable to delete staff account' });
+    if (error) {
+      console.error('Staff soft-delete failed:', error.message);
+      // Keep Auth access and the employee record consistent if the DB write fails.
+      await svc.auth.admin.updateUserById(auth_id, { ban_duration: 'none' }).catch(() => {});
+      return res.status(500).json({ error: 'Unable to delete staff account' });
+    }
     return res.json({ ok: true });
   } catch (err) {
     console.error(err);
@@ -415,8 +434,6 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
     });
   }
 
-  console.log('WhatsApp recipient:', whatsappTo);
-  console.log('WhatsApp sender:', TWILIO_WHATSAPP_FROM);
 
     // 7. Format queue number
     const queueNumber = order.queue_number
@@ -502,8 +519,7 @@ Thank you!`;
         .eq('status', 'pending');
 
       return res.status(500).json({
-        error: 'Failed to send WhatsApp notification',
-        details: twilioError.message
+        error: 'Failed to send WhatsApp notification'
       });
     }
 
