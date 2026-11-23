@@ -23,8 +23,7 @@ function createSidebar(activePage) {
   ];
 
   const role = String(window.currentUser?.role || '').toLowerCase();
-  const visibleNav = role === 'staff' ? nav.filter(item => ['dashboard','orders','menu'].includes(item.id)) : nav;
-  const navHTML = visibleNav.map(item => `
+  const navHTML = nav.map(item => `
     <a href="${item.href}" class="nav-item ${activePage === item.id ? 'active' : ''}" id="nav-${item.id}">
       <span class="nav-icon"><i class="fas ${item.icon}"></i></span>
       <span>${item.label}</span>
