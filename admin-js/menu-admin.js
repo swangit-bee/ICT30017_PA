@@ -88,7 +88,7 @@ async function openCategoryManager() {
 
 async function createMenuCategory() {
   const input = document.getElementById('new-category-name');
-  const name = String(input?.value || '').trim().replace(/\\s+/g, ' ');
+  const name = String(input?.value || '').trim().replace(/\s+/g, ' ');
   if (!name) return setCategoryManagerMessage('Enter a category name first.', true);
   if (menuCategories.some(category => category.name.toLowerCase() === name.toLowerCase())) {
     return setCategoryManagerMessage('A category with this name already exists.', true);
@@ -113,7 +113,7 @@ async function renameMenuCategory(id) {
   if (!category || category.is_system) return;
   const requested = window.prompt('Enter the new category name:', category.name);
   if (requested === null) return;
-  const name = requested.trim().replace(/\\s+/g, ' ');
+  const name = requested.trim().replace(/\s+/g, ' ');
   if (!name) return setCategoryManagerMessage('Category name cannot be empty.', true);
   if (menuCategories.some(item => Number(item.id) !== Number(id) && item.name.toLowerCase() === name.toLowerCase())) {
     return setCategoryManagerMessage('A category with this name already exists.', true);
