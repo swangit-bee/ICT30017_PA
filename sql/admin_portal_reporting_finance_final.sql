@@ -176,6 +176,7 @@ begin
     o.customer_phone,
     o.subtotal,
     o.status,
+    o.payment_status,
     o.created_at
     from public.orders o
     where (p_start_date is null or o.created_at >= p_start_date)
@@ -219,6 +220,7 @@ begin
         o.customer_phone,
         o.subtotal,
         o.status,
+        o.payment_status,
         o.created_at
         from public.orders o
         where (p_start_date is null or o.created_at >= p_start_date)
