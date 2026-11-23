@@ -4,54 +4,90 @@ document.addEventListener('DOMContentLoaded', async () => {
   const msgEl = document.getElementById('admin-message');
   const btn = document.getElementById('btn-login');
 
-  const waitForSupabase = () => new Promise(resolve => {
-    const timer = setInterval(() => {
-      if (typeof supabase !== 'undefined') {
-        clearInterval(timer);
-        resolve();
-      }
-    }, 100);
-  });
+  const setMessage = (message, type = 'error') => {
+    if (!msgEl) return;
+    msgEl.style.color = type === 'success' ? 'seagreen' : 'crimson';
+    msgEl.textContent = message;
+  };
 
-  await waitForSupabase();
+  const waitForSupabase = async (timeoutMs = 10000) => {
+    const startedAt = Date.now();
+    while (typeof supabase === 'undefined') {
+      if (Date.now() - startedAt >= timeoutMs) {
+        throw new Error('The sign-in service is taking too long to load. Refresh the page and try again.');
+      }
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    return supabase;
+  };
+
+  try {
+    await waitForSupabase();
+  } catch (error) {
+    setMessage(error.message);
+    if (btn) btn.disabled = true;
+    return;
+  }
+
+  if (!btn || !emailEl || !pwEl || !msgEl) {
+    console.error('[Admin Login] Required login form elements are missing.');
+    return;
+  }
 
   btn.addEventListener('click', async () => {
-    msgEl.style.color = 'crimson';
-    msgEl.textContent = '';
+    if (btn.disabled) return;
+    btn.disabled = true;
+    setMessage('');
 
     const email = emailEl.value.trim().toLowerCase();
-    const pw = pwEl.value;
+    const password = pwEl.value;
 
-    if (!email || !pw) {
-      msgEl.textContent = 'Enter email and password.';
+    if (!email || !password) {
+      setMessage('Enter email and password.');
+      btn.disabled = false;
       return;
     }
 
     try {
-      // Sign in first
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password: pw });
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      if (!data.user) {
-        msgEl.textContent = 'Sign-in failed. Please try again.';
-        return;
-      }
+      if (!data?.user) throw new Error('Sign-in failed. Please try again.');
 
-      // Use Supabase authentication email for admin check (ignore employees table)
-      const userEmail = String(data.user.email || '').toLowerCase();
-      const adminEmail = (typeof ADMIN_EMAIL !== 'undefined') ? String(ADMIN_EMAIL).toLowerCase() : 'admin@gmail.com';
+      // The employee record, not a hard-coded email, is the source of role authority.
+      const { data: employee, error: employeeError } = await supabase
+        .from('employees')
+        .select('id,name,email,role,status')
+        .eq('auth_id', data.user.id)
+        .maybeSingle();
 
-      if (userEmail !== adminEmail) {
-        msgEl.textContent = 'This account does not have admin privileges.';
+      if (employeeError) throw employeeError;
+
+      const role = String(employee?.role || '').trim().toLowerCase();
+      const status = String(employee?.status || '').trim().toLowerCase();
+      const isActiveAdmin = ['admin', 'owner'].includes(role)
+        && ['active', 'approved'].includes(status);
+
+      if (!isActiveAdmin) {
         await supabase.auth.signOut();
+        setMessage('This account is not an active Admin or Owner account. Please use the correct portal.');
         return;
       }
 
-      // Redirect to admin dashboard on success
-      window.location.href = 'admin-dashboard.html';
-      return;
-    } catch (err) {
-      console.error('Admin sign-in error:', err);
-      msgEl.textContent = 'Sign-in failed: ' + (err.message || err.toString());
+      window.location.replace('admin-dashboard.html');
+    } catch (error) {
+      console.error('[Admin Login] Sign-in failed:', error);
+      try {
+        await supabase.auth.signOut();
+      } catch (signOutError) {
+        console.warn('[Admin Login] Could not clear rejected session:', signOutError);
+      }
+      setMessage(error?.message || 'Sign-in failed. Please try again.');
+    } finally {
+      btn.disabled = false;
     }
+  });
+
+  pwEl.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !btn.disabled) btn.click();
   });
 });
