@@ -559,17 +559,13 @@ function buildOrderItemsPayload() {
       ...(Array.isArray(item.addons) ? item.addons : []),
       ...(item.milk ? [item.milk] : [])
     ];
-    const addonIds = selectedAddonNames.map(name => {
-      const match = (typeof addOnItems !== 'undefined' ? addOnItems : [])
-        .find(addon => String(addon.name || '').trim().toLowerCase() === String(name).trim().toLowerCase());
-      return match?.id ? String(match.id) : null;
-    });
+    const addonIds = Array.isArray(item.addon_ids) ? item.addon_ids : [];
 
     if (!item.menu_item_id) {
       throw new Error(`"${item.name || 'A cart item'}" is missing its menu database ID. Please remove it and add it again from the live menu.`);
     }
-    if (addonIds.some(id => !id)) {
-      throw new Error(`An add-on selected for "${item.name}" is no longer available. Please edit the item and choose the add-ons again.`);
+    if (addonIds.length !== selectedAddonNames.length || addonIds.some(id => !id)) {
+      throw new Error(`An add-on selected for "${item.name}" is missing its database ID. Please edit the item and choose its add-ons again.`);
     }
 
     return {
@@ -577,7 +573,7 @@ function buildOrderItemsPayload() {
       quantity: Math.max(1, Number.parseInt(item.quantity, 10) || 1),
       options: {
         temperature: String(item.temperature || '').toLowerCase(),
-        addon_ids: addonIds,
+        addon_ids: addonIds.map(String),
         milk: item.milk || '',
         addons: Array.isArray(item.addons) ? item.addons : [],
         notes: item.notes || ''
