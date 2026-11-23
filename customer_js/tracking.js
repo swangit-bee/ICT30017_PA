@@ -562,21 +562,50 @@ function startDemoProgress() {
 
 // ========== LOAD ORDER DATA (UPDATED FOR DEMO) ==========
 async function loadOrderData() {
-  console.log('Tracking page loaded - Starting Demo Progress');
-  
-  // Set a fake queue number so the page looks complete
-  const queueNumberHero = document.getElementById('queueNumberHero');
-  if (queueNumberHero) {
-    queueNumberHero.innerText = '#012'; 
-  }
-  
-  const orderIdElement = document.getElementById('orderId');
-  if (orderIdElement) {
-    orderIdElement.innerText = '#MC-1234';
+  const client = initializeSupabaseClient();
+  const context = getTrackingContextFromURL();
+  const orderId = context.orderId || sessionStorage.getItem('last_order_id');
+  const token = context.token || sessionStorage.getItem('last_tracking_token');
+
+  if (!client || !orderId || !token) {
+    const statusMessage = document.getElementById('statusMessage');
+    if (statusMessage) statusMessage.innerText = 'We could not find this order. Please use the tracking link from your order confirmation.';
+    return;
   }
 
-  // Start the auto-advancing timeline
-  startDemoProgress();
+  currentOrderId = orderId;
+  currentTrackingToken = token;
+
+  async function refreshOrder() {
+    const { data, error } = await client.rpc('get_order_for_tracking', {
+      p_order_id: Number(orderId),
+      p_tracking_token: token
+    });
+
+    if (error) {
+      console.error('Unable to load order tracking:', error);
+      const statusMessage = document.getElementById('statusMessage');
+      if (statusMessage) statusMessage.innerText = 'Unable to load your order status. Please refresh the page.';
+      return;
+    }
+
+    const order = Array.isArray(data) ? data[0] : data;
+    if (!order) {
+      const statusMessage = document.getElementById('statusMessage');
+      if (statusMessage) statusMessage.innerText = 'This tracking link is invalid or the order could not be found.';
+      return;
+    }
+
+    currentOrderData = order;
+    sessionStorage.setItem('last_order_number', order.order_number || String(order.id));
+    sessionStorage.setItem('last_queue_number', String(order.queue_number || ''));
+    applyOrderData(order);
+  }
+
+  await refreshOrder();
+
+  if (pollingInterval) clearInterval(pollingInterval);
+  pollingInterval = setInterval(refreshOrder, 10000);
 }
 
 
