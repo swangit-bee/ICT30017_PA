@@ -786,7 +786,7 @@ function renderMenu() {
       : escapeMenuHtml(image || '☕');
     const variantHtml = usesThreePrices(item.category) && !archived ? '<div class="variant-stock-row">' +
       [['hot','Hot',item.availableHot,item.priceHot],['cold','Cold',item.availableCold,item.priceCold],['blended','Blended',item.availableBlended,item.priceBlended]].map(variant =>
-        '<label class="variant-stock"><input type="checkbox" ' + (variant[2]?'checked':'') +
+        '<label class="variant-stock"><input type="checkbox" ' + (variant[2]?'checked':'') + (Number(variant[3])>0?'':' disabled title="Add a price before enabling this variant"') +
         ' onchange="toggleVariantAvailability(\'' + item.id + '\',\'' + variant[0] + '\',this.checked)"><span>' + variant[1] + '</span></label>'
       ).join('') + '</div>' : '';
     const adminActions = menuCanAdmin && !archived
