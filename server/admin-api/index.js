@@ -18,23 +18,21 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
   process.exit(1);
 }
 
-// Check Twilio configuration
-if (
-  !TWILIO_ACCOUNT_SID ||
-  !TWILIO_AUTH_TOKEN ||
-  !TWILIO_WHATSAPP_FROM
-) {
-  console.error('Missing Twilio environment variables in .env');
-  process.exit(1);
+// WhatsApp is optional for local/admin API operation. The notification route
+// returns 503 until all Twilio credentials are configured server-side.
+const twilioConfigured = Boolean(
+  TWILIO_ACCOUNT_SID && TWILIO_AUTH_TOKEN && TWILIO_WHATSAPP_FROM
+);
+if (!twilioConfigured) {
+  console.warn('Twilio is not configured; WhatsApp notifications will be unavailable.');
 }
 
 const svc = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
 // Initialise Twilio client
-const twilioClient = twilio(
-  TWILIO_ACCOUNT_SID,
-  TWILIO_AUTH_TOKEN
-);
+const twilioClient = twilioConfigured
+  ? twilio(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
+  : null;
 
 const app = express();
 const allowedOrigins = String(process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || '')
@@ -298,6 +296,10 @@ app.delete('/admin-api/staff/:auth_id', requireAdmin, async (req, res) => {
 
 app.post('/admin-api/notifications/order-ready', async (req, res) => {
   try {
+    if (!twilioClient) {
+      return res.status(503).json({ error: 'WhatsApp notifications are not configured on the server' });
+    }
+
     // 1. Verify staff authentication
     const authHeader = req.headers.authorization;
 
