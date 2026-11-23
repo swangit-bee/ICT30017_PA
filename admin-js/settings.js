@@ -150,7 +150,6 @@ async function saveStorefrontSettings(){
  const accepting=document.getElementById('toggle-store-open').checked;
  const pauseMessage=document.getElementById('pause-message').value.trim();
  const value={status:accepting?'open':'paused',pauseMessage};
- if(!accepting&&!pauseMessage){settingsToast('Add a short customer-facing message explaining why online orders are paused.','error');return;}
  try{await saveSetting('storefront',value);markSettingsSaved('storefront','storefront');settingsToast(accepting?'Online orders are accepting again.':'Online orders have been paused for customers.');}
  catch(error){settingsError(error,'Unable to save storefront status');}
 }
