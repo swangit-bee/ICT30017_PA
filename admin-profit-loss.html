@@ -26,7 +26,7 @@
         <div class="form-group"><label class="form-label" for="finance-end">End date</label><input class="form-input" type="date" id="finance-end"></div>
         <button class="btn btn-primary" id="finance-refresh"><i class="fas fa-filter"></i> Apply</button>
       </div>
-      <div class="finance-note" id="finance-historical-note"><i class="fas fa-circle-info"></i><span>Historical orders created before cost snapshots were introduced are not automatically assigned costs. Current menu costs do not rewrite historical order costs.</span></div>
+      <div class="finance-note" id="finance-historical-note"><i class="fas fa-circle-info"></i><span>Completed Order Value is the order total for completed orders, not verified collected payment. Ingredient costs are included in COGS, not operating expenses. Historical orders created before cost snapshots were introduced are not automatically assigned costs; current menu costs never rewrite historical order costs.</span></div>
       <section class="finance-kpis">
         <article class="kpi-card green"><div class="kpi-icon"><i class="fas fa-wallet"></i></div><div class="kpi-value" id="pl-revenue">—</div><div class="kpi-label">Completed Order Value</div></article>
         <article class="kpi-card blue"><div class="kpi-icon"><i class="fas fa-box"></i></div><div class="kpi-value" id="pl-cogs">—</div><div class="kpi-label">Recorded COGS</div></article>
@@ -62,7 +62,7 @@
     <form id="expense-form">
       <div class="modal-body"><input type="hidden" id="expense-id" value="">
         <div class="form-group"><label class="form-label" for="expense-date">Date</label><input class="form-input" type="date" id="expense-date" required></div>
-        <div class="form-group"><label class="form-label" for="expense-category">Category</label><select class="form-select" id="expense-category" required><option>Utilities</option><option>Rent</option><option>Staff Wages</option><option>Marketing</option><option>Maintenance</option><option>Other</option></select></div>
+        <div class="form-group"><label class="form-label" for="expense-category">Category</label><select class="form-select" id="expense-category" required><option>Utilities</option><option>Rent</option><option>Staff Wages</option><option>Packaging</option><option>Marketing</option><option>Maintenance</option><option>Other</option></select></div>
         <div class="form-group"><label class="form-label" for="expense-description">Description</label><input class="form-input" id="expense-description" maxlength="200" required></div>
         <div class="form-group"><label class="form-label" for="expense-amount">Amount (RM)</label><input class="form-input" type="number" id="expense-amount" min="0.01" step="0.01" required></div>
       </div>
