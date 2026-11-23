@@ -37,14 +37,65 @@ const twilioClient = twilio(
 );
 
 const app = express();
-app.use(cors());
-app.use(express.json());
+const allowedOrigins = String(process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || '')
+  .split(',')
+  .map(origin => origin.trim())
+  .filter(Boolean);
 
-function generateTempPassword(length = 12) {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
-  let result = '';
-  for (let i = 0; i < length; i++) result += alphabet[Math.floor(Math.random() * alphabet.length)];
-  return result;
+app.use(cors({
+  origin(origin, callback) {
+    // Permit server-to-server and local health requests without an Origin header.
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error('Origin not allowed by CORS'));
+  },
+  methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+app.use(express.json({ limit: '32kb' }));
+
+// Every endpoint that uses the service-role client for staff administration
+// must independently authenticate the caller and verify an active admin row.
+async function requireAdmin(req, res, next) {
+  try {
+    const authorization = req.headers.authorization || '';
+    const accessToken = authorization.startsWith('Bearer ')
+      ? authorization.slice(7).trim()
+      : '';
+
+    if (!accessToken) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    const { data: authData, error: authError } = await svc.auth.getUser(accessToken);
+    if (authError || !authData?.user?.id) {
+      return res.status(401).json({ error: 'Invalid or expired authentication token' });
+    }
+
+    const { data: employee, error: employeeError } = await svc
+      .from('employees')
+      .select('auth_id, role, status')
+      .eq('auth_id', authData.user.id)
+      .maybeSingle();
+
+    if (employeeError) {
+      console.error('Admin authorization lookup failed:', employeeError.message);
+      return res.status(500).json({ error: 'Unable to verify administrator access' });
+    }
+
+    if (
+      !employee ||
+      String(employee.role || '').toLowerCase() !== 'admin' ||
+      String(employee.status || '').toLowerCase() !== 'active'
+    ) {
+      return res.status(403).json({ error: 'Active administrator access required' });
+    }
+
+    req.adminUser = authData.user;
+    next();
+  } catch (error) {
+    console.error('Admin authorization failed:', error.message);
+    return res.status(500).json({ error: 'Unable to verify administrator access' });
+  }
 }
 
 // Format Malaysian mobile numbers for WhatsApp
@@ -77,29 +128,43 @@ function formatMalaysianWhatsAppNumber(phone) {
   return `whatsapp:+60${cleaned}`;
 }
 
-// Create staff: creates auth user and inserts into employees table
-app.post('/admin-api/staff', async (req, res) => {
+// Create staff with Supabase's invitation email; never generate or return a password.
+app.post('/admin-api/staff', requireAdmin, async (req, res) => {
+  let authId = null;
   try {
-    const { name, email, phone, created_by } = req.body;
-    if (!name || !email) return res.status(400).json({ error: 'name and email required' });
+    const name = String(req.body?.name || '').trim();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const phone = String(req.body?.phone || '').trim();
 
-    const tempPw = generateTempPassword();
-
-    const createResp = await svc.auth.admin.createUser({
-      email,
-      password: tempPw,
-      email_confirm: true,
-      user_metadata: { full_name: name, role: 'staff' }
-    });
-
-    if (createResp.error) {
-      return res.status(500).json({ error: createResp.error.message || createResp.error });
+    if (!name || name.length > 120 || !email || email.length > 254 ||
+        !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'A valid name and email are required' });
+    }
+    if (phone.length > 40) {
+      return res.status(400).json({ error: 'Phone number is too long' });
     }
 
-    const auth_id = createResp.user?.id;
+    const redirectTo = process.env.STAFF_INVITE_REDIRECT_URL || (
+      process.env.FRONTEND_URL
+        ? `${process.env.FRONTEND_URL.replace(/\\/$/, '')}/staff-set-password.html`
+        : undefined
+    );
 
-    const { error: insertErr } = await svc.from('employees').insert([{
-      auth_id,
+    const { data: inviteData, error: inviteError } = await svc.auth.admin.inviteUserByEmail(
+      email,
+      {
+        data: { full_name: name, role: 'staff' },
+        ...(redirectTo ? { redirectTo } : {})
+      }
+    );
+
+    if (inviteError || !inviteData?.user?.id) {
+      return res.status(400).json({ error: inviteError?.message || 'Unable to send staff invitation' });
+    }
+
+    authId = inviteData.user.id;
+    const { error: insertError } = await svc.from('employees').insert([{
+      auth_id: authId,
       name,
       email,
       phone_number: phone || null,
@@ -108,63 +173,108 @@ app.post('/admin-api/staff', async (req, res) => {
       password_setup_required: true
     }]);
 
-    if (insertErr) {
-      console.error('Insert error:', JSON.stringify(insertErr, null, 2));
-      // rollback user
-      await svc.auth.admin.deleteUser(auth_id).catch(() => {});
-      return res.status(500).json({ error: insertErr.message || insertErr });
+    if (insertError) {
+      console.error('Employee insert failed after invitation:', insertError.message);
+      await svc.auth.admin.deleteUser(authId).catch(() => {});
+      return res.status(500).json({ error: 'Invitation was created but the employee record could not be saved. Please retry after checking the account.' });
     }
 
-    // In production: send transactional email with tempPw and link to set password.
-    // For local testing we return the temp password in the response (not secure for production).
-    return res.json({ ok: true, auth_id, tempPassword: tempPw });
-  } catch (err) {
-    console.error(err);
-    return res.status(500).json({ error: err.message || String(err) });
+    return res.status(201).json({ ok: true, auth_id: authId, invitation_sent: true });
+  } catch (error) {
+    console.error('Create staff failed:', error.message);
+    if (authId) await svc.auth.admin.deleteUser(authId).catch(() => {});
+    return res.status(500).json({ error: 'Unable to create staff invitation' });
   }
 });
 
-// Reset password: generate new temp password, update Auth and flag must_change_password
-app.post('/admin-api/staff/:auth_id/reset', async (req, res) => {
+// Generate a one-time recovery link for an authenticated administrator to deliver securely.
+app.post('/admin-api/staff/:auth_id/reset', requireAdmin, async (req, res) => {
   try {
-    const { auth_id } = req.params;
-    if (!auth_id) return res.status(400).json({ error: 'auth_id required' });
+    const authId = String(req.params.auth_id || '');
+    if (!authId || authId === req.adminUser.id) {
+      return res.status(400).json({ error: 'A valid staff account is required' });
+    }
 
-    const tempPw = generateTempPassword();
-    const { error: updateErr } = await svc.auth.admin.updateUserById(auth_id, { password: tempPw });
-    if (updateErr) return res.status(500).json({ error: updateErr.message || updateErr });
+    const { data: employee, error: employeeError } = await svc
+      .from('employees')
+      .select('auth_id, email, role, status')
+      .eq('auth_id', authId)
+      .maybeSingle();
 
-    const { error: dbErr } = await svc.from('employees').update({ password_setup_required: true, updated_at: new Date().toISOString() }).eq('auth_id', auth_id);
-    if (dbErr) return res.status(500).json({ error: dbErr.message || dbErr });
+    if (employeeError || !employee || employee.role !== 'staff' || employee.status === 'deleted') {
+      return res.status(404).json({ error: 'Staff account not found' });
+    }
 
-    return res.json({ ok: true, tempPassword: tempPw });
-  } catch (err) {
-    console.error(err);
-    return res.status(500).json({ error: err.message || String(err) });
+    const redirectTo = process.env.STAFF_INVITE_REDIRECT_URL || (
+      process.env.FRONTEND_URL
+        ? `${process.env.FRONTEND_URL.replace(/\\/$/, '')}/staff-set-password.html`
+        : undefined
+    );
+    const { data, error } = await svc.auth.admin.generateLink({
+      type: 'recovery',
+      email: employee.email,
+      options: redirectTo ? { redirectTo } : {}
+    });
+
+    if (error || !data?.properties?.action_link) {
+      return res.status(400).json({ error: error?.message || 'Unable to generate password recovery link' });
+    }
+
+    const { error: updateError } = await svc.from('employees')
+      .update({ password_setup_required: true, updated_at: new Date().toISOString() })
+      .eq('auth_id', authId);
+    if (updateError) return res.status(500).json({ error: 'Recovery link generated but staff record could not be updated' });
+
+    // The link is returned only to an authenticated active admin; it is not logged or exposed publicly.
+    return res.json({ ok: true, recovery_link: data.properties.action_link });
+  } catch (error) {
+    console.error('Staff password reset failed:', error.message);
+    return res.status(500).json({ error: 'Unable to generate password recovery link' });
   }
 });
 
-// Update status (suspend/reactivate/delete)
-app.patch('/admin-api/staff/:auth_id/status', async (req, res) => {
+// Update status. Only allow the explicit lifecycle values used by the staff portal.
+app.patch('/admin-api/staff/:auth_id/status', requireAdmin, async (req, res) => {
   try {
-    const { auth_id } = req.params;
-    const { status } = req.body;
-    if (!auth_id || !status) return res.status(400).json({ error: 'auth_id and status required' });
-    const { error } = await svc.from('employees').update({ status, updated_at: new Date().toISOString() }).eq('auth_id', auth_id);
-    if (error) return res.status(500).json({ error: error.message || error });
+    const authId = String(req.params.auth_id || '');
+    const status = String(req.body?.status || '').toLowerCase();
+    if (!authId || authId === req.adminUser.id) {
+      return res.status(400).json({ error: 'A valid staff account is required' });
+    }
+    if (!['active', 'suspended', 'deleted'].includes(status)) {
+      return res.status(400).json({ error: 'Status must be active, suspended, or deleted' });
+    }
+
+    const { data: target, error: lookupError } = await svc.from('employees')
+      .select('auth_id, role')
+      .eq('auth_id', authId)
+      .maybeSingle();
+    if (lookupError || !target || target.role !== 'staff') {
+      return res.status(404).json({ error: 'Staff account not found' });
+    }
+
+    const { error } = await svc.from('employees')
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq('auth_id', authId);
+    if (error) return res.status(500).json({ error: 'Unable to update staff status' });
     return res.json({ ok: true });
-  } catch (err) {
-    console.error(err);
-    return res.status(500).json({ error: err.message || String(err) });
+  } catch (error) {
+    console.error('Staff status update failed:', error.message);
+    return res.status(500).json({ error: 'Unable to update staff status' });
   }
 });
 
 // Soft delete
-app.delete('/admin-api/staff/:auth_id', async (req, res) => {
+app.delete('/admin-api/staff/:auth_id', requireAdmin, async (req, res) => {
   try {
     const { auth_id } = req.params;
     const { hard } = req.query;
-    if (!auth_id) return res.status(400).json({ error: 'auth_id required' });
+    if (!auth_id || auth_id === req.adminUser.id) return res.status(400).json({ error: 'A valid staff account is required' });
+    const { data: target, error: lookupError } = await svc.from('employees')
+      .select('auth_id, role')
+      .eq('auth_id', auth_id)
+      .maybeSingle();
+    if (lookupError || !target || target.role !== 'staff') return res.status(404).json({ error: 'Staff account not found' });
     if (hard === 'true') {
       // remove auth user and employee row
       const { error: delAuthErr } = await svc.auth.admin.deleteUser(auth_id).catch(e => ({ error: e }));
@@ -173,11 +283,11 @@ app.delete('/admin-api/staff/:auth_id', async (req, res) => {
       return res.json({ ok: true });
     }
     const { error } = await svc.from('employees').update({ status: 'deleted', updated_at: new Date().toISOString() }).eq('auth_id', auth_id);
-    if (error) return res.status(500).json({ error: error.message || error });
+    if (error) return res.status(500).json({ error: 'Unable to delete staff account' });
     return res.json({ ok: true });
   } catch (err) {
     console.error(err);
-    return res.status(500).json({ error: err.message || String(err) });
+    return res.status(500).json({ error: 'Unable to delete staff account' });
   }
 });
 
