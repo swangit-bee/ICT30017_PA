@@ -11,7 +11,7 @@ let pageSize = 12;
 let totalPages = 0;
 let totalCount = 0;
 const ORDER_STATUSES = ['queued', 'preparing', 'ready', 'completed', 'cancelled'];
-let statusCounts = Object.fromEntries(ORDER_STATUSES.map(status=>[status,0]));
+let statusCounts = Object.fromEntries([...ORDER_STATUSES,'unpaid'].map(status=>[status,0]));
 let searchRefreshTimeout = null;
 let ordersLoadInProgress=false,refreshRequestedDuringLoad=false,canAdminOrderActions=false,selectedDateRange='today',waitTimerInterval=null;
 
@@ -72,7 +72,7 @@ async function requireActiveOrderAccess(){
  if (!admin) { window.location.replace(role === 'staff' ? 'staff-ordermanagement.html' : 'Login.html'); return false; }
  canAdminOrderActions=admin;
  document.querySelectorAll('[data-admin-only]').forEach(e=>e.hidden=!admin);
- if(!admin){activeTab='queued';document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.status==='queued'));}
+ if(!admin){activeTab='queued';}
  updateDateRangeVisibility();
  return true;
 }
@@ -122,12 +122,25 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 // ── Stats Pills ────────────────────────────────
-function renderStats(){const c=statusCounts;['queued','preparing','ready'].forEach(k=>{const b=document.getElementById(k+'-count');if(b)b.textContent=String(Number(c[k]||0));const t=document.querySelector(`.tab-btn[data-status="${k}"]`);if(t)t.innerHTML=`${formatStatus(k)} <span class="tab-count">${Number(c[k]||0)}</span>`;});const s=document.getElementById('stats-row');if(s)s.innerHTML=`<div class="stat-pill">Queued <b>${Number(c.queued||0)}</b></div><div class="stat-pill">Preparing <b>${Number(c.preparing||0)}</b></div><div class="stat-pill">Ready <b>${Number(c.ready||0)}</b></div><div class="stat-pill">Completed <b>${Number(c.completed||0)}</b></div><div class="stat-pill">Cancelled <b>${Number(c.cancelled||0)}</b></div>`;}
+function renderStats(){
+ const c=statusCounts, total=['queued','preparing','ready','completed','cancelled','unpaid'].reduce((sum,key)=>sum+Number(c[key]||0),0);
+ const cards=[
+  ['all','All Orders',total,'fa-clipboard-list','green'],
+  ['queued','Queued',c.queued,'fa-clock','gold'],
+  ['preparing','Preparing',c.preparing,'fa-mug-hot','blue'],
+  ['ready','Ready',c.ready,'fa-bell','green'],
+  ['completed','Completed',c.completed,'fa-circle-check','blue'],
+  ['cancelled','Cancelled',c.cancelled,'fa-circle-xmark','red'],
+  ['unpaid','Unpaid',c.unpaid,'fa-wallet','gold']
+ ];
+ const host=document.getElementById('stats-row');
+ if(host)host.innerHTML=cards.map(([key,label,value,icon,tone])=>`<button type="button" class="kpi-card ${tone} order-status-card ${activeTab===key?'active':''}" data-status="${key}" aria-pressed="${activeTab===key?'true':'false'}" onclick="setTab('${key}')"><span class="kpi-icon"><i class="fas ${icon}"></i></span><span class="kpi-value">${Number(value||0)}</span><span class="kpi-label">${label}</span></button>`).join('');
+}
 function updateDateRangeVisibility(){const w=document.getElementById('order-date-range-wrap');if(w)w.hidden=!canAdminOrderActions||!['all','completed','cancelled','unpaid'].includes(activeTab);}
 function setDateRange(v){if(!canAdminOrderActions)return;selectedDateRange=['today','yesterday','last7','all'].includes(v)?v:'today';currentPage=1;loadOrdersFromSupabase().catch(e=>showToast(e.message,'error'));}
 
 // ── Tab ────────────────────────────────────────
-function setTab(tab){if(!canAdminOrderActions&&!['queued','preparing','ready'].includes(tab))return;activeTab=tab;currentPage=1;document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.status===tab));updateDateRangeVisibility();loadOrdersFromSupabase().catch(e=>showToast(e.message,'error'));}
+function setTab(tab){if(!canAdminOrderActions&&!['queued','preparing','ready'].includes(tab))return;activeTab=tab;currentPage=1;document.querySelectorAll('.order-status-card').forEach(b=>{const active=b.dataset.status===tab;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});updateDateRangeVisibility();loadOrdersFromSupabase().catch(e=>showToast(e.message,'error'));}
 
 function handleOrderSearch() {
   clearTimeout(searchRefreshTimeout);
