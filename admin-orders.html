@@ -11,6 +11,19 @@
   <link rel="stylesheet" href="admin-css/component-admin.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <style>
+
+    .tab-count{display:inline-flex;min-width:20px;height:20px;padding:0 6px;align-items:center;justify-content:center;margin-left:5px;border-radius:999px;background:var(--surface-2);font-size:.7rem;font-weight:800}
+    .tab-btn{display:inline-flex;align-items:center;gap:2px}
+    .order-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .order-date-select{min-height:40px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text-primary);padding:0 12px}
+    .pickup-highlight{display:flex;align-items:center;flex-wrap:wrap;gap:6px;border:1px solid rgba(45,106,79,.25);background:rgba(45,106,79,.09);color:var(--green-accent);border-radius:var(--radius-sm);padding:8px 10px;font-size:.78rem;margin:8px 0}
+    .pickup-highlight small{color:var(--text-muted)}
+    .wait-timer{display:inline-flex;align-items:center;gap:6px;width:max-content;border-radius:var(--radius-sm);padding:6px 9px;margin:6px 0;font-size:.76rem;font-weight:700}
+    .wait-normal{background:var(--surface-2);color:var(--text-secondary)}
+    .wait-warning{background:rgba(245,158,11,.14);color:#b7791f}
+    .wait-danger{background:rgba(220,38,38,.13);color:#dc2626}
+    [hidden]{display:none!important}
+
     .orders-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
     .order-card {
       background: var(--surface);
@@ -80,13 +93,22 @@
           <button class="tab-btn active" data-status="all" onclick="setTab('all')">All</button>
           <button class="tab-btn" data-status="queued" onclick="setTab('queued')">Queued</button>
           <button class="tab-btn" data-status="preparing" onclick="setTab('preparing')">Preparing</button>
-          <button class="tab-btn" data-status="ready" onclick="setTab('ready')">Ready</button>
-          <button class="tab-btn" data-status="completed" onclick="setTab('completed')">Completed</button>
-          <button class="tab-btn" data-status="cancelled" onclick="setTab('cancelled')">Cancelled</button>
+          <button class="tab-btn" data-status="ready" onclick="setTab('ready')">Ready <span class="tab-count" id="ready-count">0</span></button>
+          <button class="tab-btn" data-status="completed" data-admin-only onclick="setTab('completed')">Completed</button>
+          <button class="tab-btn" data-status="cancelled" data-admin-only onclick="setTab('cancelled')">Cancelled</button>
+          <button class="tab-btn" data-status="unpaid" data-admin-only onclick="setTab('unpaid')">Unpaid</button>
         </div>
-        <div class="search-wrap">
-          <i class="fas fa-search"></i>
-          <input type="text" class="search-input" id="order-search" placeholder="Search by name or ID..." oninput="handleOrderSearch()" />
+        <div class="order-toolbar">
+          <div id="order-date-range-wrap" data-admin-only hidden>
+            <select id="order-date-range" class="order-date-select" aria-label="Order date range" onchange="setDateRange(this.value)">
+              <option value="today">Today</option><option value="yesterday">Yesterday</option>
+              <option value="last7">Last 7 Days</option><option value="all">All Time</option>
+            </select>
+          </div>
+          <div class="search-wrap">
+            <i class="fas fa-search"></i>
+            <input type="text" class="search-input" id="order-search" placeholder="Search name, order ID, phone or ToyyibPay bill code..." oninput="handleOrderSearch()" />
+          </div>
         </div>
       </div>
 
@@ -145,7 +167,7 @@
     <div class="modal-body">
       <p style="color:var(--text-secondary);margin-bottom:14px;">Cancelling order <strong id="reject-id" style="color:var(--danger);"></strong>. Please provide a reason.</p>
       <div class="form-group">
-        <label class="form-label">Cancellation Reason</label>
+        <label class="form-label">Cancellation Reason *</label>
         <textarea class="form-textarea" id="reject-note" placeholder="e.g. Fully booked, item unavailable..."></textarea>
       </div>
     </div>
