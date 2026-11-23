@@ -328,157 +328,88 @@ function hideBulkError() {
 }
 
 /* =========================================================
-   GENERATE DEMO REFERENCE NUMBER
+   SUBMIT TO SUPABASE
 ========================================================= */
 
-function generateBulkRefNumber() {
-
-  const now = new Date();
-
-  const yy = String(now.getFullYear()).slice(-2);
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const dd = String(now.getDate()).padStart(2, '0');
-
-  const random = String(
-    Math.floor(Math.random() * 9000) + 1000
-  );
-
-  return `B-${yy}${mm}${dd}-${random}`;
-}
-
-/* =========================================================
-   SUBMIT (DEMO)
-========================================================= */
-
-function submitBulkOrder(event) {
-
+async function submitBulkOrder(event) {
   event.preventDefault();
-
   hideBulkError();
 
   const btn = document.getElementById('bulk-submit-btn');
-
   const payload = {
-
-    customer_name:  document.getElementById('bulk-name')?.value.trim() || '',
+    customer_name: document.getElementById('bulk-name')?.value.trim() || '',
     customer_email: document.getElementById('bulk-email')?.value.trim() || '',
     customer_phone: document.getElementById('bulk-phone')?.value.trim() || '',
-
     pickup_date: document.getElementById('bulk-date')?.value || '',
     pickup_time: document.getElementById('bulk-time')?.value || ''
   };
 
   const validationError = validateBulkForm(payload);
-
   if (validationError) {
     showBulkError(validationError);
     return;
   }
 
-  const items = buildItemsPayload();
-
-  const estimatedTotal = items.reduce((sum, item) => {
-    return sum + (item.price * item.quantity);
-  }, 0);
-
-  const requestNumber = generateBulkRefNumber();
-
-  // Format phone number for Twilio (Ensure it starts with +60)
-  let formattedPhone = payload.customer_phone.trim();
-  if (formattedPhone.startsWith('0')) {
-    formattedPhone = '+6' + formattedPhone; // Converts 012... to +6012...
-  } else if (!formattedPhone.startsWith('+')) {
-    formattedPhone = '+60' + formattedPhone; // Converts 12... to +6012...
+  if (!window.bulkSupabaseClient) {
+    showBulkError('The submission service is unavailable. Please refresh and try again.');
+    return;
   }
 
-  /* BUILD REQUEST OBJECT (DEMO) */
+  const items = buildItemsPayload();
+  let formattedPhone = payload.customer_phone;
+  if (formattedPhone.startsWith('0')) formattedPhone = '+6' + formattedPhone;
+  else if (!formattedPhone.startsWith('+')) formattedPhone = '+60' + formattedPhone;
 
-  const request = {
-
-    request_number: requestNumber,
-
-    customer_name:  payload.customer_name,
-    customer_email: payload.customer_email.toLowerCase(),
-    customer_phone: formattedPhone, // <--- SAVED AS +60...
-
-    pickup_date: payload.pickup_date,
-    pickup_time: payload.pickup_time,
-
-    items,
-    estimated_total: Number(estimatedTotal.toFixed(2)),
-
-    status: 'pending_approval',
-
-    created_at: new Date().toISOString()
+  const requestPayload = {
+    ...payload,
+    customer_phone: formattedPhone,
+    items
   };
 
-  /* STORE IN LOCALSTORAGE (DEMO) */
-
-  const existing =
-    JSON.parse(localStorage.getItem('bulk_order_requests')) || [];
-
-  existing.unshift(request);
-
-  localStorage.setItem(
-    'bulk_order_requests',
-    JSON.stringify(existing)
-  );
-
-  /* REMEMBER LAST REFERENCE FOR STATUS PAGE */
-
-  localStorage.setItem(
-    'last_bulk_request_ref',
-    requestNumber
-  );
-
-  /* DISABLE BUTTON WHILE SHOWING MODAL */
-
   if (btn) {
-
     btn.disabled = true;
     btn.textContent = 'Submitting...';
   }
 
-  /* SHOW SUCCESS MODAL AFTER SHORT DELAY */
+  try {
+    const { data, error } = await window.bulkSupabaseClient.rpc(
+      'submit_bulk_order_request',
+      { p_request: requestPayload }
+    );
+    if (error) throw error;
 
-  setTimeout(() => {
+    const result = Array.isArray(data) ? data[0] : data;
+    if (!result?.request_number || !result?.tracking_token) {
+      throw new Error('The server did not return a valid tracking reference.');
+    }
 
-    /* CLEAR CART */
+    localStorage.setItem('last_bulk_request_ref', result.request_number);
+    localStorage.setItem('last_bulk_tracking_token', result.tracking_token);
 
     localStorage.removeItem('cart');
     bulkCart = [];
     updateBulkNavCart();
-
-    /* SET REFERENCE IN MODAL */
+    renderBulkItems();
 
     const refEl = document.getElementById('bulk-ref-number');
-
-    if (refEl) {
-      refEl.textContent = requestNumber;
-    }
-
-    /* SET TRACK BUTTON LINK */
+    if (refEl) refEl.textContent = result.request_number;
 
     const trackBtn = document.getElementById('bulk-track-btn');
-
     if (trackBtn) {
-      trackBtn.href = `bulk-status.html?ref=${encodeURIComponent(requestNumber)}`;
+      trackBtn.href = `bulk-status.html?ref=${encodeURIComponent(result.request_number)}&token=${encodeURIComponent(result.tracking_token)}`;
     }
-
-    /* OPEN MODAL */
 
     const modal = document.getElementById('bulk-success-modal');
-
-    if (modal) {
-      modal.classList.add('open');
-    }
-
+    if (modal) modal.classList.add('open');
+  } catch (error) {
+    console.error('[Bulk Orders] Submission failed:', error);
+    showBulkError(error.message || 'Unable to submit your request. Please try again.');
+  } finally {
     if (btn) {
       btn.disabled = false;
       btn.textContent = 'Submit Booking Request';
     }
-
-  }, 600);
+  }
 }
 
 /* =========================================================
