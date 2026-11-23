@@ -56,7 +56,7 @@ begin
 
   select coalesce(sum(o.subtotal),0) into v_revenue
   from public.orders o
-  where o.status='completed' and o.created_at>=(p_start::timestamp at time zone 'Asia/Kuching') and o.created_at<((p_end+1)::timestamp at time zone 'Asia/Kuching');
+  where o.status='completed' and o.payment_status='paid' and o.created_at>=(p_start::timestamp at time zone 'Asia/Kuching') and o.created_at<((p_end+1)::timestamp at time zone 'Asia/Kuching');
 
   with item_components as (
     select oi.id,oi.quantity,
@@ -81,7 +81,7 @@ begin
       select count(*)::bigint as costed_count,coalesce(sum(c.cost_price),0) as addon_cost
       from public.order_item_cost_components c where c.order_item_id=oi.id
     ) addons on true
-    where o.status='completed' and o.created_at>=(p_start::timestamp at time zone 'Asia/Kuching') and o.created_at<((p_end+1)::timestamp at time zone 'Asia/Kuching')
+    where o.status='completed' and o.payment_status='paid' and o.created_at>=(p_start::timestamp at time zone 'Asia/Kuching') and o.created_at<((p_end+1)::timestamp at time zone 'Asia/Kuching')
   )
   select coalesce(sum(expected_count),0),coalesce(sum(costed_count),0),coalesce(sum(total_cost),0)
   into v_expected,v_costed,v_cogs from item_components;
@@ -311,13 +311,13 @@ begin
     group by coalesce(i.menu_item_id, 'name:' || lower(i.name)), i.name
   )
   select jsonb_build_object(
-    'total_revenue', coalesce(sum(o.subtotal) filter (where o.status = 'completed'), 0)::numeric(12,2),
+    'total_revenue', coalesce(sum(o.subtotal) filter (where o.status = 'completed' and o.payment_status = 'paid'), 0)::numeric(12,2),
     'total_orders', count(*)::integer,
-    'completed_orders', count(*) filter (where o.status = 'completed')::integer,
+    'completed_orders', count(*) filter (where o.status = 'completed' and o.payment_status = 'paid')::integer,
     'cancelled_orders', count(*) filter (where o.status = 'cancelled')::integer,
     'average_order_value', coalesce(
-      sum(o.subtotal) filter (where o.status = 'completed')
-      / nullif(count(*) filter (where o.status = 'completed'), 0),
+      sum(o.subtotal) filter (where o.status = 'completed' and o.payment_status = 'paid')
+      / nullif(count(*) filter (where o.status = 'completed' and o.payment_status = 'paid'), 0),
       0
     )::numeric(12,2),
     'top_item', coalesce((select name from item_totals order by quantity desc, revenue desc, name limit 1), null),
@@ -337,7 +337,7 @@ begin
   ),
   day_totals as (
     select days.day,
-      coalesce(sum(o.subtotal) filter (where o.status = 'completed'), 0)::numeric(12,2) as revenue,
+      coalesce(sum(o.subtotal) filter (where o.status = 'completed' and o.payment_status = 'paid'), 0)::numeric(12,2) as revenue,
       count(o.id)::integer as orders
     from days
     left join public.orders o
@@ -402,6 +402,7 @@ begin
     where o.created_at >= p_start_date
       and o.created_at < p_end_date
       and o.status = 'completed'
+      and o.payment_status = 'paid'
     group by coalesce(i.menu_item_id, 'name:' || lower(i.name)), i.name
   )
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -535,7 +536,7 @@ begin
     'orders_total_count', v_filtered_order_count,
     'orders_total_pages', case when v_filtered_order_count = 0 then 0 else ceil(v_filtered_order_count::numeric / v_page_size)::integer end,
     'report_timezone', 'Asia/Kuching',
-    'recognised_sales_definition', 'Completed sales are the sum of completed orders.subtotal before tax; payment collection and refunds are not represented in the schema.',
+    'recognised_sales_definition', 'Recognised sales include only orders with status=completed and payment_status=paid; revenue is subtotal before tax. Refund accounting is not included.',
     'peak_hours_definition', 'All orders grouped into one-hour buckets from 08:30 to 16:30 Asia/Kuching. Public holidays are not enforced.',
     'product_category_definition', 'Historical order items do not have a reliable category relationship, so category is shown only when supported by stored data.'
   );
@@ -592,107 +593,137 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.get_staff_orders(p_page integer DEFAULT 1, p_page_size integer DEFAULT 12, p_search text DEFAULT NULL::text, p_status text DEFAULT NULL::text)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
+create or replace function public.get_staff_orders(
+  p_page integer default 1,
+  p_page_size integer default 12,
+  p_search text default null,
+  p_status text default null,
+  p_date_from date default current_date,
+  p_date_to date default current_date
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path=pg_catalog,public,auth
+as $function$
 declare
-  v_page integer := greatest(coalesce(p_page, 1), 1);
-  v_page_size integer := least(greatest(coalesce(p_page_size, 12), 1), 100);
-  v_search text := nullif(lower(btrim(coalesce(p_search, ''))), '');
-  v_total_count integer;
+  v_page integer := greatest(coalesce(p_page,1),1);
+  v_page_size integer := least(greatest(coalesce(p_page_size,12),1),100);
+  v_search text := nullif(lower(btrim(coalesce(p_search,''))),'');
+  v_start timestamptz;
+  v_end timestamptz;
+  v_total integer;
+  v_orders jsonb;
+  v_counts jsonb;
+  v_is_admin boolean := public.is_order_admin();
+  v_is_authorized_staff boolean;
 begin
-  if not (
-    public.is_staff()
-    or public.is_admin()
-  ) then
-    raise exception 'Not authorized to view orders';
+  select exists(
+    select 1 from public.employees e
+    where (e.auth_id=auth.uid()
+      or lower(coalesce(e.email,''))=lower(coalesce(auth.jwt()->>'email',''))
+      or e.id::text=auth.uid()::text)
+      and lower(coalesce(e.role,''))='staff'
+      and lower(coalesce(e.status,'active')) in ('active','approved')
+      and coalesce(e.dashboard_access,false)=true
+  ) into v_is_authorized_staff;
+  if not (v_is_admin or v_is_authorized_staff) then
+    raise exception 'Order access requires Owner/Admin or active staff with dashboard access'
+      using errcode='42501';
   end if;
+  if p_status is not null and p_status not in ('queued','preparing','ready','completed','cancelled','unpaid') then
+    raise exception 'Unsupported order filter';
+  end if;
+  if not v_is_admin and (p_status is null or p_status not in ('queued','preparing','ready')) then
+    raise exception 'Staff can only view live kitchen orders' using errcode='42501';
+  end if;
+  if p_date_from is not null and p_date_to is not null and p_date_from>p_date_to then
+    raise exception 'The start date cannot be after the end date';
+  end if;
+  if p_date_from is not null then v_start:=p_date_from::timestamp at time zone 'Asia/Kuching'; end if;
+  if p_date_to is not null then v_end:=(p_date_to+1)::timestamp at time zone 'Asia/Kuching'; end if;
 
-  select count(*)::integer
-  into v_total_count
+  select jsonb_build_object(
+    'queued',count(*) filter(where o.status='queued' and o.payment_status='paid'),
+    'preparing',count(*) filter(where o.status='preparing' and o.payment_status='paid'),
+    'ready',count(*) filter(where o.status='ready' and o.payment_status='paid'),
+    'completed',count(*) filter(where o.status='completed' and o.payment_status='paid'
+      and (v_start is null or o.created_at>=v_start) and (v_end is null or o.created_at<v_end)),
+    'cancelled',count(*) filter(where o.status='cancelled' and o.payment_status='paid'
+      and (v_start is null or o.created_at>=v_start) and (v_end is null or o.created_at<v_end))
+  ) into v_counts from public.orders o;
+
+  select count(*)::integer into v_total
   from public.orders o
-  where (p_status is null or o.status = p_status::public.order_status)
+  where (
+      (p_status='unpaid' and o.payment_status<>'paid')
+      or (coalesce(p_status,'all')<>'unpaid' and o.payment_status='paid'
+          and (p_status is null or o.status=p_status::public.order_status))
+    )
+    and (p_status in ('queued','preparing','ready')
+      or ((v_start is null or o.created_at>=v_start) and (v_end is null or o.created_at<v_end)))
     and (
       v_search is null
-      or lower(coalesce(o.order_number, '')) like '%' || v_search || '%'
-      or o.id::text like '%' || v_search || '%'
-      or lower(coalesce(o.customer_name, '')) like '%' || v_search || '%'
-      or lower(coalesce(o.customer_email, '')) like '%' || v_search || '%'
-      or lower(coalesce(o.customer_phone, '')) like '%' || v_search || '%'
-      or exists (
-        select 1
-        from public.order_items search_item
-        where search_item.order_id = o.id
-          and lower(coalesce(search_item.name, '')) like '%' || v_search || '%'
-      )
+      or lower(coalesce(o.order_number,'')) like '%'||v_search||'%'
+      or o.id::text like '%'||v_search||'%'
+      or lower(coalesce(o.customer_name,'')) like '%'||v_search||'%'
+      or lower(coalesce(o.customer_email,'')) like '%'||v_search||'%'
+      or regexp_replace(coalesce(o.customer_phone,''),'[^0-9]','','g') like '%'||regexp_replace(v_search,'[^0-9]','','g')||'%'
+      or lower(coalesce(o.toyyibpay_bill_code,'')) like '%'||v_search||'%'
+      or lower(coalesce(o.payment_reference,'')) like '%'||v_search||'%'
+      or lower(coalesce(o.payment_details->>'billCode','')) like '%'||v_search||'%'
+      or lower(coalesce(o.payment_details->>'bill_code','')) like '%'||v_search||'%'
+      or lower(coalesce(o.payment_details->>'BillCode','')) like '%'||v_search||'%'
+      or lower(coalesce(o.payment_details->>'billcode','')) like '%'||v_search||'%'
+      or exists(select 1 from public.order_items si where si.order_id=o.id and lower(coalesce(si.name,'')) like '%'||v_search||'%')
     );
 
+  select coalesce(jsonb_agg(to_jsonb(q) order by q.created_at desc),'[]'::jsonb)
+  into v_orders
+  from (
+    select o.id,o.order_number,o.queue_number,o.customer_name,o.customer_email,o.customer_phone,
+      o.subtotal,o.tax,o.total,o.payment_method,o.payment_details,o.payment_status,
+      o.toyyibpay_bill_code,o.payment_reference,o.paid_at,o.pickup_mode,o.pickup_time,
+      o.estimated_minutes,o.status,o.tracking_token,o.created_at,o.updated_at,
+      exists(select 1 from public.order_status_history h
+        where h.order_id=o.id and lower(coalesce(h.note,'')) like '%reschedul%') as is_rescheduled,
+      coalesce((select jsonb_agg(jsonb_build_object(
+        'name',i.name,'unit_price',i.unit_price,'quantity',i.quantity,
+        'line_total',i.line_total,'options',i.options,'created_at',i.created_at
+      ) order by i.created_at asc) from public.order_items i where i.order_id=o.id),'[]'::jsonb) as items
+    from public.orders o
+    where (
+        (p_status='unpaid' and o.payment_status<>'paid')
+        or (coalesce(p_status,'all')<>'unpaid' and o.payment_status='paid'
+            and (p_status is null or o.status=p_status::public.order_status))
+      )
+      and (p_status in ('queued','preparing','ready')
+        or ((v_start is null or o.created_at>=v_start) and (v_end is null or o.created_at<v_end)))
+      and (
+        v_search is null
+        or lower(coalesce(o.order_number,'')) like '%'||v_search||'%'
+        or o.id::text like '%'||v_search||'%'
+        or lower(coalesce(o.customer_name,'')) like '%'||v_search||'%'
+        or lower(coalesce(o.customer_email,'')) like '%'||v_search||'%'
+        or regexp_replace(coalesce(o.customer_phone,''),'[^0-9]','','g') like '%'||regexp_replace(v_search,'[^0-9]','','g')||'%'
+        or lower(coalesce(o.toyyibpay_bill_code,'')) like '%'||v_search||'%'
+        or lower(coalesce(o.payment_reference,'')) like '%'||v_search||'%'
+        or lower(coalesce(o.payment_details->>'billCode','')) like '%'||v_search||'%'
+        or lower(coalesce(o.payment_details->>'bill_code','')) like '%'||v_search||'%'
+      or lower(coalesce(o.payment_details->>'BillCode','')) like '%'||v_search||'%'
+      or lower(coalesce(o.payment_details->>'billcode','')) like '%'||v_search||'%'
+        or exists(select 1 from public.order_items si where si.order_id=o.id and lower(coalesce(si.name,'')) like '%'||v_search||'%')
+      )
+    order by o.created_at desc limit v_page_size offset (v_page-1)*v_page_size
+  ) q;
+
   return jsonb_build_object(
-    'page', v_page,
-    'page_size', v_page_size,
-    'total_count', v_total_count,
-    'total_pages', case when v_total_count = 0 then 0 else ceil(v_total_count::numeric / v_page_size)::integer end,
-    'status_counts', (select coalesce(jsonb_object_agg(status_key, status_count), '{}'::jsonb) from (select o2.status::text as status_key, count(*)::integer as status_count from public.orders o2 group by o2.status) status_totals),
-    'orders', coalesce((
-      select jsonb_agg(order_row order by order_row.created_at desc)
-      from (
-        select
-          o.id,
-          o.order_number,
-          o.queue_number,
-          o.customer_name,
-          o.customer_email,
-          o.customer_phone,
-          o.subtotal,
-          o.tax,
-          o.total,
-          o.payment_method,
-          o.payment_details,
-          o.pickup_mode,
-          o.pickup_time,
-          o.estimated_minutes,
-          o.status,
-          o.tracking_token,
-          o.created_at,
-          o.updated_at,
-          coalesce((
-            select jsonb_agg(jsonb_build_object(
-              'name', i.name,
-              'unit_price', i.unit_price,
-              'quantity', i.quantity,
-              'line_total', i.line_total,
-              'options', i.options,
-              'created_at', i.created_at
-            ) order by i.created_at asc)
-            from public.order_items i
-            where i.order_id = o.id
-          ), '[]'::jsonb) as items
-        from public.orders o
-        where (p_status is null or o.status = p_status::public.order_status)
-          and (
-            v_search is null
-            or lower(coalesce(o.order_number, '')) like '%' || v_search || '%'
-            or o.id::text like '%' || v_search || '%'
-            or lower(coalesce(o.customer_name, '')) like '%' || v_search || '%'
-            or lower(coalesce(o.customer_email, '')) like '%' || v_search || '%'
-            or lower(coalesce(o.customer_phone, '')) like '%' || v_search || '%'
-            or exists (
-              select 1
-              from public.order_items search_item
-              where search_item.order_id = o.id
-                and lower(coalesce(search_item.name, '')) like '%' || v_search || '%'
-            )
-          )
-        order by o.created_at desc
-        limit v_page_size
-        offset (v_page - 1) * v_page_size
-      ) order_row
-    ), '[]'::jsonb)
+    'page',v_page,'page_size',v_page_size,'total_count',v_total,
+    'total_pages',case when v_total=0 then 0 else ceil(v_total::numeric/v_page_size)::integer end,
+    'status_counts',coalesce(v_counts,'{}'::jsonb),'orders',coalesce(v_orders,'[]'::jsonb)
   );
 end;
 $function$;
+
 commit;
 notify pgrst,'reload schema';
