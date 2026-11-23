@@ -471,6 +471,35 @@ grant execute on function public.create_customer_order(
 ) to anon, authenticated;
 
 -- =========================================================
+-- RPC: get minimal order status for chatbot (by order number)
+-- =========================================================
+drop function if exists public.get_order_status_for_chatbot(text);
+
+create or replace function public.get_order_status_for_chatbot(
+  p_order_number text
+)
+returns table (
+  status public.order_status,
+  queue_number integer,
+  estimated_minutes integer
+)
+language sql
+security definer
+set search_path = public
+as $$
+  select
+    o.status,
+    o.queue_number,
+    o.estimated_minutes
+  from public.orders o
+  where o.order_number = upper(btrim(p_order_number))
+  limit 1;
+$$;
+
+revoke all on function public.get_order_status_for_chatbot(text) from public;
+grant execute on function public.get_order_status_for_chatbot(text) to anon, authenticated;
+
+-- =========================================================
 -- RPC: get order details for tracking (by id + token)
 -- =========================================================
 drop function if exists public.get_order_for_tracking(bigint, text);

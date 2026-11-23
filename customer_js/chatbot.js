@@ -173,16 +173,16 @@ async function sendMessage() {
 
       const sbClient = await getSupabaseClient();
 
-      // DIRECT TABLE QUERY (only by Order ID, no token required)
-      const { data, error } = await sbClient
-        .from('orders')
-        .select('status, queue_number, estimated_minutes') 
-        .eq('order_number', orderId)
-        .maybeSingle();
+      const { data, error } = await sbClient.rpc(
+        'get_order_status_for_chatbot',
+        { p_order_number: orderId }
+      );
 
       removeTypingIndicator();
 
-      if (error || !data) {
+      const orderData = Array.isArray(data) ? data[0] : data;
+
+      if (error || !orderData) {
         let failMsg = "I couldn't find an order with that ID. Please double-check your receipt and try again! ☕";
         
         // Show exact error if there is one
@@ -191,9 +191,9 @@ async function sendMessage() {
         addMessage(failMsg, 'bot');
         saveMessages({ sender: 'bot', text: failMsg });
       } else {
-        const status = (data.status || '').toLowerCase();
-        const queue = data.queue_number ? `#${String(data.queue_number).padStart(3, '0')}` : '';
-        const mins = data.estimated_minutes ? `${data.estimated_minutes} mins` : '';
+        const status = (orderData.status || '').toLowerCase();
+        const queue = orderData.queue_number ? `#${String(orderData.queue_number).padStart(3, '0')}` : '';
+        const mins = orderData.estimated_minutes ? `${orderData.estimated_minutes} mins` : '';
 
         let statusMsg = "";
         
@@ -206,7 +206,7 @@ async function sendMessage() {
         } else if (status === 'completed') {
           statusMsg = `Order ${queue} has been completed. We hope you enjoyed it! ☕😊`;
         } else {
-          statusMsg = `Order ${queue} status: ${data.status}`;
+          statusMsg = `Order ${queue} status: ${orderData.status}`;
         }
 
         addMessage(statusMsg, 'bot');
