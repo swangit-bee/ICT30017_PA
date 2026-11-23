@@ -531,270 +531,171 @@ function updateCartBadge() {
 
 function renderCart() {
 
-  if (!cartItemsContainer) return;
+  const container = document.getElementById('cart-items');
+  const emptyBox  = document.getElementById('cart-empty');
+  const subtotalEl = document.getElementById('subtotal-price');
+  const totalEl    = document.getElementById('total-price');
+  const placeBtn   = document.getElementById('ck-place-btn');
 
-  /* =========================================================
-     EMPTY CART
-  ========================================================= */
+  if (!container || !emptyBox) return;
+
+  container.innerHTML = '';
 
   if (cart.length === 0) {
 
-    /* HIDE CHECKOUT SECTIONS */
+    emptyBox.style.display = 'block';
 
-    const cartBoxes =
-      document.querySelectorAll(
-        '.cart-left .cart-box'
-      );
-
-    cartBoxes.forEach((box, index) => {
-
-      /* KEEP ONLY FIRST BOX */
-
-      if (index !== 0) {
-
-        box.style.display = 'none';
-      }
-    });
-
-    /* HIDE SUMMARY */
-
-    const summary =
-      document.querySelector(
-        '.cart-right'
-      );
-
-    if (summary) {
-
-      summary.style.display = 'none';
-    }
-
-    /* EMPTY STATE */
-
-    cartItemsContainer.innerHTML = `
-
-      <div class="empty-cart">
-
-        <div class="empty-cart-icon">
-
-          <i class="ph ph-shopping-cart"></i>
-
-        </div>
-
-        <h3>Your cart is empty</h3>
-
-        <p>
-          Add your favorite drinks from our menu to start your order!
-        </p>
-
-        <a
-          href="menu.html"
-          class="btn btn-primary"
-        >
-
-          <i class="ph ph-coffee"></i>
-
-          Browse Menu
-
-        </a>
-
-      </div>
-    `;
-
-    updateSummary();
+    if (subtotalEl) subtotalEl.textContent = 'RM 0.00';
+    if (totalEl) totalEl.textContent = 'RM 0.00';
+    if (placeBtn) placeBtn.disabled = true;
     renderCalorieSummary();
 
     return;
   }
 
-  /* =========================================================
-     SHOW CHECKOUT SECTIONS
-  ========================================================= */
+  emptyBox.style.display = 'none';
+  if (placeBtn) placeBtn.disabled = false;
 
-  const cartBoxes =
-    document.querySelectorAll(
-      '.cart-left .cart-box'
-    );
+  let subtotal = 0;
 
-  cartBoxes.forEach(box => {
+  cart.forEach((item, index) => {
 
-    box.style.display = '';
-  });
+    const qty = Number(item.quantity) || 1;
+    const unit = Number(item.price) || 0;
+    const line = qty * unit;
 
-  const summary =
-    document.querySelector(
-      '.cart-right'
-    );
+    subtotal += line;
 
-  if (summary) {
+    /* BUILD TAGS */
 
-    summary.style.display = '';
-  }
+    const tags = [];
 
-  /* ITEMS */
+    if (item.temperature) {
+      tags.push({
+        label: item.temperature,
+        addon: null
+      });
+    }
 
-  cartItemsContainer.innerHTML =
-    cart.map((item, index) => {
+    if (item.milk) {
+      tags.push({
+        label: item.milk,
+        addon: null
+      });
+    }
 
-      const itemPrice =
-  Number(item.price || 0);
+    if (Array.isArray(item.addons)) {
+      item.addons.forEach(addon => {
+        tags.push({
+          label: addon,
+          addon: addon
+        });
+      });
+    }
 
-const itemQty =
-  Number(item.quantity || 1);
+    const tagsHTML = tags.map(tag => {
 
-const itemTotal =
-  itemPrice * itemQty;
+      if (tag.addon) {
+        return `
+          <span class="ck-item-tag">
+            ${tag.label}
+            <button
+              type="button"
+              onclick="removeAddon(${index}, '${tag.addon}')"
+              aria-label="Remove ${tag.addon}"
+            >
+              <i class="ph ph-x"></i>
+            </button>
+          </span>
+        `;
+      }
 
       return `
-
-        <div class="cart-item">
-
-          <!-- IMAGE -->
-          <img
-            src="${item.image}"
-            alt="${item.name}"
-            class="cart-item-image"
-          >
-
-          <!-- INFO -->
-          <div class="cart-item-info">
-
-            <h3 class="cart-item-name">
-              ${item.name}
-            </h3>
-
-            <p class="cart-item-price">
-              RM ${Number(item.price || 0).toFixed(2)}
-            </p>
-
-            <!-- TAGS -->
-            <div class="cart-tags">
-
-              ${
-                item.temperature
-                ? `
-                  <span class="cart-tag">
-                    ${item.temperature}
-                  </span>
-                `
-                : ''
-              }
-
-              ${
-                item.milk
-                ? `
-                  <span class="cart-tag">
-                    ${item.milk}
-                  </span>
-                `
-                : ''
-              }
-
-              ${
-                item.addons?.map(addon => `
-
-                  <span class="cart-tag addon-tag">
-
-                    ${addon}
-
-                    <button
-                      class="addon-remove-btn"
-                      onclick="removeAddon(${index}, '${addon}')"
-                    >
-
-                      <i class="ph ph-x"></i>
-
-                    </button>
-
-                  </span>
-
-                `).join('')
-              }
-
-            </div>
-
-            <!-- NOTES -->
-            ${
-              item.notes
-              ? `
-                <p class="cart-notes">
-                  "${item.notes}"
-                </p>
-              `
-              : ''
-            }
-
-          </div>
-
-          <!-- ACTIONS -->
-          <div class="cart-item-actions">
-
-            <!-- QUANTITY -->
-            <div class="modal-qty-control">
-
-              <button
-                class="modal-qty-btn"
-                onclick="changeCartQty(${index}, -1)"
-              >
-
-                <i class="ph ph-minus"></i>
-
-              </button>
-
-              <span class="modal-qty-val">
-                ${item.quantity}
-              </span>
-
-              <button
-                class="modal-qty-btn"
-                onclick="changeCartQty(${index}, 1)"
-              >
-
-                <i class="ph ph-plus"></i>
-
-              </button>
-
-            </div>
-
-            <!-- TOTAL -->
-            <div class="item-total">
-
-              RM ${Number(itemTotal || 0).toFixed(2)}
-
-            </div>
-
-            <!-- EDIT -->
-            <button
-              class="edit-btn"
-              onclick="editCartItem(${index})"
-            >
-
-              <i class="ph ph-pencil-simple"></i>
-
-              Edit
-
-            </button>
-
-            <!-- REMOVE -->
-            <button
-              class="remove-btn"
-              onclick="removeCartItem(${index})"
-            >
-
-              <i class="ph ph-trash"></i>
-
-              Remove
-
-            </button>
-
-          </div>
-
-        </div>
+        <span class="ck-item-tag">${tag.label}</span>
       `;
     }).join('');
 
-  updateSummary();
+    /* BUILD CARD */
+
+    const card = document.createElement('div');
+    card.className = 'ck-item';
+
+    card.innerHTML = `
+      <img
+        src="${item.image || ''}"
+        alt="${item.name || 'Item'}"
+        class="ck-item-img"
+        onerror="this.style.display='none'"
+      >
+
+      <div class="ck-item-info">
+
+        <h3 class="ck-item-name">${item.name || 'Item'}</h3>
+
+        <div class="ck-item-price-label">
+          RM ${unit.toFixed(2)}
+        </div>
+
+        ${tagsHTML ? `<div class="ck-item-tags">${tagsHTML}</div>` : ''}
+
+      </div>
+
+      <div class="ck-item-right">
+
+        <div class="ck-qty-control">
+          <button
+            type="button"
+            class="ck-qty-btn"
+            onclick="changeCartQty(${index}, -1)"
+            aria-label="Decrease quantity"
+          >−</button>
+
+          <span class="ck-qty-value">${qty}</span>
+
+          <button
+            type="button"
+            class="ck-qty-btn"
+            onclick="changeCartQty(${index}, 1)"
+            aria-label="Increase quantity"
+          >+</button>
+        </div>
+
+        <div class="ck-item-total">
+          RM ${line.toFixed(2)}
+        </div>
+
+        <div class="ck-item-actions">
+          <button
+            type="button"
+            class="ck-action-btn ck-edit-btn"
+            onclick="editCartItem(${index})"
+          >
+            <i class="ph ph-pencil-simple"></i>
+            Edit
+          </button>
+
+          <button
+            type="button"
+            class="ck-action-btn ck-remove-btn"
+            onclick="removeCartItem(${index})"
+          >
+            <i class="ph ph-trash"></i>
+            Remove
+          </button>
+        </div>
+
+      </div>
+    `;
+
+    container.appendChild(card);
+  });
+
+  if (subtotalEl) subtotalEl.textContent = `RM ${subtotal.toFixed(2)}`;
+  if (totalEl)    totalEl.textContent    = `RM ${subtotal.toFixed(2)}`;
   renderCalorieSummary();
 }
+
+
 /* =========================================================
    REMOVE ADDON
 ========================================================= */
@@ -1181,10 +1082,7 @@ function showError(
 
 window.confirmCheckout = function() {
 
-  const checkoutBtn =
-    document.querySelector(
-      '.btn.btn-primary.btn-block'
-    );
+  const checkoutBtn = document.getElementById('ck-contact-continue');
 
   const client =
     initializeSupabaseClient();
@@ -1259,28 +1157,16 @@ window.confirmCheckout = function() {
       ).toISOString();
   }
 
-  const paymentMethod =
-    document
-      .getElementById('payment-fpx')
-      ?.classList
-      .contains('active')
-      ? 'fpx'
-      : 'ewallet';
+  const paymentMethod = 'fpx';
 
   const bank =
     document.getElementById('bank-select')
       ?.value
       ?.trim();
 
-  const ewallet =
-    document.getElementById('ewallet-select')
-      ?.value
-      ?.trim();
+  const ewallet = '';
 
-  const paymentDetails =
-    paymentMethod === 'fpx'
-      ? { bank }
-      : { ewallet };
+  const paymentDetails = { provider: 'ToyyibPay', bank, status: 'pending', note: 'Payment has not been completed.' };
 
   if (paymentMethod === 'fpx' && !bank) {
     alert('Please choose your bank before placing the order.');
@@ -1288,11 +1174,7 @@ window.confirmCheckout = function() {
     return;
   }
 
-  if (paymentMethod === 'ewallet' && !ewallet) {
-    alert('Please choose your e-wallet before placing the order.');
-    document.getElementById('ewallet-select')?.focus();
-    return;
-  }
+  
 
   let itemsPayload = [];
 
@@ -1463,14 +1345,59 @@ window.confirmCheckout = function() {
    INITIALIZE
 ========================================================= */
 
+
+function setPickupMode(mode) {
+  const ready = document.getElementById('pickup-ready');
+  const scheduled = document.getElementById('pickup-schedule');
+  const box = document.getElementById('ck-schedule');
+  if (!ready || !scheduled || !box) return;
+  ready.classList.toggle('active', mode === 'asap');
+  scheduled.classList.toggle('active', mode === 'schedule');
+  box.style.display = mode === 'schedule' ? 'grid' : 'none';
+}
+function openContactModal() {
+  const modal = document.getElementById('ck-contact-modal');
+  if (modal) { modal.classList.add('active'); document.body.style.overflow = 'hidden'; }
+}
+function closeContactModal() {
+  const modal = document.getElementById('ck-contact-modal');
+  if (modal) { modal.classList.remove('active'); document.body.style.overflow = ''; }
+}
+function handlePlaceOrder() {
+  if (!cart.length) { alert('Your cart is empty.'); return; }
+  const scheduled = document.getElementById('pickup-schedule')?.classList.contains('active');
+  if (scheduled && (!document.getElementById('pickup-date')?.value || !document.getElementById('pickup-time')?.value)) {
+    alert('Please choose a pickup date and time.'); return;
+  }
+  const bank = document.getElementById('bank-select');
+  if (!bank?.value?.trim()) { alert('Please select your bank.'); bank?.focus(); return; }
+  openContactModal();
+}
+function updateNavCart() {
+  const badge = document.getElementById('bottom-nav-cart-count');
+  const total = document.getElementById('bottom-nav-cart-total');
+  if (!badge || !total) return;
+  badge.textContent = cart.reduce((s,i)=>s+(Number(i.quantity)||0),0);
+  total.textContent = `RM ${cart.reduce((s,i)=>s+(Number(i.quantity)||0)*(Number(i.price)||0),0).toFixed(2)}`;
+}
+
 document.addEventListener(
   'DOMContentLoaded',
   () => {
 
     generateTimeOptions();
-
+    setPickupMode('asap');
+    document.getElementById('ck-place-btn')?.addEventListener('click', handlePlaceOrder);
+    document.getElementById('ck-contact-continue')?.addEventListener('click', confirmCheckout);
+    document.getElementById('ck-contact-close')?.addEventListener('click', closeContactModal);
+    document.getElementById('ck-contact-cancel')?.addEventListener('click', closeContactModal);
+    document.getElementById('pickup-ready')?.addEventListener('click', () => setPickupMode('asap'));
+    document.getElementById('pickup-schedule')?.addEventListener('click', () => setPickupMode('schedule'));
+    document.getElementById('ck-contact-modal')?.addEventListener('click', e => { if (e.target.id === 'ck-contact-modal') closeContactModal(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeContactModal(); });
     renderCart();
 
     updateCartBadge();
+    updateNavCart();
   }
 );

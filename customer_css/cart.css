@@ -1,116 +1,979 @@
 /* =========================================================
-   CART PAGE
+   CART & CHECKOUT
+   Background inherits sage gradient from layout.css
 ========================================================= */
 
-.cart-page {
-
-  padding-bottom: 5rem;
+.cart-body {
+  padding-bottom: 100px;
 }
-
 
 /* =========================================================
-   CART PAGE HEADER
+   BACK LINK
 ========================================================= */
 
-.cart-page-header {
+.ck-back-link {
+  display: inline-flex;
+  align-items: center;
 
-  width: 100%;
+  gap: 0.4rem;
 
-  max-width: 900px;
+  margin-bottom: 1.25rem;
 
-  margin: 3rem auto 2rem;
+  color: var(--dark-green);
+  text-decoration: none;
 
-  padding: 0 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+
+  transition: color 0.2s ease;
 }
 
+.ck-back-link:hover {
+  color: var(--secondary-color);
+}
 
-.cart-page-header h1 {
+.ck-back-link i {
+  font-size: 1.05rem;
+}
 
-  margin-top: 1rem;
+/* =========================================================
+   BODY — wider like other pages
+========================================================= */
 
+.ck-body {
+  max-width: 900px;
+  margin: 0 auto;
+
+  padding: 2rem 1.5rem 3rem;
+}
+
+/* =========================================================
+   SECTIONS
+========================================================= */
+
+.ck-section {
+  margin-bottom: 1.75rem;
+}
+
+.ck-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dark-green);
+  margin-bottom: 0.85rem;
+}
+
+/* =========================================================
+   ITEMS — card with Edit / Remove buttons
+========================================================= */
+
+.ck-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.ck-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.25rem;
+
+  padding: 1.35rem 1.5rem;
+
+  background: rgba(255, 255, 250, 0.96);
+  border: 1px solid rgba(74, 93, 63, 0.12);
+  border-radius: 16px;
+
+  box-shadow: 0 4px 14px rgba(31, 52, 40, 0.05);
+}
+
+.ck-item-img {
+  width: 90px;
+  height: 90px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: #EFEAE0;
+  flex-shrink: 0;
+}
+
+/* MIDDLE COLUMN — name, base price, tags */
+
+.ck-item-info {
+  flex: 1;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ck-item-name {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--dark-green);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ck-item-price-label {
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* TAGS ROW */
+
+.ck-item-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.ck-item-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+
+  padding: 0.35rem 0.85rem;
+
+  background: rgba(74, 93, 63, 0.1);
+  color: var(--dark-green);
+
+  border-radius: 999px;
+
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.ck-item-tag button {
+  background: transparent;
+  border: none;
+
+  color: var(--dark-green);
+
+  cursor: pointer;
+
+  padding: 0;
+  margin: 0;
+
+  display: flex;
+  align-items: center;
+
+  font-size: 0.85rem;
+}
+
+.ck-item-tag button:hover {
+  color: #D32F2F;
+}
+
+/* RIGHT COLUMN — quantity, total, actions */
+
+.ck-item-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+
+  gap: 0.75rem;
+
+  flex-shrink: 0;
+
+  min-width: 150px;
+}
+
+/* QUANTITY CONTROL */
+
+.ck-qty-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  background: rgba(74, 93, 63, 0.08);
+
+  padding: 0.35rem 0.5rem;
+  border-radius: 999px;
+}
+
+.ck-qty-btn {
+  width: 32px;
+  height: 32px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: #FFFFFF;
+  border: none;
+  border-radius: 50%;
+
+  color: var(--dark-green);
+
+  font-size: 1.05rem;
+  font-weight: 800;
+
+  cursor: pointer;
+
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.ck-qty-btn:hover {
+  background: var(--secondary-color);
+  color: #FFFFFF;
+}
+
+.ck-qty-value {
+  min-width: 22px;
+  text-align: center;
+
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--dark-green);
+}
+
+/* LINE TOTAL */
+
+.ck-item-total {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--dark-green);
+}
+
+/* ACTION BUTTONS (Edit / Remove) */
+
+.ck-item-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  width: 100%;
+}
+
+.ck-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 0.4rem;
+
+  padding: 0.6rem 1rem;
+
+  border: none;
+  border-radius: 999px;
+
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    transform 0.15s ease,
+    color 0.2s ease;
+
+  min-width: 110px;
+}
+
+.ck-action-btn i {
+  font-size: 0.95rem;
+}
+
+/* EDIT */
+
+.ck-edit-btn {
+  background: rgba(74, 93, 63, 0.1);
+  color: var(--dark-green);
+}
+
+.ck-edit-btn:hover {
+  background: var(--secondary-color);
+  color: #FFFFFF;
+}
+
+/* REMOVE */
+
+.ck-remove-btn {
+  background: rgba(211, 47, 47, 0.1);
+  color: #D32F2F;
+}
+
+.ck-remove-btn:hover {
+  background: #D32F2F;
+  color: #FFFFFF;
+}
+
+/* =========================================================
+   EMPTY STATE
+========================================================= */
+
+.ck-empty {
+  padding: 1.75rem 1.25rem;
+
+  background: rgba(255, 255, 250, 0.96);
+  border: 1px solid rgba(74, 93, 63, 0.12);
+  border-radius: 12px;
+
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.ck-empty i {
+  display: block;
+  font-size: 1.8rem;
+  color: var(--secondary-color);
   margin-bottom: 0.5rem;
+}
 
-  font-size: 2.7rem;
+.ck-empty p {
+  margin: 0 0 0.5rem;
+}
 
+.ck-empty-link {
+  color: var(--dark-green);
+  font-weight: 700;
+  text-decoration: underline;
+  font-size: 0.88rem;
+}
+
+/* =========================================================
+   PICKUP OPTIONS
+========================================================= */
+
+.ck-pickup-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+
+.ck-pickup-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: 0.4rem;
+
+  padding: 1.15rem 0.75rem;
+
+  background: rgba(255, 255, 250, 0.96);
+  border: 1.5px solid rgba(74, 93, 63, 0.15);
+  border-radius: 14px;
+
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.ck-pickup-btn i {
+  font-size: 1.35rem;
+  color: var(--secondary-color);
+}
+
+.ck-pickup-btn:hover {
+  border-color: var(--primary-color);
+}
+
+.ck-pickup-btn.active {
+  background: rgba(74, 93, 63, 0.12);
+  border-color: var(--secondary-color);
+  color: var(--dark-green);
+}
+
+.ck-pickup-btn.active i {
+  color: var(--dark-green);
+}
+
+/* =========================================================
+   SCHEDULE PICKER
+========================================================= */
+
+.ck-schedule {
+  margin-top: 0.85rem;
+
+  padding: 1.1rem 1.25rem;
+
+  background: rgba(255, 255, 250, 0.96);
+  border: 1.5px solid rgba(74, 93, 63, 0.12);
+  border-radius: 12px;
+
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+
+.ck-schedule-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.ck-schedule-field label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--dark-green);
+}
+
+.ck-schedule-field input {
+  padding: 0.8rem 0.95rem;
+
+  font-family: inherit;
+  font-size: 0.92rem;
+
+  color: var(--dark-green);
+  background: #FFFFFF;
+
+  border: 1.5px solid rgba(74, 93, 63, 0.2);
+  border-radius: 10px;
+
+  outline: none;
+
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ck-schedule-field input:focus {
+  border-color: var(--secondary-color);
+  box-shadow: 0 0 0 3px rgba(74, 93, 63, 0.12);
+}
+
+@media (max-width: 420px) {
+  .ck-schedule {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================================
+   PAYMENT CARD (ToyyibPay + Bank Select)
+========================================================= */
+
+.ck-payment-card {
+
+  background: rgba(255, 255, 250, 0.96);
+  border: 1.5px solid rgba(74, 93, 63, 0.12);
+  border-radius: 12px;
+
+  overflow: hidden;
+
+  box-shadow: 0 4px 12px rgba(31, 52, 40, 0.04);
+}
+
+.ck-payment-head {
+
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+
+  padding: 1.1rem 1.25rem;
+}
+
+.ck-payment-icon {
+
+  width: 44px;
+  height: 44px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: rgba(74, 93, 63, 0.12);
+  color: var(--secondary-color);
+
+  border-radius: 10px;
+
+  font-size: 1.2rem;
+
+  flex-shrink: 0;
+}
+
+.ck-payment-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.ck-payment-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--dark-green);
+}
+
+.ck-payment-desc {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.ck-payment-body {
+
+  padding: 1rem 1.25rem 1.15rem;
+
+  border-top: 1px solid rgba(74, 93, 63, 0.1);
+
+  background: rgba(244, 249, 246, 0.6);
+}
+
+.ck-payment-label {
+
+  display: block;
+
+  font-size: 0.8rem;
   font-weight: 700;
 
   color: var(--dark-green);
 
-  line-height: 1.2;
+  margin-bottom: 0.45rem;
 }
 
+.ck-bank-select {
 
-.cart-page-header p {
+  width: 100%;
+
+  padding: 0.8rem 0.95rem;
+
+  font-family: inherit;
+  font-size: 0.9rem;
+
+  color: var(--dark-green);
+  background: #FFFFFF;
+
+  border: 1.5px solid rgba(74, 93, 63, 0.2);
+  border-radius: 10px;
+
+  outline: none;
+
+  appearance: none;
+  -webkit-appearance: none;
+
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234A5D3F' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.95rem center;
+  padding-right: 2.4rem;
+
+  cursor: pointer;
+
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ck-bank-select:hover {
+  border-color: var(--primary-color);
+}
+
+.ck-bank-select:focus {
+  border-color: var(--secondary-color);
+  box-shadow: 0 0 0 3px rgba(74, 93, 63, 0.12);
+}
+
+.ck-bank-select.invalid {
+  border-color: #D32F2F;
+  box-shadow: 0 0 0 3px rgba(211, 47, 47, 0.08);
+}
+
+/* =========================================================
+   SUMMARY
+========================================================= */
+
+.ck-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 0.7rem 0;
+
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.ck-summary-total {
+  padding-top: 1rem;
+  margin-top: 0.5rem;
+
+  border-top: 1.5px solid rgba(74, 93, 63, 0.15);
+
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--dark-green);
+}
+
+.ck-summary-total span:last-child {
+  font-size: 1.2rem;
+}
+
+/* =========================================================
+   PLACE ORDER BUTTON
+========================================================= */
+
+.ck-place-btn {
+  width: 100%;
+
+  margin-top: 0.75rem;
+
+  padding: 1.15rem;
+
+  background: var(--secondary-color);
+  color: #FFFFFF;
+
+  border: none;
+  border-radius: 14px;
+
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    transform 0.15s ease,
+    opacity 0.2s ease,
+    box-shadow 0.2s ease;
+
+  box-shadow: 0 6px 18px rgba(74, 93, 63, 0.28);
+}
+
+.ck-place-btn:hover:not(:disabled) {
+  background: var(--dark-green);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(31, 52, 40, 0.32);
+}
+
+.ck-place-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* =========================================================
+   ERROR
+========================================================= */
+
+.ck-error {
+  margin-top: 0.9rem;
+
+  padding: 0.85rem 1.1rem;
+
+  border-radius: 10px;
+
+  background: #FFF1F1;
+  color: #B03A3A;
+
+  border: 1px solid rgba(176, 58, 58, 0.2);
+
+  font-size: 0.88rem;
+  font-weight: 600;
+
+  text-align: center;
+}
+
+/* =========================================================
+   CONTACT MODAL
+========================================================= */
+
+.ck-modal {
+  position: fixed;
+  inset: 0;
+
+  background: rgba(31, 52, 40, 0.5);
+  backdrop-filter: blur(5px);
+
+  display: none;
+  align-items: center;
+  justify-content: center;
+
+  padding: 1rem;
+
+  z-index: 2000;
+}
+
+.ck-modal.open {
+  display: flex;
+}
+
+.ck-modal-card {
+  position: relative;
+
+  width: 100%;
+  max-width: 460px;
+
+  background: #FFFFFF;
+
+  border-radius: 20px;
+
+  padding: 1.9rem 1.6rem 1.6rem;
+
+  box-shadow: 0 24px 60px rgba(31, 52, 40, 0.28);
+
+  animation: ckModalPop 0.3s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+}
+
+@keyframes ckModalPop {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.ck-modal-close {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+
+  width: 34px;
+  height: 34px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: transparent;
+  border: none;
 
   color: var(--text-muted);
 
-  font-size: 1rem;
+  border-radius: 50%;
 
-  line-height: 1.6;
+  cursor: pointer;
+
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
+.ck-modal-close:hover {
+  background: rgba(74, 93, 63, 0.1);
+  color: var(--dark-green);
+}
 
-/* =========================================================
-   CART LAYOUT
-========================================================= */
+.ck-modal-card h2 {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--dark-green);
 
-.cart-container {
+  margin-bottom: 0.4rem;
+}
 
+.ck-modal-desc {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+
+  margin-bottom: 1.35rem;
+}
+
+.ck-field {
+  margin-bottom: 1rem;
+}
+
+.ck-field label {
+  display: block;
+
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--dark-green);
+
+  margin-bottom: 0.45rem;
+}
+
+.ck-field input {
   width: 100%;
 
-  max-width: 1280px;
+  padding: 0.9rem 1.05rem;
 
-  margin: 0 auto 4rem;
+  font-family: inherit;
+  font-size: 0.92rem;
 
-  padding: 0 1.5rem;
+  color: var(--dark-green);
+  background: #FFFFFF;
 
+  border: 1.5px solid rgba(74, 93, 63, 0.2);
+  border-radius: 10px;
+
+  outline: none;
+
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ck-field input::placeholder {
+  color: #A8B0A0;
+}
+
+.ck-field input:focus {
+  border-color: var(--secondary-color);
+  box-shadow: 0 0 0 3px rgba(74, 93, 63, 0.12);
+}
+
+.ck-field input.invalid {
+  border-color: #D32F2F;
+  box-shadow: 0 0 0 3px rgba(211, 47, 47, 0.08);
+}
+
+.ck-field-error {
+  display: block;
+
+  min-height: 14px;
+
+  margin-top: 0.3rem;
+
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #D32F2F;
+}
+
+.ck-modal-actions {
   display: grid;
+  grid-template-columns: 1fr 1.4fr;
 
-  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 0.7rem;
 
-  gap: 2rem;
-
-  align-items: start;
+  margin-top: 1.35rem;
 }
 
-.cart-left {
+.ck-btn {
+  padding: 1rem;
 
-  display: flex;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 
-  flex-direction: column;
+  border-radius: 12px;
 
-  gap: 1.5rem;
+  cursor: pointer;
 
-  min-width: 0;
+  transition:
+    background 0.2s ease,
+    transform 0.15s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
 }
 
-.cart-right {
-
-  min-width: 0;
+.ck-btn-cancel {
+  background: #FFFFFF;
+  color: var(--secondary-color);
+  border: 1.5px solid rgba(74, 93, 63, 0.2);
 }
 
+.ck-btn-cancel:hover {
+  background: rgba(74, 93, 63, 0.06);
+  border-color: var(--primary-color);
+}
+
+.ck-btn-continue {
+  background: var(--secondary-color);
+  color: #FFFFFF;
+  border: none;
+
+  box-shadow: 0 6px 16px rgba(74, 93, 63, 0.28);
+}
+
+.ck-btn-continue:hover {
+  background: var(--dark-green);
+  transform: translateY(-1px);
+}
 
 /* =========================================================
-   CART BOX
+   RESPONSIVE
 ========================================================= */
 
-.cart-box {
+@media (max-width: 768px) {
+  .ck-body {
+    padding: 1.75rem 1.25rem 2.75rem;
+  }
 
-  width: 100%;
+  .ck-item {
+    flex-wrap: wrap;
+  }
 
-  background: rgba(255,255,250,0.96);
+  .ck-item-right {
+    width: 100%;
+    align-items: stretch;
 
-  border-radius: 26px;
+    min-width: 0;
+  }
 
-  padding: 1.5rem;
+  .ck-item-actions {
+    flex-direction: row;
+    gap: 0.5rem;
+  }
 
-  border: 1px solid rgba(74,93,63,0.08);
+  .ck-action-btn {
+    flex: 1;
+    min-width: 0;
+  }
 
-  box-shadow:
-    0 8px 24px rgba(31,52,40,0.06);
+  .ck-qty-control {
+    align-self: flex-start;
+  }
 }
 
+@media (max-width: 480px) {
+  .ck-body {
+    padding: 1.5rem 1rem 2.5rem;
+  }
 
+  .ck-item {
+    padding: 1rem 1.1rem;
+    gap: 1rem;
+  }
+
+  .ck-item-img {
+    width: 70px;
+    height: 70px;
+  }
+
+  .ck-item-name {
+    font-size: 1rem;
+  }
+
+  .ck-item-price-label {
+    font-size: 0.85rem;
+  }
+
+  .ck-item-tag {
+    font-size: 0.75rem;
+    padding: 0.3rem 0.7rem;
+  }
+
+  .ck-item-total {
+    font-size: 1rem;
+  }
+
+  .ck-qty-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 0.95rem;
+  }
+
+  .ck-qty-value {
+    font-size: 0.92rem;
+  }
+
+  .ck-pickup-btn {
+    font-size: 0.78rem;
+    padding: 1rem 0.5rem;
+  }
+
+  .ck-place-btn {
+    font-size: 0.9rem;
+    padding: 1.05rem;
+  }
+}
+
+/* Main calorie summary and modal styles retained */
 /* =========================================================
    ORDER HEADER ROW (Title + Calorie Button)
 ========================================================= */
