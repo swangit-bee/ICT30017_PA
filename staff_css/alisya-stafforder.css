@@ -1,0 +1,1382 @@
+/* ========== ORDER MANAGEMENT PAGE ONLY ========== */
+/* These styles are specific to ordermanagement.html */
+
+/* Order Cards */
+.orders-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 24px;
+}
+
+.order-card {
+    background: var(--bg-card-warm);
+    border-radius: var(--border-radius-lg);
+    padding: 20px;
+    transition: all var(--transition-normal);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid rgba(94, 140, 97, 0.15);
+    position: relative;
+}
+
+.order-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--primary-light);
+}
+
+.order-card.ready-glow {
+    background: linear-gradient(135deg, #FDFCF8 0%, #F4F8F0 100%);
+    border-left: 4px solid var(--primary-sage);
+    border-top: 1px solid var(--primary-light);
+    border-right: 1px solid var(--primary-light);
+    border-bottom: 1px solid var(--primary-light);
+    box-shadow: 0 4px 14px rgba(94, 140, 97, 0.12);
+}
+
+.order-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(62, 82, 62, 0.08);
+}
+
+.order-id {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--primary-dark);
+    letter-spacing: -0.2px;
+}
+
+.order-time {
+    font-size: 13px;
+    color: #0d440d;
+    background: #EFF2EB;
+    padding: 4px 10px;
+    border-radius: 20px;
+}
+
+.order-items {
+    margin-bottom: 16px;
+}
+
+.item {
+    font-size: 14px;
+    padding: 6px 0;
+    color: var(--text-dark);
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.item-name {
+    font-weight: 500;
+}
+
+.item-modifier {
+    font-size: 12px;
+    color: var(--primary-light);
+    margin-left: 8px;
+    font-style: italic;
+}
+
+/* Status Badge */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 30px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-bottom: 16px;
+}
+
+.status-preparing {
+    background: linear-gradient(135deg, var(--primary-dark) 0%, #2D4A33 100%);
+    color: white;
+}
+
+.status-ready {
+    background: linear-gradient(135deg, var(--primary-sage) 0%, #4A7A4D 100%);
+    color: white;
+}
+
+/* Order Actions Buttons */
+.order-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.status-btn {
+    flex: 1;
+    padding: 10px 0;
+    border: none;
+    border-radius: 40px;
+    font-weight: 600;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    font-family: inherit;
+    background: #ECF0E8;
+    color: #5A6A5A;
+    letter-spacing: 0.3px;
+}
+
+.status-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(0.96);
+}
+
+.status-btn.accept, 
+.status-btn.pending, 
+.status-btn.preparing, 
+.status-btn.ready, 
+.status-btn.completed {
+    background: #ECF0E8;
+    color: #5A6A5A;
+}
+
+.status-btn.active {
+    transform: scale(0.96);
+    font-weight: 700;
+    box-shadow: 0 0 0 3px var(--text-dark), 0 0 0 6px rgba(94, 140, 97, 0.25);
+}
+
+.status-btn.accept.active {
+    background: linear-gradient(135deg, var(--primary-sage) 0%, #4A7A4D 100%);
+    color: white;
+}
+
+.status-btn.pending.active {
+    background: linear-gradient(135deg, var(--primary-light) 0%, #6B9A6B 100%);
+    color: white;
+}
+
+.status-btn.preparing.active {
+    background: linear-gradient(135deg, var(--primary-dark) 0%, #2D4A33 100%);
+    color: white;
+}
+
+.status-btn.ready.active {
+    background: linear-gradient(135deg, var(--primary-sage) 0%, #4A7A4D 100%);
+    color: white;
+}
+
+.status-btn.completed.active {
+    background: linear-gradient(135deg, #8A9A8A 0%, #6A7A6A 100%);
+    color: white;
+}
+
+/* Modal Popup */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal.active {
+    display: flex;
+}
+
+.modal-content {
+    background: var(--bg-card-warm);
+    border-radius: var(--border-radius-lg);
+    width: 90%;
+    max-width: 520px;
+    max-height: 80vh;
+    overflow: visible;
+    overflow-x: visible;
+    box-shadow: var(--shadow-lg);
+    animation: modalSlideIn 0.3s ease;
+}
+
+@keyframes modalSlideIn {
+    from {
+        transform: translateY(-30px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.modal-header {
+    padding: 20px 24px;
+    background: linear-gradient(135deg, var(--primary-dark) 0%, #2A3E2A 100%);
+    color: white;
+    border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h3 {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 28px;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    line-height: 1;
+    padding: 0;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+}
+
+.modal-close:hover {
+    transform: scale(1.1);
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.modal-body {
+    padding: 24px;
+    overflow: visible !important;
+}
+
+.order-detail-section {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.order-detail-id {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--primary-dark);
+}
+
+.order-detail-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.order-detail-item:last-child {
+    border-bottom: none;
+}
+
+.order-detail-name {
+    font-weight: 600;
+    color: var(--text-dark);
+    font-size: 15px;
+}
+
+.order-detail-qty {
+    color: var(--primary-sage);
+    font-weight: 600;
+}
+
+.order-detail-modifier {
+    font-size: 12px;
+    color: #7A8A7A;
+    margin-top: 4px;
+    padding-left: 4px;
+}
+
+/* Modal Time Control */
+.modal-footer {
+    padding: 20px 24px;
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow: visible !important;
+}
+
+.modal-footer-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+}
+
+.modal-footer-timer-row {
+    justify-content: center;
+    padding: 4px 0 14px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    overflow: visible !important;
+    max-width: 100% !important;
+}
+
+.modal-footer-actions-row {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 4px;
+}
+
+.modal-time-control {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: #F0F4EC;
+    padding: 6px 10px;
+    border-radius: 40px;
+    overflow: visible;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    width: auto;
+    max-width: calc(100% - 48px);
+    box-sizing: border-box;
+    position: relative;
+    z-index: 3;
+}
+
+.modal-time-control button {
+    background: var(--primary-sage);
+    color: white;
+    border: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.modal-time-down,
+.modal-time-up {
+    display: flex !important;
+    visibility: visible !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    opacity: 1 !important;
+}
+
+.modal-time-control button:hover {
+    transform: scale(1.05);
+    background: var(--primary-dark);
+}
+
+.modal-time-control span {
+    font-size: 16px;
+    font-weight: 600;
+    min-width: 40px;
+    text-align: center;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.modal-footer {
+    padding: 20px 24px 28px 24px;
+}
+
+@media (max-width: 480px) {
+    .modal-time-control {
+        max-width: 280px;
+        padding: 8px 10px;
+    }
+    .modal-time-control button {
+        width: 32px;
+        height: 32px;
+    }
+    .modal-time-control span {
+        font-size: 16px;
+    }
+}
+
+.modal-ready-btn {
+    background: linear-gradient(135deg, var(--primary-sage) 0%, #4A7A4D 100%);
+    color: white;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 40px;
+    font-weight: 600;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.modal-ready-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(0.98);
+    box-shadow: var(--shadow-sm);
+}
+
+.modal-action-btn {
+    border: 1px solid transparent;
+    padding: 11px 18px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition: transform var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+    color: var(--text-dark);
+    min-width: 112px;
+    background: #F7F9F4;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+}
+
+.modal-action-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 7px 14px rgba(0, 0, 0, 0.08);
+}
+
+.modal-action-btn:active {
+    transform: translateY(0);
+}
+
+.modal-action-btn.is-active {
+    background: #0F2612 !important;
+    border-color: #0F2612 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 10px 22px rgba(15, 38, 18, 0.30);
+}
+
+.modal-action-btn.is-active:hover {
+    background: #08150A !important;
+    box-shadow: 0 12px 26px rgba(15, 38, 18, 0.34);
+}
+
+.modal-action-btn.preparing-btn {
+    background: #EEF4EE;
+    border-color: #AFC4B1;
+    color: #2D4A33;
+}
+
+.modal-action-btn.ready-btn {
+    background: #E8F1E5;
+    border-color: #86A98A;
+    color: #38593B;
+}
+
+.modal-action-btn.completed-btn {
+    background: #EEF0EC;
+    border-color: #B8C0B8;
+    color: #5E6A5E;
+}
+
+.modal-action-btn.preparing-btn:hover {
+    background: #E4ECE5;
+}
+
+.modal-action-btn.ready-btn:hover {
+    background: #DDE9DB;
+}
+
+.modal-action-btn.completed-btn:hover {
+    background: #E3E7E2;
+}
+
+/* Accept Scheduled Order Button */
+.accept-scheduled-btn {
+    background: linear-gradient(135deg, #5E8C61 0%, #4A7A4D 100%);
+    color: white;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.accept-scheduled-btn:hover {
+    transform: scale(1.02);
+    filter: brightness(0.98);
+}
+
+/* ========== RESPONSIVE ========== */
+@media (max-width: 768px) {
+    .content-area {
+        padding: 14px;
+    }
+
+    .queue-table {
+        overflow-x: auto;
+    }
+
+    .queue-table table {
+        min-width: 620px;
+    }
+
+    .orders-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .order-card {
+        padding: 16px;
+    }
+
+    .order-header,
+    .item {
+        gap: 10px;
+    }
+
+    .order-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .status-badge,
+    .order-time {
+        width: fit-content;
+    }
+
+    .modal-content {
+        width: 94%;
+        max-height: 88vh;
+    }
+
+    .modal-footer-row {
+        justify-content: center;
+    }
+
+    .page-title {
+        font-size: 18px;
+    }
+}
+
+@media (max-width: 480px) {
+    .content-area {
+        padding: 12px;
+    }
+
+    .section-header h2 {
+        font-size: 16px;
+    }
+
+    .queue-table table {
+        min-width: 560px;
+    }
+
+    .order-actions {
+        flex-wrap: wrap;
+    }
+
+    .status-btn {
+        min-width: calc(50% - 4px);
+    }
+
+    .modal-footer {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .modal-footer-actions-row {
+        gap: 8px;
+    }
+
+    .modal-action-btn {
+        min-width: 100%;
+    }
+}
+
+/* ========== SEARCH BAR STYLES ========== */
+.search-bar-container {
+    margin-bottom: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;  /* ← Changed: items stay together on left */
+    gap: 12px;
+}
+
+.search-input-wrapper {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 250px;
+    max-width: 400px;  /* ✅ ADD THIS - controls max width */
+}
+
+.search-icon {
+    position: absolute;
+    left: 14px;
+    color: #8EA58F;
+    font-size: 20px;
+    pointer-events: none;
+}
+
+.order-search-input {
+    width: 100%;
+    padding: 12px 40px 12px 44px;
+    border: 1px solid rgba(94, 140, 97, 0.25);
+    border-radius: 40px;
+    font-family: var(--font-body);
+    font-size: 14px;
+    background: white;
+    transition: all var(--transition-fast);
+    outline: none;
+}
+
+.order-search-input:focus {
+    border-color: var(--primary-sage);
+    box-shadow: 0 0 0 3px rgba(94, 140, 97, 0.15);
+}
+
+.clear-search-btn {
+    position: absolute;
+    right: 12px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    border-radius: 50%;
+    transition: all var(--transition-fast);
+}
+
+.clear-search-btn:hover {
+    background: #f0f0f0;
+    color: #666;
+}
+
+.clear-search-btn i {
+    font-size: 18px;
+}
+
+.search-results-count {
+    font-size: 13px;
+    color: var(--primary-sage);
+    background: #EFF2EB;
+    padding: 6px 14px;
+    border-radius: 30px;
+    white-space: nowrap;
+}
+
+/* No results message */
+.no-results {
+    text-align: center;
+    padding: 48px 20px;
+    color: #8A9A8A;
+    font-size: 15px;
+    background: var(--bg-card-warm);
+    border-radius: var(--border-radius-lg);
+    border: 1px dashed rgba(94, 140, 97, 0.3);
+}
+
+.no-results i {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.5;
+}
+
+/* Highlight style for search matches */
+mark {
+    background: #FFE4B5;
+    border-radius: 3px;
+    padding: 0 2px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .search-bar-container {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .search-results-count {
+        text-align: center;
+        white-space: normal;
+    }
+    
+    .order-search-input {
+        padding: 10px 36px 10px 40px;
+        font-size: 13px;
+    }
+}
+/* =========================================================
+   STAFF ORDER TIME NOTIFICATION
+   1-MINUTE PREPARATION WARNING
+   ========================================================= */
+
+/* Notification Bell */
+.notification-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.notification-icon {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: white;
+    cursor: pointer;
+    padding: 0;
+    border-radius: 50%;
+    transition: all var(--transition-fast);
+}
+
+.notification-icon:hover {
+    background: rgba(255, 255, 255, 0.12);
+    transform: scale(1.05);
+}
+
+.notification-icon .material-icons {
+    font-size: 24px;
+    color: white;
+}
+/* Notification Count Badge */
+.notification-badge {
+    position: absolute;
+    top: 2px;
+    right: 1px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+
+    display: none;
+    align-items: center;
+    justify-content: center;
+
+    background: #D9534F;
+    color: white;
+
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+
+    border: 2px solid rgba(63, 102, 55, 0.85);
+}
+/* =========================================================
+   URGENT STAFF TIME ALERT
+   ========================================================= */
+
+.staff-time-alert {
+    display: none;
+
+    width: calc(100% - 64px);
+    margin: 18px 32px 0;
+
+    background: #FFF8E7;
+    border: 1px solid #E8C96A;
+    border-left: 5px solid #D89B00;
+
+    border-radius: var(--border-radius-md);
+
+    padding: 14px 16px;
+
+    align-items: flex-start;
+    gap: 14px;
+
+    box-shadow: 0 6px 18px rgba(120, 90, 0, 0.12);
+
+    position: relative;
+    z-index: 4;
+
+    animation: staffTimeAlertIn 0.3s ease;
+}
+.staff-time-alert-icon {
+    width: 40px;
+    height: 40px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+
+    background: #F6D365;
+    color: #5C4300;
+}
+
+.staff-time-alert-icon .material-icons {
+    font-size: 22px;
+}
+.staff-time-alert-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.staff-time-alert-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #5C4300;
+    margin-bottom: 3px;
+}
+
+.staff-time-alert-message {
+    font-size: 13px;
+    font-weight: 500;
+    color: #725D22;
+    line-height: 1.4;
+}
+/* =========================================================
+   STAFF TIME ALERT ACTION BUTTONS
+   Shown only when preparation time reaches 0:00
+   ========================================================= */
+
+.staff-time-alert-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.staff-alert-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    border: none;
+    border-radius: 999px;
+
+    padding: 8px 14px;
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition:
+        transform var(--transition-fast),
+        filter var(--transition-fast),
+        box-shadow var(--transition-fast);
+}
+
+.staff-alert-action-btn:hover {
+    transform: translateY(-1px);
+    filter: brightness(0.97);
+}
+
+.staff-alert-action-btn:active {
+    transform: translateY(0);
+}
+
+.staff-alert-action-btn .material-icons {
+    font-size: 17px;
+}
+
+/* Add Time */
+.staff-alert-action-btn.add-time-btn {
+    background: #F4E8C1;
+    color: #684F00;
+    border: 1px solid #D9BE63;
+}
+
+.staff-alert-action-btn.add-time-btn:hover {
+    background: #EEDFAE;
+    box-shadow: 0 4px 10px rgba(104, 79, 0, 0.12);
+}
+
+/* Mark Ready */
+.staff-alert-action-btn.mark-ready-btn {
+    background: #5E8C61;
+    color: white;
+    border: 1px solid #4A7A4D;
+}
+
+.staff-alert-action-btn.mark-ready-btn:hover {
+    background: #4A7A4D;
+    box-shadow: 0 4px 10px rgba(74, 122, 77, 0.18);
+}
+
+.staff-time-alert-close {
+    width: 32px;
+    height: 32px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: none;
+    border-radius: 50%;
+
+    background: transparent;
+    color: #725D22;
+
+    cursor: pointer;
+
+    transition: all var(--transition-fast);
+}
+
+.staff-time-alert-close:hover {
+    background: rgba(114, 93, 34, 0.12);
+    color: #3F3214;
+}
+
+.staff-time-alert-close .material-icons {
+    font-size: 20px;
+}
+@keyframes staffTimeAlertIn {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+.staff-time-alert.urgent {
+    border-left-color: #C0392B;
+    background: #FFF1EF;
+    border-color: #E6A29A;
+
+    box-shadow:
+        0 6px 18px rgba(192, 57, 43, 0.16),
+        0 0 0 2px rgba(192, 57, 43, 0.05);
+}
+
+.staff-time-alert.urgent .staff-time-alert-icon {
+    background: #E57368;
+    color: white;
+}
+
+.staff-time-alert.urgent .staff-time-alert-title {
+    color: #8E261C;
+}
+
+.staff-time-alert.urgent .staff-time-alert-message {
+    color: #7A342C;
+}
+/* =========================================================
+   TIME-UP STATE
+   ========================================================= */
+
+.staff-time-alert.time-up {
+    background: #FFF1EF;
+    border-color: #D98278;
+    border-left-color: #B83227;
+
+    box-shadow:
+        0 6px 18px rgba(184, 50, 39, 0.18),
+        0 0 0 2px rgba(184, 50, 39, 0.06);
+}
+
+.staff-time-alert.time-up .staff-time-alert-icon {
+    background: #C94F45;
+    color: white;
+}
+
+.staff-time-alert.time-up .staff-time-alert-title {
+    color: #8E261C;
+}
+
+.staff-time-alert.time-up .staff-time-alert-message {
+    color: #6F302A;
+}
+
+.staff-time-alert-action-note {
+    margin-top: 6px;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    color: #8E261C;
+}
+/* =========================================================
+   STAFF TIME ALERT - RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 768px) {
+
+    .staff-time-alert {
+        width: calc(100% - 28px);
+        margin: 14px 14px 0;
+
+        padding: 12px 14px;
+
+        gap: 10px;
+    }
+
+    .staff-time-alert-icon {
+        width: 36px;
+        height: 36px;
+    }
+
+    .staff-time-alert-icon .material-icons {
+        font-size: 20px;
+    }
+
+    .staff-time-alert-title {
+        font-size: 13px;
+    }
+
+    .staff-time-alert-message {
+        font-size: 12px;
+    }
+
+    .notification-icon {
+        width: 38px;
+        height: 38px;
+    }
+
+    .notification-icon .material-icons {
+        font-size: 22px;
+    }
+}
+@media (max-width: 480px) {
+
+    .staff-time-alert {
+        width: calc(100% - 24px);
+        margin: 12px 12px 0;
+
+        padding: 11px 12px;
+
+        gap: 9px;
+    }
+
+    .staff-time-alert-icon {
+        width: 34px;
+        height: 34px;
+    }
+
+    .staff-time-alert-icon .material-icons {
+        font-size: 18px;
+    }
+
+    .staff-time-alert-title {
+        font-size: 12px;
+    }
+
+    .staff-time-alert-message {
+        font-size: 11px;
+    }
+    .staff-time-alert-actions {
+    width: 100%;
+    gap: 6px;
+}
+
+.staff-alert-action-btn {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    font-size: 11px;
+}
+
+.staff-alert-action-btn .material-icons {
+    font-size: 15px;
+}
+
+    .staff-time-alert-close {
+        width: 28px;
+        height: 28px;
+    }
+
+    .staff-time-alert-close .material-icons {
+        font-size: 18px;
+    }
+
+    .notification-badge {
+        min-width: 16px;
+        height: 16px;
+        font-size: 9px;
+    }
+}
+/* =========================================================
+   STAFF NOTIFICATION PANEL
+   ========================================================= */
+
+.staff-notification-panel {
+    position: absolute;
+
+    top: calc(100% + 12px);
+    right: 0;
+
+    width: 380px;
+    max-width: calc(100vw - 30px);
+
+    background: #FFFFFF;
+
+    border-radius: 16px;
+
+    border: 1px solid rgba(94, 140, 97, 0.15);
+
+    box-shadow:
+        0 12px 30px rgba(0, 0, 0, 0.18);
+
+    overflow: hidden;
+
+    z-index: 9999;
+}
+
+
+/* =========================================================
+   PANEL HEADER
+   ========================================================= */
+
+.staff-notification-header {
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 16px 18px;
+
+    background: #F4F7F1;
+
+    border-bottom: 1px solid rgba(94, 140, 97, 0.12);
+}
+
+
+.staff-notification-header h3 {
+    margin: 0;
+
+    font-size: 15px;
+
+    font-weight: 700;
+
+    color: #2D4A33;
+}
+
+
+.staff-notification-header span {
+    display: block;
+
+    margin-top: 3px;
+
+    font-size: 12px;
+
+    color: #7A8A7A;
+}
+
+
+/* =========================================================
+   CLOSE BUTTON
+   ========================================================= */
+
+.staff-notification-close {
+    width: 32px;
+    height: 32px;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    padding: 0;
+
+    border: none;
+
+    border-radius: 50%;
+
+    background: transparent;
+
+    color: #6F7D70;
+
+    cursor: pointer;
+
+    transition: all 0.2s ease;
+}
+
+
+.staff-notification-close:hover {
+    background: rgba(94, 140, 97, 0.10);
+
+    color: #2D4A33;
+}
+
+
+.staff-notification-close .material-icons {
+    font-size: 20px;
+}
+
+
+/* =========================================================
+   NOTIFICATION LIST
+   ========================================================= */
+
+.staff-notification-list {
+    max-height: 420px;
+
+    overflow-y: auto;
+
+    padding: 8px;
+}
+
+
+/* =========================================================
+   INDIVIDUAL NOTIFICATION
+   ========================================================= */
+
+.staff-notification-item {
+    padding: 14px;
+
+    margin-bottom: 8px;
+
+    background: #FAFCF8;
+
+    border: 1px solid rgba(94, 140, 97, 0.12);
+
+    border-radius: 12px;
+}
+
+
+.staff-notification-item:last-child {
+    margin-bottom: 0;
+}
+
+
+.staff-notification-item-header {
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 10px;
+
+    margin-bottom: 6px;
+}
+
+
+.staff-notification-order {
+    font-size: 13px;
+
+    font-weight: 700;
+
+    color: #2D4A33;
+}
+
+
+.staff-notification-status {
+    padding: 4px 8px;
+
+    border-radius: 999px;
+
+    background: #FFF0CC;
+
+    color: #765600;
+
+    font-size: 10px;
+
+    font-weight: 700;
+}
+
+
+.staff-notification-queue {
+    margin-bottom: 5px;
+
+    font-size: 12px;
+
+    font-weight: 600;
+
+    color: #6F7D70;
+}
+
+
+.staff-notification-message {
+    margin-bottom: 10px;
+
+    font-size: 12px;
+
+    color: #5F6B60;
+
+    line-height: 1.4;
+}
+
+
+/* =========================================================
+   NOTIFICATION ACTION BUTTONS
+   ========================================================= */
+
+.staff-notification-actions {
+    display: flex;
+
+    gap: 8px;
+
+    flex-wrap: wrap;
+}
+
+
+.staff-notification-action-btn {
+    border: none;
+
+    border-radius: 999px;
+
+    padding: 7px 12px;
+
+    font-size: 11px;
+
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition: all 0.2s ease;
+}
+
+
+.staff-notification-action-btn:hover {
+    transform: translateY(-1px);
+}
+
+
+.staff-notification-add-time {
+    background: #F4E8C1;
+
+    color: #684F00;
+
+    border: 1px solid #D9BE63;
+}
+
+
+.staff-notification-ready {
+    background: #5E8C61;
+
+    color: white;
+
+    border: 1px solid #4A7A4D;
+}
+
+
+/* =========================================================
+   EMPTY STATE
+   ========================================================= */
+
+.staff-notification-empty {
+    padding: 28px 16px;
+
+    text-align: center;
+
+    font-size: 13px;
+
+    color: #8A9A8A;
+}
