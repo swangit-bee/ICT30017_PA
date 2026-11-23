@@ -75,6 +75,13 @@ alter table public.orders
 alter table public.orders
   add column if not exists estimated_minutes integer not null default 5;
 
+
+alter table public.orders add column if not exists estimated_ready_at timestamptz;
+alter table public.orders add column if not exists payment_status text not null default 'pending';
+alter table public.orders add column if not exists toyyibpay_bill_code text;
+alter table public.orders add column if not exists payment_reference text;
+alter table public.orders add column if not exists paid_at timestamptz;
+
 alter table public.orders
   add column if not exists customer_name text;
 
@@ -234,35 +241,32 @@ create or replace function public.is_admin()
 returns boolean
 language sql
 stable
-as $$
-  select exists (
-    select 1
-    from public.employees e
-    where (
-      e.auth_id = auth.uid()
-      or lower(coalesce(e.email, '')) = lower(coalesce(auth.jwt() ->> 'email', ''))
-      or e.id::text = auth.uid()::text
-    )
-      and e.role = 'admin'
+security definer
+set search_path = pg_catalog, public, auth
+as $
+  select auth.uid() is not null and exists (
+    select 1 from public.employees e
+    where e.auth_id = auth.uid()
+      and lower(coalesce(e.role,'')) in ('admin','owner')
+      and lower(coalesce(e.status,'')) in ('active','approved')
   );
-$$;
+$;
 
 create or replace function public.is_staff()
 returns boolean
 language sql
 stable
-as $$
-  select exists (
-    select 1
-    from public.employees e
-    where (
-      e.auth_id = auth.uid()
-      or lower(coalesce(e.email, '')) = lower(coalesce(auth.jwt() ->> 'email', ''))
-      or e.id::text = auth.uid()::text
-    )
-      and e.role = 'staff'
+security definer
+set search_path = pg_catalog, public, auth
+as $
+  select auth.uid() is not null and exists (
+    select 1 from public.employees e
+    where e.auth_id = auth.uid()
+      and lower(coalesce(e.role,'')) = 'staff'
+      and lower(coalesce(e.status,'')) in ('active','approved')
+      and coalesce(e.dashboard_access,false) = true
   );
-$$;
+$;
 
 -- =========================================================
 -- RLS
@@ -472,6 +476,7 @@ grant execute on function public.create_customer_order(
 
 -- =========================================================
 -- RPC: get order details for tracking (by id + token)
+-- Exposes only the order associated with the unguessable tracking token.
 -- =========================================================
 drop function if exists public.get_order_for_tracking(bigint, text);
 
@@ -480,64 +485,32 @@ create or replace function public.get_order_for_tracking(
   p_tracking_token text
 )
 returns table (
-  id bigint,
-  order_number text,
-  queue_number integer,
-  customer_email text,
-  payment_details jsonb,
-  status public.order_status,
-  pickup_mode text,
-  pickup_time timestamptz,
-  subtotal numeric,
-  tax numeric,
-  total numeric,
-  estimated_minutes integer,
-  created_at timestamptz,
-  items jsonb
+  id bigint, order_number text, queue_number integer, customer_email text,
+  payment_method text, payment_details jsonb, status public.order_status,
+  pickup_mode text, pickup_time timestamptz, subtotal numeric, tax numeric,
+  total numeric, estimated_minutes integer, estimated_ready_at timestamptz,
+  created_at timestamptz, items jsonb
 )
 language sql
 security definer
-set search_path = public
-as $$
-  select
-    o.id,
-    o.order_number,
-    o.queue_number,
-    o.customer_email,
-    o.payment_details,
-    o.status,
-    o.pickup_mode,
-    o.pickup_time,
-    o.subtotal,
-    o.tax,
-    o.total,
-    o.estimated_minutes,
-    o.created_at,
-    coalesce(
-      (
-        select jsonb_agg(
-          jsonb_build_object(
-            'name', i.name,
-            'unit_price', i.unit_price,
-            'quantity', i.quantity,
-            'line_total', i.line_total,
-            'options', i.options
-          )
-          order by i.created_at asc
-        )
-        from public.order_items i
-        where i.order_id = o.id
-      ),
-      '[]'::jsonb
-    ) as items
+set search_path = pg_catalog, public
+as $
+  select o.id, o.order_number, o.queue_number, o.customer_email,
+    o.payment_method, o.payment_details, o.status, o.pickup_mode, o.pickup_time,
+    o.subtotal, o.tax, o.total, o.estimated_minutes, o.estimated_ready_at, o.created_at,
+    coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'name', i.name, 'unit_price', i.unit_price, 'quantity', i.quantity,
+        'line_total', i.line_total, 'options', i.options
+      ) order by i.created_at asc)
+      from public.order_items i where i.order_id = o.id
+    ), '[]'::jsonb)
   from public.orders o
-  where o.id = p_order_id
-    and o.tracking_token = p_tracking_token;
-$$;
+  where o.id = p_order_id and o.tracking_token = p_tracking_token;
+$;
 
 revoke all on function public.get_order_for_tracking(bigint, text) from public;
 grant execute on function public.get_order_for_tracking(bigint, text) to anon, authenticated;
-
 -- =========================================================
 -- RPC: staff/admin fetch all orders with items
 -- =========================================================
@@ -933,66 +906,115 @@ revoke all on function public.get_admin_customer_orders(text) from public;
 grant execute on function public.get_admin_customer_orders(text) to authenticated;
 
 -- =========================================================
--- RPC: staff/admin update order status
+-- RPC: staff/admin update order status with compare-and-set protection
 -- =========================================================
+create or replace function public.is_order_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public, auth
+as $ select public.is_admin(); $;
+
+drop function if exists public.set_order_status(bigint, public.order_status, text);
+drop function if exists public.set_order_status(bigint, public.order_status, text, public.order_status);
+
 create or replace function public.set_order_status(
   p_order_id bigint,
   p_status public.order_status,
-  p_note text default null
+  p_note text,
+  p_expected_current_status public.order_status
 )
-returns table (
-  id bigint,
-  status public.order_status,
-  updated_at timestamptz
-)
+returns table (id bigint, status public.order_status, updated_at timestamptz)
 language plpgsql
 security definer
-set search_path = public
-as $$
+set search_path = pg_catalog, public, auth
+as $
 declare
-  v_previous_status public.order_status;
+  v_previous public.order_status;
+  v_payment_status text;
+  v_is_admin boolean := public.is_order_admin();
+  v_staff_allowed boolean;
 begin
+  select exists (
+    select 1 from public.employees e
+    where e.auth_id = auth.uid()
+      and lower(coalesce(e.role,'')) = 'staff'
+      and lower(coalesce(e.status,'')) in ('active','approved')
+      and coalesce(e.dashboard_access,false) = true
+  ) into v_staff_allowed;
+  if not (v_is_admin or v_staff_allowed) then
+    raise exception 'Not authorized to update orders' using errcode='42501';
+  end if;
+  if p_expected_current_status is null then
+    raise exception 'Refresh this order and retry: expected current status is required' using errcode='22023';
+  end if;
+  if p_status = 'cancelled' then
+    if not v_is_admin then raise exception 'Only Owner/Admin can cancel orders' using errcode='42501'; end if;
+    if nullif(btrim(p_note),'') is null then
+      raise exception 'A cancellation reason is required' using errcode='22023';
+    end if;
+  end if;
+  select o.status, o.payment_status into v_previous, v_payment_status
+  from public.orders o where o.id = p_order_id for update;
+  if not found then raise exception 'Order not found'; end if;
+  if v_previous is distinct from p_expected_current_status then
+    raise exception 'Order status changed from % to %. Refresh the order before trying again.',
+      p_expected_current_status, v_previous using errcode='40001';
+  end if;
+  if p_status = v_previous then
+    return query select o.id, o.status, o.updated_at from public.orders o where o.id = p_order_id;
+    return;
+  end if;
+  if v_payment_status is distinct from 'paid' then
+    raise exception 'This order is not paid. It cannot enter the kitchen workflow.' using errcode='23514';
+  end if;
   if not (
-    public.is_staff()
-    or public.is_admin()
+    (v_previous = 'queued' and p_status = 'preparing')
+    or (v_previous = 'preparing' and p_status = 'ready')
+    or (v_previous = 'ready' and p_status = 'completed')
+    or (v_is_admin and v_previous in ('queued','preparing','ready') and p_status = 'cancelled')
   ) then
-    raise exception 'Not authorized to update order status';
+    raise exception 'Invalid order status transition: % to %', v_previous, p_status using errcode='22023';
   end if;
-
-  select status
-  into v_previous_status
-  from public.orders
-  where id = p_order_id;
-
-  if not found then
-    raise exception 'Order not found';
-  end if;
-
-  update public.orders
-  set status = p_status,
-      created_by = case
-        when p_status = 'completed' then coalesce(created_by, auth.uid())
-        else created_by
-      end,
-      updated_by = auth.uid(),
-      updated_at = now()
-  where orders.id = p_order_id;
-
-  if v_previous_status is distinct from p_status then
-    insert into public.order_status_history (order_id, status, note, changed_by)
-    values (p_order_id, p_status, p_note, auth.uid());
-  end if;
-
-  return query
-  select o.id, o.status, o.updated_at
-  from public.orders o
+  update public.orders o
+  set status = p_status, updated_by = auth.uid(), updated_at = now()
   where o.id = p_order_id;
+  insert into public.order_status_history(order_id,status,note,changed_by)
+  values (p_order_id,p_status,coalesce(nullif(btrim(p_note),''),'Status changed'),auth.uid());
+  return query select o.id, o.status, o.updated_at from public.orders o where o.id = p_order_id;
 end;
-$$;
+$;
 
-revoke all on function public.set_order_status(bigint, public.order_status, text) from public;
-grant execute on function public.set_order_status(bigint, public.order_status, text) to authenticated;
+revoke all on function public.set_order_status(bigint, public.order_status, text, public.order_status) from public;
+grant execute on function public.set_order_status(bigint, public.order_status, text, public.order_status) to authenticated;
 
+-- =========================================================
+-- RPC: staff/admin update estimated preparation time
+-- =========================================================
+create or replace function public.set_order_estimated_minutes(p_order_id bigint, p_minutes integer)
+returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+begin
+  if not (public.is_staff() or public.is_admin()) then
+    raise exception 'Not authorized' using errcode='42501';
+  end if;
+  if p_minutes is null or p_minutes < 0 or p_minutes > 240 then
+    raise exception 'Estimated wait must be between 0 and 240 minutes';
+  end if;
+  update public.orders
+  set estimated_minutes = p_minutes,
+      estimated_ready_at = case when p_minutes = 0 then now() else now() + make_interval(mins => p_minutes) end,
+      updated_by = auth.uid(), updated_at = now()
+  where id = p_order_id;
+  if not found then raise exception 'Order not found'; end if;
+end;
+$;
+revoke all on function public.set_order_estimated_minutes(bigint, integer) from public;
+grant execute on function public.set_order_estimated_minutes(bigint, integer) to authenticated;
 -- =========================================================
 -- RPC: staff/admin reports and analytics
 -- Completed order value sums orders.total for completed orders only. The
