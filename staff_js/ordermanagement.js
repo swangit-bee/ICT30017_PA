@@ -347,10 +347,13 @@ async function updateOrderStatus(orderId, newStatus, message) {
   if (!client) return false;
 
   try {
+    const currentOrder = [...orders, ...scheduledOrders].find(order => String(order.id) === String(orderId));
+    if (!currentOrder?.status) throw new Error('The current order status is unavailable. Refresh the order and try again.');
     const { error } = await client.rpc('set_order_status', {
       p_order_id: Number(orderId),
       p_status: newStatus,
-      p_note: message || null
+      p_note: message || null,
+      p_expected_current_status: currentOrder.status
     });
 
     if (error) throw error;
