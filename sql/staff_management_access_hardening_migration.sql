@@ -217,19 +217,24 @@ set search_path=pg_catalog,public,auth
 as $$
 declare
   v_previous public.order_status;
+  v_payment_status text;
   v_is_admin boolean := public.is_order_admin();
 begin
   if not (v_is_admin or public.is_staff()) then
     raise exception 'Not authorized to update orders' using errcode='42501';
   end if;
 
-  select o.status into v_previous
+  select o.status,o.payment_status into v_previous,v_payment_status
   from public.orders o where o.id=p_order_id for update;
   if not found then raise exception 'Order not found'; end if;
 
   if p_status=v_previous then
     return query select o.id,o.status,o.updated_at from public.orders o where o.id=p_order_id;
     return;
+  end if;
+
+  if v_payment_status is distinct from 'paid' then
+    raise exception 'This order is not paid. It cannot enter the kitchen workflow.' using errcode='23514';
   end if;
 
   if not (
@@ -302,7 +307,7 @@ begin
     return query select o.id,o.status,o.updated_at from public.orders o where o.id=p_order_id;
     return;
   end if;
-  if v_payment_status<>'paid' then
+  if v_payment_status is distinct from 'paid' then
     raise exception 'This order is not paid. It cannot enter the kitchen workflow.' using errcode='23514';
   end if;
   if not (
