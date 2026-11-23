@@ -50,12 +50,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     return;
   }
 
-  if (status !== 'invited' && status !== 'pending') {
+  if (status !== 'invited') {
     if (status === 'active' || status === 'approved') {
       window.location.replace(role === 'admin' ? 'admin-dashboard.html' : 'staff-ordermanagement.html');
       return;
     }
-    setMessage('This invitation is not awaiting password setup. Please contact an administrator.');
+    setMessage(status === 'pending' ? 'This staff account is pending approval. Please contact an administrator.' : 'This invitation is not awaiting password setup. Please contact an administrator.');
     if (submitBtn) submitBtn.disabled = true;
     return;
   }
