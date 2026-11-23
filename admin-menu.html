@@ -89,6 +89,8 @@
     .pagination-btn:hover:not(:disabled) { border-color: var(--border-bright); color: var(--text-secondary); background: var(--surface-2); }
     .pagination-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .pagination-info { font-size: 0.85rem; color: var(--text-secondary); padding: 0 12px; white-space: nowrap; }
+  
+    .category-select-row{display:flex;gap:7px;align-items:center}.category-select-row .form-select{flex:1;min-width:0}.category-manage-inline{min-width:42px;padding-left:10px;padding-right:10px}.category-create-row{display:flex;gap:8px;align-items:center}.category-create-row .form-input{flex:1;min-width:0}.category-manager-message{min-height:20px;margin:8px 0;font-size:.8rem;color:var(--text-secondary)}.category-manager-list{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow-y:auto}.category-manager-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface-2)}.category-manager-name{font-size:.88rem;font-weight:650;color:var(--text-primary);overflow-wrap:anywhere}.category-manager-meta{margin-top:3px;font-size:.72rem;color:var(--text-muted)}.category-manager-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.category-manager-actions button{padding:6px 9px;font-size:.75rem}.category-status{font-size:.7rem;font-weight:650;padding:4px 7px;border-radius:999px;background:var(--green-pale);color:var(--green-accent);white-space:nowrap}.category-status.inactive{background:var(--surface-3);color:var(--text-muted)}.category-status.system{background:var(--surface-3);color:var(--text-secondary)}.category-manager-actions button:disabled{opacity:.55;cursor:not-allowed}
   </style>
 </head>
 <body>
@@ -151,14 +153,14 @@
         </div>
         <div class="form-group">
           <label class="form-label">Category *</label>
-          <select class="form-select" id="f-category" onchange="syncPriceInputs()">
-            <option value="">Select category</option>
-            <option value="Coffee">Coffee</option>
-            <option value="Non-Coffee">Non Coffee</option>
-            <option value="Tea">Tea</option>
-            <option value="Smoothies">Smoothies</option>
-            <option value="Add On">Add On</option>
-          </select>
+          <div class="category-select-row">
+            <select class="form-select" id="f-category" onchange="syncPriceInputs()">
+              <option value="">Select category</option>
+            </select>
+            <button type="button" class="btn btn-secondary category-manage-inline" onclick="openCategoryManager()" title="Manage menu categories" aria-label="Manage menu categories">
+              <i class="fas fa-tags"></i>
+            </button>
+          </div>
         </div>
       </div>
       <div class="form-group" id="single-price-row">
@@ -213,6 +215,26 @@
       <button class="btn btn-secondary" onclick="closeModal('item-modal')">Cancel</button>
       <button class="btn btn-primary" id="modal-save-btn" onclick="saveItem()"><i class="fas fa-check"></i> Save Item</button>
     </div>
+  </div>
+</div>
+
+<!-- Menu Category Manager -->
+<div class="modal-overlay" id="category-modal">
+  <div class="modal" style="max-width:620px;">
+    <div class="modal-header">
+      <div class="modal-title">Manage Menu Categories</div>
+      <button class="modal-close" type="button" onclick="closeModal('category-modal')" aria-label="Close"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:.8rem;color:var(--text-secondary);margin-bottom:12px;">Create and organise menu categories. Built-in categories are protected because pricing and customisation rules depend on them. Categories with assigned menu items cannot be deactivated.</p>
+      <div class="category-create-row">
+        <input type="text" class="form-input" id="new-category-name" maxlength="60" placeholder="e.g. Seasonal Drinks" aria-label="New category name">
+        <button type="button" class="btn btn-primary" onclick="createMenuCategory()"><i class="fas fa-plus"></i> Add</button>
+      </div>
+      <div id="category-manager-message" class="category-manager-message" aria-live="polite"></div>
+      <div id="category-manager-list" class="category-manager-list"><div class="empty-state">Loading categories…</div></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('category-modal')">Done</button></div>
   </div>
 </div>
 
