@@ -889,7 +889,7 @@ function openEditModal(id) {
 function updateMenuSaveButton() {
   const button=document.getElementById('modal-save-btn');if(!button)return;
   button.disabled=menuUploadPending||menuUploadFailed;
-  button.innerHTML=menuUploadPending?'<i class="fas fa-spinner fa-spin"></i> Uploading…':menuUploadFailed?'<i class="fas fa-triangle-exclamation"></i> Upload failed':'<i class="fas fa-check"></i> Save Item';
+  button.innerHTML=menuUploadPending?'<i class="fas fa-spinner fa-spin"></i> Uploading…':menuUploadFailed?'<i class="fas fa-triangle-exclamation"></i> Upload failed':editingId?'<i class="fas fa-check"></i> Save Changes':'<i class="fas fa-check"></i> Save Item';
 }
 
 async function saveItem() {
