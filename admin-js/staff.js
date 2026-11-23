@@ -163,26 +163,37 @@ async function requireAdminAccess() {
   return session.user;
 }
 
-async function persistStaffRecord(record, successMessage, errorMessage) {
-  const { error } = await supabase.from(STAFF_TABLE).upsert([toStaffDatabaseRecord(record)], { onConflict: 'id' });
-  if (error) {
-    showStaffMessage(errorMessage, 'error');
-    return false;
+async function staffApiRequest(path, options = {}) {
+  const { data, error } = await supabase.auth.getSession();
+  const token = data?.session?.access_token;
+  if (error || !token) {
+    window.location.replace('Login.html');
+    throw new Error('Your session has expired. Please sign in again.');
   }
 
-  showStaffMessage(successMessage, 'success');
-  return true;
+  const response = await fetch(`${getAdminApiBaseUrl()}${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+      ...(options.headers || {})
+    }
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || 'Staff management request failed.');
+  return result;
 }
 
-async function removeStaffRecord(id, successMessage, errorMessage) {
-  const { error } = await supabase.from(STAFF_TABLE).delete().eq('id', id);
-  if (error) {
-    showStaffMessage(errorMessage, 'error');
-    return false;
-  }
-
-  showStaffMessage(successMessage, 'success');
-  return true;
+async function refreshStaffList() {
+  const { data, error } = await supabase
+    .from(STAFF_TABLE)
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  staffList = normalizeStaffList(data || []);
+  window.DATA[STAFF_TABLE] = staffList;
+  renderKPIs();
+  renderStaff();
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -277,12 +288,12 @@ function renderStaff() {
     const actions = isSuspended(record.status)
       ? `
         <div class="action-group">
-          <button class="btn btn-success btn-sm" onclick="reactivateStaff('${record.id}')"><i class="fas fa-redo"></i> Reactivate</button>
-          <button class="btn btn-danger btn-sm" onclick="deleteStaff('${record.id}')"><i class="fas fa-trash"></i> Delete</button>
+          <button class="btn btn-success btn-sm" onclick="reactivateStaff('${escapeHtml(record.auth_id || '')}')"><i class="fas fa-redo"></i> Reactivate</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteStaff('${escapeHtml(record.auth_id || '')}')"><i class="fas fa-trash"></i> Delete</button>
         </div>`
       : `
         <div class="action-group">
-          <button class="btn btn-danger btn-sm" onclick="suspendStaff('${record.id}')"><i class="fas fa-ban"></i> Suspend</button>
+          <button class="btn btn-danger btn-sm" onclick="suspendStaff('${escapeHtml(record.auth_id || '')}')"><i class="fas fa-ban"></i> Suspend</button>
         </div>`;
 
     return `
@@ -374,47 +385,51 @@ async function saveStaff() {
   }
 }
 
-async function suspendStaff(id) {
-  const record = staffList.find(item => item.id === id);
-  if (!record) return;
-
+async function suspendStaff(authId) {
+  const record = staffList.find(item => item.auth_id === authId);
+  if (!record || !authId) return;
   if (!confirm(`Suspend ${record.fullName}? They will lose login access.`)) return;
 
-  const updatedRecord = { ...record, status: 'suspended' };
-  const saved = await persistStaffRecord(updatedRecord, `${record.fullName} has been suspended.`, 'Failed to suspend staff.');
-  if (!saved) return;
-
-  staffList = staffList.map(item => item.id === id ? normalizeStaffRecord(updatedRecord) : item);
-  window.DATA[STAFF_TABLE] = staffList;
-  renderKPIs();
-  renderStaff();
+  try {
+    await staffApiRequest(`/admin-api/staff/${encodeURIComponent(authId)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'suspended' })
+    });
+    await refreshStaffList();
+    showStaffMessage(`${record.fullName} has been suspended.`, 'success');
+  } catch (error) {
+    showStaffMessage(error.message || 'Failed to suspend staff.', 'error');
+  }
 }
 
-async function reactivateStaff(id) {
-  const record = staffList.find(item => item.id === id);
-  if (!record) return;
+async function reactivateStaff(authId) {
+  const record = staffList.find(item => item.auth_id === authId);
+  if (!record || !authId) return;
 
-  const updatedRecord = { ...record, status: 'active' };
-  const saved = await persistStaffRecord(updatedRecord, `${record.fullName} reactivated successfully.`, 'Failed to reactivate staff.');
-  if (!saved) return;
-
-  staffList = staffList.map(item => item.id === id ? normalizeStaffRecord(updatedRecord) : item);
-  window.DATA[STAFF_TABLE] = staffList;
-  renderKPIs();
-  renderStaff();
+  try {
+    await staffApiRequest(`/admin-api/staff/${encodeURIComponent(authId)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'active' })
+    });
+    await refreshStaffList();
+    showStaffMessage(`${record.fullName} reactivated successfully.`, 'success');
+  } catch (error) {
+    showStaffMessage(error.message || 'Failed to reactivate staff.', 'error');
+  }
 }
 
-async function deleteStaff(id) {
-  const record = staffList.find(item => item.id === id);
-  if (!record) return;
+async function deleteStaff(authId) {
+  const record = staffList.find(item => item.auth_id === authId);
+  if (!record || !authId) return;
+  if (!confirm(`Remove ${record.fullName} from staff management? Their login will be disabled.`)) return;
 
-  if (!confirm(`Delete ${record.fullName} permanently? This cannot be undone.`)) return;
-
-  const removed = await removeStaffRecord(id, `${record.fullName} removed from the database.`, 'Failed to delete staff.');
-  if (!removed) return;
-
-  staffList = staffList.filter(item => item.id !== id);
-  window.DATA[STAFF_TABLE] = staffList;
-  renderKPIs();
-  renderStaff();
+  try {
+    await staffApiRequest(`/admin-api/staff/${encodeURIComponent(authId)}`, {
+      method: 'DELETE'
+    });
+    await refreshStaffList();
+    showStaffMessage(`${record.fullName} has been removed.`, 'success');
+  } catch (error) {
+    showStaffMessage(error.message || 'Failed to remove staff.', 'error');
+  }
 }
