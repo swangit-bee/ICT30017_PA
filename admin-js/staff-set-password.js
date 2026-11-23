@@ -12,12 +12,12 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const {data:employee,error:profileError}=await client.from('employees')
    .select('id,name,email,role,status,password_setup_required').eq('auth_id',session.user.id).maybeSingle();
   if(profileError)throw profileError;
-  if(!employee||!['staff','admin'].includes(employee.role)){message.textContent='No staff or administrator profile is linked to this account.';return;}
+  if(!employee||!['staff','admin','owner'].includes(String(employee.role||'').toLowerCase())){message.textContent='No staff or administrator profile is linked to this account.';return;}
   const status=String(employee.status||'').toLowerCase();
-  const invitedStaff=employee.role==='staff'&&status==='invited';
+  const invitedStaff=['staff','admin'].includes(String(employee.role||'').toLowerCase())&&status==='invited';
   const activeAccount=['active','approved'].includes(status);
   if(!invitedStaff&&!activeAccount){message.textContent='This account is not active. Contact the administrator.';return;}
-  destination=employee.role==='admin'?'admin-dashboard.html':'staff-ordermanagement.html';
+  destination=['owner','admin'].includes(String(employee.role||'').toLowerCase())?'admin-dashboard.html':'admin-orders.html';
   if(activeAccount&&!employee.password_setup_required)message.textContent='Set a new password for your account.';
   else message.textContent='Create your permanent staff password.';
   button.addEventListener('click',async()=>{
