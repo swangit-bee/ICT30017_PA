@@ -79,7 +79,6 @@ begin
       or e.id::text=auth.uid()::text)
       and lower(coalesce(e.role,''))='staff'
       and lower(coalesce(e.status,'active')) in ('active','approved')
-      and coalesce(e.dashboard_access,false)=true
   ) into v_is_authorized_staff;
   if not (v_is_admin or v_is_authorized_staff) then
     raise exception 'Order access requires Owner/Admin or active staff with dashboard access'
@@ -207,7 +206,6 @@ begin
       or e.id::text=auth.uid()::text)
       and lower(coalesce(e.role,''))='staff'
       and lower(coalesce(e.status,'active')) in ('active','approved')
-      and coalesce(e.dashboard_access,false)=true
   ) into v_staff_allowed;
   if not (v_is_admin or v_staff_allowed) then
     raise exception 'Not authorized to update orders' using errcode='42501';
