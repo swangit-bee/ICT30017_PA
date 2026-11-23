@@ -322,7 +322,7 @@ app.delete('/admin-api/staff/:auth_id', requireAdmin, async (req, res) => {
     const { hard } = req.query;
     if (!auth_id || auth_id === req.adminUser.id) return res.status(400).json({ error: 'A valid staff account is required' });
     const { data: target, error: lookupError } = await svc.from('employees')
-      .select('auth_id, role')
+      .select('auth_id, role, status')
       .eq('auth_id', auth_id)
       .maybeSingle();
     if (lookupError) {
@@ -330,13 +330,15 @@ app.delete('/admin-api/staff/:auth_id', requireAdmin, async (req, res) => {
       return res.status(500).json({ error: 'Unable to verify staff account' });
     }
     if (!target || String(target.role || '').toLowerCase() !== 'staff') return res.status(404).json({ error: 'Staff account not found' });
-    if (hard === 'true') {
-      // remove auth user and employee row
-      const { error: delAuthErr } = await svc.auth.admin.deleteUser(auth_id).catch(e => ({ error: e }));
-      const { error: delRowErr } = await svc.from('employees').delete().eq('auth_id', auth_id);
-      if (delAuthErr || delRowErr) return res.status(500).json({ error: delAuthErr || delRowErr });
-      return res.json({ ok: true });
+    if (String(target.status || '').toLowerCase() === 'deleted') {
+      return res.status(409).json({ error: 'Staff account is already removed' });
     }
+    // Hard deletion is intentionally disabled: it can orphan related order/audit
+    // records and is not needed by the staff portal. Use the reversible soft delete.
+    if (hard === 'true') {
+      return res.status(400).json({ error: 'Permanent deletion is disabled. Use the standard remove action.' });
+    }
+    const previousStatus = String(target.status || 'invited').toLowerCase();
     const { error: banError } = await svc.auth.admin.updateUserById(auth_id, {
       ban_duration: '876000h'
     });
@@ -348,7 +350,9 @@ app.delete('/admin-api/staff/:auth_id', requireAdmin, async (req, res) => {
     if (error) {
       console.error('Staff soft-delete failed:', error.message);
       // Keep Auth access and the employee record consistent if the DB write fails.
-      await svc.auth.admin.updateUserById(auth_id, { ban_duration: 'none' }).catch(() => {});
+      await svc.auth.admin.updateUserById(auth_id, {
+        ban_duration: previousStatus === 'active' ? 'none' : '876000h'
+      }).catch(() => {});
       return res.status(500).json({ error: 'Unable to delete staff account' });
     }
     return res.json({ ok: true });
