@@ -990,12 +990,3 @@ function initializeFeedbackSystem() {
 // ========================================
 // INITIALIZE FEEDBACK
 // ========================================
-
-document.addEventListener(
-  'DOMContentLoaded',
-  () => {
-
-    initializeFeedbackSystem();
-
-  }
-);
