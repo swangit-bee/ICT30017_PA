@@ -468,7 +468,7 @@ revoke all on function public.get_admin_reports(timestamptz,timestamptz,timestam
 grant execute on function public.finance_get_report(date,date) to authenticated;
 grant execute on function public.finance_update_expense(bigint,date,text,text,numeric) to authenticated;
 grant execute on function public.finance_get_expense_breakdown(date,date) to authenticated;
-grant execute on function public.get_admin_reports(timestamptz,timestamptz,timestamptz,integer,integer,text,text,text,text) to authenticated;
+grant execute on function public.get_admin_reports(timestamptz,timestamptz,timestamptz,timestamptz,integer,integer,text,text,text,text) to authenticated;
 
 commit;
 notify pgrst, 'reload schema';
