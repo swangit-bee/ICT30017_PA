@@ -103,11 +103,12 @@ document.addEventListener('DOMContentLoaded',async()=>{
   if(!await requireSettingsAdmin())return;
   await readSettings();
   populateSettings();
-  const {data:goal,error:goalError}=await settingsClient().rpc('get_dashboard_sales_goal');
+  const {data:goal,error:goalError}=await settingsClient().rpc('get_dashboard_sales_goal_details');
   if(goalError)throw goalError;
   const goalInput=document.getElementById('daily-sales-goal');
   if(goalInput)goalInput.value=Number(goal?.goal??1500);
-  updateSavedLabel('saved-goal',null);
+  settingsSavedAt.daily_sales_goal=goal?.updated_at||null;
+  updateSavedLabel('saved-goal',settingsSavedAt.daily_sales_goal);
  }catch(error){settingsError(error,'Unable to load settings');}
 });
 async function saveCafeInfo(){
@@ -162,7 +163,8 @@ async function saveDailySalesGoal(){
 async function saveProfile(){
  const client=settingsClient(),displayName=document.getElementById('admin-name').value.trim(),email=document.getElementById('admin-email').value.trim().toLowerCase();
  const currentPassword=document.getElementById('curr-pw').value,newPassword=document.getElementById('new-pw').value,confirmPassword=document.getElementById('confirm-pw').value;
- if(!displayName||!email||! /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){settingsToast('Enter a valid display name and email.','error');return;}
+ const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+ if(!displayName||!email||!emailPattern.test(email)){settingsToast('Enter a valid display name and email.','error');return;}
  if((newPassword||confirmPassword)&&(!currentPassword||newPassword.length<8||newPassword!==confirmPassword)){settingsToast('Enter your current password and a matching new password of at least 8 characters.','error');return;}
  try{
   const {data:{user},error:userError}=await client.auth.getUser();if(userError||!user)throw userError||new Error('Your admin session has expired. Sign in again.');
