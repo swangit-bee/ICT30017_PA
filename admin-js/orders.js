@@ -81,7 +81,7 @@ async function loadOrdersFromSupabase(){
  if(ordersLoadInProgress){refreshRequestedDuringLoad=true;return;}ordersLoadInProgress=true;
  try{
   const c=getSupabaseClient();if(!c)throw new Error('Supabase client is unavailable');
-  const search=document.getElementById('order-search')?.value.trim()||'',range=getSelectedDateRange(),live=['queued','preparing','ready'].includes(activeTab);
+  const search=document.getElementById('order-search')?.value.trim()||'',range=getSelectedDateRange();
   const {data,error}=await c.rpc('get_staff_orders',{p_page:currentPage,p_page_size:pageSize,p_search:search||null,p_status:activeTab==='all'?null:activeTab,p_date_from:range.from,p_date_to:range.to});
   if(error)throw error;const result=data&&!Array.isArray(data)?data:{orders:Array.isArray(data)?data:[],total_count:Array.isArray(data)?data.length:0,total_pages:Array.isArray(data)&&data.length?1:0};
   totalCount=Number(result.total_count||0);statusCounts={all_orders:0,...Object.fromEntries([...ORDER_STATUSES,'unpaid'].map(status=>[status,0])),...(result.status_counts||{})};totalPages=Number(result.total_pages||0);
