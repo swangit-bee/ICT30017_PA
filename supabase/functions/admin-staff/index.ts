@@ -19,7 +19,7 @@ function statusOf(value: unknown) {
 function isActive(value: unknown) { return ["active", "approved"].includes(String(value ?? "").toLowerCase()); }
 function redirectUrl(req: Request) {
   const siteUrl = Deno.env.get("SITE_URL") || req.headers.get("origin");
-  return siteUrl ? \`\${siteUrl.replace(/\\/$/, "")}/staff-set-password.html\` : undefined;
+  return siteUrl ? `${siteUrl.replace(/\/$/, "")}/staff-set-password.html` : undefined;
 }
 
 Deno.serve(async (req: Request) => {
@@ -68,7 +68,7 @@ Deno.serve(async (req: Request) => {
       const allowedAction = status === "invited" ? "invite" : status === "suspended" ? "reactivate" : status === "archived" ? "restore" : null;
       return json({
         code: "EMPLOYEE_EXISTS",
-        error: status === "active" ? "An active employee already uses this email." : \`This email already belongs to an \${status} employee record.\`,
+        error: status === "active" ? "An active employee already uses this email." : `This email already belongs to an ${status} employee record.`,
         employee: existing,
         allowed_action: allowedAction,
       }, 409);
@@ -91,7 +91,7 @@ Deno.serve(async (req: Request) => {
       await admin.auth.admin.deleteUser(invited.user.id);
       return json({ error: insertError.message }, 400);
     }
-    return json({ employee, message: \`Setup email sent to \${email}. Portal access stays blocked until password setup is complete.\` }, 201);
+    return json({ employee, message: `Setup email sent to ${email}. Portal access stays blocked until password setup is complete.` }, 201);
   }
 
   const employeeId = String(body.employee_id || "").trim();
@@ -123,7 +123,7 @@ Deno.serve(async (req: Request) => {
       const publicClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
       const resetOptions = redirectTo ? { redirectTo } : {};
       const { error: emailError } = await publicClient.auth.resetPasswordForEmail(String(target.email).trim().toLowerCase(), resetOptions);
-      if (emailError) return json({ error: \`Setup email could not be sent: \${emailError.message}\` }, 400);
+      if (emailError) return json({ error: `Setup email could not be sent: ${emailError.message}` }, 400);
     } else {
       const options: Record<string, unknown> = { data: { full_name: target.name, role: targetRole } };
       if (redirectTo) options.redirectTo = redirectTo;
@@ -137,7 +137,7 @@ Deno.serve(async (req: Request) => {
       last_setup_email_sent_at: sentAt, updated_at: sentAt, updated_by: user.id,
     }).eq("id", employeeId);
     if (updateError) return json({ error: updateError.message }, 400);
-    return json({ message: \`Setup email resent to \${String(target.email).trim().toLowerCase()}\`, last_setup_email_sent_at: sentAt });
+    return json({ message: `Setup email resent to ${String(target.email).trim().toLowerCase()}`, last_setup_email_sent_at: sentAt });
   }
 
   if (action === "dashboard_access") {
@@ -148,7 +148,7 @@ Deno.serve(async (req: Request) => {
       dashboard_access: enabled, updated_at: new Date().toISOString(), updated_by: user.id,
     }).eq("id", employeeId).select("id,role,status,dashboard_access").single();
     if (error) return json({ error: error.message }, 400);
-    return json({ employee: updated, message: \`Dashboard access \${enabled ? "enabled" : "disabled"} for \${target.name}\` });
+    return json({ employee: updated, message: `Dashboard access ${enabled ? "enabled" : "disabled"} for ${target.name}` });
   }
 
   if (action === "update") {
@@ -164,7 +164,7 @@ Deno.serve(async (req: Request) => {
       updated_at: new Date().toISOString(), updated_by: user.id,
     }).eq("id", employeeId).select("id,name,email,phone_number,role,status,dashboard_access,last_setup_email_sent_at").single();
     if (error) return json({ error: error.message }, 400);
-    return json({ employee: updated, message: \`\${name}'s staff details updated\` });
+    return json({ employee: updated, message: `${name}'s staff details updated` });
   }
 
   if (action === "reactivate") {
@@ -180,7 +180,7 @@ Deno.serve(async (req: Request) => {
       await admin.auth.admin.updateUserById(target.auth_id, { ban_duration: "876000h" });
       return json({ error: error.message }, 400);
     }
-    return json({ employee: updated, message: \`\${target.name} reactivated. Enable Dashboard Access separately if required.\` });
+    return json({ employee: updated, message: `${target.name} reactivated. Enable Dashboard Access separately if required.` });
   }
 
   if (action === "suspend") {
@@ -196,10 +196,10 @@ Deno.serve(async (req: Request) => {
       const { error: banError } = await admin.auth.admin.updateUserById(target.auth_id, { ban_duration: "876000h" });
       if (banError) {
         await admin.from("employees").update({ status: "active", dashboard_access: target.dashboard_access, updated_at: new Date().toISOString() }).eq("id", employeeId);
-        return json({ error: \`Could not block the Auth account: \${banError.message}\` }, 400);
+        return json({ error: `Could not block the Auth account: ${banError.message}` }, 400);
       }
     }
-    return json({ message: \`\${target.name} suspended. Dashboard access was revoked and future operational requests are blocked.\` });
+    return json({ message: `${target.name} suspended. Dashboard access was revoked and future operational requests are blocked.` });
   }
 
   if (action === "archive" || action === "delete") {
@@ -215,7 +215,7 @@ Deno.serve(async (req: Request) => {
       status: "deleted", dashboard_access: false, updated_at: new Date().toISOString(), updated_by: user.id,
     }).eq("id", employeeId);
     if (error) return json({ error: error.message }, 400);
-    return json({ message: \`\${target.name} archived. Historical order and audit records remain intact.\` });
+    return json({ message: `${target.name} archived. Historical order and audit records remain intact.` });
   }
 
   if (action === "restore") {
@@ -228,7 +228,7 @@ Deno.serve(async (req: Request) => {
       status: "suspended", dashboard_access: false, updated_at: new Date().toISOString(), updated_by: user.id,
     }).eq("id", employeeId).select("id,name,role,status,dashboard_access").single();
     if (error) return json({ error: error.message }, 400);
-    return json({ employee: updated, message: \`\${target.name} restored as Suspended. Reactivate the account when ready.\` });
+    return json({ employee: updated, message: `${target.name} restored as Suspended. Reactivate the account when ready.` });
   }
 
   return json({ error: "Unsupported staff action" }, 400);
