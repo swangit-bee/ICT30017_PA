@@ -225,8 +225,9 @@ async function loadOrdersFromSupabase() {
     console.log('[Staff Orders] Loading orders through RPC...');
 
     const { data: rpcRows, error: rpcError } = await client.rpc('get_staff_orders');
-    if (!rpcError && Array.isArray(rpcRows)) {
-      const normalized = rpcRows.map(normalizeRpcOrder);
+    const rpcOrders = Array.isArray(rpcRows) ? rpcRows : Array.isArray(rpcRows?.orders) ? rpcRows.orders : null;
+    if (!rpcError && rpcOrders) {
+      const normalized = rpcOrders.map(normalizeRpcOrder);
       const split = splitOrdersBySchedule(normalized);
       activeOrders = split.active;
       scheduledOrders = split.scheduled;
