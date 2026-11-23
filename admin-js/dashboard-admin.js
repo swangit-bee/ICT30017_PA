@@ -67,7 +67,7 @@ async function requireDashboardAccess() {
   document.body.classList.toggle('dashboard-operational-only', !isAdmin);
   const header = document.querySelector('.header-user');
   if (header) header.lastChild.textContent = employee.name || role;
-  window.currentUser = Object.assign({}, user, { role: role, employeeId: employee.id, name: employee.name });
+  window.currentUser = Object.assign({}, user, { role: role, employeeId: employee.employee_id, name: employee.name });
   return employee;
 }
 
