@@ -11,7 +11,7 @@ let pageSize = 12;
 let totalPages = 0;
 let totalCount = 0;
 const ORDER_STATUSES = ['queued', 'preparing', 'ready', 'completed', 'cancelled'];
-let statusCounts = Object.fromEntries([...ORDER_STATUSES,'unpaid'].map(status=>[status,0]));
+let statusCounts = { all_orders: 0, ...Object.fromEntries([...ORDER_STATUSES,'unpaid'].map(status=>[status,0])) };
 let searchRefreshTimeout = null;
 let ordersLoadInProgress=false,refreshRequestedDuringLoad=false,canAdminOrderActions=false,selectedDateRange='today',waitTimerInterval=null;
 
@@ -84,7 +84,7 @@ async function loadOrdersFromSupabase(){
   const search=document.getElementById('order-search')?.value.trim()||'',range=getSelectedDateRange(),live=['queued','preparing','ready'].includes(activeTab);
   const {data,error}=await c.rpc('get_staff_orders',{p_page:currentPage,p_page_size:pageSize,p_search:search||null,p_status:activeTab==='all'?null:activeTab,p_date_from:live?null:range.from,p_date_to:live?null:range.to});
   if(error)throw error;const result=data&&!Array.isArray(data)?data:{orders:Array.isArray(data)?data:[],total_count:Array.isArray(data)?data.length:0,total_pages:Array.isArray(data)&&data.length?1:0};
-  totalCount=Number(result.total_count||0);statusCounts={...statusCounts,...(result.status_counts||{})};totalPages=Number(result.total_pages||0);
+  totalCount=Number(result.total_count||0);statusCounts={all_orders:0,...Object.fromEntries([...ORDER_STATUSES,'unpaid'].map(status=>[status,0])),...(result.status_counts||{})};totalPages=Number(result.total_pages||0);
   if(totalPages&&currentPage>totalPages){currentPage=totalPages;refreshRequestedDuringLoad=true;return;}
   if(!totalPages)currentPage=1;orders=(Array.isArray(result.orders)?result.orders:[]).map(normalizeOrder);renderStats();renderOrders();
  }finally{ordersLoadInProgress=false;if(refreshRequestedDuringLoad){refreshRequestedDuringLoad=false;scheduleRefresh();}}
@@ -123,7 +123,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 // ── Stats Pills ────────────────────────────────
 function renderStats(){
- const c=statusCounts, total=['queued','preparing','ready','completed','cancelled','unpaid'].reduce((sum,key)=>sum+Number(c[key]||0),0);
+ const c=statusCounts, total=Number(c.all_orders||0);
  const cards=[
   ['all','All Orders',total,'fa-clipboard-list','green'],
   ['queued','Queued',c.queued,'fa-clock','gold'],
@@ -184,7 +184,7 @@ function renderPagination() {
 
 // ── Render Cards ───────────────────────────────
 function renderOrders(){
- const g=document.getElementById('orders-grid');if(!g)return;if(!orders.length){g.innerHTML='<div class="empty-state" style="grid-column:1/-1"><div class="empty-title">No orders found</div></div>';renderPagination();return;}
+ const g=document.getElementById('orders-grid');if(!g)return;if(!orders.length){const term=document.getElementById('order-search')?.value.trim();const label=activeTab==='all'?'orders':activeTab==='unpaid'?'unpaid orders':`${formatStatus(activeTab).toLowerCase()} orders`;const title=term?'No matching orders':`No ${label} found`;const desc=term?'Try a different customer name, order number, phone number or payment reference.':'Try changing the date range or selecting another order status.';g.innerHTML=`<div class="empty-state" style="grid-column:1/-1"><div class="empty-title">${escapeHtml(title)}</div><div class="empty-desc">${escapeHtml(desc)}</div></div>`;renderPagination();return;}
  const sm={queued:['badge-warning','Queued'],preparing:['badge-info','Preparing'],ready:['badge-success','Ready'],completed:['badge-success','Completed'],cancelled:['badge-danger','Cancelled']};
  g.innerHTML=orders.map(o=>{
   const s=sm[o.status]||['badge-muted',formatStatus(o.status)],items=o.items.map(i=>`<div class="order-item-row"><span class="order-item-name">${escapeHtml(i.name)} × ${Number(i.quantity||0)}</span><span class="order-item-price">RM ${Number(i.line_total||0).toFixed(2)}</span></div>`).join('');
