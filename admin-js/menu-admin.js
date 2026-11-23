@@ -611,25 +611,11 @@ function escapeMenuHtml(value) {
 }
 
 async function requireMenuAccess() {
-  const client = window.supabaseClient || window.supabase;
-  if (!client?.auth) throw new Error('Supabase client is unavailable.');
-  await window.supabaseAuthReady;
-  const sessionResult = await client.auth.getSession();
-  if (sessionResult.error) throw sessionResult.error;
-  const session = sessionResult.data.session;
-  if (!session?.user) { window.location.href = 'Login.html'; return false; }
-  const accessResult = await client.rpc('get_dashboard_access');
-  if (accessResult.error) throw accessResult.error;
-  const profile = accessResult.data || {};
+  const profile = await requireOperationalPageAccess('menu');
+  if (!profile) return false;
   const role = String(profile.role || '').toLowerCase();
   menuCanAdmin = role === 'admin' || role === 'owner';
   menuCanStaff = role === 'staff' && profile.dashboard_access === true;
-  if (!profile.employee_id || (!menuCanAdmin && !menuCanStaff)) {
-    showToast('Menu access requires Owner/Admin or authorized dashboard staff.', 'error');
-    window.location.href = 'Login.html';
-    return false;
-  }
-  window.currentUser = { ...session.user, role, employeeId: profile.employee_id, name: profile.name };
   document.querySelectorAll('[data-admin-only]').forEach(el => { el.hidden = !menuCanAdmin; });
   return true;
 }
