@@ -1,122 +1,108 @@
 document.addEventListener('DOMContentLoaded', async () => {
-  const waitForSupabase = () => new Promise(resolve => {
-    const timer = setInterval(() => {
-      if (typeof supabase !== 'undefined') {
-        clearInterval(timer);
-        resolve();
-      }
-    }, 100);
-  });
-
-  await waitForSupabase();
-
   const msgEl = document.getElementById('message');
   const submitBtn = document.getElementById('btn-submit');
   const cancelLink = document.getElementById('cancel-link');
 
-  const { data: { session } } = await supabase.auth.getSession();
+  const setMessage = (message, isError = true) => {
+    if (!msgEl) return;
+    msgEl.textContent = message;
+    msgEl.style.color = isError ? 'crimson' : 'green';
+  };
 
-  if (!session || !session.user) {
-    // No session — require user to sign in first
-    window.location.href = 'login.html';
+  if (!window.supabase || typeof supabase.auth?.getSession !== 'function') {
+    setMessage('The authentication service is unavailable. Please refresh this page.');
     return;
   }
 
-  const email = session.user.email;
+  const { data, error: sessionError } = await supabase.auth.getSession();
+  const session = data?.session;
 
-  const { data: employeeById, error: employeeByIdError } = await supabase
+  if (sessionError || !session?.user?.id) {
+    setMessage('Your invitation or recovery link is invalid or expired. Please ask an administrator to send a new one.');
+    if (submitBtn) submitBtn.disabled = true;
+    return;
+  }
+
+  const { data: employee, error: employeeError } = await supabase
     .from('employees')
-    .select('id, email, status')
-    .eq('id', session.user.id)
+    .select('auth_id, email, role, status, password_setup_required')
+    .eq('auth_id', session.user.id)
     .maybeSingle();
 
-  let employee = employeeById;
-
-  if (employeeByIdError) {
-    msgEl.textContent = 'Staff record not found.';
+  if (employeeError || !employee) {
+    setMessage('No staff profile is linked to this invitation. Please contact an administrator.');
+    if (submitBtn) submitBtn.disabled = true;
     return;
   }
 
-  if (!employee) {
-    const { data: employeeByEmail, error: employeeByEmailError } = await supabase
-      .from('employees')
-      .select('id, email, status')
-      .eq('email', email)
-      .maybeSingle();
+  const role = String(employee.role || '').toLowerCase();
+  const status = String(employee.status || '').toLowerCase();
 
-    if (employeeByEmailError || !employeeByEmail) {
-      msgEl.textContent = 'Staff record not found.';
+  if (!['staff', 'admin'].includes(role)) {
+    setMessage('This account is not authorised for staff access.');
+    if (submitBtn) submitBtn.disabled = true;
+    return;
+  }
+
+  if (status === 'suspended' || status === 'deleted') {
+    setMessage('This staff account is disabled. Please contact an administrator.');
+    if (submitBtn) submitBtn.disabled = true;
+    return;
+  }
+
+  if (status !== 'invited' && status !== 'pending') {
+    if (status === 'active' || status === 'approved') {
+      window.location.replace(role === 'admin' ? 'admin-dashboard.html' : 'staff-ordermanagement.html');
       return;
     }
-
-    employee = employeeByEmail;
-  }
-
-  if (employee.status === 'approved' || employee.status === 'active') {
-    // Redirect by role: admins -> admin-staff, staff -> staff-menu
-    const dest = (employee.role === 'admin') ? 'admin-staff.html' : 'staff-menu.html';
-    window.location.href = dest;
+    setMessage('This invitation is not awaiting password setup. Please contact an administrator.');
+    if (submitBtn) submitBtn.disabled = true;
     return;
   }
 
-  if (employee.status === 'suspended') {
-    msgEl.textContent = 'This staff account is suspended. Contact the admin.';
-    return;
-  }
-
-  if (employee.status === 'pending') {
-    msgEl.textContent = 'This staff account is pending approval. Contact the admin.';
-    return;
-  }
+  if (!submitBtn) return;
 
   submitBtn.addEventListener('click', async () => {
-    const newPw = document.getElementById('new-password').value;
-    const confirmPw = document.getElementById('confirm-password').value;
+    const password = document.getElementById('new-password')?.value || '';
+    const confirmation = document.getElementById('confirm-password')?.value || '';
 
-    msgEl.style.color = 'crimson';
-    if (!newPw || newPw.length < 8) {
-      msgEl.textContent = 'Password must be at least 8 characters.';
+    if (password.length < 8) {
+      setMessage('Password must be at least 8 characters.');
       return;
     }
-    if (newPw !== confirmPw) {
-      msgEl.textContent = 'Passwords do not match.';
+    if (password !== confirmation) {
+      setMessage('Passwords do not match.');
       return;
     }
+
+    submitBtn.disabled = true;
+    setMessage('Updating your password...', false);
 
     try {
-      // Update Supabase Auth password for current user
-      const { data: updatedUser, error: updateError } = await supabase.auth.updateUser({ password: newPw });
-      if (updateError) {
-        console.error('Supabase updateUser error:', updateError);
-        msgEl.textContent = 'Auth error: ' + (updateError.message || updateError.description || String(updateError));
-        return;
-      }
+      const { error: passwordError } = await supabase.auth.updateUser({ password });
+      if (passwordError) throw passwordError;
 
-      // Mark employee record as approved (if using employees table for invitation flow)
-      const { error: dbError } = await supabase
-        .from('employees')
-        .update({ status: 'approved', updated_at: new Date().toISOString() })
-        .eq('id', employee.id);
+      // The database function binds activation to auth.uid(); the browser
+      // cannot choose which employee row becomes active.
+      const { error: setupError } = await supabase.rpc('complete_staff_password_setup');
+      if (setupError) throw setupError;
 
-      if (dbError) {
-        console.error('DB update error:', dbError);
-        msgEl.textContent = 'Database error: ' + (dbError.message || String(dbError));
-        return;
-      }
-
-      msgEl.style.color = 'green';
-      msgEl.textContent = 'Password updated. Redirecting...';
-      // Redirect by role after successful password set
-      const redirectDest = (employee.role === 'admin') ? 'admin-staff.html' : 'staff-ordermanagement.html';
-      setTimeout(() => { window.location.href = redirectDest; }, 1200);
-    } catch (err) {
-      console.error('Unexpected error during password set:', err);
-      msgEl.textContent = 'Unexpected error: ' + (err.message || String(err));
+      setMessage('Password updated successfully. Redirecting...', false);
+      window.setTimeout(() => {
+        window.location.replace(role === 'admin' ? 'admin-dashboard.html' : 'staff-ordermanagement.html');
+      }, 900);
+    } catch (error) {
+      console.error('Staff password setup failed:', error);
+      setMessage(error?.message || 'Unable to complete password setup. Please try again.');
+      submitBtn.disabled = false;
     }
   });
 
-  cancelLink.addEventListener('click', e => {
-    e.preventDefault();
-    supabase.auth.signOut().then(() => { window.location.href = 'login.html'; });
-  });
+  if (cancelLink) {
+    cancelLink.addEventListener('click', async event => {
+      event.preventDefault();
+      await supabase.auth.signOut();
+      window.location.replace('Login.html');
+    });
+  }
 });
