@@ -74,7 +74,6 @@ async function requireDashboardAccess() {
   return employee;
 }
 
-function asFiniteNumber
 function asFiniteNumber(value) {
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
@@ -162,7 +161,6 @@ function updateKpiLabels() {
   });
 }
 
-function setDashboardStatus
 function setDashboardStatus(message, visible = true, retryable = false) {
   const status = document.getElementById('dashboard-status');
   const messageElement = document.getElementById('dashboard-status-message');
@@ -401,7 +399,6 @@ function renderDashboard() {
   renderRecentOrders();
 }
 
-function renderComparison
 function renderComparison(comparison) {
   const current = asFiniteNumber(comparison?.selected_revenue);
   const previous = asFiniteNumber(comparison?.previous_revenue);
@@ -465,7 +462,6 @@ function renderRevenueGoal(currentRevenue) {
 
 function updateGoal(value) { saveDashboardGoal(value).catch(error => console.error('[Admin Dashboard] Goal save failed:', error)); }
 
-function createChart
 function createChart(existingChart, canvas, config) {
   if (existingChart) {
     existingChart.destroy();
@@ -575,7 +571,6 @@ async function switchRevChart(mode) {
   initRevenueChart('daily');
 }
 
-function initPopularChart
 function initPopularChart() {
   const canvas = document.getElementById('popularChart');
   const empty = document.getElementById('popular-empty');
@@ -713,7 +708,6 @@ function scheduleDashboardRefresh() {
   }, 400);
 }
 
-function handleDashboardRealtimeEvent
 function handleDashboardRealtimeEvent(payload) {
   const event = payload?.eventType || 'UNKNOWN';
   const table = payload?.table || 'unknown table';
