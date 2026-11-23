@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="customer_css/components.css">
   <link rel="stylesheet" href="customer_css/cart.css">
 
+
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
 </head>
 
@@ -46,24 +47,18 @@
 
   <!-- LEFT CONTENT -->
   <div class="cart-left">
-<!-- CART ITEMS -->
-<section class="cart-box">
 
-  <div class="order-header-row">
+    <!-- CART ITEMS -->
+    <section class="cart-box">
 
-    <h2 class="section-title">
-      <i class="ph ph-coffee"></i>
-      Your Order
-    </h2>
+      <h2 class="section-title">
+        <i class="ph ph-coffee"></i>
+        Your Order
+      </h2>
 
-    <!-- CALORIE BUTTON -->
-    <div id="calorie-summary"></div>
+      <div id="cart-items"></div>
 
-  </div>
-
-  <div id="cart-items"></div>
-
-</section>
+    </section>
 
     <!-- CONTACT -->
     <section class="cart-box">
@@ -361,17 +356,6 @@
 
   </main>
 
-  <!-- CALORIE BREAKDOWN MODAL -->
-  <div id="calorie-modal" class="calorie-modal">
-    <div class="calorie-modal-content">
-      <div class="calorie-modal-header">
-        <h3><i class="ph ph-fire"></i> Calorie Breakdown</h3>
-        <button class="calorie-modal-close" onclick="closeCalorieModal()">×</button>
-      </div>
-      <div class="calorie-modal-body" id="calorie-modal-body"></div>
-    </div>
-  </div>
-
   <!-- FOOTER -->
   <div id="footer-placeholder"></div>
 
@@ -380,7 +364,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="admin-js/supabase-config.js"></script>
   <script src="customer_js/main.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script src="customer_js/cart.js"></script>
 
 </body>
