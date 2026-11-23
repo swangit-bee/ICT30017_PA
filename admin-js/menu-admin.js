@@ -983,3 +983,40 @@ async function handleImageUpload(event) {
   }catch(error){menuUploadFailed=true;hidden.value='';preview.textContent='☕';if(status)status.textContent=error.message;showToast(error.message,'error');}
   finally{menuUploadPending=false;if(progress)progress.hidden=true;updateMenuSaveButton();}
 }
+
+
+// Final menu UI state helpers.
+function setCategory(category){
+  activeCategory=category;
+  activeStatusFilter=category==='Archived'?'archived':'total';
+  currentPage=1;
+  renderStatusPills();
+  renderCategoryFilters();
+  renderMenu();
+}
+function clearForm(){
+  ['f-name','f-category','f-price','f-price-hot','f-price-cold','f-price-blended','f-image-upload','f-image-data'].forEach(id=>{
+    const input=document.getElementById(id);if(input)input.value='';
+  });
+  document.getElementById('f-available').checked=true;
+  ['f-available-hot','f-available-cold','f-available-blended'].forEach(id=>{
+    const input=document.getElementById(id);if(input)input.checked=true;
+  });
+  document.getElementById('image-preview').textContent='☕';
+  menuUploadPending=false;menuUploadFailed=false;updateMenuSaveButton();
+  const status=document.getElementById('image-upload-status');if(status)status.textContent='';
+  const progress=document.getElementById('image-upload-progress');if(progress)progress.hidden=true;
+  syncPriceInputs();
+}
+function nextPage(){
+  const search=(document.getElementById('menu-search')?.value||'').toLowerCase();
+  const items=menuItems.filter(item=>{
+    const archived=Boolean(item.isArchived);
+    const status=activeStatusFilter==='archived'?archived:!archived&&(activeStatusFilter==='sold-out'?!item.available:activeStatusFilter==='available'?item.available:true);
+    const category=activeCategory==='Archived'?archived:!archived&&(activeCategory==='All'||item.category===activeCategory);
+    const text=String(item.name||'').toLowerCase().includes(search)||String(item.description||'').toLowerCase().includes(search);
+    return status&&category&&text;
+  });
+  const pages=Math.ceil(items.length/ITEMS_PER_PAGE);
+  if(currentPage<pages){currentPage++;renderMenu();window.scrollTo(0,0);}
+}
