@@ -2,7 +2,6 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { createClient } = require('@supabase/supabase-js');
-const twilio = require('twilio');
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -29,10 +28,37 @@ if (!twilioConfigured) {
 
 const svc = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-// Initialise Twilio client
-const twilioClient = twilioConfigured
-  ? twilio(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
-  : null;
+// Send WhatsApp messages directly through Twilio's REST API. This avoids
+// requiring an extra runtime package or an out-of-sync package lockfile.
+async function sendWhatsAppMessage(to, body) {
+  const credentials = Buffer.from(
+    `${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`
+  ).toString('base64');
+  const payload = new URLSearchParams({
+    From: TWILIO_WHATSAPP_FROM,
+    To: to,
+    Body: body
+  });
+
+  const response = await fetch(
+    `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(TWILIO_ACCOUNT_SID)}/Messages.json`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${credentials}`,
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: payload
+    }
+  );
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error('Twilio message request failed');
+    error.status = response.status;
+    throw error;
+  }
+  return result;
+}
 
 const app = express();
 const allowedOrigins = String(process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || '')
@@ -339,7 +365,7 @@ app.delete('/admin-api/staff/:auth_id', requireAdmin, async (req, res) => {
 
 app.post('/admin-api/notifications/order-ready', async (req, res) => {
   try {
-    if (!twilioClient) {
+    if (!twilioConfigured) {
       return res.status(503).json({ error: 'WhatsApp notifications are not configured on the server' });
     }
 
@@ -484,11 +510,7 @@ Thank you!`;
 
     // 10. Send WhatsApp message using Twilio
     try {
-      const twilioMessage = await twilioClient.messages.create({
-        from: TWILIO_WHATSAPP_FROM,
-        to: whatsappTo,
-        body: message
-      });
+      const twilioMessage = await sendWhatsAppMessage(whatsappTo, message);
 
       // 11. Update notification log
       const { error: updateLogError } = await svc
