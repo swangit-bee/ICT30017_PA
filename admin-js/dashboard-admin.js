@@ -105,36 +105,28 @@ function kuchingDateToUtcIso(dateString) {
 function getDashboardRange() {
   const parts = getKuchingDateParts();
   const today = `${parts.year}-${parts.month}-${parts.day}`;
-  const periodDays = {
-    today: 1,
-    yesterday: 1,
-    last7: 7,
-    last30: 30
-  };
-  const days = periodDays[selectedReportingPeriod] || 1;
-  const end = selectedReportingPeriod === 'yesterday'
-    ? today
-    : addDays(today, 1);
-  const start = selectedReportingPeriod === 'yesterday'
-    ? addDays(today, -1)
-    : addDays(end, -days);
-
-  return {
-    start,
-    end,
-    previousStart: addDays(start, -days),
-    previousEnd: start
-  };
+  if (selectedReportingPeriod === 'weekly') {
+    const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
+    const start = addDays(today, -((weekday + 6) % 7));
+    const end = addDays(start, 7);
+    return { start, end, previousStart: addDays(start, -7), previousEnd: start };
+  }
+  if (selectedReportingPeriod === 'monthly') {
+    const start = `${parts.year}-${parts.month}-01`;
+    const nextMonthDate = new Date(`${start}T00:00:00Z`);
+    nextMonthDate.setUTCMonth(nextMonthDate.getUTCMonth() + 1);
+    const end = nextMonthDate.toISOString().slice(0, 10);
+    const previousStartDate = new Date(`${start}T00:00:00Z`);
+    previousStartDate.setUTCMonth(previousStartDate.getUTCMonth() - 1);
+    const previousStart = previousStartDate.toISOString().slice(0, 10);
+    return { start, end, previousStart, previousEnd: start };
+  }
+  return { start: today, end: addDays(today, 1), previousStart: addDays(today, -1), previousEnd: today };
 }
 
 function getReportingPeriodLabel() {
-  const labels = {
-    today: 'Today',
-    yesterday: 'Yesterday',
-    last7: 'Last 7 Days',
-    last30: 'Last 30 Days'
-  };
-  return labels[selectedReportingPeriod] || labels.today;
+  const labels = { daily: 'Today', weekly: 'This Week', monthly: 'This Month' };
+  return labels[selectedReportingPeriod] || labels.daily;
 }
 
 function updateKpiLabels() {
@@ -916,16 +908,22 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   document.getElementById('dashboard-retry')?.addEventListener('click', refreshAll);
   document.getElementById('dashboard-refresh')?.addEventListener('click', refreshAll);
-  document.getElementById('dashboard-period')?.addEventListener(
-    'change',
-    event => {
-      selectedReportingPeriod = event.target.value;
-      updateKpiLabels();
-      if (dashboardCanViewFinance) {
-        loadDashboardReport().then(() => selectedRevenueMode === 'hourly' ? loadDashboardHourlyRevenue().then(() => initRevenueChart('hourly')) : null).catch(() => {});
-      }
+  document.getElementById('dashboard-period')?.addEventListener('click', event => {
+    const button = event.target.closest('[data-period]');
+    if (!button) return;
+    const nextPeriod = button.dataset.period;
+    if (!['daily','weekly','monthly'].includes(nextPeriod) || nextPeriod === selectedReportingPeriod) return;
+    selectedReportingPeriod = nextPeriod;
+    document.querySelectorAll('#dashboard-period [data-period]').forEach(option => {
+      const active = option.dataset.period === selectedReportingPeriod;
+      option.classList.toggle('active', active);
+      option.setAttribute('aria-pressed', String(active));
+    });
+    updateKpiLabels();
+    if (dashboardCanViewFinance) {
+      loadDashboardReport().then(() => selectedRevenueMode === 'hourly' ? loadDashboardHourlyRevenue().then(() => initRevenueChart('hourly')) : null).catch(() => {});
     }
-  );
+  });
 });
 
 window.addEventListener('pagehide', () => {
