@@ -81,7 +81,7 @@ begin
   end if;
 
   v_pickup_date := (p_request->>'pickup_date')::date;
-  if v_pickup_date < current_date + 7 then
+  if v_pickup_date < (now() at time zone 'Asia/Kuching')::date + 7 then
     raise exception 'Bulk order pickup date must be at least 7 days in advance';
   end if;
   if nullif(p_request->>'pickup_time', '') is null then
