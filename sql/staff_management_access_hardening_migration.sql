@@ -6,7 +6,23 @@ alter table public.employees
   add column if not exists dashboard_access boolean not null default false,
   add column if not exists last_setup_email_sent_at timestamptz;
 
--- Normalize existing contact values before enforcing case-insensitive email uniqueness.
+-- Normalize legacy role/status values and contact details before enforcing uniqueness.
+update public.employees
+set role = lower(btrim(role))
+where role is not null and role is distinct from lower(btrim(role));
+
+update public.employees
+set status = case lower(btrim(status))
+  when 'approved' then 'active'
+  when 'pending' then 'invited'
+  else lower(btrim(status))
+end
+where status is not null and status is distinct from case lower(btrim(status))
+  when 'approved' then 'active'
+  when 'pending' then 'invited'
+  else lower(btrim(status))
+end;
+
 update public.employees
 set email = lower(btrim(email))
 where email is not null and email is distinct from lower(btrim(email));
