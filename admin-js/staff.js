@@ -61,7 +61,8 @@ function renderStaff(){
  body.innerHTML=rows.map(x=>{
   const initials=x.name.split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase()||'NA';
   const statusClass=x.status==='active'?'badge-success':x.status==='invited'?'badge-warning':x.status==='suspended'?'badge-danger':'badge-muted';
-  const action=x.status==='active'?'<button class="btn btn-danger btn-sm" data-staff-action="suspend">Suspend</button>'
+  const canManageTarget=isOwner()||x.role==='staff';
+  const action=!canManageTarget?'':x.status==='active'?'<button class="btn btn-danger btn-sm" data-staff-action="suspend">Suspend</button>'
    :x.status==='suspended'?'<button class="btn btn-success btn-sm" data-staff-action="reactivate">Reactivate</button><button class="btn btn-danger btn-sm" data-staff-action="archive">Archive</button>'
    :x.status==='invited'?'<button class="btn btn-primary btn-sm" data-staff-action="invite">Send Setup Email</button><button class="btn btn-danger btn-sm" data-staff-action="archive">Cancel Invite</button>'
    :'<button class="btn btn-success btn-sm" data-staff-action="restore">Restore</button>';
@@ -123,7 +124,9 @@ function openViewStaff(id){
  '<div class="form-row"><div class="form-group"><label class="form-label">Role</label>'+roleField+'</div><div class="form-group"><label class="form-label">Account Status</label><div style="padding:10px 0"><span class="badge">'+statusLabel(p.status)+'</span></div></div></div>'+
  '<label class="staff-form-toggle" for="vf-dashboard-access"><input type="checkbox" id="vf-dashboard-access" '+(p.dashboard_access?'checked':'')+' '+(accessAllowed?'':'disabled')+'><span><strong>Dashboard Access</strong><small>'+(accessAllowed?'Allows staff to use Dashboard, Orders and Menu availability tools.':'Available only for active or invited Staff accounts.')+'</small></span></label>'+
  '<div class="staff-modal-note" style="margin-top:14px">Last setup email: <strong>'+escapeHtml(formatKuchingDateTime(p.last_setup_email_sent_at))+'</strong> (Asia/Kuching)</div></form>';
- const save=document.getElementById('save-view-staff-btn');if(save)save.hidden=p.role==='owner';openModal('view-staff-modal');
+ const save=document.getElementById('save-view-staff-btn');
+ if(save)save.hidden=p.role==='owner'||(currentActor?.role==='admin'&&p.role!=='staff')||p.auth_id===currentActor?.auth_id;
+ openModal('view-staff-modal');
 }
 async function saveViewedStaff(){
  const p=staffList.find(x=>x.id===viewedStaffId);if(!p)return;
