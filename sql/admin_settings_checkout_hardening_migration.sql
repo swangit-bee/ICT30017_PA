@@ -339,14 +339,37 @@ begin
 end;
 $function$
 
+create or replace function public.get_dashboard_sales_goal_details()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path=pg_catalog,public
+as $
+declare
+ v_value jsonb;
+ v_updated_at timestamptz;
+begin
+ if not public.is_admin() then raise exception 'Only active administrators can view the sales goal' using errcode='42501'; end if;
+ select setting_value,updated_at into v_value,v_updated_at
+ from public.store_settings where setting_key='daily_sales_goal';
+ return jsonb_build_object(
+   'goal',coalesce((v_value->>'goal')::numeric,1500),
+   'updated_at',v_updated_at
+ );
+end;
+$;
+
 revoke all on function public.get_public_order_settings() from public;
 revoke all on function public.get_public_pickup_slots(date) from public;
 revoke all on function public.get_public_store_settings() from public;
 revoke all on function public.sync_admin_profile(text,text) from public,anon;
+revoke all on function public.get_dashboard_sales_goal_details() from public,anon;
 grant execute on function public.get_public_order_settings() to anon,authenticated;
 grant execute on function public.get_public_pickup_slots(date) to anon,authenticated;
 grant execute on function public.get_public_store_settings() to anon,authenticated;
 grant execute on function public.sync_admin_profile(text,text) to authenticated;
+grant execute on function public.get_dashboard_sales_goal_details() to authenticated;
 
 commit;
 notify pgrst,'reload schema';
