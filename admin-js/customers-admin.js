@@ -14,6 +14,8 @@ let customersRealtimeChannel = null;
 let customerLoadPromise = null;
 let customerLoadQueued = false;
 let customerOrdersRequestId = 0;
+let customerOrdersLoadPromise = null;
+let customerOrdersRefreshQueued = false;
 
 function getSupabaseClient() {
   return window.supabaseClient && typeof window.supabaseClient.rpc === 'function' ? window.supabaseClient : null;
@@ -242,132 +244,35 @@ function renderCustomerOrderHistory(orders, loading = false) {
 }
 
 async function refreshExpandedCustomerOrders(customerKey) {
+  if (customerOrdersLoadPromise) {
+    customerOrdersRefreshQueued = true;
+    return customerOrdersLoadPromise;
+  }
   const requestId = ++customerOrdersRequestId;
-  const client = getSupabaseClient();
-  const container = document.querySelector(`[data-customer-orders="${CSS.escape(customerKey)}"]`);
-  if (!client || !container) return;
-  try {
-    const { data, error } = await client.rpc('get_admin_customer_orders', { p_customer_key: customerKey });
-    if (error) throw error;
-    if (requestId !== customerOrdersRequestId || expandedCustomerKey !== customerKey || !container.isConnected) return;
-    expandedCustomerOrders = Array.isArray(data) ? data : [];
-    container.innerHTML = renderCustomerOrderHistory(expandedCustomerOrders);
-  } catch (error) {
-    if (requestId !== customerOrdersRequestId || expandedCustomerKey !== customerKey || !container.isConnected) return;
-    console.error('[Admin Customers] Failed to load customer order history:', error);
-    container.innerHTML = '<div class="empty-state"><div class="empty-title">Unable to load order history</div><div class="empty-desc">Please try again.</div></div>';
-  }
-}
-
-function toggleCustomer(customerKey) {
-  customerOrdersRequestId++;
-  if (expandedCustomerKey === customerKey) {
-    expandedCustomerKey = null;
-    expandedCustomerOrders = [];
-  } else {
-    expandedCustomerKey = customerKey;
-    expandedCustomerOrders = [];
-  }
-  renderCustomers();
-}
-
-function handleCustomerSearch() {
-  clearTimeout(searchRefreshTimeout);
-  currentPage = 1;
-  searchRefreshTimeout = setTimeout(() => loadCustomers().catch(showCustomerLoadError), 250);
-}
-
-function handleCustomerDateFilter() {
-  clearTimeout(searchRefreshTimeout);
-  currentPage = 1;
-  loadCustomers().catch(showCustomerLoadError);
-}
-
-function handleCustomerFilterChange() {
-  currentPage = 1;
-  loadCustomers().catch(showCustomerLoadError);
-}
-
-function resetCustomerFilters() {
-  document.getElementById('cust-search').value = '';
-  document.getElementById('cust-start-date').value = '';
-  document.getElementById('cust-end-date').value = '';
-  document.getElementById('cust-segment').value = 'all';
-  document.getElementById('cust-sort').value = 'recent';
-  currentPage = 1;
-  expandedCustomerKey = null;
-  expandedCustomerOrders = [];
-  clearTimeout(searchRefreshTimeout);
-  loadCustomers().catch(showCustomerLoadError);
-}
-
-function goToCustomerPage(page) {
-  const nextPage = Number(page);
-  if (!Number.isInteger(nextPage) || nextPage < 1 || nextPage > totalPages || nextPage === currentPage) return;
-  currentPage = nextPage;
-  expandedCustomerKey = null;
-  expandedCustomerOrders = [];
-  loadCustomers().catch(showCustomerLoadError);
-}
-
-function renderPagination() {
-  const container = document.getElementById('customers-pagination');
-  if (!container) return;
-  if (totalPages <= 1) {
-    container.innerHTML = totalCount ? `<span class="pagination-summary">Showing 1-${totalCount} of ${totalCount} customers</span>` : '';
-    return;
-  }
-  const start = ((currentPage - 1) * pageSize) + 1;
-  const end = Math.min(currentPage * pageSize, totalCount);
-  const pageButtons = Array.from({ length: totalPages }, (_, index) => index + 1).map(page => `<button class="pagination-btn ${page === currentPage ? 'active' : ''}" data-customer-page="${page}" aria-label="Page ${page}" ${page === currentPage ? 'aria-current="page"' : ''}>${page}</button>`).join('');
-  container.innerHTML = `<span class="pagination-summary">Showing ${start}-${end} of ${totalCount} customers</span><div class="pagination-controls"><button class="pagination-btn" data-customer-page="${currentPage - 1}" ${currentPage === 1 ? 'disabled' : ''}>Previous</button>${pageButtons}<button class="pagination-btn" data-customer-page="${currentPage + 1}" ${currentPage === totalPages ? 'disabled' : ''}>Next</button></div>`;
-  container.querySelectorAll('[data-customer-page]').forEach(button => {
-    button.addEventListener('click', () => goToCustomerPage(button.dataset.customerPage));
-  });
-}
-
-function showCustomerLoadError(error) {
-  console.error('[Admin Customers] Failed to load customers:', error);
-  showToast('Failed to load customers. Check your access and try again.', 'error');
-  customers = [];
-  totalCount = 0;
-  totalPages = 0;
-  expandedCustomerKey = null;
-  expandedCustomerOrders = [];
-  document.getElementById('total-customers').textContent = '—';
-  document.getElementById('total-orders-kpi').textContent = '—';
-  document.getElementById('total-revenue-kpi').textContent = '—';
-  document.getElementById('customers-pagination').innerHTML = '';
-  document.getElementById('customers-tbody').innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-title">Unable to load customers</div><div class="empty-desc">Check the Supabase session and try again.</div></div></td></tr>';
-}
-
-function scheduleCustomerRefresh() {
-  clearTimeout(customerRefreshTimeout);
-  customerRefreshTimeout = setTimeout(() => loadCustomers().catch(showCustomerLoadError), 500);
-}
-
-function subscribeToCustomerChanges() {
-  const client = getSupabaseClient();
-  if (!client?.channel) return;
-  if (customersRealtimeChannel) client.removeChannel(customersRealtimeChannel);
-  customersRealtimeChannel = client
-    .channel('admin-customer-management-live')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, scheduleCustomerRefresh)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'order_items' }, scheduleCustomerRefresh)
-    .subscribe();
-}
-
-document.addEventListener('DOMContentLoaded', async () => {
-  createSidebar('customers');
-  setHeaderDate();
-  try {
-    if (window.supabaseAuthReady) await window.supabaseAuthReady;
+  customerOrdersLoadPromise = (async () => {
     const client = getSupabaseClient();
-    const { data: { session } = {} } = await client.auth.getSession();
-    if (!session?.user || !await requireActiveAdmin(false)) throw new Error('Not authorized to view customers');
-    await loadCustomers();
-    subscribeToCustomerChanges();
-  } catch (error) {
-    showCustomerLoadError(error);
+    const container = document.querySelector(`[data-customer-orders="${CSS.escape(customerKey)}"]`);
+    if (!client || !container) return;
+    try {
+      const { data, error } = await client.rpc('get_admin_customer_orders', { p_customer_key: customerKey });
+      if (error) throw error;
+      if (requestId !== customerOrdersRequestId || expandedCustomerKey !== customerKey || !container.isConnected) return;
+      expandedCustomerOrders = Array.isArray(data) ? data : [];
+      container.innerHTML = renderCustomerOrderHistory(expandedCustomerOrders);
+    } catch (error) {
+      if (requestId !== customerOrdersRequestId || expandedCustomerKey !== customerKey || !container.isConnected) return;
+      console.error('[Admin Customers] Failed to load customer order history:', error);
+      container.innerHTML = '<div class="empty-state"><div class="empty-title">Unable to load order history</div><div class="empty-desc">Please try again.</div></div>';
+    }
+  })();
+  try {
+    await customerOrdersLoadPromise;
+  } finally {
+    customerOrdersLoadPromise = null;
+    if (customerOrdersRefreshQueued) {
+      customerOrdersRefreshQueued = false;
+      if (expandedCustomerKey) await refreshExpandedCustomerOrders(expandedCustomerKey);
+    }
   }
-});
+}
+
