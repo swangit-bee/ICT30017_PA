@@ -8,6 +8,7 @@ function getAdminApiBaseUrl() {
   const configured = document.querySelector('meta[name="admin-api-base-url"]')?.content?.trim();
   if (configured) return configured.replace(/\/$/, '');
   if (window.location?.origin && window.location.origin !== 'null' && !window.location.origin.startsWith('file:')) {
+    if (['localhost', '127.0.0.1'].includes(window.location.hostname)) return 'http://127.0.0.1:8787';
     return window.location.origin.replace(/\/$/, '');
   }
   throw new Error('Admin API base URL is not configured for this deployment.');
@@ -155,7 +156,8 @@ async function confirmApprove() {
       showToast(`WhatsApp notification accepted for ${request.customer_name}.`, 'success');
     } catch (notifyError) {
       console.error('[Bulk Approval] WhatsApp notification failed:', notifyError);
-      showToast('Request approved, but WhatsApp notification failed.', 'error');
+      showToast('Request approved, but WhatsApp notification failed. You can retry it from the request card.', 'error');
+      await loadBulkRequests().catch(refreshError => console.error('[Bulk Approval] Refresh after notification failure:', refreshError));
     }
   } catch (error) {
     console.error('[Bulk Approval] Approve failed:', error);
@@ -199,7 +201,8 @@ async function confirmReject() {
       showToast(`WhatsApp notification accepted for ${request.customer_name}.`, 'success');
     } catch (notifyError) {
       console.error('[Bulk Approval] WhatsApp notification failed:', notifyError);
-      showToast('Request rejected, but WhatsApp notification failed.', 'error');
+      showToast('Request rejected, but WhatsApp notification failed. You can retry it from the request card.', 'error');
+      await loadBulkRequests().catch(refreshError => console.error('[Bulk Approval] Refresh after notification failure:', refreshError));
     }
   } catch (error) {
     console.error('[Bulk Approval] Reject failed:', error);
