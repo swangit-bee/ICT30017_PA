@@ -55,6 +55,7 @@
         <i class="ph ph-coffee"></i>
         Your Order
       </h2>
+       <div id="calorie-summary"></div>
 
       <div id="cart-items"></div>
 
@@ -372,6 +373,17 @@
 </div>
 
   </main>
+
+  <!-- Calorie estimate breakdown: curated estimates only; no external API key required. -->
+  <div id="calorie-modal" class="calorie-modal" role="dialog" aria-modal="true" aria-labelledby="calorie-modal-title">
+    <div class="calorie-modal-content">
+      <div class="calorie-modal-header">
+        <h3 id="calorie-modal-title"><i class="ph ph-fire"></i> Calorie Breakdown</h3>
+        <button type="button" class="calorie-modal-close" onclick="closeCalorieModal()" aria-label="Close calorie breakdown">×</button>
+      </div>
+      <div class="calorie-modal-body" id="calorie-modal-body"></div>
+    </div>
+  </div>
 
   <!-- FOOTER -->
   <div id="footer-placeholder"></div>
