@@ -122,6 +122,11 @@ function normalizeMenuItem(item) {
     normalized.price = toNumber(normalized.price);
   }
 
+  normalized.availableHot = normalized.available_hot !== false && normalized.available_hot !== 'false';
+  normalized.availableCold = normalized.available_cold !== false && normalized.available_cold !== 'false';
+  normalized.availableBlended = normalized.available_blended !== false && normalized.available_blended !== 'false';
+  normalized.isArchived = normalized.is_archived === true || normalized.is_archived === 'true';
+
   if (normalized.available != null) {
     normalized.available =
       normalized.available === true

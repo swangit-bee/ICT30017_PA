@@ -785,7 +785,7 @@ function renderMenu() {
       ? '<img class="lazy-image" data-src="' + escapeMenuHtml(image) + '" alt="' + escapeMenuHtml(item.name) + '" onerror="this.onerror=null;this.replaceWith(document.createTextNode(\'☕\'));" style="width:100%;height:100%;object-fit:cover;">'
       : escapeMenuHtml(image || '☕');
     const variantHtml = usesThreePrices(item.category) && !archived ? '<div class="variant-stock-row">' +
-      [['hot','Hot',item.availableHot],['cold','Cold',item.availableCold],['blended','Blended',item.availableBlended]].map(variant =>
+      [['hot','Hot',item.availableHot,item.priceHot],['cold','Cold',item.availableCold,item.priceCold],['blended','Blended',item.availableBlended,item.priceBlended]].map(variant =>
         '<label class="variant-stock"><input type="checkbox" ' + (variant[2]?'checked':'') +
         ' onchange="toggleVariantAvailability(\'' + item.id + '\',\'' + variant[0] + '\',this.checked)"><span>' + variant[1] + '</span></label>'
       ).join('') + '</div>' : '';
@@ -1019,4 +1019,14 @@ function nextPage(){
   });
   const pages=Math.ceil(items.length/ITEMS_PER_PAGE);
   if(currentPage<pages){currentPage++;renderMenu();window.scrollTo(0,0);}
+}
+
+function clearMenuImage(){
+  if(menuUploadPending)return;
+  document.getElementById('f-image-data').value='';
+  document.getElementById('f-image-upload').value='';
+  document.getElementById('image-preview').textContent='☕';
+  menuUploadFailed=false;menuUploadPending=false;
+  const status=document.getElementById('image-upload-status');if(status)status.textContent='Using default image.';
+  updateMenuSaveButton();
 }
