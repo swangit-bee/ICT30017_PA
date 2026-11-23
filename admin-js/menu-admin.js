@@ -843,15 +843,17 @@ function renderStatusPills() {
   if (!host) return;
   const active = menuItems.filter(item => !item.isArchived);
   const values = [
-    ['total','Total',active.length],
-    ['available','Available',active.filter(item => item.available).length],
-    ['sold-out','Sold Out',active.filter(item => !item.available).length],
-    ['archived','Archived',menuItems.filter(item => item.isArchived).length]
+    ['total','Total',active.length,'fa-layer-group','green'],
+    ['available','Available',active.filter(item => item.available).length,'fa-circle-check','green'],
+    ['sold-out','Sold Out',active.filter(item => !item.available).length,'fa-circle-exclamation','gold'],
+    ['archived','Archived',menuItems.filter(item => item.isArchived).length,'fa-box-archive','blue']
   ];
-  host.innerHTML = values.map(value =>
-    '<button type="button" class="status-pill ' + (activeStatusFilter === value[0] ? 'active' : '') +
-    '" onclick="setStatusFilter(\'' + value[0] + '\')"><span>' + value[1] +
-    '</span><strong>' + value[2] + '</strong></button>'
+  host.innerHTML = values.map(([key,label,count,icon,tone]) =>
+    '<button type="button" class="kpi-card ' + tone + ' menu-status-card ' + (activeStatusFilter === key ? 'active' : '') +
+    '" aria-pressed="' + (activeStatusFilter === key ? 'true' : 'false') +
+    '" onclick="setStatusFilter(\'' + key + '\')"><span class="kpi-icon"><i class="fas ' + icon +
+    '"></i></span><span class="kpi-value">' + Number(count || 0) +
+    '</span><span class="kpi-label">' + label + '</span></button>'
   ).join('');
 }
 
