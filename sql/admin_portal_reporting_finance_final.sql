@@ -815,6 +815,9 @@ begin
 end;
 $function$;
 
+-- Keep internal role resolution callable only from SECURITY DEFINER functions owned by the database role.
+revoke all on function public.is_order_admin() from public,anon,authenticated;
+
 -- Restrict API execution to authenticated users and preserve the optimistic status contract.
 revoke all on function public.get_staff_orders(integer,integer,text,text,date,date) from public,anon;
 grant execute on function public.get_staff_orders(integer,integer,text,text,date,date) to authenticated;
