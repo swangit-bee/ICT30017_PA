@@ -88,7 +88,7 @@ begin
   if p_status is not null and p_status not in ('queued','preparing','ready','completed','cancelled','unpaid') then
     raise exception 'Unsupported order filter';
   end if;
-  if not v_is_admin and (p_status is null or p_status not in ('queued','preparing','ready')) then
+  if not v_is_admin and p_status is not null and p_status not in ('queued','preparing','ready') then
     raise exception 'Staff can only view live kitchen orders' using errcode='42501';
   end if;
   if p_date_from is not null and p_date_to is not null and p_date_from>p_date_to then
@@ -114,6 +114,7 @@ begin
       or (coalesce(p_status,'all')<>'unpaid' and o.payment_status='paid'
           and (p_status is null or o.status=p_status::public.order_status))
     )
+    and (v_is_admin or o.status in ('queued','preparing','ready'))
     and (p_status in ('queued','preparing','ready')
       or ((v_start is null or o.created_at>=v_start) and (v_end is null or o.created_at<v_end)))
     and (
@@ -151,6 +152,7 @@ begin
         or (coalesce(p_status,'all')<>'unpaid' and o.payment_status='paid'
             and (p_status is null or o.status=p_status::public.order_status))
       )
+      and (v_is_admin or o.status in ('queued','preparing','ready'))
       and (p_status in ('queued','preparing','ready')
         or ((v_start is null or o.created_at>=v_start) and (v_end is null or o.created_at<v_end)))
       and (
