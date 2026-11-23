@@ -103,7 +103,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   if(!await requireSettingsAdmin())return;
   await readSettings();
   populateSettings();
-  let goal,goalError;
+  let goal;
   const details=await settingsClient().rpc('get_dashboard_sales_goal_details');
   if(!details.error)goal=details.data;
   else{
