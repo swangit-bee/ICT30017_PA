@@ -1,6 +1,6 @@
 -- Add Packaging as a supported operating expense category.
 -- Applied to the Smart M Coffee Supabase project as migration
--- 2026112315xxxx_finance_add_packaging_expense_category.
+-- 20261123135438_finance_add_packaging_expense_category.
 -- Ingredient purchases are intentionally not an operating-expense category:
 -- ingredient costs are represented in menu/order-item COGS snapshots.
 
