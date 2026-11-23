@@ -123,7 +123,9 @@ begin
 end;
 $$;
 
-revoke all on function public.get_dashboard_access() from public,anon;\ngrant execute on function public.get_dashboard_access() to authenticated;\nrevoke all on function public.get_dashboard_sales_goal() from public,anon;
+revoke all on function public.get_dashboard_access() from public,anon;
+grant execute on function public.get_dashboard_access() to authenticated;
+revoke all on function public.get_dashboard_sales_goal() from public,anon;
 revoke all on function public.save_dashboard_sales_goal(numeric) from public,anon;
 revoke all on function public.get_dashboard_operational_summary() from public,anon;
 revoke all on function public.get_dashboard_hourly_revenue(timestamptz,timestamptz) from public,anon;
