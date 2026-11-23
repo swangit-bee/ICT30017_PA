@@ -35,7 +35,7 @@ async function loadBulkRequests() {
   if (!window.supabaseAuthenticated || role !== 'admin') {
     throw new Error('An authenticated admin account is required to review bulk orders.');
   }
-  const { data, error } = await window.supabaseClient.rpc('get_admin_bulk_order_requests');
+  const { data, error } = await window.supabaseClient.rpc('admin_list_bulk_orders', { p_status: 'all' });
   if (error) throw error;
   bulkRequests = Array.isArray(data) ? data : [];
   renderStats();
@@ -138,7 +138,7 @@ async function confirmApprove() {
   if (!request) return;
   const ref = pendingApproveId;
   try {
-    const { error } = await window.supabaseClient.rpc('review_bulk_order_request', {
+    const { error } = await window.supabaseClient.rpc('admin_review_bulk_order', {
       p_request_number: ref, p_decision: 'approved', p_rejection_reason: null
     });
     if (error) throw error;
