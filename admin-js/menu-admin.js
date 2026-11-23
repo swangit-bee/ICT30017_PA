@@ -174,13 +174,6 @@ function initializeMenu() {
   checkAuthAndLoad();
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
-  createSidebar('menu');
-  setHeaderDate();
-  try { if (!await requireActiveAdmin()) return; initializeMenu(); }
-  catch (error) { console.error('[Admin Menu]',error); showToast('Unable to authorize menu management: '+error.message,'error'); }
-});
-
 // ── Category Filter Chips ──
 function renderCategoryFilters() {
   const container = document.getElementById('category-filter');
