@@ -379,21 +379,20 @@ async function updateQueueTime(orderId, newTime) {
 
   try {
     const minutes = Number(newTime);
-    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 240) {
-      throw new Error('Estimated preparation time must be between 1 and 240 minutes.');
+    if (!Number.isInteger(minutes) || minutes < 0 || minutes > 240) {
+      throw new Error('Estimated preparation time must be between 0 and 240 minutes.');
     }
 
-    const { error } = await client
-      .from('orders')
-      .update({ estimated_minutes: minutes, updated_at: new Date().toISOString() })
-      .eq('id', Number(orderId));
+    const { error } = await client.rpc('set_order_estimated_minutes', {
+      p_order_id: Number(orderId),
+      p_minutes: minutes
+    });
 
     if (error) throw error;
-
     await loadOrdersFromSupabase();
   } catch (error) {
     console.error('[Staff Orders] Error updating estimated preparation time:', error);
-    showToast(`Error updating estimated time: ${error.message}`);
+    showToast('Error updating estimated time: ' + error.message);
   }
 }
 
