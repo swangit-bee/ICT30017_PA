@@ -71,12 +71,29 @@ function renderBulkStatus(request) {
         : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
     }
 
+    const paymentStatus = String(request.payment_status || 'unpaid').toLowerCase();
+    const paymentStatusEl = document.getElementById('status-payment-status');
+    if (paymentStatusEl) {
+      paymentStatusEl.textContent = paymentStatus === 'paid'
+        ? 'Paid'
+        : paymentStatus === 'pending'
+          ? 'Payment Pending'
+          : paymentStatus === 'failed'
+            ? 'Payment Failed'
+            : 'Unpaid';
+    }
+
     const card = document.getElementById('status-approved');
-    if (card && !document.getElementById('bulk-payment-note')) {
-      const note = document.createElement('p');
+    let note = document.getElementById('bulk-payment-note');
+    if (card && !note) {
+      note = document.createElement('p');
       note.id = 'bulk-payment-note';
-      note.textContent = 'Your request is approved. Payment instructions will be provided separately.';
       card.appendChild(note);
+    }
+    if (note) {
+      note.textContent = paymentStatus === 'paid'
+        ? 'Payment received. Your bulk order is marked as PAID.'
+        : 'Your request is approved. ToyyibPay is temporarily bypassed for demo testing; this page will show Paid only after a successful payment callback.';
     }
     showState('approved');
     return;
