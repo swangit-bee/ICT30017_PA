@@ -64,7 +64,7 @@ async function loadStaffIdentity() {
   let client = window.supabase || window.supabaseClient;
 
   const fallbackName = currentUser?.email || 'Staff Member';
-  const fallbackRole = String(currentUser?.role || '').toLowerCase() === 'admin' ? 'Admin' : 'Barista';
+  const fallbackRole = String(currentUser?.role || '').toLowerCase() === 'owner' ? 'Owner' : String(currentUser?.role || '').toLowerCase() === 'admin' ? 'Admin' : 'Authorized Staff';
 
   if (!client || !currentUser?.id) {
     if (staffNameEl) staffNameEl.textContent = fallbackName;
