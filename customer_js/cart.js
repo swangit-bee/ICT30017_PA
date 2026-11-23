@@ -194,10 +194,19 @@ const totalPrice =
   document.getElementById('total-price');
 
 
+function escapeCalorieText(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 async function calculateItemCalories(item) {
 
-  const itemName = item.name || '';
-  const qty = Number(item.quantity || 1);
+  const itemName = String(item.name || 'Menu item');
+  const qty = Math.max(1, Math.min(50, Number.parseInt(item.quantity, 10) || 1));
 
   /* =========================================================
      SMOOTHIE BYPASS
@@ -490,7 +499,7 @@ window.showCalorieBreakdown = async function() {
 
             <span class="breakdown-item-name">
 
-              ${breakdown.name} x${breakdown.quantity}
+              ${escapeCalorieText(breakdown.name)} x${breakdown.quantity}
 
             </span>
 
@@ -519,7 +528,7 @@ window.showCalorieBreakdown = async function() {
 
                 <div class="breakdown-row">
 
-                  <span>Milk (${breakdown.milk.name})</span>
+                  <span>Milk (${escapeCalorieText(breakdown.milk.name)})</span>
 
                   <span>${breakdown.milk.calories > 0 ? '+' : ''}${breakdown.milk.calories} kcal</span>
 
@@ -534,7 +543,7 @@ window.showCalorieBreakdown = async function() {
 
                 <div class="breakdown-row">
 
-                  <span>${addon.name}</span>
+                  <span>${escapeCalorieText(addon.name)}</span>
 
                   <span>+${addon.calories} kcal</span>
 
