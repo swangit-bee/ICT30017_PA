@@ -69,6 +69,7 @@ async function requireActiveOrderAccess(){
  const p=await requireOperationalPageAccess('orders');
  if(!p)return false;
  const role=String(p.role||'').toLowerCase(),admin=['admin','owner'].includes(role);
+ if (!admin) { window.location.replace(role === 'staff' ? 'staff-ordermanagement.html' : 'Login.html'); return false; }
  canAdminOrderActions=admin;
  document.querySelectorAll('[data-admin-only]').forEach(e=>e.hidden=!admin);
  if(!admin){activeTab='queued';document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.status==='queued'));}
