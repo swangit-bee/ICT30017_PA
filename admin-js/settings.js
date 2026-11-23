@@ -159,6 +159,7 @@ async function saveDailySalesGoal(){
  try{
   const {error}=await settingsClient().rpc('save_dashboard_sales_goal',{p_goal:goal});
   if(error)throw error;
+  settingsSavedAt.daily_sales_goal=new Date().toISOString();
   markSettingsSaved('goal','daily_sales_goal');
   settingsToast('Daily sales target saved. Dashboard (Page 01) uses this same target.');
  }catch(error){settingsError(error,'Unable to save daily sales target');}
