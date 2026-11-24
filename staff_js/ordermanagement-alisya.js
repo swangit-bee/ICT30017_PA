@@ -163,6 +163,10 @@ function getEstimatedReadyAtFromOrder(order) {
   return order?.estimated_ready_at || null;
 }
 
+function getAllIndividualOrders() {
+  return [...activeOrders, ...scheduledOrders];
+}
+
 function getPreparationCountdownKey(order) {
   if (!order) return null;
 
@@ -211,7 +215,7 @@ function formatCountdown(seconds) {
 // Refresh visible staff countdowns from the database's estimated_ready_at.
 function updatePreparationCountdownDisplays() {
   document.querySelectorAll('[data-countdown-order-id]').forEach(element => {
-    const order = activeOrders.find(
+    const order = getAllIndividualOrders().find(
       item => String(item.id) === String(element.dataset.countdownOrderId)
     );
     if (!order || String(order.status).toLowerCase() !== 'preparing') return;
@@ -812,7 +816,7 @@ function checkPreparationTimeWarnings() {
 
     const alertOrders = [];
 
-    activeOrders.forEach(order => {
+    getAllIndividualOrders().forEach(order => {
         const status =
             String(order.status || '').toLowerCase();
 
@@ -1363,7 +1367,7 @@ if (staffTimeAlertClose) {
         if (notificationBadge) {
 
             const urgentCount =
-                activeOrders.filter(order => {
+                getAllIndividualOrders().filter(order => {
 
                     const status =
                         String(order.status || '').toLowerCase();
@@ -1423,7 +1427,7 @@ if (staffAlertAddTimeBtn) {
                 currentStaffAlertOrderId;
 
             const order =
-                activeOrders.find(
+                getAllIndividualOrders().find(
                     item =>
                         String(item.id) ===
                         String(currentStaffAlertOrderId)
@@ -1539,7 +1543,7 @@ function getStaffAlertOrders() {
 
     const alertOrders = [];
 
-    activeOrders.forEach(order => {
+    getAllIndividualOrders().forEach(order => {
 
         const status =
             String(
@@ -1985,7 +1989,7 @@ if (staffNotificationList) {
 
             // Find the order in activeOrders
             const order =
-                activeOrders.find(
+                getAllIndividualOrders().find(
                     item =>
                         String(item.id) ===
                         String(orderId)
