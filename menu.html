@@ -2624,26 +2624,9 @@
      FLOATING BOTTOM NAV (ORDER NOW · CART)
 ======================================== -->
 
-<nav class="bottom-nav" id="bottom-nav">
+<nav aria-label="Cart actions" class="bottom-nav" id="bottom-nav">
 
-  <!-- LEFT: ORDER NOW -->
-  <div class="bottom-nav-actions">
-
-    <a
-      href="cart.html"
-      class="bottom-nav-btn active"
-      id="nav-order-now"
-    >
-      <i class="ph ph-lightning"></i>
-      <span>ORDER<br>NOW</span>
-    </a>
-
-  </div>
-
-  <!-- DIVIDER -->
-  <div class="bottom-nav-divider"></div>
-
-  <!-- RIGHT: CART -->
+  <!-- LEFT: CART SUMMARY (DISPLAY ONLY) -->
   <div class="bottom-nav-cart" id="nav-cart" aria-label="Cart summary">
     <div class="bottom-nav-cart-icon-wrap">
       <i class="ph ph-shopping-cart"></i>
@@ -2660,6 +2643,22 @@
         id="bottom-nav-cart-total"
       >RM 0.00</span>
     </div>
+  </div>
+
+  <div class="bottom-nav-divider"></div>
+
+  <!-- RIGHT: ORDER NOW -->
+  <div class="bottom-nav-actions">
+
+    <a
+      href="cart.html"
+      class="bottom-nav-btn active"
+      id="nav-order-now"
+    >
+      <i class="ph ph-lightning"></i>
+      <span>ORDER<br>NOW</span>
+    </a>
+
   </div>
 
 </nav>
