@@ -2625,43 +2625,28 @@
 ======================================== -->
 
 <nav aria-label="Cart actions" class="bottom-nav" id="bottom-nav">
+    <!-- LEFT: NON-INTERACTIVE LABEL -->
+    <div class="bottom-nav-title">Bulk Order / Order Cart</div>
 
-  <!-- LEFT: CART SUMMARY (DISPLAY ONLY) -->
-  <div class="bottom-nav-cart" id="nav-cart" aria-label="Cart summary">
-    <div class="bottom-nav-cart-icon-wrap">
-      <i class="ph ph-shopping-cart"></i>
-      <span
-        class="bottom-nav-cart-badge"
-        id="bottom-nav-cart-count"
-      >0</span>
+    <div class="bottom-nav-divider" aria-hidden="true"></div>
+
+    <!-- CENTER: CART PRICE (DISPLAY ONLY) -->
+    <div class="bottom-nav-cart" id="nav-cart" aria-label="Cart summary">
+      <i class="ph ph-shopping-cart" aria-hidden="true"></i>
+      <span id="bottom-nav-cart-count" hidden aria-hidden="true">0</span>
+      <span class="bottom-nav-cart-total" id="bottom-nav-cart-total" aria-live="polite">RM 0.00</span>
     </div>
 
-    <div class="bottom-nav-cart-info">
-      <span class="bottom-nav-cart-label">Bulk Order / Order Cart</span>
-      <span
-        class="bottom-nav-cart-total"
-        id="bottom-nav-cart-total"
-      >RM 0.00</span>
+    <div class="bottom-nav-divider" aria-hidden="true"></div>
+
+    <!-- RIGHT: ONLY CLICKABLE ACTION -->
+    <div class="bottom-nav-actions">
+      <a href="cart.html" class="bottom-nav-btn active" id="nav-order-now">
+        <i class="ph ph-lightning" aria-hidden="true"></i>
+        <span>ORDER NOW</span>
+      </a>
     </div>
-  </div>
-
-  <div class="bottom-nav-divider"></div>
-
-  <!-- RIGHT: ORDER NOW -->
-  <div class="bottom-nav-actions">
-
-    <a
-      href="cart.html"
-      class="bottom-nav-btn active"
-      id="nav-order-now"
-    >
-      <i class="ph ph-lightning"></i>
-      <span>ORDER<br>NOW</span>
-    </a>
-
-  </div>
-
-</nav>
+  </nav>
 
 
 <!-- =========================================
