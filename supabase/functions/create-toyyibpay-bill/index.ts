@@ -1,5 +1,15 @@
+// These modules are resolved by the hosted Supabase Edge Runtime, not the browser project.
+// @ts-ignore -- VS Code’s standard TypeScript resolver does not understand Deno npm: imports.
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
+// @ts-ignore -- Node compatibility is provided by the Edge Runtime; no local Node typings required.
 import { createHash, timingSafeEqual } from "node:crypto";
+
+// Local type-only declaration for the two runtime APIs used below.
+// Supabase supplies the actual Deno global; no polyfill or local installation is needed.
+declare const Deno: {
+  env: { get(name: string): string | undefined };
+  serve(handler: (req: Request) => Response | Promise<Response>): unknown;
+};
 
 // Sandbox only. Production requires a separately reviewed deployment.
 const base = "https://dev.toyyibpay.com";
@@ -56,7 +66,7 @@ function validateHash(secret: string, status: string, reference: string, refno: 
   return timingSafeEqual(new TextEncoder().encode(expected), new TextEncoder().encode(hash.toLowerCase()));
 }
 
-Deno.serve(async (req) => {
+Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const secret = Deno.env.get("TOYYIBPAY_SECRET_KEY");
