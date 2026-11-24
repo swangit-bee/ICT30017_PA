@@ -679,8 +679,11 @@ async function handleContactContinue() {
       const formattedPhone = contact.phone.startsWith('0')
         ? '+6' + contact.phone
         : (contact.phone.startsWith('+') ? contact.phone : '+60' + contact.phone);
-      const apiBase = document.querySelector('meta[name="admin-api-base-url"]')?.content?.trim()
-        || 'http://127.0.0.1:8787';
+      const configuredApiBase = document.querySelector('meta[name="admin-api-base-url"]')?.content?.trim();
+      const apiBase = configuredApiBase
+        || (window.location?.origin && window.location.origin !== 'null' && !window.location.origin.startsWith('file:')
+          ? window.location.origin.replace(/\/$/, '')
+          : 'http://127.0.0.1:8787');
       const notifyResponse = await fetch(`${apiBase.replace(/\/$/, '')}/admin-api/send-whatsapp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
