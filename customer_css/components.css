@@ -821,9 +821,8 @@
   transition: background-color 0.22s ease;
 }
 
-.bottom-nav-cart:hover {
-
-  background-color: rgba(255, 255, 255, 0.08);
+.bottom-nav-cart {
+  cursor: default;
 }
 
 /* ICON + BADGE WRAPPER */
