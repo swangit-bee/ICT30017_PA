@@ -34,20 +34,20 @@
       </div>
 
       <!-- HERO IMAGE -->
-      <div class="tracking-hero-image">
+      <div class="tracking-hero-image" style="display:none;">
         <img id="trackingHeroBanner" src="assets/images/tracking-queued.png" alt="Tracking Banner">
       </div>
 
       <!-- PICKUP HERO CARD -->
       <div class="pickup-hero-card">
         <div class="pickup-status-header">
-          <h2 id="pickupStatusTitle">Your order is in queue</h2>
-          <p id="pickupStatusDescription">Estimated pickup in 10 mins</p>
+          <h2 id="pickupStatusTitle">Loading your order...</h2>
+          <p id="pickupStatusDescription">Checking your payment and order status.</p>
         </div>
 
-        <div class="pickup-number-box">
+        <div class="pickup-number-box" style="display:none;">
           <span class="pickup-label">Your Pickup No:</span>
-          <h1 id="queueNumberHero">#012</h1>
+          <h1 id="queueNumberHero"></h1>
         </div>
 
         <div class="pickup-outlet-box">
@@ -65,8 +65,8 @@
           <i class="ph ph-hourglass-high" id="statusIconElement"></i>
         </div>
         <div class="status-message">
-          <p id="statusMessage">Your order has been successfully placed</p>
-          <div class="est-time-container" id="estimatedTimeContainer">
+          <p id="statusMessage">Checking order status...</p>
+          <div class="est-time-container" id="estimatedTimeContainer" style="display:none;">
             <i class="ph ph-clock"></i>
             <span id="estimatedTime">Estimated ready in 10 minutes</span>
           </div>
@@ -74,11 +74,11 @@
       </div>
 
       <!-- TIMELINE -->
-      <div class="tracking-card">
+      <div class="tracking-card" style="display:none;">
         <h3 class="card-title">Order Tracking</h3>
         
         <div class="progress-container">
-          <div class="progress-bar" id="progressBar" style="width: 33%;"></div>
+          <div class="progress-bar" id="progressBar" style="width: 0%;"></div>
         </div>
         
         <div class="timeline-steps">
@@ -158,7 +158,7 @@
       </div>
 
       <!-- EMAIL STATUS -->
-      <section class="email-status-section">
+      <section class="email-status-section" style="display:none;">
         <div class="email-status-card">
           <div class="email-status-icon"><i class="ph ph-envelope-simple"></i></div>
           <div class="email-status-content">
