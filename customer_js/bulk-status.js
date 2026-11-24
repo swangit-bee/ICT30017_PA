@@ -93,8 +93,58 @@ function renderBulkStatus(request) {
     if (note) {
       note.textContent = paymentStatus === 'paid'
         ? 'Payment received. Your bulk order is marked as PAID.'
-        : 'Your request is approved. ToyyibPay is temporarily bypassed for demo testing; this page will show Paid only after a successful payment callback.';
+        : 'Your request is approved. Please proceed to payment to confirm your order.';
     }
+    
+    // --- ADDED: CONNECT THE PAYMENT BUTTON ---
+    const payButton = document.getElementById('status-pay-btn');
+    if (payButton) {
+      payButton.hidden = paymentStatus === 'paid'; // Hide button if already paid
+      
+      // Remove any old event listeners to prevent multiple clicks
+      const newPayButton = payButton.cloneNode(true);
+      payButton.parentNode.replaceChild(newPayButton, payButton);
+
+      newPayButton.addEventListener('click', async () => {
+        const originalText = newPayButton.innerHTML;
+        newPayButton.innerHTML = '<i class="ph ph-spinner-gap ph-spin"></i> Connecting to ToyyibPay...';
+        newPayButton.disabled = true;
+
+        try {
+          const response = await fetch('https://oxbsomwdiaojhptewbks.supabase.co/functions/v1/create-toyyibpay-bill', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': 'sb_publishable_r904wCgVF2-LjaAWYk6m7Q_phdf5_Wn' 
+            },
+            body: JSON.stringify({
+              order_number: request.request_number,
+              customer_name: request.customer_name,
+              customer_email: request.customer_email,
+              customer_phone: request.customer_phone,
+              amount: request.estimated_total
+            })
+          });
+
+          const data = await response.json();
+
+          if (response.ok && data.payment_url) {
+            window.location.href = data.payment_url; // Redirect to ToyyibPay
+          } else {
+            alert(`Payment Error: ${data.error || 'Failed to create bill'}`);
+            newPayButton.innerHTML = originalText;
+            newPayButton.disabled = false;
+          }
+        } catch (error) {
+          console.error('Payment error:', error);
+          alert('Network error. Please try again.');
+          newPayButton.innerHTML = originalText;
+          newPayButton.disabled = false;
+        }
+      });
+    }
+    // -----------------------------------------
+
     showState('approved');
     return;
   }
