@@ -85,6 +85,17 @@ function formatCurrency(value) {
   return `RM ${Number(value || 0).toFixed(2)}`;
 }
 
+function formatPickupDateTime(value) {
+  const pickupDate = new Date(value);
+  if (Number.isNaN(pickupDate.getTime())) return 'Pickup time unavailable';
+
+  return new Intl.DateTimeFormat('en-MY', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Kuching'
+  }).format(pickupDate);
+}
+
 function formatEstimatedMessage(minutes) {
   const safeMinutes = Math.max(0, Number(minutes) || 0);
   if (safeMinutes === 0) return 'Your order should be ready now';
@@ -274,24 +285,28 @@ if (currentStep === 1) {
     statusCard.classList.remove('ready-status');
   }
 
-  if (estimatedTimeContainer) {
-    estimatedTimeContainer.style.display = 'flex';
-  }
+  const scheduledPickupTime = String(order?.pickup_mode || 'asap').toLowerCase() === 'schedule'
+    ? order?.pickup_time
+    : null;
 
-  if (estimatedTime) {
-    estimatedTime.innerText =
-      `Estimated ready in ${estimatedMinutes} mins`;
+  if (scheduledPickupTime) {
+    if (estimatedTimeContainer) estimatedTimeContainer.style.display = 'none';
+    if (pickupStatusDescription) {
+      pickupStatusDescription.innerText = `Scheduled pickup: ${formatPickupDateTime(scheduledPickupTime)}`;
+    }
+  } else {
+    if (estimatedTimeContainer) estimatedTimeContainer.style.display = 'flex';
+    if (estimatedTime) {
+      estimatedTime.innerText = `Estimated ready in ${estimatedMinutes} mins`;
+    }
+    if (pickupStatusDescription) {
+      pickupStatusDescription.innerText = `Estimated ready in ${estimatedMinutes} mins`;
+    }
   }
 
   if (pickupStatusTitle) {
-    pickupStatusTitle.innerText =
-      'Your order is in queue';
+    pickupStatusTitle.innerText = 'Your order is in queue';
   }
-
-  if (pickupStatusDescription) {
-  pickupStatusDescription.innerText =
-    `Estimated ready in ${estimatedMinutes} mins`;
-}
 
 }
 
@@ -471,14 +486,7 @@ if (queueNumberHero) {
 
   if (pickupTimeRow && pickupTimeElement) {
     if (isScheduledPickup && order.pickup_time) {
-      const pickupDate = new Date(order.pickup_time);
-      pickupTimeElement.textContent = Number.isNaN(pickupDate.getTime())
-        ? 'Pickup time unavailable'
-        : new Intl.DateTimeFormat('en-MY', {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-            timeZone: 'Asia/Kuching'
-          }).format(pickupDate);
+      pickupTimeElement.textContent = formatPickupDateTime(order.pickup_time);
       pickupTimeRow.style.display = '';
     } else {
       pickupTimeElement.textContent = 'Not applicable';
