@@ -735,3 +735,35 @@ begin
   where o.id = p_order_id;
 end;
 $function$;
+
+
+-- Defense in depth: legacy service-role callbacks cannot mark an unpaid
+-- order paid without the corresponding already-verified ledger record.
+create function public.require_verified_toyyibpay_payment()
+returns trigger language plpgsql set search_path=pg_catalog,public as $$
+begin
+ if new.payment_status <> 'paid' then return new; end if;
+ if tg_op='UPDATE' then
+   if old.payment_status='paid' then return new; end if;
+ end if;
+ if tg_table_name='orders' then
+   if not exists(select 1 from public.normal_payment_attempts a
+     where a.order_id=new.id and a.status='paid' and a.amount=new.total
+       and a.bill_code=new.toyyibpay_bill_code and a.gateway_reference=new.payment_reference
+       and a.paid_at is not null and new.paid_at is not null)
+   then raise exception 'Verified normal payment required' using errcode='23514'; end if;
+ elsif tg_table_name='bulk_orders' then
+   if not exists(select 1 from public.bulk_payment_attempts a
+     where a.bulk_order_id=new.id and a.status='paid' and a.amount=new.estimated_total
+       and a.bill_code=new.payment_bill_code and a.gateway_reference=new.payment_reference
+       and a.paid_at is not null and new.paid_at is not null)
+   then raise exception 'Verified bulk payment required' using errcode='23514'; end if;
+ end if;
+ return new;
+end; $$;
+revoke all on function public.require_verified_toyyibpay_payment() from public,anon,authenticated;
+grant execute on function public.require_verified_toyyibpay_payment() to service_role;
+create trigger orders_require_verified_payment before insert or update of payment_status on public.orders
+ for each row execute function public.require_verified_toyyibpay_payment();
+create trigger bulk_orders_require_verified_payment before insert or update of payment_status on public.bulk_orders
+ for each row execute function public.require_verified_toyyibpay_payment();
