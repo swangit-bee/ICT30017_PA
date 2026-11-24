@@ -439,6 +439,7 @@ function renderOrderSummary(order) {
   const orderIdElement = document.getElementById('orderId');
   const queueNumberElement = document.getElementById('queueNumber');
   const customerEmailElement = document.getElementById('customerEmail');
+  const trackingEmailText = document.getElementById('trackingEmailText');
   const orderTimeElement = document.getElementById('orderTime');
   const queueNumberHero =
   document.getElementById('queueNumberHero');
@@ -468,6 +469,10 @@ if (queueNumberHero) {
 
   if (customerEmailElement) {
     customerEmailElement.innerText = order.customer_email || '-';
+  }
+
+  if (trackingEmailText) {
+    trackingEmailText.textContent = order.customer_email || 'Email address unavailable';
   }
 
   if (orderTimeElement && order.created_at) {
