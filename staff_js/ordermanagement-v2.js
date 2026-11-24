@@ -57,42 +57,26 @@ function getSupabaseClient() {
 
 function isAllowedRole() {
   const role = String(window.currentUser?.role || '').toLowerCase();
-  return role === 'staff' || role === 'admin';
+  return role === 'staff';
 }
 
-async function waitForAllowedRole(maxAttempts = 60) {
-  if (isAllowedRole()) {
-    return true;
-  }
-
-  if (window.supabaseAuthReady && typeof window.supabaseAuthReady.then === 'function') {
-    try {
-      await window.supabaseAuthReady;
-    } catch (error) {
-      console.warn('[Staff Orders] Auth ready wait failed:', error.message);
-    }
-  }
-
-  if (isAllowedRole()) {
-    return true;
-  }
-
-  const client = getSupabaseClient();
-  if (client) {
-    try {
-      const { data } = await client.auth.getSession();
-      const sessionUser = data?.session?.user;
-      if (sessionUser && typeof fetchUserRole === 'function') {
-        window.currentUser = sessionUser;
-        window.supabaseAuthenticated = true;
-        await fetchUserRole(sessionUser.id);
-      }
-    } catch (error) {
-      console.warn('[Staff Orders] Failed to restore auth session:', error.message);
-    }
-  }
-
-  return isAllowedRole();
+async function waitForAllowedRole() {
+  const client=getSupabaseClient();
+  if(!client)return false;
+  await window.supabaseAuthReady;
+  const {data:{session},error}=await client.auth.getSession();
+  if(error)throw error;
+  if(!session?.user){window.location.href='Login.html';return false;}
+  const {data:employee,error:profileError}=await client.from('employees')
+    .select('id,auth_id,name,role,status,dashboard_access')
+    .eq('auth_id',session.user.id).maybeSingle();
+  if(profileError)throw profileError;
+  const role=String(employee?.role||'').toLowerCase();
+  const status=String(employee?.status||'').toLowerCase();
+  const allowed=role==='staff'&&['active','approved'].includes(status);
+  if(!employee?.id||!allowed){await client.auth.signOut();window.location.href='Login.html';return false;}
+  window.currentUser={...session.user,role,employeeId:employee.id,name:employee.name,dashboardAccess:employee.dashboard_access===true};
+  return true;
 }
 
 function showError(message) {
@@ -137,8 +121,7 @@ function normalizeEstimatedMinutes(value, order) {
 }
 
 function getEstimatedMinutesFromOrder(order) {
-  const paymentDetails = order?.payment_details || {};
-  return normalizeEstimatedMinutes(paymentDetails.estimated_minutes, order);
+  return normalizeEstimatedMinutes(order?.estimated_minutes, order);
 }
 
 function syncEstimatedMinutesDisplay(minutes) {
@@ -245,8 +228,9 @@ async function loadOrdersFromSupabase() {
     console.log('[Staff Orders] Loading orders through RPC...');
 
     const { data: rpcRows, error: rpcError } = await client.rpc('get_staff_orders');
-    if (!rpcError && Array.isArray(rpcRows)) {
-      const normalized = rpcRows.map(normalizeRpcOrder);
+    const rpcOrders = Array.isArray(rpcRows) ? rpcRows : Array.isArray(rpcRows?.orders) ? rpcRows.orders : null;
+    if (!rpcError && rpcOrders) {
+      const normalized = rpcOrders.map(normalizeRpcOrder);
       const split = splitOrdersBySchedule(normalized);
       activeOrders = split.active;
       scheduledOrders = split.scheduled;
@@ -522,40 +506,15 @@ function showOrderDetails(order) {
 }
 
 async function updateEstimatedMinutes(orderId, newMinutes) {
-  const client = getSupabaseClient();
-  if (!client) {
-    showError('Supabase client is unavailable');
-    return false;
-  }
-
-  const normalizedMinutes = Math.max(5, Number.parseInt(newMinutes, 10) || 5);
-  const updatedPaymentDetails = {
-    ...(currentPaymentDetails || {}),
-    estimated_minutes: normalizedMinutes
-  };
-
-  try {
-    const { error } = await client
-      .from('orders')
-      .update({ payment_details: updatedPaymentDetails, updated_at: new Date().toISOString() })
-      .eq('id', Number(orderId));
-
-    if (error) {
-      throw error;
-    }
-
-    currentEstimatedMinutes = normalizedMinutes;
-    currentPaymentDetails = updatedPaymentDetails;
-    syncEstimatedMinutesDisplay(currentEstimatedMinutes);
-
-    showToast(`Estimated prep time set to ${currentEstimatedMinutes} min${currentEstimatedMinutes === 1 ? '' : 's'}`);
-    await loadOrdersFromSupabase();
-    return true;
-  } catch (error) {
-    console.error('[Staff Orders] Error updating estimated minutes:', error);
-    showError(`Error updating estimated time: ${error.message}`);
-    return false;
-  }
+  const client=getSupabaseClient();if(!client){showError('Supabase client is unavailable');return false;}
+  const normalizedMinutes=Math.max(5,Math.min(240,Number.parseInt(newMinutes,10)||5));
+  try{
+    const {error}=await client.rpc('set_order_estimated_minutes',{p_order_id:Number(orderId),p_minutes:normalizedMinutes});
+    if(error)throw error;
+    currentEstimatedMinutes=normalizedMinutes;syncEstimatedMinutesDisplay(currentEstimatedMinutes);
+    showToast(`Estimated prep time set to ${currentEstimatedMinutes} min`);
+    await loadOrdersFromSupabase();return true;
+  }catch(error){console.error('[Staff Orders] Error updating estimated minutes:',error);showError(`Error updating estimated time: ${error.message}`);return false;}
 }
 
 async function increaseEstimatedMinutes() {
@@ -584,10 +543,13 @@ async function updateOrderStatus(orderId, newStatus) {
   }
 
   try {
+    const currentOrder = [...activeOrders, ...scheduledOrders].find(order => String(order.id) === String(orderId));
+    if (!currentOrder?.status) throw new Error('The current order status is unavailable. Refresh the order and try again.');
     const { error } = await client.rpc('set_order_status', {
       p_order_id: orderId,
       p_status: newStatus,
-      p_note: `Updated by staff to ${newStatus}`
+      p_note: `Updated by staff to ${newStatus}`,
+      p_expected_current_status: currentOrder.status
     });
 
     if (error) {

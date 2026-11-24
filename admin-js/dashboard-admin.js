@@ -16,7 +16,13 @@ let dashboardRequestVersion = 0;
 let dashboardRefreshPending = false;
 let dashboardGoalRevenue = null;
 let selectedRevenueMode = 'daily';
-let selectedReportingPeriod = 'today';
+let selectedReportingPeriod = 'daily';
+let dashboardRole = null;
+let dashboardCanViewFinance = false;
+let dashboardOperationalData = null;
+let dashboardHourlyRevenue = [];
+let dashboardSalesGoal = DEFAULT_REVENUE_GOAL;
+let dashboardAgeRefreshTimer = null;
 
 function getDashboardClient() {
   if (window.supabaseClient && typeof window.supabaseClient.rpc === 'function') {
@@ -40,40 +46,21 @@ function getTodayRange() {
   };
 }
 
-async function requireAdminAccess() {
-  const client = getDashboardClient();
-  if (!client) {
-    throw new Error('Supabase client is unavailable.');
-  }
-
-  const { data, error } = await client.auth.getSession();
-  if (error) {
-    throw error;
-  }
-
-  const session = data?.session;
-  if (!session?.user) {
-    window.location.href = 'Login.html';
+async function requireDashboardAccess() {
+  const employee = await requireOperationalPageAccess('dashboard');
+  if (!employee) return null;
+  const role = String(employee.role || '').trim().toLowerCase();
+  const isAdmin = ['admin', 'owner'].includes(role);
+  if (!isAdmin) {
+    window.location.replace(role === 'staff' ? 'staff-ordermanagement.html' : 'Login.html');
     return null;
   }
-
-  const employeeResult = await client
-    .from('employees')
-    .select('role, status')
-    .eq('auth_id', session.user.id)
-    .maybeSingle();
-
-  if (
-    employeeResult.error
-    || employeeResult.data?.role !== 'admin'
-    || employeeResult.data?.status !== 'active'
-  ) {
-    await client.auth.signOut();
-    window.location.href = 'Login.html';
-    return null;
-  }
-
-  return session.user;
+  dashboardRole = role;
+  dashboardCanViewFinance = isAdmin;
+  document.body.classList.toggle('dashboard-operational-only', !isAdmin);
+  const header = document.querySelector('.header-user');
+  if (header) header.lastChild.textContent = employee.name || role;
+  return employee;
 }
 
 function asFiniteNumber(value) {
@@ -118,52 +105,40 @@ function kuchingDateToUtcIso(dateString) {
 function getDashboardRange() {
   const parts = getKuchingDateParts();
   const today = `${parts.year}-${parts.month}-${parts.day}`;
-  const periodDays = {
-    today: 1,
-    yesterday: 1,
-    last7: 7,
-    last30: 30
-  };
-  const days = periodDays[selectedReportingPeriod] || 1;
-  const end = selectedReportingPeriod === 'yesterday'
-    ? today
-    : addDays(today, 1);
-  const start = selectedReportingPeriod === 'yesterday'
-    ? addDays(today, -1)
-    : addDays(end, -days);
-
-  return {
-    start,
-    end,
-    previousStart: addDays(start, -days),
-    previousEnd: start
-  };
+  if (selectedReportingPeriod === 'weekly') {
+    const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
+    const start = addDays(today, -((weekday + 6) % 7));
+    const end = addDays(start, 7);
+    return { start, end, previousStart: addDays(start, -7), previousEnd: start };
+  }
+  if (selectedReportingPeriod === 'monthly') {
+    const start = `${parts.year}-${parts.month}-01`;
+    const nextMonthDate = new Date(`${start}T00:00:00Z`);
+    nextMonthDate.setUTCMonth(nextMonthDate.getUTCMonth() + 1);
+    const end = nextMonthDate.toISOString().slice(0, 10);
+    const previousStartDate = new Date(`${start}T00:00:00Z`);
+    previousStartDate.setUTCMonth(previousStartDate.getUTCMonth() - 1);
+    const previousStart = previousStartDate.toISOString().slice(0, 10);
+    return { start, end, previousStart, previousEnd: start };
+  }
+  return { start: today, end: addDays(today, 1), previousStart: addDays(today, -1), previousEnd: today };
 }
 
 function getReportingPeriodLabel() {
-  const labels = {
-    today: 'Today',
-    yesterday: 'Yesterday',
-    last7: 'Last 7 Days',
-    last30: 'Last 30 Days'
-  };
-  return labels[selectedReportingPeriod] || labels.today;
+  const labels = { daily: 'Today', weekly: 'This Week', monthly: 'This Month' };
+  return labels[selectedReportingPeriod] || labels.daily;
 }
 
 function updateKpiLabels() {
-  const suffix = selectedReportingPeriod === 'today'
-    ? 'Today'
-    : `(${getReportingPeriodLabel()})`;
-
+  const suffix = selectedReportingPeriod === 'today' ? 'Today' : '(' + getReportingPeriodLabel() + ')';
   const labels = {
-    'kpi-revenue-label': `Revenue ${suffix}`,
-    'kpi-orders-label': `Orders ${suffix}`,
-    'kpi-customers-label': `Customers ${suffix}`
+    'kpi-revenue-label': 'Paid & Completed Sales ' + suffix,
+    'kpi-orders-label': 'Total Orders ' + suffix,
+    'kpi-customers-label': 'Customers ' + suffix
   };
-
   Object.entries(labels).forEach(([id, label]) => {
-    const element = document.getElementById(id);
-    if (element) element.textContent = label;
+    const el = document.getElementById(id);
+    if (el) el.textContent = label;
   });
 }
 
@@ -260,102 +235,144 @@ function getDashboardRpcParams(range) {
 }
 
 async function loadDashboardReport() {
-  if (dashboardRequest) {
-    return dashboardRequest;
-  }
-
+  if (!dashboardCanViewFinance) return null;
+  if (dashboardRequest) return dashboardRequest;
   const requestVersion = ++dashboardRequestVersion;
   dashboardRequest = (async () => {
     try {
-      setDashboardStatus('Loading dashboard analytics...', true, false);
-
+      setDashboardStatus('Loading reporting-period analytics...', true, false);
       const client = getDashboardClient();
-      if (!client) {
-        throw new Error('Supabase client is unavailable.');
-      }
-
-      const { data, error } = await client.rpc(
-        'get_admin_reports',
-        getDashboardRpcParams(getDashboardRange())
-      );
-
-      if (error) {
-        throw error;
-      }
-
-      const report = validateDashboardResponse(data);
-      await loadDailyGoalRevenue();
-      if (requestVersion !== dashboardRequestVersion) {
-        return dashboardReport;
-      }
+      if (!client) throw new Error('Supabase client is unavailable.');
+      const result = await client.rpc('get_admin_reports', getDashboardRpcParams(getDashboardRange()));
+      if (result.error) throw result.error;
+      const report = validateDashboardResponse(result.data);
+      if (requestVersion !== dashboardRequestVersion) return dashboardReport;
       dashboardReport = report;
       renderDashboard();
       setDashboardStatus('', false, false);
       return dashboardReport;
     } catch (error) {
-      console.error('[Admin Dashboard]', error);
-      setDashboardStatus(
-        'Dashboard analytics are unavailable. Please retry.',
-        true,
-        true
-      );
+      console.error('[Admin Dashboard] Reporting analytics:', error);
+      setDashboardStatus('Reporting analytics are unavailable. Please retry.', true, true);
       throw error;
     } finally {
       dashboardRequest = null;
-      if (dashboardRefreshPending) {
-        dashboardRefreshPending = false;
-        scheduleDashboardRefresh();
-      }
+      if (dashboardRefreshPending) { dashboardRefreshPending = false; scheduleDashboardRefresh(); }
     }
   })();
-
   return dashboardRequest;
 }
 
 async function loadDailyGoalRevenue() {
-  const client = getDashboardClient();
-  if (!client) {
-    dashboardGoalRevenue = null;
-    return;
-  }
-
+  if (!dashboardCanViewFinance) return;
   try {
-    const { data, error } = await client.rpc(
-      'get_admin_reports',
-      getDashboardRpcParams(getTodayRange())
-    );
-
-    if (error) throw error;
-
-    const revenue = asFiniteNumber(data?.summary?.total_revenue);
-    if (revenue === null) {
-      throw new Error('Today revenue is missing from the reporting response.');
-    }
-
+    const result = await getDashboardClient().rpc('get_admin_reports', getDashboardRpcParams(getTodayRange()));
+    if (result.error) throw result.error;
+    const revenue = asFiniteNumber(result.data && result.data.summary && result.data.summary.total_revenue);
+    if (revenue === null) throw new Error('Today completed sales are unavailable.');
     dashboardGoalRevenue = revenue;
   } catch (error) {
     dashboardGoalRevenue = null;
-    console.warn('[Admin Dashboard] Daily goal revenue unavailable:', error.message);
+    console.warn('[Admin Dashboard] Today goal revenue unavailable:', error.message);
   }
 }
 
+async function loadDashboardGoal() {
+  if (!dashboardCanViewFinance) return;
+  const result = await getDashboardClient().rpc('get_dashboard_sales_goal');
+  if (result.error) throw result.error;
+  const goal = asFiniteNumber(result.data && result.data.goal);
+  dashboardSalesGoal = goal !== null && goal >= 100 ? goal : DEFAULT_REVENUE_GOAL;
+  const input = document.getElementById('goal-input');
+  if (input) input.value = String(dashboardSalesGoal);
+  renderRevenueGoal(dashboardGoalRevenue);
+}
+
+async function saveDashboardGoal(value) {
+  const goal = Number(value);
+  const status = document.getElementById('goal-save-status');
+  if (!Number.isFinite(goal) || goal < 100 || goal > 1000000) {
+    if (status) status.textContent = 'Enter RM100–RM1,000,000.';
+    const input = document.getElementById('goal-input');
+    if (input) input.value = String(dashboardSalesGoal);
+    return;
+  }
+  if (status) status.textContent = 'Saving…';
+  const result = await getDashboardClient().rpc('save_dashboard_sales_goal', { p_goal: goal });
+  if (result.error) {
+    if (status) status.textContent = 'Save failed — retry.';
+    const input = document.getElementById('goal-input');
+    if (input) input.value = String(dashboardSalesGoal);
+    console.error('[Admin Dashboard] Goal save failed:', result.error);
+    return;
+  }
+  dashboardSalesGoal = goal;
+  if (status) status.textContent = 'Saved to Supabase';
+  renderRevenueGoal(dashboardGoalRevenue);
+}
+
+async function loadDashboardOperationalSummary() {
+  const result = await getDashboardClient().rpc('get_dashboard_operational_summary');
+  if (result.error) throw result.error;
+  dashboardOperationalData = result.data || {};
+  renderOperationalSummary();
+}
+
+function renderOperationalSummary() {
+  const data = dashboardOperationalData || {};
+  const counts = data.status_counts || {};
+  const total = Number(counts.queued || 0) + Number(counts.preparing || 0) + Number(counts.ready || 0);
+  const kpi = document.getElementById('kpi-pending');
+  if (kpi) kpi.textContent = String(total);
+  const panel = document.getElementById('pending-actions');
+  if (panel) {
+    panel.replaceChildren();
+    [['Queued',counts.queued || 0],['Preparing',counts.preparing || 0],['Ready for pickup',counts.ready || 0]].forEach(([label,count]) => {
+      const row = document.createElement('div');
+      row.className = 'pending-action-row';
+      const name = document.createElement('span'); name.textContent = label;
+      const value = document.createElement('strong'); value.textContent = String(count);
+      row.append(name,value); panel.appendChild(row);
+    });
+    const link = document.createElement('a');
+    link.className = 'btn btn-ghost btn-sm'; link.href = 'admin-orders.html'; link.textContent = 'Open order management';
+    panel.appendChild(link);
+  }
+  const oldest = document.getElementById('oldest-open-order');
+  if (oldest) {
+    const mins = asFiniteNumber(data.oldest_wait_minutes);
+    oldest.textContent = mins === null ? 'Oldest waiting: —' : 'Oldest waiting: ' + Math.max(0,Math.floor(mins)) + 'm';
+  }
+  const soldOut = Number(data.sold_out_count || 0);
+  const pill = document.getElementById('sold-out-alert');
+  const label = document.getElementById('sold-out-alert-count');
+  if (pill && label) {
+    pill.hidden = soldOut <= 0;
+    label.textContent = soldOut + ' Item' + (soldOut === 1 ? '' : 's') + ' Sold Out';
+  }
+}
+
+async function loadDashboardHourlyRevenue() {
+  if (!dashboardCanViewFinance) return;
+  const range = getDashboardRange();
+  const result = await getDashboardClient().rpc('get_dashboard_hourly_revenue', {
+    p_start_date: kuchingDateToUtcIso(range.start),
+    p_end_date: kuchingDateToUtcIso(range.end)
+  });
+  if (result.error) throw result.error;
+  dashboardHourlyRevenue = Array.isArray(result.data) ? result.data : [];
+}
+
 function renderDashboard() {
+  if (!dashboardCanViewFinance || !dashboardReport) return;
   const summary = dashboardReport.summary;
-  const comparison = dashboardReport.comparison[0];
-
+  const comparison = dashboardReport.comparison && dashboardReport.comparison[0];
   updateKpiLabels();
-  document.getElementById('kpi-revenue').textContent =
-    formatDashboardMoney(summary.total_revenue);
-  document.getElementById('kpi-orders').textContent =
-    String(summary.total_orders);
-  document.getElementById('kpi-customers').textContent =
-    dashboardReport.customer_count === null
-      ? '—'
-      : String(dashboardReport.customer_count);
-  document.getElementById('kpi-aov').textContent =
-    formatDashboardMoney(summary.average_order_value);
-  document.getElementById('kpi-pending').textContent = '—';
-
+  document.getElementById('kpi-revenue').textContent = formatDashboardMoney(summary.total_revenue);
+  const completedOrders = Number(summary.completed_orders || 0);
+  document.getElementById('kpi-orders').textContent = String(Number(summary.total_orders || 0));
+  document.getElementById('kpi-customers').textContent = dashboardReport.customer_count === null ? '—' : String(dashboardReport.customer_count);
+  document.getElementById('kpi-aov').textContent = formatDashboardMoney(completedOrders > 0 ? Number(summary.total_revenue || 0) / completedOrders : 0);
   renderComparison(comparison);
   renderRevenueGoal(dashboardGoalRevenue);
   initRevenueChart(selectedRevenueMode);
@@ -381,15 +398,14 @@ function renderComparison(comparison) {
   }
 
   if (ordersChange) {
-    ordersChange.textContent = 'All statuses included';
+    ordersChange.textContent = 'Completed / paid orders only';
   }
 }
 
 function renderRevenueGoal(currentRevenue) {
   const input = document.getElementById('goal-input');
   const goal = Math.max(
-    Number.parseFloat(input?.value || DEFAULT_REVENUE_GOAL)
-      || DEFAULT_REVENUE_GOAL,
+    dashboardSalesGoal || DEFAULT_REVENUE_GOAL,
     100
   );
   const current = asFiniteNumber(currentRevenue);
@@ -425,11 +441,7 @@ function renderRevenueGoal(currentRevenue) {
     : `${percentage.toFixed(1)}% of today’s goal reached.`;
 }
 
-function updateGoal() {
-  if (dashboardReport) {
-    renderRevenueGoal(dashboardGoalRevenue);
-  }
-}
+function updateGoal(value) { saveDashboardGoal(value).catch(error => console.error('[Admin Dashboard] Goal save failed:', error)); }
 
 function createChart(existingChart, canvas, config) {
   if (existingChart) {
@@ -459,12 +471,12 @@ function initRevenueChart(mode = 'daily') {
 
   const points = selectedRevenueMode === 'daily'
     ? dashboardReport.trend
-    : dashboardReport.hourly_revenue;
+    : dashboardHourlyRevenue;
   const subtitle = document.getElementById('revenue-chart-subtitle');
 
   if (subtitle) {
     subtitle.textContent = selectedRevenueMode === 'hourly'
-      ? 'Revenue by Hour of Day (Asia/Kuching)'
+      ? 'Revenue by Hour of Day · ' + getReportingPeriodLabel() + ' (Asia/Kuching)'
       : 'Total earnings over time';
   }
 
@@ -488,7 +500,7 @@ function initRevenueChart(mode = 'daily') {
   dashboardRevenueChart = createChart(dashboardRevenueChart, canvas, {
     type: 'line',
     data: {
-      labels: points.map(point => point.label),
+      labels: points.map(point => point.label || (String(point.hour).padStart(2,'0') + ':00')),
       datasets: [{
         label: 'Revenue (RM)',
         data: points.map(point => Number(point.revenue || 0)),
@@ -529,12 +541,15 @@ function initRevenueChart(mode = 'daily') {
   });
 }
 
-function switchRevChart(mode) {
-  document.getElementById('btn-daily')
-    .classList.toggle('active', mode === 'daily');
-  document.getElementById('btn-hourly')
-    .classList.toggle('active', mode === 'hourly');
-  initRevenueChart(mode);
+async function switchRevChart(mode) {
+  document.getElementById('btn-daily').classList.toggle('active', mode === 'daily');
+  document.getElementById('btn-hourly').classList.toggle('active', mode === 'hourly');
+  if (mode === 'hourly') {
+    try { await loadDashboardHourlyRevenue(); initRevenueChart('hourly'); }
+    catch (error) { console.error('[Admin Dashboard] Hourly aggregation failed:', error); dashboardHourlyRevenue = []; initRevenueChart('hourly'); }
+    return;
+  }
+  initRevenueChart('daily');
 }
 
 function initPopularChart() {
@@ -662,12 +677,15 @@ function renderRecentOrders() {
 
 function scheduleDashboardRefresh() {
   clearTimeout(dashboardRefreshTimer);
-  dashboardRefreshTimer = setTimeout(() => {
-    if (dashboardRequest) {
-      dashboardRefreshPending = true;
-      return;
-    }
-    loadDashboardReport().catch(() => {});
+  dashboardRefreshTimer = setTimeout(async () => {
+    try {
+      await loadDashboardOperationalSummary();
+      if (dashboardCanViewFinance) {
+        await loadDailyGoalRevenue();
+        await loadDashboardReport();
+        if (selectedRevenueMode === 'hourly') { await loadDashboardHourlyRevenue(); initRevenueChart('hourly'); }
+      }
+    } catch (error) { console.warn('[Admin Dashboard] Realtime refresh failed:', error.message); }
   }, 400);
 }
 
@@ -781,6 +799,7 @@ function createDashboardRealtimeChannel(client, table) {
         );
       });
       clearTimeout(dashboardResubscribeTimer);
+  clearInterval(dashboardAgeRefreshTimer);
       dashboardResubscribeTimer = setTimeout(() => {
         subscribeToDashboardChanges().catch(resubscribeError => {
           console.error(
@@ -805,7 +824,7 @@ async function subscribeToDashboardChanges() {
     return;
   }
 
-  const tables = ['orders', 'order_items'];
+  const tables = ['orders', 'order_items', 'menu'];
   for (const table of tables) {
     const existingChannel = dashboardRealtimeChannels.get(table);
     if (isHealthyRealtimeChannel(existingChannel)) {
@@ -846,16 +865,22 @@ async function initializeDashboard() {
         await window.supabaseAuthReady;
       }
 
-      const user = await requireAdminAccess();
-      if (!user) return;
-      dashboardAuthorizedUserId = user.id;
+      const employee = await requireDashboardAccess();
+      if (!employee) return;
+      dashboardAuthorizedUserId = window.currentUser?.id || employee.auth_id || null;
 
       Chart.defaults.color = '#7A9E8A';
       Chart.defaults.borderColor = 'rgba(27,67,50,0.07)';
       Chart.defaults.font.family = "'Inter', sans-serif";
 
-      await loadDashboardReport();
+      await loadDashboardOperationalSummary();
+      if (dashboardCanViewFinance) {
+        await loadDashboardGoal();
+        await loadDailyGoalRevenue();
+        await loadDashboardReport();
+      }
       await subscribeToDashboardChanges();
+      dashboardAgeRefreshTimer = setInterval(() => loadDashboardOperationalSummary().catch(error => console.warn('[Admin Dashboard] Queue refresh failed:', error.message)), 60000);
     } catch (error) {
       console.error('[Admin Dashboard]', error);
       setDashboardStatus(
@@ -872,22 +897,33 @@ async function initializeDashboard() {
 document.addEventListener('DOMContentLoaded', initializeDashboard);
 
 document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('dashboard-retry')?.addEventListener(
-    'click',
-    () => loadDashboardReport().catch(() => {})
-  );
-  document.getElementById('dashboard-refresh')?.addEventListener(
-    'click',
-    () => loadDashboardReport().catch(() => {})
-  );
-  document.getElementById('dashboard-period')?.addEventListener(
-    'change',
-    event => {
-      selectedReportingPeriod = event.target.value;
-      updateKpiLabels();
-      loadDashboardReport().catch(() => {});
+  const refreshAll = async () => {
+    try {
+      await loadDashboardOperationalSummary();
+      if (dashboardCanViewFinance) {
+        await loadDashboardGoal(); await loadDailyGoalRevenue(); await loadDashboardReport();
+        if (selectedRevenueMode === 'hourly') { await loadDashboardHourlyRevenue(); initRevenueChart('hourly'); }
+      }
+    } catch (error) { console.error('[Admin Dashboard] Refresh failed:', error); }
+  };
+  document.getElementById('dashboard-retry')?.addEventListener('click', refreshAll);
+  document.getElementById('dashboard-refresh')?.addEventListener('click', refreshAll);
+  document.getElementById('dashboard-period')?.addEventListener('click', event => {
+    const button = event.target.closest('[data-period]');
+    if (!button) return;
+    const nextPeriod = button.dataset.period;
+    if (!['daily','weekly','monthly'].includes(nextPeriod) || nextPeriod === selectedReportingPeriod) return;
+    selectedReportingPeriod = nextPeriod;
+    document.querySelectorAll('#dashboard-period [data-period]').forEach(option => {
+      const active = option.dataset.period === selectedReportingPeriod;
+      option.classList.toggle('active', active);
+      option.setAttribute('aria-pressed', String(active));
+    });
+    updateKpiLabels();
+    if (dashboardCanViewFinance) {
+      loadDashboardReport().then(() => selectedRevenueMode === 'hourly' ? loadDashboardHourlyRevenue().then(() => initRevenueChart('hourly')) : null).catch(() => {});
     }
-  );
+  });
 });
 
 window.addEventListener('pagehide', () => {

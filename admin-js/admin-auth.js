@@ -28,7 +28,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     try {
-      // Sign in first
       const { data, error } = await supabase.auth.signInWithPassword({ email, password: pw });
       if (error) throw error;
       if (!data.user) {
@@ -36,7 +35,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
       }
 
-      // Use Supabase authentication email for admin check (ignore employees table)
       const userEmail = String(data.user.email || '').toLowerCase();
       const adminEmail = (typeof ADMIN_EMAIL !== 'undefined') ? String(ADMIN_EMAIL).toLowerCase() : 'admin@gmail.com';
 
@@ -46,7 +44,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
       }
 
-      // Redirect to admin dashboard on success
       window.location.href = 'admin-dashboard.html';
       return;
     } catch (err) {

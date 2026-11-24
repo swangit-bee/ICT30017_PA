@@ -1,7 +1,7 @@
 // M Coffee Admin - Supabase-backed reports
 
 const REPORT_TIMEZONE = 'Asia/Kuching';
-let currentPeriod = 'daily';
+let currentPeriod = 'monthly';
 let reportData = null;
 let reportRequestId = 0;
 let rptChart;
@@ -16,56 +16,7 @@ function getReportsSupabaseClient() {
   return null;
 }
 
-async function requireReportsAdminAccess() {
-  const sessionResult = await supabase.auth.getSession();
-  const session = sessionResult?.data?.session;
-
-  if (!session?.user) {
-    window.location.href = 'login.html';
-    return null;
-  }
-
-  const sessionEmail = String(session.user.email || '').toLowerCase();
-  if (typeof ADMIN_EMAIL !== 'undefined' && sessionEmail === String(ADMIN_EMAIL).toLowerCase()) {
-    window.currentUser = session.user;
-    window.currentUser.role = 'admin';
-    return session.user;
-  }
-
-  if (String(window.currentUser?.role || '').toLowerCase() === 'admin') {
-    return session.user;
-  }
-
-  const { data: employee, error } = await supabase
-    .from('employees')
-    .select('role, status')
-    .eq('id', session.user.id)
-    .maybeSingle();
-
-  if ((!employee || error) && session.user.email) {
-    const { data: employeeByEmail, error: employeeByEmailError } = await supabase
-      .from('employees')
-      .select('role, status')
-      .eq('email', session.user.email)
-      .maybeSingle();
-
-    if (!employeeByEmailError && employeeByEmail?.role === 'admin') {
-      window.currentUser = session.user;
-      window.currentUser.role = employeeByEmail.role;
-      return session.user;
-    }
-  }
-
-  if (error || !employee || employee.role !== 'admin') {
-    await supabase.auth.signOut();
-    window.location.href = 'login.html';
-    return null;
-  }
-
-  window.currentUser = session.user;
-  window.currentUser.role = employee.role;
-  return session.user;
-}
+async function requireReportsAdminAccess() { return requireActiveAdmin(); }
 
 function getStatusLabel(status) {
   return String(status || '')
@@ -162,7 +113,7 @@ function getReportRange() {
   return getPeriodDates(currentPeriod);
 }
 
-function getRpcParams(range, page = 1, pageSize = 25) {
+function getRpcParams(range, page = 1, pageSize = 5) {
   return {
     p_start_date: kuchingDateToUtcIso(range.start),
     p_end_date: kuchingDateToUtcIso(range.end),
@@ -222,7 +173,7 @@ function renderReports(range) {
   renderRevenueChart(reportData.trend || []);
   renderPeakBars(reportData.peak_hours || []);
   renderMonthlyComparison(reportData.comparison || []);
-  renderSalesByItem(reportData.top_items || []);
+  renderSalesByItem((reportData.top_items || []).slice(0, 10));
   renderOrderHistory(reportData.orders || []);
   renderPagination();
 }
@@ -236,7 +187,7 @@ function renderRevenueChart(trend) {
   if (rptChart) rptChart.destroy();
   rptChart = new Chart(context, {
     type: 'line',
-    data: { labels: trend.map(point => point.label), datasets: [{ label: 'Completed order value (RM)', data: trend.map(point => Number(point.revenue || 0)), fill: true, backgroundColor: gradient, borderColor: '#2D6A4F', borderWidth: 2.5, pointBackgroundColor: '#2D6A4F', pointRadius: 4, tension: 0.4 }] },
+    data: { labels: trend.map(point => point.label), datasets: [{ label: 'Paid & completed order value (RM)', data: trend.map(point => Number(point.revenue || 0)), fill: true, backgroundColor: gradient, borderColor: '#2D6A4F', borderWidth: 2.5, pointBackgroundColor: '#2D6A4F', pointRadius: 4, tension: 0.4 }] },
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => ` RM ${Number(context.parsed.y || 0).toFixed(2)}` } } }, scales: { y: { ticks: { callback: value => `RM ${value}` } } } }
   });
 }
@@ -282,6 +233,7 @@ function renderMonthlyComparison(comparison) {
 
 function renderSalesByItem(items) {
   const tbody = document.getElementById('sales-by-item-tbody');
+  items = (items || []).slice(0, 10);
   if (!items.length) { tbody.innerHTML = getEmptyMessage(5); return; }
   const totalRevenue = items.reduce((sum, item) => sum + Number(item.revenue || 0), 0);
   tbody.innerHTML = items.map((item, index) => {
@@ -297,11 +249,16 @@ function statusBadge(status) {
 }
 
 function renderOrderHistory(orders) {
-  document.getElementById('order-history-count').textContent = `${reportData.orders_total_count || 0} records`;
+  const totalRecords = Number(reportData.orders_total_count || 0);
+  const page = Number(reportData.orders_page || 1);
+  const pageSize = 5;
+  const firstRecord = totalRecords ? ((page - 1) * pageSize) + 1 : 0;
+  const lastRecord = Math.min(page * pageSize, totalRecords);
+  document.getElementById('order-history-count').textContent = totalRecords ? `${firstRecord}–${lastRecord} of ${totalRecords} orders` : '0 orders';
   document.getElementById('order-history-tbody').innerHTML = orders.length ? orders.map(order => {
     const items = (order.items || []).map(item => `${escapeReportHtml(item.name)} ×${Number(item.quantity || 0)}`).join(', ');
-    return `<tr><td>${escapeReportHtml(order.order_number || `#${order.id}`)}</td><td>${escapeReportHtml(order.customer_name)}</td><td>${escapeReportHtml(order.customer_phone)}</td><td>${items || '—'}</td><td>${order.pickup_mode === 'schedule' ? 'Scheduled' : 'ASAP'}</td><td>${formatRM(order.total)}</td><td>${formatDateTime(order.created_at)}</td><td>${statusBadge(order.status)}</td></tr>`;
-  }).join('') : getEmptyMessage(8);
+    return `<tr><td>${escapeReportHtml(order.order_number || `#${order.id}`)}</td><td>${escapeReportHtml(order.customer_name)}</td><td>${escapeReportHtml(order.customer_phone)}</td><td>${items || '—'}</td><td>${order.pickup_mode === 'schedule' ? 'Scheduled' : 'ASAP'}</td><td>${formatRM(order.total)}</td><td>${formatDateTime(order.created_at)}</td><td>${statusBadge(order.status)}</td><td>${escapeReportHtml(getStatusLabel(order.payment_status || 'unknown'))}</td><td>${escapeReportHtml(order.toyyibpay_bill_code || '—')}</td><td>${escapeReportHtml(order.payment_reference || '—')}</td></tr>`;
+  }).join('') : getEmptyMessage(11);
 }
 
 function renderPagination() {
@@ -385,6 +342,10 @@ function getExportFilterDescription() {
   return filters.length ? filters.join(' | ') : 'No order-detail search filters';
 }
 
+function getReportExportTimestamp() {
+  return new Intl.DateTimeFormat('en-MY', { timeZone: REPORT_TIMEZONE, dateStyle: 'medium', timeStyle: 'medium' }).format(new Date()) + ' (' + REPORT_TIMEZONE + ')';
+}
+
 function getReportOrderRows(orders) {
   return orders.map(order => [
     order.order_number || `#${order.id}`,
@@ -394,7 +355,10 @@ function getReportOrderRows(orders) {
     order.pickup_mode === 'schedule' ? 'Scheduled' : 'ASAP',
     Number(order.total || 0),
     formatDateTime(order.created_at),
-    getStatusLabel(order.status)
+    getStatusLabel(order.status),
+    getStatusLabel(order.payment_status || 'unknown'),
+    order.toyyibpay_bill_code || '',
+    order.payment_reference || ''
   ]);
 }
 
@@ -403,16 +367,18 @@ function getReportSummaryRows() {
   const range = getReportRange();
   return [
     ['Report period', document.getElementById('report-period-label').textContent],
+    ['Export generated', getReportExportTimestamp()],
+    ['Timezone', REPORT_TIMEZONE],
     ['Comparison period', range.error ? 'Unavailable' : `${range.previousStart} to ${addDays(range.previousEnd, -1)} (${REPORT_TIMEZONE})`],
-    ['Completed Order Value (not confirmed collected revenue)', Number(summary.total_revenue || 0)],
+    ['Paid & Completed Order Value (RM)', Number(summary.total_revenue || 0)],
     ['All Orders in Period', Number(summary.total_orders || 0)],
-    ['Completed Orders', Number(summary.completed_orders || 0)],
+    ['Paid & Completed Orders', Number(summary.completed_orders || 0)],
     ['Cancelled Orders', Number(summary.cancelled_orders || 0)],
     ['Average Completed Order Value', Number(summary.average_order_value || 0)],
     ['Top Item by Quantity', summary.top_item || '—'],
     [],
     ['Definitions'],
-    ['Completed Order Value', reportData.recognised_sales_definition || 'Completed orders.total only; payment collection and refunds are not tracked.'],
+    ['Revenue definition', reportData.recognised_sales_definition || 'Only status=completed and payment_status=paid orders are included; subtotal before tax.'],
     ['Order-detail filters', getExportFilterDescription()],
     ['Filter scope', 'Order-detail status and search filters apply only to the Order Details sheet/table. Aggregate metrics use the selected report period.']
   ];
@@ -437,7 +403,7 @@ async function exportExcel() {
     appendWorksheet(workbook, 'Product Performance', [
       ['Item', 'Quantity Sold', 'Completed Order Value (RM)', 'Share of Product Value'],
       ...(() => {
-        const products = reportData.top_items || [];
+        const products = (reportData.top_items || []).slice(0, 10);
         const totalProductValue = products.reduce((sum, product) => sum + Number(product.revenue || 0), 0);
         return products.map(item => [
           item.name,
@@ -448,10 +414,10 @@ async function exportExcel() {
       })()
     ]);
     appendWorksheet(workbook, 'Order Details', [
-      ['Order ID', 'Customer', 'Phone', 'Items', 'Type', 'Total (RM)', 'Date', 'Status'],
+      ['Order ID', 'Customer', 'Phone', 'Items', 'Type', 'Total (RM)', 'Date', 'Order Status', 'Payment Status', 'ToyyibPay Bill Code', 'Payment Reference'],
       ...getReportOrderRows(orders)
     ]);
-    window.XLSX.writeFile(workbook, `mcoffee_report_${currentPeriod}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    window.XLSX.writeFile(workbook, `mcoffee_report_${currentPeriod}_${getKuchingDateParts().year}-${getKuchingDateParts().month}-${getKuchingDateParts().day}.xlsx`);
     showToast('Excel report downloaded!', 'success');
   } catch (error) { showToast(`Unable to export Excel: ${error.message}`, 'error'); }
 }
@@ -467,15 +433,16 @@ async function exportPDF() {
     doc.text('M Coffee — Sales Report', 14, 12);
     doc.setFontSize(9);
     doc.text(`Period: ${document.getElementById('report-period-label').textContent}`, 14, 20);
-    doc.text(`Completed Order Value (not confirmed collected revenue): RM ${Number(summary.total_revenue || 0).toFixed(2)}`, 14, 28);
-    doc.text(`All orders: ${Number(summary.total_orders || 0)} | Completed: ${Number(summary.completed_orders || 0)} | Cancelled: ${Number(summary.cancelled_orders || 0)} | Avg completed value: RM ${Number(summary.average_order_value || 0).toFixed(2)}`, 14, 34);
+    doc.text(`Generated: ${getReportExportTimestamp()}`, 14, 25);
+    doc.text(`Paid & completed order value: RM ${Number(summary.total_revenue || 0).toFixed(2)}`, 14, 31);
+    doc.text(`All orders: ${Number(summary.total_orders || 0)} | Paid & completed: ${Number(summary.completed_orders || 0)} | Cancelled: ${Number(summary.cancelled_orders || 0)} | Avg: RM ${Number(summary.average_order_value || 0).toFixed(2)}`, 14, 36);
     doc.setFontSize(8);
-    doc.text(`Order-detail filters: ${getExportFilterDescription()}. Payment collection and refunds are not tracked.`, 14, 40);
+    doc.text(`Order-detail filters: ${getExportFilterDescription()}. Revenue includes paid + completed orders only.`, 14, 42);
     if (typeof doc.autoTable !== 'function') throw new Error('PDF table library is unavailable');
-    doc.autoTable({ startY: 46, head: [['Status', 'Order Count']], body: (reportData.status_breakdown || []).map(item => [getStatusLabel(item.status), Number(item.count || 0)]), styles: { fontSize: 8 }, theme: 'grid' });
-    doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Item', 'Qty', 'Completed Order Value']], body: (reportData.top_items || []).map(item => [item.name, Number(item.quantity || 0), `RM ${Number(item.revenue || 0).toFixed(2)}`]), styles: { fontSize: 8 }, theme: 'grid' });
-    doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Order ID', 'Customer', 'Items', 'Type', 'Total', 'Date', 'Status']], body: getReportOrderRows(orders).map(row => [row[0], row[1], row[3], row[4], `RM ${Number(row[5] || 0).toFixed(2)}`, row[6], row[7]]), styles: { fontSize: 8 }, theme: 'grid' });
-    doc.save(`mcoffee_report_${currentPeriod}_${new Date().toISOString().slice(0, 10)}.pdf`);
+    doc.autoTable({ startY: 48, head: [['Status', 'Order Count']], body: (reportData.status_breakdown || []).map(item => [getStatusLabel(item.status), Number(item.count || 0)]), styles: { fontSize: 8 }, theme: 'grid' });
+    doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Item', 'Qty', 'Completed Order Value']], body: (reportData.top_items || []).slice(0, 10).map(item => [item.name, Number(item.quantity || 0), `RM ${Number(item.revenue || 0).toFixed(2)}`]), styles: { fontSize: 8 }, theme: 'grid' });
+    doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Order ID', 'Customer', 'Items', 'Type', 'Total', 'Date', 'Order Status', 'Payment Status', 'ToyyibPay Bill', 'Payment Ref']], body: getReportOrderRows(orders).map(row => [row[0], row[1], row[3], row[4], `RM ${Number(row[5] || 0).toFixed(2)}`, row[6], row[7], row[8], row[9], row[10]]), styles: { fontSize: 8 }, theme: 'grid' });
+    doc.save(`mcoffee_report_${currentPeriod}_${getKuchingDateParts().year}-${getKuchingDateParts().month}-${getKuchingDateParts().day}.pdf`);
     showToast('PDF report downloaded!', 'success');
   } catch (error) { showToast(`Unable to export PDF: ${error.message}`, 'error'); }
 }
@@ -497,10 +464,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       Chart.defaults.borderColor = 'rgba(27,67,50,0.07)';
       Chart.defaults.font.family = "'Inter', sans-serif";
     }
-    const initial = getPeriodDates('daily');
+    const initial = getPeriodDates('monthly');
     document.getElementById('report-start-date').value = initial.start;
     document.getElementById('report-end-date').value = addDays(initial.end, -1);
-    setPeriod('daily');
+    setPeriod('monthly');
     subscribeToReportChanges();
   } catch (error) {
     document.body.classList.remove('reports-auth-pending');

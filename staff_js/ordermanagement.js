@@ -99,7 +99,7 @@ function normalizeOrderRow(order, itemsByOrderId) {
   return {
     ...order,
     items,
-    queueTime: order.queue_time ?? 0,
+    queueTime: order.estimated_minutes ?? 0,
     scheduledTime: order.pickup_time,
     isScheduled: isScheduledOrder(order),
     time: formatOrderTime(order.created_at)
@@ -240,7 +240,7 @@ async function loadOrdersFromSupabase() {
   const [ordersResult, itemsResult] = await Promise.all([
     client
       .from('orders')
-      .select('id, order_number, customer_name, customer_email, customer_phone, subtotal, tax, total, pickup_mode, pickup_time, status, created_at, updated_at, queue_number')
+      .select('id, order_number, customer_name, customer_email, customer_phone, subtotal, tax, total, pickup_mode, pickup_time, status, created_at, updated_at, queue_number, estimated_minutes, estimated_ready_at')
       .order('created_at', { ascending: false }),
     client
       .from('order_items')
@@ -347,10 +347,13 @@ async function updateOrderStatus(orderId, newStatus, message) {
   if (!client) return false;
 
   try {
+    const currentOrder = [...orders, ...scheduledOrders].find(order => String(order.id) === String(orderId));
+    if (!currentOrder?.status) throw new Error('The current order status is unavailable. Refresh the order and try again.');
     const { error } = await client.rpc('set_order_status', {
       p_order_id: Number(orderId),
       p_status: newStatus,
-      p_note: message || null
+      p_note: message || null,
+      p_expected_current_status: currentOrder.status
     });
 
     if (error) throw error;
@@ -368,19 +371,16 @@ async function updateOrderStatus(orderId, newStatus, message) {
 async function updateQueueTime(orderId, newTime) {
   const client = getSupabaseClient();
   if (!client) return;
-
   try {
-    const { error } = await client
-      .from('orders')
-      .update({ queue_number: newTime, updated_at: new Date().toISOString() })
-      .eq('id', Number(orderId));
-
+    const { error } = await client.rpc('set_order_estimated_minutes', {
+      p_order_id: Number(orderId),
+      p_minutes: Number(newTime)
+    });
     if (error) throw error;
-
     await loadOrdersFromSupabase();
   } catch (error) {
-    console.error('[Staff Orders] Error updating queue time:', error);
-    showToast(`Error updating wait time: ${error.message}`);
+    console.error('[Staff Orders] Error updating estimated wait:', error);
+    showToast(`Error updating estimated wait: ${error.message}`);
   }
 }
 

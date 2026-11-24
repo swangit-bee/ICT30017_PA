@@ -166,8 +166,24 @@
 
         </button>
 
+        <button type="button" class="pickup-card" id="pickup-schedule" onclick="selectPickupOption('schedule')">
+          <i class="ph ph-calendar-clock"></i>
+          <div><h4>Schedule Pickup</h4><p>Choose an available 30-minute slot</p></div>
+        </button>
       </div>
-
+      <div id="scheduled-pickup-panel" hidden style="margin-top:14px">
+        <div class="form-group">
+          <label for="pickup-date">Pickup date</label>
+          <input class="form-control" type="date" id="pickup-date">
+          <small class="form-error" id="pickup-date-error"></small>
+        </div>
+        <div class="form-group">
+          <label for="pickup-time">Available pickup time</label>
+          <select class="form-control" id="pickup-time"><option value="">Choose a date first</option></select>
+          <small class="form-error" id="pickup-time-error"></small>
+        </div>
+        <p id="pickup-settings-note" class="form-help" aria-live="polite"></p>
+      </div>
     </section>
 
     <!-- PAYMENT -->
@@ -300,6 +316,7 @@
   </div>
 
 </div>
+  <small id="payment-error" class="form-error"></small>
 </section>
 
 </div>

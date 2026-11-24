@@ -1,27 +1,28 @@
 // ── M Coffee Admin — Sidebar Component ──
 
+let currentSidebarPage = 'dashboard';
+function applySidebarAccess(employee) {
+  if (employee) window.currentUser = { ...(window.currentUser || {}), role: String(employee.role || '').toLowerCase(), employeeId: employee.employee_id || employee.id || window.currentUser?.employeeId, name: employee.name || window.currentUser?.name, dashboardAccess: employee.dashboard_access === true };
+  createSidebar(currentSidebarPage);
+}
+
 function createSidebar(activePage) {
+  currentSidebarPage = activePage || currentSidebarPage;
   const sidebarContainer = document.getElementById('sidebar-container');
   if (!sidebarContainer) return;
 
-  const pendingOrders = Array.isArray(window.MOCK?.orders)
-    ? window.MOCK.orders.filter(o => String(o.status || '').toLowerCase() === 'pending').length
-    : 0;
-  // employees may be marked as 'invited' when awaiting password setup — count those for the badge
-  const pendingStaff = Array.isArray(window.MOCK?.staff)
-    ? window.MOCK.staff.filter(s => String(s.status || '').toLowerCase() === 'invited').length
-    : 0;
-
   const nav = [
     { id: 'dashboard', label: 'Dashboard',        icon: 'fa-chart-line',      href: 'admin-dashboard.html',  badge: null },
-    { id: 'orders',    label: 'Order Management',   icon: 'fa-clipboard-check', href: 'admin-orders.html',     badge: pendingOrders },
+    { id: 'orders',    label: 'Order Management',   icon: 'fa-clipboard-check', href: 'admin-orders.html',     badge: null },
     { id: 'menu',      label: 'Menu Management',  icon: 'fa-utensils',        href: 'admin-menu.html',       badge: null },
     { id: 'customers', label: 'Customers',         icon: 'fa-users',           href: 'admin-customers.html',  badge: null },
+    { id: 'staff',     label: 'Staff Management', icon: 'fa-id-badge',        href: 'admin-staff.html',      badge: null },
     { id: 'reports',   label: 'Reports',           icon: 'fa-chart-bar',       href: 'admin-reports.html',    badge: null },
-    { id: 'staff',     label: 'Staff Management', icon: 'fa-id-badge',        href: 'admin-staff.html',      badge: pendingStaff },
+    { id: 'profit-loss', label: 'Profit & Loss',   icon: 'fa-file-invoice-dollar', href: 'admin-profit-loss.html', badge: null },
     { id: 'settings',  label: 'Settings',          icon: 'fa-gear',            href: 'admin-settings.html',   badge: null },
   ];
 
+  const role = String(window.currentUser?.role || '').toLowerCase();
   const navHTML = nav.map(item => `
     <a href="${item.href}" class="nav-item ${activePage === item.id ? 'active' : ''}" id="nav-${item.id}">
       <span class="nav-icon"><i class="fas ${item.icon}"></i></span>
@@ -49,8 +50,8 @@ function createSidebar(activePage) {
         <div class="sidebar-user">
           <div class="sidebar-user-avatar">AD</div>
           <div class="sidebar-user-info">
-            <div class="sidebar-user-name">Admin</div>
-            <div class="sidebar-user-role">Super Administrator</div>
+            <div class="sidebar-user-name">${window.currentUser?.name || 'Team Member'}</div>
+            <div class="sidebar-user-role">${role === 'owner' ? 'Owner' : role === 'admin' ? 'Administrator' : role === 'staff' ? 'Authorized Staff' : 'Portal User'}</div>
           </div>
         </div>
         <button class="logout-btn" onclick="handleLogout()">

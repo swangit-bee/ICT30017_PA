@@ -13,6 +13,124 @@ cart = Array.isArray(cart)
 localStorage.setItem('cart', JSON.stringify(cart));
 
 let supabaseClient = null;
+
+let checkoutSettings={orders:{enableASAP:true,enableScheduled:true,minLead:60,maxAdvance:7,maxPerSlot:10},hours:[],storefront:{status:'open',pauseMessage:''}};
+let pickupSlotsLoading=false;
+const KUCHING_ZONE='Asia/Kuching';
+function kuchingToday(){
+ return new Intl.DateTimeFormat('en-CA',{timeZone:KUCHING_ZONE,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+}
+function kuchingDatePlusDays(days){
+ const [year,month,day]=kuchingToday().split('-').map(Number);
+ const date=new Date(Date.UTC(year,month-1,day+Number(days||0)));
+ return date.toISOString().slice(0,10);
+}
+function getKuchingDayName(dateString){
+ const [year,month,day]=dateString.split('-').map(Number);
+ return new Intl.DateTimeFormat('en-US',{timeZone:'UTC',weekday:'long'}).format(new Date(Date.UTC(year,month-1,day,12)));
+}
+function getHoursForDate(dateString){
+ const day=getKuchingDayName(dateString);
+ return (checkoutSettings.hours||[]).find(row=>String(row.day||'').toLowerCase()===day.toLowerCase()&&row.open===true)||null;
+}
+function isKuchingStoreOpenNow(){
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone:KUCHING_ZONE,weekday:'long',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+ const value=Object.fromEntries(parts.map(part=>[part.type,part.value]));
+ const row=(checkoutSettings.hours||[]).find(item=>String(item.day||'').toLowerCase()===String(value.weekday||'').toLowerCase()&&item.open===true);
+ if(!row||!row.from||!row.to)return false;
+ const nowMinutes=Number(value.hour)*60+Number(value.minute);
+ const openMinutes=Number(row.from.slice(0,2))*60+Number(row.from.slice(3,5));
+ const closeMinutes=Number(row.to.slice(0,2))*60+Number(row.to.slice(3,5));
+ return nowMinutes>=openMinutes&&nowMinutes<closeMinutes;
+}
+function selectPickupOption(mode){
+ const asap=document.getElementById('pickup-asap'),scheduled=document.getElementById('pickup-schedule');
+ const panel=document.getElementById('scheduled-pickup-panel');
+ if(mode==='asap'&&(!checkoutSettings.orders.enableASAP||!isKuchingStoreOpenNow()))return;
+ if(mode==='schedule'&&!checkoutSettings.orders.enableScheduled)return;
+ asap?.classList.toggle('active',mode==='asap');
+ scheduled?.classList.toggle('active',mode==='schedule');
+ if(panel)panel.hidden=mode!=='schedule';
+ if(mode==='schedule')loadAvailablePickupSlots().catch(error=>showPickupSettingsMessage(error.message,true));
+}
+function showPickupSettingsMessage(message,isError=false){
+ const el=document.getElementById('pickup-settings-note');if(!el)return;
+ el.textContent=message;el.style.color=isError?'#b42318':'';
+}
+function applyCheckoutAvailability(){
+ const asap=document.getElementById('pickup-asap'),scheduled=document.getElementById('pickup-schedule');
+ const paused=checkoutSettings.storefront?.status==='paused';
+ const asapAvailable=Boolean(checkoutSettings.orders.enableASAP)&&isKuchingStoreOpenNow()&&!paused;
+ const scheduledAvailable=Boolean(checkoutSettings.orders.enableScheduled)&&!paused;
+ if(asap)asap.hidden=!asapAvailable;
+ if(scheduled)scheduled.hidden=!scheduledAvailable;
+ if(paused){
+  showPickupSettingsMessage(checkoutSettings.storefront.pauseMessage||'Online ordering is temporarily paused. Please check back soon.',true);
+  asap?.classList.remove('active');scheduled?.classList.remove('active');
+  const panel=document.getElementById('scheduled-pickup-panel');if(panel)panel.hidden=true;
+  return;
+ }
+ if(!checkoutSettings.orders.enableASAP&&!checkoutSettings.orders.enableScheduled){
+  showPickupSettingsMessage('Online ordering is currently unavailable. Please contact the cafe.',true);
+  return;
+ }
+ if(!asapAvailable&&scheduledAvailable){
+  selectPickupOption('schedule');
+ }else if(asapAvailable){
+  selectPickupOption('asap');
+ }else if(scheduledAvailable){
+  selectPickupOption('schedule');
+  showPickupSettingsMessage('The cafe is currently outside ASAP pickup hours. Choose an available scheduled pickup slot.');
+ }else{
+  showPickupSettingsMessage('M Coffee is currently closed. Please return during operating hours.');
+ }
+}
+async function loadAvailablePickupSlots(){
+ const client=initializeSupabaseClient();
+ const dateInput=document.getElementById('pickup-date'),timeSelect=document.getElementById('pickup-time');
+ if(!client||!dateInput||!timeSelect)return;
+ const date=dateInput.value;
+ if(!date){timeSelect.innerHTML='<option value="">Choose a date first</option>';return;}
+ const dayHours=getHoursForDate(date);
+ if(!dayHours){
+  dateInput.setCustomValidity('M Coffee is closed on '+getKuchingDayName(date)+'. Choose an open day.');
+  dateInput.reportValidity();
+  dateInput.value='';
+  dateInput.setCustomValidity('');
+  timeSelect.innerHTML='<option value="">Choose an open day</option>';
+  showPickupSettingsMessage('M Coffee is closed on '+getKuchingDayName(date)+'. Choose another date.',true);
+  return;
+ }
+ dateInput.setCustomValidity('');
+ if(date<kuchingToday()||date>kuchingDatePlusDays(checkoutSettings.orders.maxAdvance)){
+  timeSelect.innerHTML='<option value="">Date outside booking window</option>';
+  showPickupSettingsMessage('Choose a date within the allowed advance booking window.',true);
+  return;
+ }
+ pickupSlotsLoading=true;timeSelect.disabled=true;timeSelect.innerHTML='<option value="">Loading available slots…</option>';
+ try{
+  const {data,error}=await client.rpc('get_public_pickup_slots',{p_date:date});
+  if(error)throw error;
+  const slots=Array.isArray(data)?data:[];
+  timeSelect.innerHTML=slots.length?'<option value="">Choose an available time…</option>'+slots.map(slot=>'<option value="'+String(slot.time).replace(/[^0-9:]/g,'')+'">'+String(slot.time)+' ('+(Number(slot.remaining)||0)+' left)</option>').join(''):'<option value="">No available slots on this date</option>';
+  showPickupSettingsMessage(slots.length?'Available slots follow Asia/Kuching hours, a minimum lead time of '+checkoutSettings.orders.minLead+' minutes, and a '+checkoutSettings.orders.maxAdvance+'-day booking window.':'No available pickup slots. Choose another date.');
+ }catch(error){timeSelect.innerHTML='<option value="">Unable to load slots</option>';throw error;}
+ finally{pickupSlotsLoading=false;timeSelect.disabled=false;}
+}
+async function initializeCheckoutSettings(){
+ const client=initializeSupabaseClient();if(!client)return;
+ const {data,error}=await client.rpc('get_public_order_settings');
+ if(error){console.warn('[Checkout] Unable to load order settings; server will validate at checkout.',error);return;}
+ checkoutSettings={...checkoutSettings,...(data||{}),orders:{...checkoutSettings.orders,...(data?.orders||{})},storefront:{...checkoutSettings.storefront,...(data?.storefront||{})}};
+ const date=document.getElementById('pickup-date');
+ if(date){
+  date.min=kuchingToday();
+  date.max=kuchingDatePlusDays(checkoutSettings.orders.maxAdvance);
+  date.addEventListener('change',()=>loadAvailablePickupSlots().catch(error=>showPickupSettingsMessage(error.message,true)));
+ }
+ applyCheckoutAvailability();
+}
+
 /* =========================================================
    EMAILJS
 ========================================================= */
@@ -390,35 +508,20 @@ const itemTotal =
    REMOVE ADDON
 ========================================================= */
 
-window.removeAddon = function(index, addonName) {
-
-  const addonPrices = {
-
-    'Choco chip': 2,
-    'Sauce / syrup': 2,
-    'Coffee shot': 2.5,
-    'Whipping Cream': 2.5
-  };
-
-  const item = cart[index];
-
-  item.addons =
-    item.addons.filter(
-      addon => addon !== addonName
-    );
-
-  const addonPrice =
-    addonPrices[addonName] || 0;
-
-  item.price =
-    Math.max(
-      0,
-      item.price - addonPrice
-    );
-
-  saveCart();
-
-  renderCart();
+window.removeAddon = async function(index, addonName) {
+  const item=cart[index];if(!item)return;
+  const client=initializeSupabaseClient();
+  try{
+    if(client&&Array.isArray(item.addonIds)&&item.addonIds.length){
+      const {data,error}=await client.from('menu').select('id,name').in('id',item.addonIds);
+      if(error)throw error;
+      const match=(data||[]).find(row=>String(row.name).trim().toLowerCase()===String(addonName).trim().toLowerCase());
+      if(match)item.addonIds=item.addonIds.filter(id=>id!==match.id);
+    }
+    item.addons=(item.addons||[]).filter(addon=>addon!==addonName);
+    if(client)await refreshCartPricing(client);
+    saveCart();renderCart();updateSummary();
+  }catch(error){console.error('[Cart] Unable to remove add-on:',error);alert('Unable to update this add-on. Please refresh your cart and try again.');}
 };
 
 /* =========================================================
@@ -704,6 +807,18 @@ function validateCheckout() {
     email.classList.add('valid');
   }
 
+  /* PICKUP */
+  const pickupMode = document.getElementById('pickup-schedule')?.classList.contains('active') ? 'schedule' : 'asap';
+  if (pickupMode === 'schedule') {
+    const pickupDate = document.getElementById('pickup-date')?.value;
+    const pickupTime = document.getElementById('pickup-time')?.value;
+    if (!pickupDate || !pickupTime) {
+      const input = document.getElementById(!pickupDate ? 'pickup-date' : 'pickup-time');
+      showError(input, !pickupDate ? 'pickup-date-error' : 'pickup-time-error', 'Choose an available scheduled pickup date and time.');
+      valid = false;
+    }
+  }
+
   /* PHONE */
 
   const phoneRegex =
@@ -726,6 +841,14 @@ function validateCheckout() {
     phone.classList.add('valid');
   }
 
+
+  const paymentMethod = document.getElementById('payment-fpx')?.classList.contains('active') ? 'fpx' : 'ewallet';
+  const paymentChoice = paymentMethod === 'fpx' ? document.getElementById('bank-select')?.value : document.getElementById('ewallet-select')?.value;
+  if (!paymentChoice) {
+    const selector = document.getElementById(paymentMethod === 'fpx' ? 'bank-select' : 'ewallet-select');
+    showError(selector, 'payment-error', paymentMethod === 'fpx' ? 'Choose your bank.' : 'Choose your e-wallet.');
+    valid = false;
+  }
 
   return valid;
 }
@@ -881,6 +1004,36 @@ async function sendReceiptEmail(order) {
 }
 
 
+async function refreshCartPricing(client){
+ const baseIds=cart.map(item=>item.menuItemId).filter(Boolean);
+ const addonIds=cart.flatMap(item=>Array.isArray(item.addonIds)?item.addonIds:[]);
+ if(baseIds.length!==cart.length)throw new Error('Some cart items are from an older menu version. Remove and add those items again before checkout.');
+ const ids=[...new Set([...baseIds,...addonIds])];
+ const {data,error}=await client.from('menu').select('id,name,category,price_hot,price_cold,price_blended,available,available_hot,available_cold,available_blended,is_archived').in('id',ids);
+ if(error)throw error;
+ const menuById=new Map((data||[]).map(row=>[row.id,row]));
+ let changed=false;
+ for(const item of cart){
+  const base=menuById.get(item.menuItemId);
+  if(!base||!base.available||base.is_archived)throw new Error(`${item.name} is no longer available. Remove it from your cart.`);
+  const temp=String(item.temperature||'').toLowerCase();
+  let basePrice=temp==='hot'?(base.available_hot?Number(base.price_hot):0):temp==='blended'?(base.available_blended?Number(base.price_blended):0):temp==='cold'?(base.available_cold?Number(base.price_cold):0):0;
+  if(!temp)basePrice=[[base.price_cold,base.available_cold],[base.price_hot,base.available_hot],[base.price_blended,base.available_blended]].find(pair=>pair[1]&&Number(pair[0])>0)?.[0]||0;
+  if(basePrice<=0)throw new Error(`${item.name} no longer has a valid price.`);
+  let addonsPrice=0;
+  for(const id of (item.addonIds||[])){
+   const addon=menuById.get(id);
+   if(!addon||!addon.available||addon.is_archived||addon.category!=='Add On')throw new Error('A selected add-on is no longer available. Review your cart.');
+   const addonPrice=String(addon.name).toLowerCase()==='fresh milk'?0:[addon.price_cold,addon.price_hot,addon.price_blended].map(Number).find(value=>value>0)||0;
+   addonsPrice+=addonPrice;
+  }
+  const current=Number((basePrice+addonsPrice).toFixed(2));
+  if(Math.abs(Number(item.price||0)-current)>0.001){item.price=current;changed=true;}
+ }
+ if(changed){saveCart();renderCart();updateSummary();}
+ return changed;
+}
+
 /* =========================================================
    CHECKOUT
 ========================================================= */
@@ -901,6 +1054,16 @@ window.confirmCheckout = function() {
       'Your cart is empty.'
     );
 
+    return;
+  }
+
+  if (checkoutSettings.storefront?.status === 'paused') {
+    alert(checkoutSettings.storefront.pauseMessage || 'Online ordering is temporarily paused. Please check back soon.');
+    return;
+  }
+
+  if (!checkoutSettings.orders.enableASAP && !checkoutSettings.orders.enableScheduled) {
+    alert('Online ordering is currently unavailable. Please contact the cafe.');
     return;
   }
 
@@ -961,7 +1124,7 @@ window.confirmCheckout = function() {
 
     pickupDateTime =
       new Date(
-        `${pickupDate}T${pickupTime}:00`
+        `${pickupDate}T${pickupTime}:00+08:00`
       ).toISOString();
   }
 
@@ -991,6 +1154,7 @@ window.confirmCheckout = function() {
 
   const itemsPayload =
     cart.map(item => ({
+      menu_item_id: item.menuItemId || null,
       name: item.name,
       price: Number(item.price || 0),
       quantity: Number(item.quantity || 1),
@@ -998,6 +1162,7 @@ window.confirmCheckout = function() {
         temperature: item.temperature || null,
         milk: item.milk || null,
         addons: item.addons || [],
+        addon_ids: item.addonIds || [],
         notes: item.notes || ''
       }
     }));
@@ -1013,6 +1178,12 @@ window.confirmCheckout = function() {
   (async () => {
 
     try {
+
+      const pricingChanged = await refreshCartPricing(client);
+      if (pricingChanged) {
+        alert('Menu prices or add-on prices have changed. Your cart has been updated. Please review the new total and place your order again.');
+        return;
+      }
 
       const { data, error } =
         await client.rpc(
@@ -1129,6 +1300,8 @@ document.addEventListener(
   () => {
 
     generateTimeOptions();
+
+    initializeCheckoutSettings().catch(error=>showPickupSettingsMessage(error.message,true));
 
     renderCart();
 

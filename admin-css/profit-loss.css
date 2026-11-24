@@ -1,0 +1,21 @@
+.finance-toolbar{display:grid;grid-template-columns:1fr 1fr auto;gap:14px;align-items:end;margin-bottom:16px}
+.finance-note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin-bottom:18px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface-2);color:var(--text-secondary);font-size:.8rem;line-height:1.5}
+.finance-note i{color:var(--green-accent);margin-top:2px}
+.finance-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.finance-coverage{margin-bottom:18px}
+.coverage-track{height:9px;background:var(--surface-3);border-radius:99px;overflow:hidden}
+.coverage-track span{display:block;width:0;height:100%;background:var(--green-accent);transition:width .25s}
+.finance-footnote{font-size:.72rem;color:var(--text-muted);margin-top:10px}
+.finance-section{margin-bottom:18px}
+.finance-section .table-wrapper{margin-top:8px}
+.finance-section .form-input{max-width:130px}
+.finance-message{padding:12px 14px;border-radius:var(--radius-md);margin-bottom:14px;font-size:.85rem}
+.finance-message.error{background:var(--danger-pale);color:var(--danger)}
+.finance-cost-input{width:110px;min-width:100px}
+.finance-row-actions{display:flex;gap:6px}
+.finance-delete{color:var(--danger);background:transparent;border:0;cursor:pointer;padding:6px}
+@media(max-width:1100px){.finance-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:768px){.finance-toolbar{grid-template-columns:1fr}.finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.finance-kpis{grid-template-columns:1fr}.finance-kpis .kpi-card{padding:14px}}
+
+.expense-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.expense-category-item{padding:12px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface-2)}.expense-category-item strong{display:block;font-size:1rem;margin-top:4px}.expense-category-item span{font-size:.75rem;color:var(--text-muted)}.finance-filter-label{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--text-secondary)}.finance-filter-label select{min-width:135px}@media(max-width:768px){.expense-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

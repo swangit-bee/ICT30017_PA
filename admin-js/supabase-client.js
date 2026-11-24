@@ -38,7 +38,7 @@ function readCachedStaffSession() {
   }
 }
 
-function cacheStaffSession(user, role) {
+function cacheStaffSession(user, role, employee = {}) {
   if (!user?.id) return;
 
   try {
@@ -46,7 +46,9 @@ function cacheStaffSession(user, role) {
       user: {
         id: user.id,
         email: user.email || '',
-        role: role || user.role || ''
+        role: role || user.role || '',
+        employeeId: employee.id || user.employeeId || null,
+        dashboardAccess: employee.dashboard_access === true
       }
     }));
   } catch (error) {
@@ -68,7 +70,9 @@ function hydrateCachedStaffSession() {
 
   window.currentUser = {
     ...cached.user,
-    role: cached.user.role || window.currentUser?.role || 'staff'
+    role: cached.user.role || window.currentUser?.role || 'staff',
+    employeeId: cached.user.employeeId || null,
+    dashboardAccess: cached.user.dashboardAccess === true
   };
   window.supabaseAuthenticated = true;
   return true;
@@ -130,50 +134,26 @@ supabaseClient.auth.getSession().then(({ data, error }) => {
  */
 async function fetchUserRole(userId) {
   try {
-    const currentEmail = String(window.currentUser?.email || '').toLowerCase();
-    console.log('[DEBUG] fetchUserRole: userId=', userId, ', email=', currentEmail);
-
-    const cached = readCachedStaffSession();
-    if (cached?.user?.id === userId && cached?.user?.role) {
-      window.currentUser.role = cached.user.role;
-      console.info(`[Supabase] ✓ User role loaded from cache: '${cached.user.role}'`);
-      cacheStaffSession(window.currentUser, cached.user.role);
+    const email=String(window.currentUser?.email||'').trim().toLowerCase();
+    const {data,error}=await supabaseClient.from('employees')
+      .select('id,auth_id,email,role,status,name,password_setup_required,dashboard_access')
+      .eq('auth_id',userId).maybeSingle();
+    if(error)throw error;
+    const profile=data;
+    if(!profile||!['active','approved'].includes(String(profile.status||'').toLowerCase())){
+      window.currentUser.role='public';
+      clearCachedStaffSession();
       return;
     }
-
-    if (currentEmail === 'admin@gmail.com') {
-      window.currentUser.role = 'admin';
-      console.info(`[Supabase] ✓ User role loaded: 'admin'`);
-      cacheStaffSession(window.currentUser, 'admin');
-      return;
-    }
-
-    // Search by email first (since employee IDs may not match auth UUIDs)
-    const { data, error } = await supabaseClient
-      .from('employees')
-      .select('id, email, role')
-      .ilike('email', currentEmail)
-      .maybeSingle();
-
-    console.log('[DEBUG] Employee lookup result:', { data, error });
-
-    if (error) {
-      throw error;
-    }
-
-    if (data) {
-      window.currentUser.role = data.role;
-      console.info(`[Supabase] ✓ User role loaded: '${data.role}' (email: ${data.email})`);
-      cacheStaffSession(window.currentUser, data.role);
-    } else {
-      console.warn(`[Supabase] No role found for email: ${currentEmail}`);
-      window.currentUser.role = 'public';
-      cacheStaffSession(window.currentUser, 'public');
-    }
-  } catch (error) {
-    console.error('[Supabase] Error fetching user role:', error.message);
-    window.currentUser.role = 'public';
-    cacheStaffSession(window.currentUser, 'public');
+    window.currentUser.role=profile.role;
+    window.currentUser.employeeId=profile.id;
+    window.currentUser.name=profile.name;
+    window.currentUser.dashboardAccess=profile.dashboard_access===true;
+    cacheStaffSession(window.currentUser,profile.role,profile);
+  } catch(error) {
+    console.error('[Supabase] Error fetching active employee profile:',error.message);
+    window.currentUser.role='public';
+    clearCachedStaffSession();
   }
 }
 

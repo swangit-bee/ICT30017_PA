@@ -28,46 +28,22 @@ function getSupabaseClient() {
     return null;
 }
 
-function isAllowedRole() {
-    const role = String(window.currentUser?.role || '').toLowerCase();
-    return role === 'staff' || role === 'admin';
+async function waitForAllowedRole() {
+  const client=getSupabaseClient();if(!client)return false;
+  await window.supabaseAuthReady;
+  const {data:{session},error}=await client.auth.getSession();if(error)throw error;
+  if(!session?.user){window.location.href='Login.html';return false;}
+  const {data:employee,error:profileError}=await client.from('employees')
+    .select('id,auth_id,name,role,status,dashboard_access')
+    .eq('auth_id',session.user.id).maybeSingle();
+  if(profileError)throw profileError;
+  const role=String(employee?.role||'').toLowerCase();
+  const status=String(employee?.status||'').toLowerCase();
+  const allowed=role==='staff'&&['active','approved'].includes(status);
+  if(!employee?.id||!allowed){await client.auth.signOut();window.location.href='Login.html';return false;}
+  window.currentUser={...session.user,role,employeeId:employee.id,name:employee.name,dashboardAccess:employee.dashboard_access===true};
+  return true;
 }
-
-async function waitForAllowedRole(maxAttempts = 60) {
-    if (isAllowedRole()) {
-        return true;
-    }
-
-    if (window.supabaseAuthReady && typeof window.supabaseAuthReady.then === 'function') {
-        try {
-            await window.supabaseAuthReady;
-        } catch (error) {
-            console.warn('[Staff Completed Orders] Auth ready wait failed:', error.message);
-        }
-    }
-
-    if (isAllowedRole()) {
-        return true;
-    }
-
-    const client = getSupabaseClient();
-    if (client) {
-        try {
-            const { data } = await client.auth.getSession();
-            const sessionUser = data?.session?.user;
-            if (sessionUser && typeof fetchUserRole === 'function') {
-                window.currentUser = sessionUser;
-                window.supabaseAuthenticated = true;
-                await fetchUserRole(sessionUser.id);
-            }
-        } catch (error) {
-            console.warn('[Staff Completed Orders] Failed to restore auth session:', error.message);
-        }
-    }
-
-    return isAllowedRole();
-}
-
 function showError(message) {
     console.error('[Staff Completed Orders]', message);
     const errorDiv = document.getElementById('errorMessage');

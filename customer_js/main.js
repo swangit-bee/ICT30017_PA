@@ -25,6 +25,10 @@ async function loadComponent(id, file) {
 
     element.innerHTML = html;
 
+    if (id === 'footer-placeholder') {
+      loadPublicFooterSettings().catch(error => console.warn('[Footer] Unable to load public cafe details:', error));
+    }
+
     setActiveNav();
 
     updateCartBadge();
@@ -39,6 +43,32 @@ async function loadComponent(id, file) {
       error
     );
   }
+}
+
+
+// ================================
+// PUBLIC CAFE DETAILS
+// ================================
+async function loadPublicFooterSettings() {
+  const addressEl = document.getElementById('footer-cafe-address');
+  if (!addressEl) return;
+  if (typeof window.supabase === 'undefined' || typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined') return;
+
+  const client = window.supabaseClient || window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  window.supabaseClient = client;
+  const { data, error } = await client.rpc('get_public_store_settings');
+  if (error) throw error;
+
+  const cafe = data?.cafe || {};
+  const address = String(cafe.address || '').trim();
+  const phone = String(cafe.phone || '').trim();
+  const email = String(cafe.email || '').trim();
+
+  if (address) addressEl.textContent = address;
+  const phoneEl = document.getElementById('footer-cafe-phone');
+  if (phoneEl && phone) phoneEl.textContent = phone;
+  const emailEl = document.getElementById('footer-cafe-email');
+  if (emailEl && email) emailEl.textContent = email;
 }
 
 // ================================
