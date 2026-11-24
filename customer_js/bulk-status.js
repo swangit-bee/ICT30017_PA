@@ -105,7 +105,7 @@ function renderBulkStatus(request) {
       if (description) description.textContent = paid
         ? 'Your approved bulk order payment has been verified.'
         : failed
-          ? 'Your payment was unsuccessful. Your bulk order is still approved, but payment is required to confirm it.'
+          ? 'Your payment was unsuccessful. Your bulk order remains approved.'
           : pending
             ? 'Your bulk order is approved. We are waiting for payment verification.'
             : 'Your bulk order has been approved. Please complete payment to confirm your order.';
@@ -121,7 +121,7 @@ function renderBulkStatus(request) {
       note.textContent = paid
         ? 'Payment received. Your bulk order is marked as PAID.'
         : failed
-          ? 'ToyyibPay may require you to wait 10 minutes before trying again. Retry payment for this same bulk order; you do not need to submit another request.'
+          ? 'Please wait 10 minutes before retrying your payment.'
           : pending
             ? 'Please wait for confirmation or continue to your existing payment if it has not been completed.'
             : 'Your request is approved. Please proceed to payment to confirm your order.';
