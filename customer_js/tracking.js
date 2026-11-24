@@ -305,7 +305,7 @@ function updateOrderStatus(order = null) {
     if (statusMessage) statusMessage.textContent = label;
     if (pickupStatusTitle) pickupStatusTitle.textContent = label;
     if (pickupStatusDescription) pickupStatusDescription.textContent = paymentStatus === 'failed'
-      ? 'Your payment was unsuccessful. Your order will enter the kitchen only after payment is verified. ToyyibPay may require you to wait 10 minutes before trying again.'
+      ? 'Your payment was unsuccessful. Your order will enter the kitchen only after payment is verified.'
       : 'Your order will enter the kitchen only after payment is verified.';
     const retryContainer = document.querySelector('.pickup-hero-card');
     if (['pending', 'failed'].includes(paymentStatus) && order.status === 'queued' && retryContainer) {
