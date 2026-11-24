@@ -3,136 +3,735 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Smart M Coffee - Order Management</title>
-    <link rel="icon" type="image/png" href="assets/images/Mcafe_logo.png?v=20260524">
-    <link rel="stylesheet" href="staff_css/staff-common.css">
-    <link rel="stylesheet" href="staff_css/stafforder.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+    <link
+        rel="icon"
+        type="image/png"
+        href="assets/images/Mcafe_logo.png?v=20260524"
+    >
+
+    <link
+        rel="stylesheet"
+        href="staff_css/alisya-staff-common.css"
+    >
+
+    <link
+        rel="stylesheet"
+        href="staff_css/alisya-stafforder.css"
+    >
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+
+    <link
+        href="https://fonts.googleapis.com/icon?family=Material+Icons"
+        rel="stylesheet"
+    >
 </head>
+
 <body>
+
+    <!-- =====================================================
+         SIDEBAR
+         ===================================================== -->
+
     <div class="sidebar">
+
         <div class="sidebar-logo">
+
             <div class="logo-icon-wrap">
-                <img src="images/Mcafe_logo.png" alt="Smart M Coffee" class="logo-image" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                <span class="logo-fallback" style="display: none;">☕</span>
+
+                <img
+                    src="images/Mcafe_logo.png"
+                    alt="Smart M Coffee"
+                    class="logo-image"
+                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                >
+
+                <span
+                    class="logo-fallback"
+                    style="display: none;"
+                >
+                    ☕
+                </span>
+
             </div>
-            <div class="logo-name"> M Coffee</div>
-            <div class="logo-sub">Staff Dashboard</div>
+
+            <div class="logo-name">
+                M Coffee
+            </div>
+
+            <div class="logo-sub">
+                Staff Dashboard
+            </div>
+
         </div>
-        
-      <div class="sidebar-nav">
-    <div class="nav-section-label">MAIN MENU</div>
-    <a href="staff-ordermanagement.html" class="nav-item active">
-        <i class="material-icons nav-icon">assignment_turned_in</i>
-        <span>Order Management</span>
-    </a>
-    <a href="staff-menu.html" class="nav-item">
-        <i class="material-icons nav-icon">restaurant</i>
-        <span>Menu Management</span>
-    </a>
-    <a href="staff-completedorders.html" class="nav-item">
-        <i class="material-icons nav-icon">history</i>
-        <span>Completed Orders</span>
-    </a>
-</div>
-        
+
+
+        <!-- Sidebar Navigation -->
+
+        <div class="sidebar-nav">
+
+            <div class="nav-section-label">
+                MAIN MENU
+            </div>
+
+
+            <a
+                href="staff-ordermanagement.html"
+                class="nav-item active"
+            >
+                <i class="material-icons nav-icon">
+                    assignment_turned_in
+                </i>
+
+                <span>
+                    Order Management
+                </span>
+            </a>
+
+
+            <a
+                href="staff-menu.html"
+                class="nav-item"
+            >
+                <i class="material-icons nav-icon">
+                    restaurant
+                </i>
+
+                <span>
+                    Menu Management
+                </span>
+            </a>
+
+
+            <a
+                href="staff-completedorders.html"
+                class="nav-item"
+            >
+                <i class="material-icons nav-icon">
+                    history
+                </i>
+
+                <span>
+                    Completed Orders
+                </span>
+            </a>
+
+        </div>
+
+
+        <!-- Sidebar Footer -->
+
         <div class="sidebar-footer">
+
             <div class="sidebar-user">
-                <div class="sidebar-user-avatar" id="staffAvatar">👩‍🍳</div>
-                <div>
-                    <div class="sidebar-user-name" id="staffName">Staff Member</div>
-                    <div class="sidebar-user-role" id="staffRole">Loading...</div>
+
+                <div
+                    class="sidebar-user-avatar"
+                    id="staffAvatar"
+                >
+                    👩‍🍳
                 </div>
+
+                <div>
+
+                    <div
+                        class="sidebar-user-name"
+                        id="staffName"
+                    >
+                        Staff Member
+                    </div>
+
+                    <div
+                        class="sidebar-user-role"
+                        id="staffRole"
+                    >
+                        Loading...
+                    </div>
+
+                </div>
+
             </div>
+
         </div>
+
     </div>
+
+
+
+    <!-- =====================================================
+         MAIN CONTENT
+         ===================================================== -->
 
     <div class="main-content">
+
+
+        <!-- =================================================
+             TOP HEADER
+             ================================================= -->
+
         <div class="top-header">
+
+            <!-- Header Title -->
+
             <div class="header-copy">
-                <div class="page-title">Order Management</div>
-                <div class="page-subtitle">Manage Live Order</div>
+
+                <div class="page-title">
+                    Order Management
+                </div>
+
+                <div class="page-subtitle">
+                    Manage Live Order
+                </div>
+
             </div>
+
+
+            <!-- Header Right -->
+
             <div class="header-right">
-                <div class="clock" id="clock"></div>
-                <div class="notification-icon"></div>
+
+                <!-- Clock -->
+
+                <div
+                    class="clock"
+                    id="clock"
+                ></div>
+
+
+                <!-- Notification Wrapper -->
+
+                <div
+                    class="notification-wrapper"
+                    id="notificationWrapper"
+                >
+
+                    <!-- Notification Bell -->
+
+                    <button
+                        class="notification-icon"
+                        id="notificationBell"
+                        type="button"
+                        aria-label="Order notifications"
+                    >
+
+                        <i class="material-icons">
+                            notifications
+                        </i>
+
+                        <span
+                            class="notification-badge"
+                            id="notificationBadge"
+                        >
+                            0
+                        </span>
+
+                    </button>
+
+
+                    <!-- =====================================
+                         MULTIPLE ORDER NOTIFICATION PANEL
+                         ===================================== -->
+
+                    <div
+                        class="staff-notification-panel"
+                        id="staffNotificationPanel"
+                        style="display: none;"
+                    >
+
+                        <!-- Panel Header -->
+
+                        <div
+                            class="staff-notification-header"
+                        >
+
+                            <div>
+
+                                <h3>
+                                    Orders Requiring Attention
+                                </h3>
+
+                                <span
+                                    id="staffNotificationCount"
+                                >
+                                    0 orders
+                                </span>
+
+                            </div>
+
+
+                            <button
+                                type="button"
+                                id="staffNotificationClose"
+                                class="staff-notification-close"
+                                aria-label="Close notifications"
+                            >
+
+                                <i class="material-icons">
+                                    close
+                                </i>
+
+                            </button>
+
+                        </div>
+
+
+                        <!-- Notification List -->
+
+                        <div
+                            id="staffNotificationList"
+                            class="staff-notification-list"
+                        >
+
+                            <!--
+                                JavaScript will automatically
+                                insert all orders that need
+                                staff attention here.
+                            -->
+
+                        </div>
+
+                    </div>
+
+                </div>
+
             </div>
+            <!-- END HEADER RIGHT -->
+
         </div>
+        <!-- END TOP HEADER -->
+
+
+
+        <!-- =================================================
+             URGENT ORDER TIME ALERT
+
+             IMPORTANT:
+             This is OUTSIDE .header-right.
+             Therefore it will not push the clock/bell
+             sideways.
+             ================================================= -->
+
+        <div
+            class="staff-time-alert"
+            id="staffTimeAlert"
+        >
+
+            <!-- Alert Icon -->
+
+            <div class="staff-time-alert-icon">
+
+                <i class="material-icons">
+                    access_time
+                </i>
+
+            </div>
+
+
+            <!-- Alert Content -->
+
+            <div class="staff-time-alert-content">
+
+                <!-- Alert Title -->
+
+                <div
+                    class="staff-time-alert-title"
+                    id="staffTimeAlertTitle"
+                >
+                    Order Almost Ready
+                </div>
+
+
+                <!-- Alert Message -->
+
+                <div
+                    class="staff-time-alert-message"
+                    id="staffTimeAlertMessage"
+                >
+                    Order #A-261005-01106 has 1 minute remaining.
+                </div>
+
+
+                <!-- =========================================
+                     TIME-UP ACTION BUTTONS
+
+                     Hidden normally.
+
+                     JavaScript displays these when
+                     preparation time reaches 0:00.
+                     ========================================= -->
+
+                <div
+                    class="staff-time-alert-actions"
+                    id="staffTimeAlertActions"
+                    style="display: none;"
+                >
+
+                    <!-- Add Time -->
+
+                    <button
+                        type="button"
+                        class="staff-alert-action-btn add-time-btn"
+                        id="staffAlertAddTimeBtn"
+                    >
+
+                        <i class="material-icons">
+                            add
+                        </i>
+
+                        Add Time
+
+                    </button>
+
+
+                    <!-- Mark Ready -->
+
+                    <button
+                        type="button"
+                        class="staff-alert-action-btn mark-ready-btn"
+                        id="staffAlertReadyBtn"
+                    >
+
+                        <i class="material-icons">
+                            check
+                        </i>
+
+                        Mark Ready
+
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- Close Alert -->
+
+            <button
+                class="staff-time-alert-close"
+                id="staffTimeAlertClose"
+                type="button"
+                aria-label="Close notification"
+            >
+
+                <i class="material-icons">
+                    close
+                </i>
+
+            </button>
+
+        </div>
+        <!-- END URGENT ORDER TIME ALERT -->
+
+
+
+        <!-- =================================================
+             CONTENT AREA
+             ================================================= -->
 
         <div class="content-area">
-            <div id="errorMessage" style="display:none; background:#f44336; color:white; padding:16px; border-radius:4px; margin-bottom:16px;"></div>
-            
+
+
+            <!-- Error Message -->
+
+            <div
+                id="errorMessage"
+                style="
+                    display:none;
+                    background:#f44336;
+                    color:white;
+                    padding:16px;
+                    border-radius:4px;
+                    margin-bottom:16px;
+                "
+            ></div>
+
+
+
+            <!-- =================================================
+                 SCHEDULED ORDERS
+                 ================================================= -->
+
             <div class="section-header">
-                <h2>Scheduled Orders</h2>
-                
+
+                <h2>
+                    Scheduled Orders
+                </h2>
+
             </div>
+
+
             <div class="queue-table">
+
                 <table>
+
                     <thead>
+
                         <tr>
-                            <th>Order ID</th>
-                            <th>Items</th>
-                            <th>Scheduled Time</th>
-                            <th>Status</th>
-                            <th>Action</th>
+
+                            <th>
+                                Order ID
+                            </th>
+
+                            <th>
+                                Items
+                            </th>
+
+                            <th>
+                                Scheduled Time
+                            </th>
+
+                            <th>
+                                Status
+                            </th>
+
+                            <th>
+                                Action
+                            </th>
+
                         </tr>
+
                     </thead>
-                    <tbody id="scheduledTableBody"></tbody>
+
+
+                    <tbody
+                        id="scheduledTableBody"
+                    ></tbody>
+
                 </table>
+
             </div>
 
-<div class="section-header">
-    <h2>Active Orders</h2>
-</div>
 
-<!-- Search Bar -->
-<div class="search-bar-container">
-    <div class="search-input-wrapper">
-        <i class="material-icons search-icon">search</i>
-        <input type="text" id="orderSearchInput" class="order-search-input" placeholder="">
-        <button id="clearSearchBtn" class="clear-search-btn" style="display: none;">
-            <i class="material-icons">close</i>
-        </button>
-    </div>
-    <div class="search-results-count" id="searchResultsCount"></div>
-</div>
 
-<div class="orders-grid" id="ordersGrid"></div>
+            <!-- =================================================
+                 ACTIVE ORDERS
+                 ================================================= -->
+
+            <div class="section-header">
+
+                <h2>
+                    Active Orders
+                </h2>
+
+            </div>
+
+
+
+            <!-- Search Bar -->
+
+            <div class="search-bar-container">
+
+                <div class="search-input-wrapper">
+
+                    <i class="material-icons search-icon">
+                        search
+                    </i>
+
+
+                    <input
+                        type="text"
+                        id="orderSearchInput"
+                        class="order-search-input"
+                        placeholder=""
+                    >
+
+
+                    <button
+                        id="clearSearchBtn"
+                        class="clear-search-btn"
+                        style="display: none;"
+                    >
+
+                        <i class="material-icons">
+                            close
+                        </i>
+
+                    </button>
+
+                </div>
+
+
+                <div
+                    class="search-results-count"
+                    id="searchResultsCount"
+                ></div>
+
+            </div>
+
+
+
+            <!-- Active Orders Grid -->
+
+            <div
+                class="orders-grid"
+                id="ordersGrid"
+            ></div>
+
         </div>
-    </div>
+        <!-- END CONTENT AREA -->
 
-    <div id="orderModal" class="modal">
+    </div>
+    <!-- END MAIN CONTENT -->
+
+
+
+    <!-- =====================================================
+         ORDER DETAILS MODAL
+         ===================================================== -->
+
+    <div
+        id="orderModal"
+        class="modal"
+    >
+
         <div class="modal-content">
+
+
+            <!-- Modal Header -->
+
             <div class="modal-header">
-                <h3>Order Details</h3>
-                <button class="modal-close" id="modalClose">&times;</button>
+
+                <h3>
+                    Order Details
+                </h3>
+
+                <button
+                    class="modal-close"
+                    id="modalClose"
+                >
+                    &times;
+                </button>
+
             </div>
-            <div class="modal-body" id="modalBody"></div>
+
+
+            <!-- Modal Body -->
+
+            <div
+                class="modal-body"
+                id="modalBody"
+            ></div>
+
+
+            <!-- Modal Footer -->
+
             <div class="modal-footer">
-                <div class="modal-footer-row modal-footer-timer-row">
+
+
+                <!-- Timer Row -->
+
+                <div
+                    class="modal-footer-row modal-footer-timer-row"
+                >
+
                     <div class="modal-time-control">
-                        <button class="modal-time-down" id="modalTimeDown">-</button>
-                        <span id="modalQueueTime">0</span>
-                        <span>mins</span>
-                        <button class="modal-time-up" id="modalTimeUp">+</button>
+
+                        <button
+                            class="modal-time-down"
+                            id="modalTimeDown"
+                        >
+                            -
+                        </button>
+
+                        <span id="modalQueueTime">
+                            0
+                        </span>
+
+                        <span>
+                            mins
+                        </span>
+
+                        <button
+                            class="modal-time-up"
+                            id="modalTimeUp"
+                        >
+                            +
+                        </button>
+
+                        <span
+                            id="modalCountdownDisplay"
+                            class="modal-countdown-display"
+                            style="display: none;"
+                            aria-live="polite"
+                        ></span>
+
                     </div>
+
                 </div>
-                <div class="modal-footer-row modal-footer-actions-row">
-                    <button class="modal-action-btn preparing-btn" id="modalPreparingBtn">Preparing</button>
-                    <button class="modal-action-btn ready-btn" id="modalReadyBtn">Ready</button>
-                    <button class="modal-action-btn completed-btn" id="modalCompletedBtn">Completed</button>
+
+
+                <!-- Status Action Row -->
+
+                <div
+                    class="modal-footer-row modal-footer-actions-row"
+                >
+
+                    <button
+                        class="modal-action-btn preparing-btn"
+                        id="modalPreparingBtn"
+                    >
+                        Preparing
+                    </button>
+
+
+                    <button
+                        class="modal-action-btn ready-btn"
+                        id="modalReadyBtn"
+                    >
+                        Ready
+                    </button>
+
+
+                    <button
+                        class="modal-action-btn completed-btn"
+                        id="modalCompletedBtn"
+                    >
+                        Completed
+                    </button>
+
                 </div>
+
             </div>
+
         </div>
+
     </div>
 
-    <!-- Supabase Library -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="admin-js/supabase-config.js"></script>
-    <script src="admin-js/supabase-client.js"></script>
-    <script src="admin-js/supabase-loader.js"></script>
-    <script src="staff_js/staff-sidebar.js"></script>
-    <script src="staff_js/ordermanagement-v2.js"></script>
+
+
+    <!-- =====================================================
+         JAVASCRIPT LIBRARIES
+         ===================================================== -->
+
+    <script
+        src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+    ></script>
+
+    <script
+        src="admin-js/supabase-config.js"
+    ></script>
+
+    <script
+        src="admin-js/supabase-client.js"
+    ></script>
+
+    <script
+        src="admin-js/supabase-loader.js"
+    ></script>
+
+    <script
+        src="staff_js/staff-sidebar.js"
+    ></script>
+
+    <script
+        src="staff_js/ordermanagement-alisya.js"
+    ></script>
+
 </body>
 </html>
