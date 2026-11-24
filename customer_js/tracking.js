@@ -5,106 +5,27 @@ let currentStep = 1;
 let currentOrderId = null;
 let currentTrackingToken = null;
 let currentEstimatedMinutes = 5;
+let currentEstimatedReadyAt = null;
+let remainingSeconds = 0;
+
+let countdownStartedMinutes = null;
+let countdownStartedAt = null;
+let countdownDeadlineMs = null;
+let countdownStatus = null;
+
 let statusSubscription = null;
 let progressInterval = null;
 let pollingInterval = null;
-let currentOrderData = null;
+let countdownInterval = null;
 
-/* =========================================================
-   CONFIRMATION BANNER — populate from sessionStorage (demo)
-========================================================= */
-
-function populateConfirmationBanner() {
-
-  const numEl   = document.getElementById('confirm-order-num');
-  const pickEl  = document.getElementById('confirm-pickup-label');
-  const noteEl  = document.getElementById('confirm-pickup-note');
-  const bannerEl = document.getElementById('confirm-banner');
-
-  if (!bannerEl) return;
-
-  const orderNumber =
-    sessionStorage.getItem('last_order_number') || '';
-
-  const pickupMode =
-    sessionStorage.getItem('checkout_pickup_mode') || 'asap';
-
-  const pickupDate =
-    sessionStorage.getItem('checkout_pickup_date') || '';
-
-  const pickupTime =
-    sessionStorage.getItem('checkout_pickup_time') || '';
-
-  /* If no order number in session, hide banner (direct visit) */
-
-  if (!orderNumber) {
-    bannerEl.style.display = 'none';
-    return;
-  }
-
-  /* Set order number */
-
-  if (numEl) numEl.textContent = orderNumber;
-
-  /* Pickup label */
-
-  if (pickEl) {
-    pickEl.textContent =
-      pickupMode === 'schedule' ? 'Scheduled Pickup' : 'Ready Now';
-  }
-
-  /* Pickup note */
-
-  if (noteEl) {
-
-    if (pickupMode === 'schedule' && pickupDate && pickupTime) {
-
-      const d = new Date(`${pickupDate}T${pickupTime}`);
-
-      noteEl.textContent = `Scheduled for ${d.toLocaleString('en-MY', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      })}`;
-
-    } else {
-
-      noteEl.textContent = 'Estimated preparation: 5–10 minutes';
-    }
-  }
-
-  /* Also try to fill existing #orderId and #queueNumberHero if present */
-
-  const trackingOrderId = document.getElementById('orderId');
-
-  if (trackingOrderId && orderNumber) {
-    trackingOrderId.textContent = orderNumber;
-  }
-
-  const queueNumber = sessionStorage.getItem('last_queue_number');
-
-  const heroQueue = document.getElementById('queueNumberHero');
-
-  if (heroQueue && queueNumber) {
-    heroQueue.textContent = `#${String(queueNumber).padStart(3, '0')}`;
-  }
-
-  const smallQueue = document.getElementById('queueNumber');
-
-  if (smallQueue && queueNumber) {
-    smallQueue.textContent = `#${String(queueNumber).padStart(3, '0')}`;
-  }
-
-  /* Clear cart now that order is placed */
-
-  localStorage.removeItem('cart');
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
-
-/* Run the banner population first thing */
-
-document.addEventListener('DOMContentLoaded', populateConfirmationBanner);
 
 // ========== CLIENT INITIALIZATION ==========
 function initializeSupabaseClient() {
@@ -165,7 +86,8 @@ function formatCurrency(value) {
 }
 
 function formatEstimatedMessage(minutes) {
-  const safeMinutes = Math.max(5, Number(minutes) || 5);
+  const safeMinutes = Math.max(0, Number(minutes) || 0);
+  if (safeMinutes === 0) return 'Your order should be ready now';
   return `Estimated ready in ${safeMinutes} minute${safeMinutes === 1 ? '' : 's'}`;
 }
 
@@ -176,14 +98,89 @@ function getDefaultEstimatedMinutes(order) {
 }
 
 function getEstimatedMinutesFromOrder(order) {
-  const paymentDetails = order?.payment_details || {};
-  const estimatedFromPayment = Number.parseInt(paymentDetails.estimated_minutes, 10);
+  const estimatedMinutes = Number.parseInt(
+    order?.estimated_minutes,
+    10
+  );
 
-  if (Number.isFinite(estimatedFromPayment) && estimatedFromPayment >= 5) {
-    return estimatedFromPayment;
+  if (
+    Number.isInteger(estimatedMinutes) &&
+    estimatedMinutes >= 0 &&
+    estimatedMinutes <= 240
+  ) {
+    return estimatedMinutes;
   }
 
   return getDefaultEstimatedMinutes(order);
+}
+
+// ========== PREPARATION COUNTDOWN ==========
+
+function stopPreparationCountdown() {
+
+  if (countdownInterval) {
+    clearInterval(countdownInterval);
+    countdownInterval = null;
+  }
+}
+
+function startPreparationCountdown(minutes, estimatedReadyAt = null) {
+  stopPreparationCountdown();
+
+  const timestamp = estimatedReadyAt
+    ? new Date(estimatedReadyAt).getTime()
+    : NaN;
+
+  // Prefer the database's absolute ready time. This keeps polling from
+  // restarting the customer's countdown at the original minute value.
+  countdownDeadlineMs = Number.isFinite(timestamp)
+    ? timestamp
+    : Date.now() + Math.max(0, Number(minutes) || 0) * 60 * 1000;
+
+  const tick = () => {
+    remainingSeconds = Math.max(
+      0,
+      Math.ceil((countdownDeadlineMs - Date.now()) / 1000)
+    );
+
+    updateCountdownDisplay();
+
+    if (remainingSeconds <= 0) {
+      stopPreparationCountdown();
+    }
+  };
+
+  tick();
+
+  if (remainingSeconds > 0) {
+    countdownInterval = setInterval(tick, 1000);
+  }
+}
+
+function updateCountdownDisplay() {
+
+  const estimatedTime =
+    document.getElementById('estimatedTime');
+
+  const pickupStatusDescription =
+    document.getElementById('pickupStatusDescription');
+
+  const minutes =
+    Math.floor(remainingSeconds / 60);
+
+  const seconds =
+    remainingSeconds % 60;
+
+  const countdownText =
+    `Estimated ready in ${minutes}:${String(seconds).padStart(2, '0')}`;
+
+  if (estimatedTime) {
+    estimatedTime.innerText = countdownText;
+  }
+
+  if (pickupStatusDescription) {
+    pickupStatusDescription.innerText = countdownText;
+  }
 }
 
 // ========== UPDATE ORDER STATUS UI ==========
@@ -259,8 +256,10 @@ function updateOrderStatus(order = null) {
       progressPercent[currentStep - 1] + '%';
   }
 
-  // ========= QUEUED =========
+// ========= QUEUED =========
 if (currentStep === 1) {
+
+  stopPreparationCountdown();
 
   if (statusIcon) {
     statusIcon.className = 'ph ph-hourglass-high';
@@ -281,7 +280,7 @@ if (currentStep === 1) {
 
   if (estimatedTime) {
     estimatedTime.innerText =
-      formatEstimatedMessage(estimatedMinutes);
+      `Estimated ready in ${estimatedMinutes} mins`;
   }
 
   if (pickupStatusTitle) {
@@ -290,122 +289,132 @@ if (currentStep === 1) {
   }
 
   if (pickupStatusDescription) {
-    pickupStatusDescription.innerText =
-      `Estimated pickup in ${estimatedMinutes} mins`;
-  }
+  pickupStatusDescription.innerText =
+    `Estimated ready in ${estimatedMinutes} mins`;
+}
 
 }
 
   // ========= PREPARING =========
-  else if (currentStep === 2) {
+else if (currentStep === 2) {
 
-    if (statusIcon) {
-      statusIcon.className = 'ph ph-coffee';
-    }
-
-    if (statusMessage) {
-      statusMessage.innerText =
-        'Your order is being prepared by our barista';
-    }
-
-    if (statusCard) {
-      statusCard.classList.remove('ready-status');
-    }
-
-    if (estimatedTimeContainer) {
-      estimatedTimeContainer.style.display = 'flex';
-    }
-
-    if (estimatedTime) {
-      estimatedTime.innerText =
-        formatEstimatedMessage(estimatedMinutes);
-    }
-
-    if (pickupStatusTitle) {
-  pickupStatusTitle.innerText =
-    'Your order is being prepared by our barista';
-}
-
-if (pickupStatusDescription) {
-  pickupStatusDescription.innerText =
-    `Estimated pickup in ${estimatedMinutes} mins`;
-}
-
+  if (statusIcon) {
+    statusIcon.className = 'ph ph-coffee';
   }
+
+  if (statusMessage) {
+    statusMessage.innerText =
+      'Your order is being prepared by our barista';
+  }
+
+  if (statusCard) {
+    statusCard.classList.remove('ready-status');
+  }
+
+  if (estimatedTimeContainer) {
+    estimatedTimeContainer.style.display = 'flex';
+  }
+
+  const orderReadyAt = order?.estimated_ready_at || currentEstimatedReadyAt || null;
+
+  if (
+    countdownStatus !== 'preparing' ||
+    countdownStartedMinutes !== estimatedMinutes ||
+    countdownStartedAt !== orderReadyAt
+  ) {
+    countdownStatus = 'preparing';
+    countdownStartedMinutes = estimatedMinutes;
+    countdownStartedAt = orderReadyAt;
+    startPreparationCountdown(estimatedMinutes, orderReadyAt);
+  }
+
+  if (pickupStatusTitle) {
+    pickupStatusTitle.innerText =
+      'Your order is being prepared by our barista';
+  }
+
+  // DO NOT manually set pickupStatusDescription here.
+  // updateCountdownDisplay() handles it.
+  updateCountdownDisplay();
+}
 
   // ========= READY =========
-  else if (currentStep === 3) {
+else if (currentStep === 3) {
 
-    if (statusIcon) {
-      statusIcon.className = 'ph ph-check-circle';
-    }
+  stopPreparationCountdown();
 
-    if (statusMessage) {
-      statusMessage.innerText =
-        'Your order is ready for pickup!';
-    }
+  countdownStatus = 'ready';
+  countdownStartedMinutes = null;
 
-    if (statusCard) {
-      statusCard.classList.add('ready-status');
-    }
-
-    if (estimatedTimeContainer) {
-      estimatedTimeContainer.style.display = 'none';
-    }
-
-
-    if (pickupStatusTitle) {
-  pickupStatusTitle.innerText =
-    'It is ready for pickup!';
-}
-
-if (pickupStatusDescription) {
-  pickupStatusDescription.innerText =
-    'Your order is ready for pickup!';
-}
-
-if (statusCard) {
-  statusCard.classList.add('ready-status');
-}
-
+  if (statusIcon) {
+    statusIcon.className = 'ph ph-check-circle';
   }
 
-  // ========= COMPLETED =========
-  else if (currentStep === 4) {
-    setTimeout(() => {
+  if (statusMessage) {
+    statusMessage.innerText =
+      'Your order is ready for pickup!';
+  }
 
-  showFeedbackModal();
+  if (statusCard) {
+    statusCard.classList.add('ready-status');
+  }
 
-}, 800);
+  if (estimatedTimeContainer) {
+    estimatedTimeContainer.style.display = 'none';
+  }
 
-    if (statusIcon) {
-      statusIcon.className = 'ph ph-check-circle';
-    }
+  if (pickupStatusTitle) {
+    pickupStatusTitle.innerText =
+      'It is ready for pickup!';
+  }
 
-    if (statusMessage) {
-      statusMessage.innerText =
-        'Order completed! Enjoy your drink!';
-    }
+  if (pickupStatusDescription) {
+    pickupStatusDescription.innerText =
+      'Your order is ready for pickup!';
+  }
 
-    if (statusCard) {
-      statusCard.classList.add('ready-status');
-    }
-
-    if (estimatedTimeContainer) {
-      estimatedTimeContainer.style.display = 'none';
-    }
-
-    if (pickupStatusTitle) {
-      pickupStatusTitle.innerText =
-        'Order Completed';
-    }
-
-    if (pickupStatusDescription) {
-  pickupStatusDescription.innerText =
-    'Thank you for choosing M Coffee! We hope you enjoy your drink.';
 }
 
+// ========= COMPLETED =========
+else if (currentStep === 4) {
+
+  stopPreparationCountdown();
+
+  countdownStatus = 'completed';
+  countdownStartedMinutes = null;
+
+  setTimeout(() => {
+    showFeedbackModal();
+  }, 800);
+
+  if (statusIcon) {
+    statusIcon.className = 'ph ph-check-circle';
   }
+
+  if (statusMessage) {
+    statusMessage.innerText =
+      'Order completed! Enjoy your drink!';
+  }
+
+  if (statusCard) {
+    statusCard.classList.add('ready-status');
+  }
+
+  if (estimatedTimeContainer) {
+    estimatedTimeContainer.style.display = 'none';
+  }
+
+  if (pickupStatusTitle) {
+    pickupStatusTitle.innerText =
+      'Order Completed';
+  }
+
+  if (pickupStatusDescription) {
+    pickupStatusDescription.innerText =
+      'Thank you for choosing M Coffee! We hope you enjoy your drink.';
+  }
+
+}
 
 }
 
@@ -445,24 +454,36 @@ if (queueNumberHero) {
   if (customerEmailElement) {
     customerEmailElement.innerText = order.customer_email || '-';
   }
-  // EMAIL STATUS CARD
-const trackingEmailText =
-  document.getElementById(
-    'trackingEmailText'
-  );
-
-if (
-  trackingEmailText
-) {
-
-  trackingEmailText.innerText =
-    order.customer_email
-    || 'No email found';
-
-}
 
   if (orderTimeElement && order.created_at) {
     orderTimeElement.innerText = new Date(order.created_at).toLocaleString();
+  }
+
+  // Read persisted pickup details from the secured tracking RPC response.
+  const pickupModeElement = document.getElementById('pickupMode');
+  const pickupTimeRow = document.getElementById('pickupTimeRow');
+  const pickupTimeElement = document.getElementById('pickupTime');
+  const isScheduledPickup = String(order.pickup_mode || 'asap').toLowerCase() === 'schedule';
+
+  if (pickupModeElement) {
+    pickupModeElement.textContent = isScheduledPickup ? 'Scheduled Pickup' : 'Ready Now';
+  }
+
+  if (pickupTimeRow && pickupTimeElement) {
+    if (isScheduledPickup && order.pickup_time) {
+      const pickupDate = new Date(order.pickup_time);
+      pickupTimeElement.textContent = Number.isNaN(pickupDate.getTime())
+        ? 'Pickup time unavailable'
+        : new Intl.DateTimeFormat('en-MY', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+            timeZone: 'Asia/Kuching'
+          }).format(pickupDate);
+      pickupTimeRow.style.display = '';
+    } else {
+      pickupTimeElement.textContent = 'Not applicable';
+      pickupTimeRow.style.display = 'none';
+    }
   }
 
   const receiptItems = document.getElementById('receiptItems');
@@ -474,18 +495,25 @@ if (
 
       if (options.temperature) tags.push(options.temperature);
       if (options.milk) tags.push(options.milk);
-      if (Array.isArray(options.addons) && options.addons.length) {
-        tags.push(options.addons.join(', '));
-      }
+
+      const milkLabel = String(options.milk || '').trim().toLowerCase();
+      const displayAddons = Array.isArray(options.addons)
+        ? options.addons.filter(addon => {
+            const name = String(addon || '').trim().toLowerCase();
+            return name && !name.includes('milk') && name !== milkLabel;
+          })
+        : [];
+
+      if (displayAddons.length) tags.push(displayAddons.join(', '));
       if (options.notes) tags.push(options.notes);
 
       return `
         <div class="receipt-item">
           <div class="item-details">
-            <span class="item-name">${item.name || ''}</span>
-            <span class="item-customization">${tags.join(' • ') || 'No customization'}</span>
+            <span class="item-name">${escapeHtml(item.name || '')}</span>
+            <span class="item-customization">${escapeHtml(tags.join(' • ') || 'No customization')}</span>
           </div>
-          <div class="item-quantity">x${item.quantity || 1}</div>
+          <div class="item-quantity">x${escapeHtml(item.quantity || 1)}</div>
           <div class="item-price">${formatCurrency(item.line_total)}</div>
         </div>
       `;
@@ -497,6 +525,26 @@ if (
     paymentRows[0].innerHTML = `<span>Subtotal</span><span>${formatCurrency(order.subtotal)}</span>`;
     paymentRows[1].innerHTML = `<span>Tax</span><span>${formatCurrency(order.tax)}</span>`;
     paymentRows[2].innerHTML = `<span>Total</span><span>${formatCurrency(order.total)}</span>`;
+  }
+
+  const paymentMethodLabel = document.querySelector('.payment-method span');
+  if (paymentMethodLabel) {
+    const method = String(order.payment_method || '').toLowerCase();
+    const paymentDetails = order.payment_details || {};
+
+    if (method === 'fpx') {
+      paymentMethodLabel.textContent = paymentDetails.bank
+        ? `Paid with ${paymentDetails.bank} (FPX)`
+        : 'Paid with FPX';
+    } else if (method === 'ewallet') {
+      paymentMethodLabel.textContent = paymentDetails.ewallet
+        ? `Paid with ${paymentDetails.ewallet} (E-Wallet)`
+        : 'Paid with E-Wallet';
+    } else {
+      paymentMethodLabel.textContent = method
+        ? `Payment method: ${method.toUpperCase()}`
+        : 'Payment method unavailable';
+    }
   }
 }
 
@@ -536,76 +584,139 @@ function applyOrderData(order) {
   updateTrackingBanner(order.status);
 
   currentEstimatedMinutes = getEstimatedMinutesFromOrder(order);
+  currentEstimatedReadyAt = order.estimated_ready_at || null;
   currentStep = mapStatusToStep(order.status);
   updateOrderStatus(order);
   renderOrderSummary(order);
 }
 
-// ========== DEMO PROGRESS SIMULATION ==========
-function startDemoProgress() {
-  currentStep = 1;
-  updateOrderStatus();
-  
-  if (progressInterval) clearInterval(progressInterval);
-  
-  let stepCounter = 1;
-  progressInterval = setInterval(() => {
-    if (stepCounter < 4) {
-      stepCounter++;
-      currentStep = stepCounter;
-      updateOrderStatus();
-    } else {
-      clearInterval(progressInterval);
-    }
-  }, 6000);
+async function fetchOrderByRpc() {
+  if (!supabaseClient || !currentOrderId || !currentTrackingToken) {
+    return null;
+  }
+
+  const { data, error } = await supabaseClient.rpc('get_order_for_tracking', {
+    p_order_id: currentOrderId,
+    p_tracking_token: currentTrackingToken
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  return Array.isArray(data) ? data[0] : data;
 }
 
-// ========== LOAD ORDER DATA (UPDATED FOR DEMO) ==========
-async function loadOrderData() {
-  const client = initializeSupabaseClient();
-  const context = getTrackingContextFromURL();
-  const orderId = context.orderId || sessionStorage.getItem('last_order_id');
-  const token = context.token || sessionStorage.getItem('last_tracking_token');
+async function refreshTrackedOrder() {
+  const order = await fetchOrderByRpc();
+  applyOrderData(order);
+  return order;
+}
 
-  if (!client || !orderId || !token) {
-    const statusMessage = document.getElementById('statusMessage');
-    if (statusMessage) statusMessage.innerText = 'We could not find this order. Please use the tracking link from your order confirmation.';
+function startStatusPolling() {
+  if (pollingInterval) {
+    clearInterval(pollingInterval);
+  }
+
+  pollingInterval = setInterval(async () => {
+    try {
+      await refreshTrackedOrder();
+    } catch (error) {
+      console.error('Polling failed:', error.message || error);
+    }
+  }, 7000);
+}
+
+function subscribeToOrderStatus() {
+  if (!supabaseClient || !currentOrderId) {
+    return;
+  }
+
+  if (statusSubscription) {
+    supabaseClient.removeChannel(statusSubscription);
+  }
+
+  statusSubscription = supabaseClient
+    .channel(`tracking-order-${currentOrderId}`)
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'orders',
+        filter: `id=eq.${currentOrderId}`
+      },
+      async () => {
+        try {
+          await refreshTrackedOrder();
+        } catch (error) {
+          console.error('Realtime refresh failed:', error.message || error);
+        }
+      }
+    )
+    .subscribe(status => {
+      if (status === 'CHANNEL_ERROR') {
+        startStatusPolling();
+      }
+    });
+}
+
+// ========== LOAD ORDER DATA ==========
+function showTrackingError(message) {
+  stopPreparationCountdown();
+
+  if (pollingInterval) {
+    clearInterval(pollingInterval);
+    pollingInterval = null;
+  }
+
+  const title = document.getElementById('pickupStatusTitle');
+  const description = document.getElementById('pickupStatusDescription');
+  const statusMessage = document.getElementById('statusMessage');
+  const estimatedContainer = document.getElementById('estimatedTimeContainer');
+  const progressBar = document.getElementById('progressBar');
+
+  if (title) title.textContent = 'Unable to load your order';
+  if (description) description.textContent = message || 'Please check your tracking link or contact M Coffee.';
+  if (statusMessage) statusMessage.textContent = 'Order information is currently unavailable.';
+  if (estimatedContainer) estimatedContainer.style.display = 'none';
+  if (progressBar) progressBar.style.width = '0%';
+}
+
+async function loadOrderData() {
+  const { orderId, token } = getTrackingContextFromURL();
+
+  if (!orderId || !token) {
+    showTrackingError('This tracking link is incomplete. Please open the tracking link provided after checkout.');
     return;
   }
 
   currentOrderId = orderId;
   currentTrackingToken = token;
 
-  async function refreshOrder() {
-    const { data, error } = await client.rpc('get_order_for_tracking', {
-      p_order_id: Number(orderId),
-      p_tracking_token: token
-    });
-
-    if (error) {
-      console.error('Unable to load order tracking:', error);
-      const statusMessage = document.getElementById('statusMessage');
-      if (statusMessage) statusMessage.innerText = 'Unable to load your order status. Please refresh the page.';
-      return;
-    }
-
-    const order = Array.isArray(data) ? data[0] : data;
-    if (!order) {
-      const statusMessage = document.getElementById('statusMessage');
-      if (statusMessage) statusMessage.innerText = 'This tracking link is invalid or the order could not be found.';
-      return;
-    }
-
-    currentOrderData = order;
-    sessionStorage.setItem('last_order_number', order.order_number || String(order.id));
-    sessionStorage.setItem('last_queue_number', String(order.queue_number || ''));
-    applyOrderData(order);
+  if (!supabaseClient) {
+    showTrackingError('The order tracking service is unavailable. Please refresh the page or contact M Coffee.');
+    return;
   }
 
-  await refreshOrder();
+  try {
+    const order = await fetchOrderByRpc();
 
-  if (pollingInterval) clearInterval(pollingInterval);
-  pollingInterval = setInterval(refreshOrder, 10000);
+    if (!order) {
+      throw new Error('Order not found for the supplied tracking details.');
+    }
+
+    if (!order.payment_details) {
+      order.payment_details = {};
+    }
+
+    applyOrderData(order);
+    subscribeToOrderStatus();
+    startStatusPolling();
+  } catch (error) {
+    console.error('Error loading order:', error);
+    showTrackingError('We could not find this order. Please check your tracking link or contact M Coffee.');
+  }
 }
 
 
@@ -623,24 +734,40 @@ document.addEventListener(
 
   }
 );
-
 // ========================================
 // FEEDBACK MODAL
 // ========================================
 
 function showFeedbackModal() {
 
-  const dismissed = localStorage.getItem(`feedback_closed_${currentOrderId}`);
-  const submitted = localStorage.getItem(`feedback_${currentOrderId}`);
+  // CHECK IF CLOSED
+  const dismissed =
+    localStorage.getItem(
+      `feedback_closed_${currentOrderId}`
+    );
 
+  // CHECK IF ALREADY SUBMITTED
+  const submitted =
+    localStorage.getItem(
+      `feedback_${currentOrderId}`
+    );
+
+  // STOP POPUP
   if (dismissed || submitted) return;
 
-  const modal = document.getElementById('feedbackModal');
+  const modal =
+    document.getElementById(
+      'feedbackModal'
+    );
 
   if (!modal) return;
 
   setTimeout(() => {
-    modal.classList.add('show');
+
+    modal.classList.add(
+      'show'
+    );
+
   }, 1000);
 
 }
@@ -651,26 +778,55 @@ function showFeedbackModal() {
 
 function initializeFeedbackSystem() {
 
-  const stars = document.querySelectorAll('#feedbackStars .star');
+  const stars =
+    document.querySelectorAll(
+      '#feedbackStars .star'
+    );
 
+  // RESET ACTIVE STARS
   stars.forEach(star => {
-    star.classList.remove('active');
+
+    star.classList.remove(
+      'active'
+    );
+
   });
 
+  // STAR CLICK
   stars.forEach(star => {
 
-    star.addEventListener('click', () => {
+    star.addEventListener(
+      'click',
+      () => {
 
-        selectedRating = Number(star.dataset.rating);
+        selectedRating =
+          Number(
+            star.dataset.rating
+          );
 
+        // REMOVE ACTIVE
         stars.forEach(s => {
-          s.classList.remove('active');
+
+          s.classList.remove(
+            'active'
+          );
+
         });
 
+        // ADD ACTIVE
         stars.forEach(s => {
-          if (Number(s.dataset.rating) <= selectedRating) {
-            s.classList.add('active');
+
+          if (
+            Number(s.dataset.rating)
+            <= selectedRating
+          ) {
+
+            s.classList.add(
+              'active'
+            );
+
           }
+
         });
 
       }
@@ -678,63 +834,178 @@ function initializeFeedbackSystem() {
 
   });
 
-  const submitBtn = document.getElementById('submitFeedbackBtn');
-  const closeBtn = document.getElementById('feedbackCloseBtn');
-  const floatBtn = document.getElementById('feedbackFloatBtn');
+  // SUBMIT BUTTON
+  const submitBtn =
+    document.getElementById(
+      'submitFeedbackBtn'
+    );
 
+  // CLOSE BUTTON
+  const closeBtn =
+    document.getElementById(
+      'feedbackCloseBtn'
+    );
+
+  // FLOAT BUTTON
+  const floatBtn =
+    document.getElementById(
+      'feedbackFloatBtn'
+    );
+
+  // STOP IF BUTTON NOT FOUND
   if (!submitBtn) return;
 
+  // CLOSE MODAL
   if (closeBtn) {
 
-    closeBtn.addEventListener('click', () => {
+    closeBtn.addEventListener(
+      'click',
+      () => {
 
-        const modal = document.getElementById('feedbackModal');
-        if (modal) modal.classList.remove('show');
+        const modal =
+          document.getElementById(
+            'feedbackModal'
+          );
 
-        localStorage.setItem(`feedback_closed_${currentOrderId}`, 'true');
-        if (floatBtn) floatBtn.style.display = 'flex';
+        if (modal) {
+
+          modal.classList.remove(
+            'show'
+          );
+
+        }
+
+        // SAVE CLOSED STATE
+        localStorage.setItem(
+          `feedback_closed_${currentOrderId}`,
+          'true'
+        );
+
+        // SHOW FLOAT BUTTON
+        if (floatBtn) {
+
+          floatBtn.style.display =
+            'flex';
+
+        }
 
       }
     );
 
   }
 
+  // REOPEN MODAL
   if (floatBtn) {
 
-    floatBtn.addEventListener('click', () => {
+    floatBtn.addEventListener(
+      'click',
+      () => {
 
-        const modal = document.getElementById('feedbackModal');
-        if (modal) modal.classList.add('show');
+        const modal =
+          document.getElementById(
+            'feedbackModal'
+          );
 
-        localStorage.removeItem(`feedback_closed_${currentOrderId}`);
-        floatBtn.style.display = 'none';
+        if (modal) {
+
+          modal.classList.add(
+            'show'
+          );
+
+        }
+
+        // REMOVE CLOSED STATE
+        localStorage.removeItem(
+          `feedback_closed_${currentOrderId}`
+        );
+
+        // HIDE FLOAT BUTTON
+        floatBtn.style.display =
+          'none';
 
       }
     );
 
   }
 
-  submitBtn.addEventListener('click', () => {
+  // SUBMIT FEEDBACK
+  submitBtn.addEventListener(
+    'click',
+    () => {
 
-      const comment = document.getElementById('feedbackComment').value.trim();
-      const feedbacks = JSON.parse(localStorage.getItem('mcafe_feedbacks')) || [];
+      const comment =
+        document.getElementById(
+          'feedbackComment'
+        ).value.trim();
 
+      const feedbacks =
+        JSON.parse(
+          localStorage.getItem(
+            'mcafe_feedbacks'
+          )
+        ) || [];
+
+      // ADD FEEDBACK
       feedbacks.unshift({
+
         rating: selectedRating,
-        comment: comment || 'Amazing drinks!',
-        user: currentOrderData?.customer_email?.split('@')[0]?.charAt(0).toUpperCase() + currentOrderData?.customer_email?.split('@')[0]?.slice(1) || 'M Coffee Customer',
+
+        comment:
+          comment || 'Amazing drinks!',
+
+        user:
+          currentOrderData?.customer_email
+            ?.split('@')[0]
+            ?.charAt(0)
+            .toUpperCase()
+          +
+          currentOrderData?.customer_email
+            ?.split('@')[0]
+            ?.slice(1)
+
+          || 'M Coffee Customer',
+
         createdAt: Date.now()
+
       });
 
-      const latestFive = feedbacks.slice(0, 5);
+      // KEEP LATEST 5
+      const latestFive =
+        feedbacks.slice(0, 5);
 
-      localStorage.setItem('mcafe_feedbacks', JSON.stringify(latestFive));
-      localStorage.setItem(`feedback_${currentOrderId}`, 'submitted');
+      // SAVE
+      localStorage.setItem(
+        'mcafe_feedbacks',
+        JSON.stringify(latestFive)
+      );
 
-      const modal = document.getElementById('feedbackModal');
-      if (modal) modal.classList.remove('show');
+      // MARK SUBMITTED
+      localStorage.setItem(
+        `feedback_${currentOrderId}`,
+        'submitted'
+      );
 
-      if (floatBtn) floatBtn.style.display = 'none';
+      // CLOSE MODAL
+      const modal =
+        document.getElementById(
+          'feedbackModal'
+        );
+
+      if (modal) {
+
+        modal.classList.remove(
+          'show'
+        );
+
+      }
+
+      // HIDE FLOAT BUTTON
+      if (floatBtn) {
+
+        floatBtn.style.display =
+          'none';
+
+      }
 
     }
   );
@@ -745,6 +1016,11 @@ function initializeFeedbackSystem() {
 // INITIALIZE FEEDBACK
 // ========================================
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener(
+  'DOMContentLoaded',
+  () => {
+
     initializeFeedbackSystem();
-});
+
+  }
+);
