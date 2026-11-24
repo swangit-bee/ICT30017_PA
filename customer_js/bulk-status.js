@@ -57,6 +57,16 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('focus', refreshStatus);
 });
 
+// PostgreSQL returns a local wall-clock time (HH:mm:ss), not a UTC timestamp.
+function formatBulkPickupTime(value) {
+  const match = /^(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(String(value ?? ''));
+  if (!match) return '—';
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return '—';
+  return `${hour % 12 || 12}:${match[2]} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
 function renderBulkStatus(request) {
   if (request.status === 'pending_approval') {
     showState('pending');
@@ -66,6 +76,8 @@ function renderBulkStatus(request) {
   if (request.status === 'approved') {
     const total = document.getElementById('status-total');
     const pickup = document.getElementById('status-pickup-date');
+    const pickupTime = document.getElementById('status-pickup-time');
+    if (pickupTime) pickupTime.textContent = formatBulkPickupTime(request.pickup_time);
     if (total) total.textContent = `RM ${Number(request.estimated_total || 0).toFixed(2)}`;
     if (pickup) {
       const date = new Date(`${request.pickup_date}T00:00:00`);
