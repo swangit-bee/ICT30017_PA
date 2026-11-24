@@ -28,18 +28,56 @@ async function sendWhatsAppNotification(payload) {
   return data;
 }
 
-async function loadBulkRequests() {
-  if (!window.supabaseClient) throw new Error('Supabase client is unavailable.');
-  if (window.supabaseAuthReady) await window.supabaseAuthReady;
-  const role = String(window.currentUser?.role || '').toLowerCase();
-  if (!window.supabaseAuthenticated || role !== 'admin') {
-    throw new Error('An authenticated admin account is required to review bulk orders.');
+// Authorize against Supabase Auth and the same database role check used by
+// the bulk-order RPCs. Cached UI roles are not proof of authorization.
+async function requireBulkAdmin() {
+  const client = window.supabaseClient;
+  if (!client?.auth) throw new Error('Supabase authentication is unavailable.');
+  const { data: userData, error: userError } = await client.auth.getUser();
+  if (userError || !userData?.user) {
+    if (userError && (userError.name === 'AuthRetryableFetchError' || userError.status >= 500)) {
+      throw new Error('Unable to verify your session. Check your connection and try again.');
+    }
+    throw new Error('Your admin session is missing or expired. Please sign in via Login.html.');
   }
-  const { data, error } = await window.supabaseClient.rpc('admin_list_bulk_orders', { p_status: 'all' });
-  if (error) throw error;
-  bulkRequests = Array.isArray(data) ? data : [];
+  const { data: allowed, error: roleError } = await client.rpc('is_admin');
+  if (roleError) throw new Error('Unable to verify admin permissions. Please try again.');
+  if (allowed !== true) {
+    throw new Error('Your account is signed in but is not an active Admin or Owner in Supabase. Contact your project leader.');
+  }
+  return client;
+}
+
+let bulkLoadInFlight = null;
+
+function showBulkLoadError(error) {
+  // Never leave previously fetched customer records visible after auth fails.
+  bulkRequests = [];
+  pendingApproveId = null;
+  pendingRejectId = null;
   renderStats();
-  renderRequests();
+  const container = document.getElementById('bulk-requests-list');
+  if (container) container.innerHTML = `<div class="bulk-empty"><div class="bulk-empty-title">Unable to load requests</div><div class="bulk-empty-desc">${escapeHtml(error.message || 'Please sign in with an admin account and refresh.')}</div></div>`;
+}
+
+async function loadBulkRequests() {
+  if (bulkLoadInFlight) return bulkLoadInFlight;
+  bulkLoadInFlight = (async () => {
+    try {
+      const client = await requireBulkAdmin();
+      const { data, error } = await client.rpc('admin_list_bulk_orders', { p_status: 'all' });
+      if (error) throw error;
+      bulkRequests = Array.isArray(data) ? data : [];
+      renderStats();
+      renderRequests();
+    } catch (error) {
+      showBulkLoadError(error);
+      throw error;
+    } finally {
+      bulkLoadInFlight = null;
+    }
+  })();
+  return bulkLoadInFlight;
 }
 
 function formatRM(value) { return `RM ${Number(value || 0).toFixed(2)}`; }
@@ -138,7 +176,8 @@ async function confirmApprove() {
   if (!request) return;
   const ref = pendingApproveId;
   try {
-    const { error } = await window.supabaseClient.rpc('admin_review_bulk_order', {
+    const client = await requireBulkAdmin();
+    const { error } = await client.rpc('admin_review_bulk_order', {
       p_request_number: ref, p_decision: 'approved', p_rejection_reason: null
     });
     if (error) throw error;
@@ -182,7 +221,8 @@ async function confirmReject() {
   }
   const ref = pendingRejectId;
   try {
-    const { error } = await window.supabaseClient.rpc('admin_review_bulk_order', {
+    const client = await requireBulkAdmin();
+    const { error } = await client.rpc('admin_review_bulk_order', {
       p_request_number: ref, p_decision: 'rejected', p_rejection_reason: reason
     });
     if (error) throw error;
@@ -224,8 +264,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await loadBulkRequests();
   } catch (error) {
     console.error('[Bulk Approval] Initial load failed:', error);
-    const container = document.getElementById('bulk-requests-list');
-    if (container) container.innerHTML = `<div class="bulk-empty"><div class="bulk-empty-title">Unable to load requests</div><div class="bulk-empty-desc">${escapeHtml(error.message || 'Please sign in with an admin account and refresh.')}</div></div>`;
+    // loadBulkRequests already renders the authentication or data error.
   }
 
   // Keep this admin review list in sync with customer submissions from other sessions.
