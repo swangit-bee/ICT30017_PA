@@ -10,7 +10,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const payButton = document.getElementById('status-pay-btn');
 
   if (refEl) refEl.textContent = requestNumber || 'Unknown';
-  if (payButton) payButton.hidden = true;
+  if (payButton) {
+    payButton.hidden = true;
+    payButton.style.display = 'none';
+  }
 
   if (!requestNumber || !trackingToken || !window.bulkSupabaseClient) {
     showState('not-found');
@@ -83,7 +86,31 @@ function renderBulkStatus(request) {
             : 'Unpaid';
     }
 
+    // Approval remains valid even if payment fails. Render the verified payment
+    // state separately, using the existing bulk status card and styles.
+    const paid = paymentStatus === 'paid';
+    const failed = paymentStatus === 'failed';
+    const pending = paymentStatus === 'pending';
+    const canPay = ['unpaid', 'pending', 'failed'].includes(paymentStatus);
     const card = document.getElementById('status-approved');
+    if (card) {
+      card.classList.toggle('status-approved', !failed && !pending);
+      card.classList.toggle('status-rejected', failed);
+      card.classList.toggle('status-pending', pending);
+      const icon = card.querySelector('.status-icon i');
+      const heading = card.querySelector('h2');
+      const description = card.querySelector('p');
+      if (icon) icon.className = failed ? 'ph ph-x-circle' : pending ? 'ph ph-clock' : 'ph ph-check-circle';
+      if (heading) heading.textContent = paid ? 'Payment Successful!' : failed ? 'Payment Failed' : pending ? 'Payment Pending' : 'Order Approved!';
+      if (description) description.textContent = paid
+        ? 'Your approved bulk order payment has been verified.'
+        : failed
+          ? 'Your payment was unsuccessful. Your bulk order is still approved, but payment is required to confirm it.'
+          : pending
+            ? 'Your bulk order is approved. We are waiting for payment verification.'
+            : 'Your bulk order has been approved. Please complete payment to confirm your order.';
+    }
+
     let note = document.getElementById('bulk-payment-note');
     if (card && !note) {
       note = document.createElement('p');
@@ -91,18 +118,27 @@ function renderBulkStatus(request) {
       card.appendChild(note);
     }
     if (note) {
-      note.textContent = paymentStatus === 'paid'
+      note.textContent = paid
         ? 'Payment received. Your bulk order is marked as PAID.'
-        : 'Your request is approved. Please proceed to payment to confirm your order.';
+        : failed
+          ? 'Retry payment for this same bulk order. You do not need to submit another request.'
+          : pending
+            ? 'Please wait for confirmation or continue to your existing payment if it has not been completed.'
+            : 'Your request is approved. Please proceed to payment to confirm your order.';
     }
     
     // --- ADDED: CONNECT THE PAYMENT BUTTON ---
     const payButton = document.getElementById('status-pay-btn');
     if (payButton) {
-      payButton.hidden = paymentStatus === 'paid'; // Hide button if already paid
-      
+      // Explicit display is needed because .status-btn sets display: flex.
+      payButton.hidden = !canPay;
+      payButton.style.display = canPay ? '' : 'none';
+      if (!canPay) { showState('approved'); return; }
+
       // Keep the active payment request locked across polling refreshes.
       if (payButton.disabled) { showState('approved'); return; }
+      const buttonLabel = failed ? 'Retry Payment' : pending ? 'Continue to Payment' : 'Proceed to Payment';
+      payButton.innerHTML = '<i class="ph ph-credit-card"></i> ' + buttonLabel;
       // Remove any old event listeners to prevent multiple clicks
       const newPayButton = payButton.cloneNode(true);
       payButton.parentNode.replaceChild(newPayButton, payButton);
