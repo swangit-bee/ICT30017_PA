@@ -75,7 +75,7 @@ function mapStatusToStep(status) {
     preparing: 2,
     ready: 3,
     completed: 4,
-    cancelled: 4
+    cancelled: 0
   };
 
   return statusMap[status] || 1;
@@ -239,6 +239,22 @@ function updateOrderStatus(order = null) {
   ];
 
   const progressPercent = [33, 66, 85, 100];
+
+  // A cancelled order is a terminal state, not the Completed progress step.
+  if (String(order?.status || '').toLowerCase() === 'cancelled') {
+    stopPreparationCountdown();
+    steps.forEach(step => step?.classList.remove('active', 'completed'));
+    if (progressBar) progressBar.style.width = '0%';
+    if (statusIcon) statusIcon.className = 'ph ph-x-circle';
+    if (statusMessage) statusMessage.textContent = 'Your order has been cancelled.';
+    if (statusCard) statusCard.classList.remove('ready-status');
+    if (estimatedTimeContainer) estimatedTimeContainer.style.display = 'none';
+    if (pickupStatusTitle) pickupStatusTitle.textContent = 'Order Cancelled';
+    if (pickupStatusDescription) {
+      pickupStatusDescription.textContent = 'This order has been cancelled. If you need help, please contact M Coffee.';
+    }
+    return;
+  }
 
   steps.forEach((step, index) => {
 
