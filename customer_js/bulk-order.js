@@ -87,8 +87,15 @@ function updateBulkNavCart() {
   const badge = document.getElementById('bottom-nav-cart-count');
   const total = document.getElementById('bottom-nav-cart-total');
   if (!badge || !total) return;
-  badge.textContent = bulkCart.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
-  total.textContent = formatBulkMoney(bulkCart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.quantity) || 0), 0));
+  // Order Now opens the regular cart. Show that cart's total here;
+  // the separate bulk cart still has its own summary inside the booking form.
+  let regularCart = [];
+  try { regularCart = JSON.parse(localStorage.getItem('cart') || '[]'); } catch { regularCart = []; }
+  const items = Array.isArray(regularCart)
+    ? regularCart.filter(item => item && typeof item === 'object')
+    : [];
+  badge.textContent = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+  total.textContent = formatBulkMoney(items.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.quantity) || 0), 0));
 }
 
 function renderBulkItems() {
@@ -228,6 +235,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   form?.addEventListener('submit', submitBulkOrder);
   document.getElementById('bulk-import-cart')?.addEventListener('click', importRegularCartToBulk);
   setMinPickupDate();
+  updateBulkNavCart();
   try { await loadBulkCart(); }
   catch (error) { console.error(error); showBulkError(error.message || 'Unable to load your bulk cart.'); }
 });
