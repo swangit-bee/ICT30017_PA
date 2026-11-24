@@ -211,8 +211,24 @@
   </div>
 
   <!-- FLOATING BOTTOM NAV (ORDER NOW + CART ONLY) -->
-  <nav class="bottom-nav">
+  <nav aria-label="Cart actions" class="bottom-nav">
 
+    <!-- LEFT: CART SUMMARY (DISPLAY ONLY) -->
+    <div class="bottom-nav-cart" id="nav-cart" aria-label="Cart summary">
+      <div class="bottom-nav-cart-icon-wrap">
+        <i class="ph ph-shopping-cart"></i>
+        <span class="bottom-nav-cart-badge" id="bottom-nav-cart-count">0</span>
+      </div>
+
+      <div class="bottom-nav-cart-info">
+        <span class="bottom-nav-cart-label">Bulk Order / Order Cart</span>
+        <span class="bottom-nav-cart-total" id="bottom-nav-cart-total">RM 0.00</span>
+      </div>
+    </div>
+
+    <div class="bottom-nav-divider"></div>
+
+    <!-- RIGHT: ORDER NOW -->
     <div class="bottom-nav-actions">
 
       <a
@@ -224,20 +240,6 @@
         <span>ORDER<br>NOW</span>
       </a>
 
-    </div>
-
-    <div class="bottom-nav-divider"></div>
-
-    <div class="bottom-nav-cart" id="nav-cart" aria-label="Cart summary">
-      <div class="bottom-nav-cart-icon-wrap">
-        <i class="ph ph-shopping-cart"></i>
-        <span class="bottom-nav-cart-badge" id="bottom-nav-cart-count">0</span>
-      </div>
-
-      <div class="bottom-nav-cart-info">
-        <span class="bottom-nav-cart-label">Bulk Order / Order Cart</span>
-        <span class="bottom-nav-cart-total" id="bottom-nav-cart-total">RM 0.00</span>
-      </div>
     </div>
 
   </nav>
