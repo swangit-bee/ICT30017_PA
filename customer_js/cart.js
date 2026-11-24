@@ -582,6 +582,22 @@ function buildOrderItemsPayload() {
   });
 }
 
+async function openToyyibPay(kind, orderKey, token) {
+  const returnPage = new URL(kind === 'normal' ? 'tracking.html' : 'bulk-status.html', window.location.href);
+  returnPage.search = '';
+  returnPage.hash = '';
+  const result = await fetch(SUPABASE_URL + '/functions/v1/create-toyyibpay-bill', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
+    body: JSON.stringify({ kind, order_key: String(orderKey), tracking_token: token, return_page: returnPage.href })
+  });
+  const data = await result.json();
+  if (!result.ok || !data.payment_url) throw new Error(data.error || 'Unable to open payment.');
+  const target = new URL(data.payment_url);
+  if (target.origin !== 'https://dev.toyyibpay.com') throw new Error('Invalid payment URL.');
+  window.location.assign(target.href);
+}
+
 async function handleContactContinue() {
   const contact = validateContact();
   if (!contact) return;
@@ -667,8 +683,7 @@ async function handleContactContinue() {
     sessionStorage.setItem('checkout_email', contact.email.toLowerCase());
     sessionStorage.setItem('checkout_phone', contact.phone);
 
-    // The regular customer checkout must not use the bulk-order payment bypass.
-    // Keep payment pending until a real payment provider callback confirms it.
+    // The saved order remains pending until the verified gateway callback.
     localStorage.removeItem('cart');
     cart = [];
     updateNavCart();
@@ -701,7 +716,12 @@ async function handleContactContinue() {
       console.warn('Order saved, but WhatsApp notification could not be sent:', notifyError);
     }
 
-    window.location.href = `tracking.html?orderId=${encodeURIComponent(createdOrder.order_id)}&token=${encodeURIComponent(createdOrder.tracking_token)}`;
+    try {
+      await openToyyibPay('normal', createdOrder.order_id, createdOrder.tracking_token);
+    } catch (paymentError) {
+      console.warn('Saved order is awaiting payment; redirecting to retry page.');
+      window.location.href = `tracking.html?orderId=${encodeURIComponent(createdOrder.order_id)}&token=${encodeURIComponent(createdOrder.tracking_token)}`;
+    }
   } catch (error) {
     console.error('Customer order submission failed:', error);
     showCartError(error.message || 'Unable to place your order. Your cart has been kept so you can try again.');

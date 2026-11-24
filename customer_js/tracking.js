@@ -69,6 +69,22 @@ function getTrackingContextFromURL() {
   };
 }
 
+async function openToyyibPay(kind, orderKey, token) {
+  const returnPage = new URL(kind === 'normal' ? 'tracking.html' : 'bulk-status.html', window.location.href);
+  returnPage.search = '';
+  returnPage.hash = '';
+  const result = await fetch(SUPABASE_URL + '/functions/v1/create-toyyibpay-bill', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
+    body: JSON.stringify({ kind, order_key: String(orderKey), tracking_token: token, return_page: returnPage.href })
+  });
+  const data = await result.json();
+  if (!result.ok || !data.payment_url) throw new Error(data.error || 'Unable to open payment.');
+  const target = new URL(data.payment_url);
+  if (target.origin !== 'https://dev.toyyibpay.com') throw new Error('Invalid payment URL.');
+  window.location.assign(target.href);
+}
+
 function mapStatusToStep(status) {
   const statusMap = {
     queued: 1,
@@ -250,8 +266,43 @@ function updateOrderStatus(order = null) {
     if (statusCard) statusCard.classList.remove('ready-status');
     if (estimatedTimeContainer) estimatedTimeContainer.style.display = 'none';
     if (pickupStatusTitle) pickupStatusTitle.textContent = 'Order Cancelled';
+    const paymentRetry = document.getElementById('retryToyyibPay');
+    if (paymentRetry) paymentRetry.hidden = true;
     if (pickupStatusDescription) {
       pickupStatusDescription.textContent = 'This order has been cancelled. If you need help, please contact M Coffee.';
+    }
+    return;
+  }
+
+  // A returned browser status is not payment proof. Use the RPC's real status.
+  const paymentStatus = String(order?.payment_details?.status || '');
+  let retry = document.getElementById('retryToyyibPay');
+  if (retry) retry.hidden = true;
+  if (order && paymentStatus !== 'paid') {
+    stopPreparationCountdown();
+    steps.forEach(step => step?.classList.remove('active', 'completed'));
+    if (progressBar) progressBar.style.width = '0%';
+    if (statusIcon) statusIcon.className = 'ph ph-hourglass-high';
+    if (statusCard) statusCard.classList.remove('ready-status');
+    if (estimatedTimeContainer) estimatedTimeContainer.style.display = 'none';
+    const label = paymentStatus === 'failed' ? 'Payment failed' : paymentStatus === 'pending' ? 'Awaiting payment verification' : 'Payment not confirmed';
+    if (statusMessage) statusMessage.textContent = label;
+    if (pickupStatusTitle) pickupStatusTitle.textContent = label;
+    if (pickupStatusDescription) pickupStatusDescription.textContent = 'Your order will enter the kitchen only after payment is verified.';
+    if (['pending', 'failed'].includes(paymentStatus) && order.status === 'queued' && statusCard) {
+      if (!retry) {
+        retry = document.createElement('button');
+        retry.id = 'retryToyyibPay';
+        retry.type = 'button';
+        retry.textContent = 'Continue to payment';
+        retry.addEventListener('click', async () => {
+          retry.disabled = true;
+          try { await openToyyibPay('normal', currentOrderId, currentTrackingToken); }
+          catch (err) { alert(err.message || 'Unable to open payment.'); retry.disabled = false; }
+        });
+        statusCard.appendChild(retry);
+      }
+      retry.hidden = false;
     }
     return;
   }
@@ -561,7 +612,9 @@ if (queueNumberHero) {
     const method = String(order.payment_method || '').toLowerCase();
     const paymentDetails = order.payment_details || {};
 
-    if (method === 'fpx') {
+    if (paymentDetails.status !== 'paid') {
+      paymentMethodLabel.textContent = paymentDetails.status === 'failed' ? 'Payment failed' : 'Payment not confirmed';
+    } else if (method === 'fpx') {
       paymentMethodLabel.textContent = paymentDetails.bank
         ? `Paid with ${paymentDetails.bank} (FPX)`
         : 'Paid with FPX';

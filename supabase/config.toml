@@ -1,0 +1,3 @@
+[functions.create-toyyibpay-bill]
+# Public webhook and guest checkout authenticate in the function itself.
+verify_jwt = false

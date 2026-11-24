@@ -1,85 +1,153 @@
-// @ts-nocheck
+import { createClient } from "npm:@supabase/supabase-js@2.49.4";
+import { createHash, timingSafeEqual } from "node:crypto";
 
-// 1. Define CORS headers at the top of the file
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*', // Allow requests from any domain
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS', // Explicitly allow POST and OPTIONS
+// Sandbox only. Production requires a separately reviewed deployment.
+const base = "https://dev.toyyibpay.com";
+const environment = "sandbox";
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+class PaymentError extends Error {
+  status: number;
+  constructor(status: number, message: string) { super(message); this.status = status; }
+}
+const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), {
+  status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
+});
+function cents(value: unknown): number {
+  const s = String(value ?? "");
+  if (!/^\d+(?:\.\d{1,2})?$/.test(s)) return -1;
+  const n = Math.round(Number(s) * 100);
+  return Number.isSafeInteger(n) ? n : -1;
+}
+function returnUrl(req: Request, value: unknown, kind: string, key: string, token: string) {
+  let url: URL;
+  try { url = new URL(String(value)); } catch { throw new PaymentError(400, "Invalid return page"); }
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  const expected = Deno.env.get("CUSTOMER_BASE_URL");
+  const allowedOrigin = expected ? new URL(expected).origin : req.headers.get("origin");
+  const page = kind === "normal" ? "tracking.html" : "bulk-status.html";
+  if ((url.protocol !== "https:" && !(local && url.protocol === "http:")) ||
+      url.origin !== allowedOrigin || url.username || url.password || !url.pathname.endsWith("/" + page)) {
+    throw new PaymentError(400, "Invalid return page");
+  }
+  url.search = "";
+  url.hash = "";
+  url.searchParams.set(kind === "normal" ? "orderId" : "ref", key);
+  url.searchParams.set("token", token);
+  return url.toString();
+}
+async function gateway(endpoint: string, fields: Record<string, string>) {
+  const response = await fetch(base + "/index.php/api/" + endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(fields),
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new PaymentError(503, "Payment gateway is temporarily unavailable");
+  try { return await response.json(); } catch { throw new PaymentError(503, "Invalid payment gateway response"); }
+}
+function validateHash(secret: string, status: string, reference: string, refno: string, hash: string) {
+  if (!/^[a-f0-9]{32}$/i.test(hash)) return false;
+  const expected = createHash("md5").update(secret + status + reference + refno + "ok").digest("hex");
+  return timingSafeEqual(new TextEncoder().encode(expected), new TextEncoder().encode(hash.toLowerCase()));
 }
 
 Deno.serve(async (req) => {
-  // 2. Handle CORS preflight request
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { 
-      headers: corsHeaders,
-      status: 200 // Explicitly return 200 OK
-    })
-  }
-
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const secret = Deno.env.get("TOYYIBPAY_SECRET_KEY");
+  const category = Deno.env.get("TOYYIBPAY_CATEGORY_CODE");
+  const url = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!secret || !category || !url || !serviceKey) return json({ error: "Payment service is not configured" }, 503);
+  const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const callback = new URL(req.url).pathname.replace(/\/$/, "").endsWith("/callback");
   try {
-    const { order_number, customer_name, customer_email, customer_phone, amount } = await req.json();
-
-    const secretKey = "hp6owf2q-rn4e-603s-foq6-ztrsomrkqk5e"; 
-    const categoryCode = "qz0sbugr";
-    const apiUrl = "https://dev.toyyibpay.com/index.php/api/createBill";
-
-    const amountInCents = Math.round(amount * 100);
-    if (amountInCents < 100) throw new Error("Amount must be at least RM 1.00");
-
-    let cleanPhone = String(customer_phone).replace(/\D/g, ''); 
-    if (cleanPhone.startsWith('60')) {
-      cleanPhone = '0' + cleanPhone.substring(2);
-    }
-
-    const formData = new URLSearchParams();
-    formData.append("userSecretKey", secretKey);
-    formData.append("categoryCode", categoryCode);
-    formData.append("billName", order_number.substring(0, 30)); 
-    formData.append("billDescription", "Payment for bulk order " + order_number);
-    formData.append("billPriceSetting", "1");
-    formData.append("billPayorInfo", "1");
-    formData.append("billAmount", amountInCents.toString());
-    formData.append("billReturnUrl", `http://127.0.0.1:5503/bulk-status.html?ref=${order_number}`); 
-    formData.append("billCallbackUrl", ""); 
-    formData.append("billTo", customer_name);
-    formData.append("billEmail", customer_email);
-    formData.append("billPhone", cleanPhone); 
-
-    const response = await fetch(apiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formData
-    });
-
-    const responseText = await response.text();
-    let data;
-    
-    try {
-      data = JSON.parse(responseText);
-    } catch (e) {
-      console.error("ToyyibPay Error (Not JSON):", responseText);
-      throw new Error(`ToyyibPay Error: ${responseText}`);
-    }
-
-    console.log("ToyyibPay API Response:", JSON.stringify(data));
-
-    if (data && data[0] && data[0].BillCode) {
-      const paymentUrl = `https://dev.toyyibpay.com/${data[0].BillCode}`;
-      return new Response(JSON.stringify({ payment_url: paymentUrl }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" }, // 3. Include CORS headers in the final response
-        status: 200,
+    if (callback) {
+      const form = await req.formData();
+      const read = (key: string) => String(form.get(key) ?? "").trim();
+      const status = read("status"), reference = read("order_id"), refno = read("refno");
+      const bill = read("billcode"), hash = read("hash");
+      if (!["1", "2", "3"].includes(status) || !/^MC[NB][a-f0-9]{32}$/.test(reference) ||
+          !/^[A-Za-z0-9_-]{1,100}$/.test(bill) || !refno ||
+          !validateHash(secret, status, reference, refno, hash)) {
+        return json({ error: "Invalid callback" }, 401);
+      }
+      const table = reference.startsWith("MCN") ? "normal_payment_attempts" : "bulk_payment_attempts";
+      const { data: attempt, error } = await db.from(table)
+        .select("external_reference,bill_code,amount,gateway_environment,status")
+        .eq("external_reference", reference).maybeSingle();
+      if (error) throw new PaymentError(503, "Payment lookup unavailable");
+      if (!attempt || attempt.bill_code !== bill || attempt.gateway_environment !== environment) {
+        return json({ error: "Unknown payment" }, 404);
+      }
+      if (attempt.status === "paid") return json({ ok: true });
+      const transactions = await gateway("getBillTransactions", { billCode: bill, userSecretKey: secret });
+      if (!Array.isArray(transactions)) throw new PaymentError(503, "Payment verification unavailable");
+      const matches = transactions.filter((t) =>
+        String(t.billExternalReferenceNo ?? "") === reference &&
+        cents(t.billpaymentAmount) === cents(attempt.amount));
+      // A verified success takes precedence over an older pending/failed callback.
+      const paid = matches.find((t) => String(t.billpaymentStatus) === "1" && t.billpaymentInvoiceNo);
+      const current = paid || matches.find((t) => status === "2"
+        ? ["2", "4"].includes(String(t.billpaymentStatus))
+        : status === "3" && String(t.billpaymentStatus) === "3");
+      if (!current) throw new PaymentError(503, "Transaction not yet independently verified");
+      const next = paid ? "paid" : status === "3" ? "failed" : "pending";
+      const { error: settleError } = await db.rpc("settle_toyyibpay_bill", {
+        p_reference: reference, p_bill_code: bill, p_environment: environment,
+        p_amount: attempt.amount, p_status: next,
+        p_gateway_reference: String(current.billpaymentInvoiceNo || refno),
+        p_gateway_payload: { callback_status: status, transaction_status: String(current.billpaymentStatus),
+          invoice: String(current.billpaymentInvoiceNo || ""), channel: String(current.billpaymentChannel || ""),
+          amount: String(current.billpaymentAmount), external_reference: reference },
       });
-    } else {
-      const errorMsg = data[0]?.msg || data.msg || JSON.stringify(data);
-      throw new Error(`ToyyibPay Reject: ${errorMsg}`);
+      if (settleError) throw new PaymentError(503, "Payment settlement requires reconciliation");
+      return json({ ok: true });
     }
 
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    console.error("Edge Function Error:", errorMessage);
-    return new Response(JSON.stringify({ error: errorMessage }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" }, // 4. Include CORS headers in the error response
-      status: 400,
+    const body = await req.json();
+    const kind = String(body.kind || ""), key = String(body.order_key || ""), token = String(body.tracking_token || "");
+    if (!["normal", "bulk"].includes(kind) || !key || key.length > 100 || token.length < 20 || token.length > 200 ||
+        (kind === "normal" && !/^\d+$/.test(key))) return json({ error: "Invalid payment access" }, 400);
+    const returnPage = returnUrl(req, body.return_page, kind, key, token);
+    const { data: reservation, error } = await db.rpc("reserve_toyyibpay_bill", {
+      p_kind: kind, p_order_key: key, p_tracking_token: token, p_environment: environment,
     });
+    if (error || !reservation) throw new PaymentError(409, "Order is not eligible for payment or its existing bill requires reconciliation");
+    if (reservation.bill_code) return json({ payment_url: base + "/" + reservation.bill_code });
+    const amount = cents(reservation.amount);
+    if (amount < 100) throw new PaymentError(400, "Minimum payment is RM 1.00");
+    const clean = String(reservation.reference || "").replace(/[^A-Za-z0-9 _]/g, "_");
+    let phone = String(reservation.customer_phone || "").replace(/\D/g, "");
+    if (phone.startsWith("60")) phone = "0" + phone.slice(2);
+    const billData = await gateway("createBill", {
+      userSecretKey: secret, categoryCode: category,
+      billName: ("M Coffee " + clean).slice(0, 30),
+      billDescription: ("Payment for M Coffee order " + clean).slice(0, 100),
+      billPriceSetting: "1", billPayorInfo: "1", billAmount: String(amount),
+      billReturnUrl: returnPage,
+      billCallbackUrl: url.replace(/\/$/, "") + "/functions/v1/create-toyyibpay-bill/callback",
+      billExternalReferenceNo: reservation.external_reference,
+      billTo: String(reservation.customer_name), billEmail: String(reservation.customer_email),
+      billPhone: phone, billPaymentChannel: "0", billChargeToCustomer: "",
+    });
+    const billCode = String(Array.isArray(billData) ? billData[0]?.BillCode ?? "" : "");
+    // An ambiguous create response is never retried blindly: the reserved row
+    // stays in creating until reconciliation, to avoid issuing a second bill.
+    if (!/^[A-Za-z0-9_-]{1,100}$/.test(billCode)) throw new PaymentError(503, "Bill creation requires reconciliation");
+    const { error: attachError } = await db.rpc("attach_toyyibpay_bill", {
+      p_reference: reservation.external_reference, p_bill_code: billCode, p_environment: environment,
+    });
+    if (attachError) throw new PaymentError(503, "Bill registration requires reconciliation");
+    return json({ payment_url: base + "/" + billCode });
+  } catch (err) {
+    // Never log credentials, form data, payer details or tracking tokens.
+    const status = err instanceof PaymentError ? err.status : 503;
+    return json({ error: err instanceof PaymentError ? err.message : "Payment service temporarily unavailable" }, status);
   }
 });

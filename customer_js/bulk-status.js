@@ -101,6 +101,8 @@ function renderBulkStatus(request) {
     if (payButton) {
       payButton.hidden = paymentStatus === 'paid'; // Hide button if already paid
       
+      // Keep the active payment request locked across polling refreshes.
+      if (payButton.disabled) { showState('approved'); return; }
       // Remove any old event listeners to prevent multiple clicks
       const newPayButton = payButton.cloneNode(true);
       payButton.parentNode.replaceChild(newPayButton, payButton);
@@ -118,18 +120,19 @@ function renderBulkStatus(request) {
               'apikey': 'sb_publishable_r904wCgVF2-LjaAWYk6m7Q_phdf5_Wn' 
             },
             body: JSON.stringify({
-              order_number: request.request_number,
-              customer_name: request.customer_name,
-              customer_email: request.customer_email,
-              customer_phone: request.customer_phone,
-              amount: request.estimated_total
+              kind: 'bulk',
+              order_key: request.request_number,
+              tracking_token: new URLSearchParams(window.location.search).get('token'),
+              return_page: new URL('bulk-status.html', window.location.href).href
             })
           });
 
           const data = await response.json();
 
           if (response.ok && data.payment_url) {
-            window.location.href = data.payment_url; // Redirect to ToyyibPay
+            const target = new URL(data.payment_url);
+            if (target.origin !== 'https://dev.toyyibpay.com') throw new Error('Invalid payment URL');
+            window.location.assign(target.href);
           } else {
             alert(`Payment Error: ${data.error || 'Failed to create bill'}`);
             newPayButton.innerHTML = originalText;
