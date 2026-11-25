@@ -94,7 +94,7 @@ async function importRegularCartToBulk({ automatic = false } = {}) {
     if (!automatic) showBulkError('Your regular cart is empty. Add items from the menu first.');
     return;
   }
-  if (!automatic && bulkCart.length && !window.confirm('Replace the items in your existing bulk order draft with your regular cart?')) return;
+  // The explicitly labelled Replace button is the customer action; no browser prompt is needed.
 
   const previous = bulkCart;
   const button = document.getElementById('bulk-import-cart');
