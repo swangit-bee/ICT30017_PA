@@ -221,13 +221,14 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
       // Plain-text messages are suitable for Sandbox testing only while the
       // customer's WhatsApp 24-hour customer-service window is open.
       const body = [
-        `Good news, ${customer_name || 'Customer'}!`,
+        `Hi ${customer_name || 'Customer'},`,
         '',
-        `Your Bulk Order ${reference} has been APPROVED by M Coffee.`,
+        `Great news! Your Bulk Order ${reference} has been approved by M Coffee.`,
+        '',
         pickup_date ? `Pickup Date: ${pickup_date}` : null,
-        'Please proceed to payment to confirm your order.',
+        'You may now proceed with payment to confirm your bulk order.',
         '',
-        'Thank you for choosing M Coffee!'
+        'Thank you for choosing M Coffee! We look forward to serving you.'
       ].filter(Boolean).join('\n');
 
       message = await client.messages.create({
