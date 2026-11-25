@@ -249,7 +249,7 @@ function syncEstimatedMinutesDisplay(minutes) {
   const label = `${minutes} min${minutes === 1 ? '' : 's'}`;
 
   if (modalQueueTimeSpan) {
-    modalQueueTimeSpan.innerText = minutes;
+    modalQueueTimeSpan.value = minutes;
   }
 
   if (estimatedMinutesElement) {
@@ -636,6 +636,12 @@ syncEstimatedMinutesDisplay(
   setModalActionSelection(order.status);
 
   const status = String(order.status || '').toLowerCase();
+  if (modalQueueTimeSpan) {
+    modalQueueTimeSpan.disabled = isScheduledOrder(order);
+    modalQueueTimeSpan.title = isScheduledOrder(order)
+      ? 'Preparation time editing is unavailable for scheduled pickup orders'
+      : 'Enter preparation time in minutes, then press Enter or click outside to save';
+  }
   if (modalPreparingBtn) modalPreparingBtn.disabled = status !== 'queued';
   if (modalReadyBtn) modalReadyBtn.disabled = status !== 'preparing';
   if (modalCompletedBtn) modalCompletedBtn.disabled = status !== 'ready';
@@ -1299,15 +1305,23 @@ async function initializeOrderManagement() {
     });
   }
 
-  if (modalTimeUp) {
-    modalTimeUp.addEventListener('click', async () => {
-      await increaseEstimatedMinutes();
-    });
-  }
+  if (modalQueueTimeSpan) {
+    modalQueueTimeSpan.addEventListener('change', async () => {
+      if (currentOrderId == null || modalQueueTimeSpan.disabled) return;
 
-  if (modalTimeDown) {
-    modalTimeDown.addEventListener('click', async () => {
-      await decreaseEstimatedMinutes();
+      const requestedMinutes = modalQueueTimeSpan.value;
+      const saved = await updateEstimatedMinutes(currentOrderId, requestedMinutes);
+
+      if (!saved) {
+        syncEstimatedMinutesDisplay(currentEstimatedMinutes);
+      }
+    });
+
+    modalQueueTimeSpan.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        modalQueueTimeSpan.blur();
+      }
     });
   }
 
