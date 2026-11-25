@@ -1247,7 +1247,7 @@ async function sendOrderReadyWhatsApp(orderId) {
   if (!accessToken) throw new Error('Your staff session has expired. Please sign in again.');
 
   const apiMeta = document.querySelector('meta[name="admin-api-url"]');
-  const apiBaseUrl = String(apiMeta?.content || '').trim().replace(/\\/$/, '');
+  const apiBaseUrl = String(apiMeta?.content || '').trim().replace(/\/$/, '');
   if (!apiBaseUrl) {
     throw new Error('Admin API URL is not configured on staff-ordermanagement.html.');
   }
