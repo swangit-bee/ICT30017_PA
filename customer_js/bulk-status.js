@@ -104,6 +104,18 @@ function renderBulkStatus(request) {
     const failed = paymentStatus === 'failed';
     const pending = paymentStatus === 'pending';
     const canPay = ['unpaid', 'pending', 'failed'].includes(paymentStatus);
+
+    const preparationLabels = { scheduled: 'Scheduled', preparing: 'Preparing', ready: 'Ready for Pickup', completed: 'Completed' };
+    const preparation = String(request.preparation_status || '');
+    const preparationRow = document.getElementById('status-preparation-row');
+    const preparationEl = document.getElementById('status-preparation-status');
+    const showPreparation = paid && Object.prototype.hasOwnProperty.call(preparationLabels, preparation);
+    if (preparationRow) {
+      preparationRow.hidden = !showPreparation;
+      preparationRow.style.display = showPreparation ? '' : 'none';
+    }
+    if (preparationEl) preparationEl.textContent = showPreparation ? preparationLabels[preparation] : '';
+
     const card = document.getElementById('status-approved');
     if (card) {
       card.classList.toggle('status-approved', !failed && !pending);
@@ -131,7 +143,12 @@ function renderBulkStatus(request) {
     }
     if (note) {
       note.textContent = paid
-        ? 'Payment received. Your bulk order is marked as PAID.'
+        ? ({
+          scheduled: 'Your order is confirmed. Staff will prepare your drinks for the scheduled pickup.',
+          preparing: 'Staff is preparing your bulk order.',
+          ready: 'Your bulk order is ready for pickup.',
+          completed: 'Your bulk order has been collected. Thank you!'
+        }[preparation] || 'Payment received. Your bulk order is marked as PAID.')
         : failed
           ? 'Please wait 10 minutes before retrying your payment.'
           : pending

@@ -1,0 +1,22 @@
+/* Scope all styles to the separate bulk-order section. */
+.staff-bulk-section { margin: 24px 0; padding: 20px; border: 1px solid #d7dfd2; border-radius: 12px; background: #fff; color: #2f4a32; }
+.staff-bulk-section .staff-bulk-header, .staff-bulk-section .staff-bulk-card-top, .staff-bulk-section .staff-bulk-pickup, .staff-bulk-section .staff-bulk-card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.staff-bulk-section h2 { font-size: 1.25rem; margin: 0 0 6px; }
+.staff-bulk-section p { margin: 0; font-size: .875rem; line-height: 1.5; }
+.staff-bulk-section .staff-bulk-header p, .staff-bulk-section .staff-bulk-message { color: #52634f; }
+.staff-bulk-section .staff-bulk-message { margin: 14px 0; }
+.staff-bulk-section .staff-bulk-list { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr)); }
+.staff-bulk-section .staff-bulk-card { min-width: 0; border: 1px solid #d7dfd2; border-radius: 10px; background: #fafbf8; padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere; }
+.staff-bulk-section .staff-bulk-paid { border-radius: 99px; background: #e4efdf; color: #315a37; font-size: .75rem; font-weight: 700; padding: 5px 9px; }
+.staff-bulk-section .staff-bulk-pickup { font-size: .85rem; }
+.staff-bulk-section .staff-bulk-timing { color: #556b4f; font-size: .75rem; font-weight: 600; }
+.staff-bulk-section .staff-bulk-overdue { color: #a13c31; }
+.staff-bulk-section .staff-bulk-details { font-size: .85rem; line-height: 1.5; }
+.staff-bulk-section .staff-bulk-details summary { cursor: pointer; font-weight: 600; }
+.staff-bulk-section .staff-bulk-details ul { margin: 8px 0 0; padding-left: 20px; }
+.staff-bulk-section .staff-bulk-card-bottom { border-top: 1px solid #d7dfd2; padding-top: 12px; margin-top: auto; font-size: .85rem; }
+.staff-bulk-section button { font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; border-radius: 8px; padding: 9px 13px; }
+.staff-bulk-section .staff-bulk-refresh { background: #fff; border: 1px solid #b3c4ac; color: #2f4a32; }
+.staff-bulk-section .staff-bulk-action { border: 1px solid #556b4f; color: #fff; background: #556b4f; }
+.staff-bulk-section button:disabled { opacity: .55; cursor: not-allowed; }
+.staff-bulk-section button:focus-visible { outline: 2px solid #2f4a32; outline-offset: 3px; }

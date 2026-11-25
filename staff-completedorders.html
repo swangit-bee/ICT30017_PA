@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="staff_css/staffcompletedorders.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="staff_css/bulk-preparation.css">
 </head>
 <body>
     <div class="sidebar">
@@ -113,6 +114,20 @@
                     </table>
                 </div>
             </div>
+
+            <!-- Separate bulk-only preparation workflow -->
+            <section class="staff-bulk-section" data-bulk-completed="true" aria-labelledby="staff-bulk-heading">
+                <div class="staff-bulk-header">
+                    <div>
+                        <h2 id="staff-bulk-heading">Completed Bulk Orders</h2>
+                        <p>Completed and collected bulk orders.</p>
+                    </div>
+                    <button type="button" class="staff-bulk-refresh">Refresh</button>
+                </div>
+                <p class="staff-bulk-message" role="status" aria-live="polite">Loading bulk orders...</p>
+                <div class="staff-bulk-list"></div>
+            </section>
+
         </div>
     </div>
 
@@ -132,5 +147,6 @@
     <script src="admin-js/supabase-loader.js"></script>
     <script src="staff_js/staff-sidebar.js"></script>
     <script src="staff_js/completedorders.js"></script>
+    <script src="staff_js/bulk-preparation.js"></script>
 </body>
 </html>

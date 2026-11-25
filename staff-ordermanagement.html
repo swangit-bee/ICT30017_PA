@@ -31,6 +31,7 @@
         href="https://fonts.googleapis.com/icon?family=Material+Icons"
         rel="stylesheet"
     >
+    <link rel="stylesheet" href="staff_css/bulk-preparation.css">
 </head>
 
 <body>
@@ -509,6 +510,20 @@
 
 
 
+
+            <!-- Separate bulk-only preparation workflow -->
+            <section class="staff-bulk-section" data-bulk-completed="false" aria-labelledby="staff-bulk-heading">
+                <div class="staff-bulk-header">
+                    <div>
+                        <h2 id="staff-bulk-heading">Bulk Orders</h2>
+                        <p>Approved and paid bookings, sorted by scheduled pickup. Prepare close to the selected pickup time.</p>
+                    </div>
+                    <button type="button" class="staff-bulk-refresh">Refresh</button>
+                </div>
+                <p class="staff-bulk-message" role="status" aria-live="polite">Loading bulk orders...</p>
+                <div class="staff-bulk-list"></div>
+            </section>
+
             <!-- =================================================
                  ACTIVE ORDERS
                  ================================================= -->
@@ -739,5 +754,6 @@
         src="staff_js/ordermanagement-alisya.js"
     ></script>
 
+    <script src="staff_js/bulk-preparation.js"></script>
 </body>
 </html>
