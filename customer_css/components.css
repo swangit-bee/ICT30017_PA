@@ -675,7 +675,7 @@
 }
 
 /* =========================================================
-   FLOATING CART SUMMARY — compact, display only
+   FLOATING CART SUMMARY — compact cart display and cart link
 ========================================================= */
 
 .bottom-nav {
@@ -755,6 +755,32 @@
   font-size: 10px;
   font-weight: 600;
   line-height: 1.2;
+}
+
+/* The price is the only navigation action on pages outside the cart. */
+.bottom-nav-price-link {
+  box-sizing: border-box;
+  min-height: 44px;
+  color: #1F3428;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.bottom-nav-price-link .bottom-nav-price-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.bottom-nav-price-link:hover {
+  background-color: #A8BE9A;
+  color: #1F3428;
+}
+
+.bottom-nav-price-link:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
 }
 
 .bottom-nav-cart-total {
