@@ -87,15 +87,15 @@ function updateBulkNavCart() {
   const badge = document.getElementById('bottom-nav-cart-count');
   const total = document.getElementById('bottom-nav-cart-total');
   if (!badge || !total) return;
-  // Order Now opens the regular cart. Show that cart's total here;
-  // the separate bulk cart still has its own summary inside the booking form.
-  let regularCart = [];
-  try { regularCart = JSON.parse(localStorage.getItem('cart') || '[]'); } catch { regularCart = []; }
-  const items = Array.isArray(regularCart)
-    ? regularCart.filter(item => item && typeof item === 'object')
+
+  // Display the actual Supabase-backed bulk cart, not the regular checkout cart.
+  const items = Array.isArray(bulkCart)
+    ? bulkCart.filter(item => item && typeof item === 'object')
     : [];
-  badge.textContent = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
-  total.textContent = formatBulkMoney(items.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.quantity) || 0), 0));
+  const quantity = items.reduce((sum, item) => sum + Math.max(1, Number(item.quantity) || 1), 0);
+  const amount = items.reduce((sum, item) => sum + Math.max(0, Number(item.price) || 0) * Math.max(1, Number(item.quantity) || 1), 0);
+  badge.textContent = quantity;
+  total.textContent = formatBulkMoney(amount);
 }
 
 function renderBulkItems() {
