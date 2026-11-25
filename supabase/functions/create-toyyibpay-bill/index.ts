@@ -60,6 +60,102 @@ async function gateway(endpoint: string, fields: Record<string, string>) {
   if (!response.ok) throw new PaymentError(503, "Payment gateway is temporarily unavailable");
   try { return await response.json(); } catch { throw new PaymentError(503, "Invalid payment gateway response"); }
 }
+async function sendNormalOrderPlacedWhatsApp(db: ReturnType<typeof createClient>, orderId: number) {
+  const accountSid = Deno.env.get("TWILIO_ACCOUNT_SID");
+  const authToken = Deno.env.get("TWILIO_AUTH_TOKEN");
+  const from = Deno.env.get("TWILIO_WHATSAPP_FROM");
+  const customerBaseUrl = Deno.env.get("CUSTOMER_BASE_URL");
+  if (!accountSid || !authToken || !from || !customerBaseUrl) {
+    console.error("Order Placed WhatsApp skipped: Twilio or CUSTOMER_BASE_URL secret is missing.");
+    return;
+  }
+
+  const { data: order, error: orderError } = await db.from("orders")
+    .select("id,order_number,queue_number,customer_name,customer_phone,pickup_mode,pickup_time,tracking_token,payment_status")
+    .eq("id", orderId).maybeSingle();
+  if (orderError || !order || order.payment_status !== "paid") {
+    console.error("Order Placed WhatsApp skipped: paid order lookup failed.");
+    return;
+  }
+
+  let digits = String(order.customer_phone || "").replace(/\\D/g, "");
+  if (digits.startsWith("0")) digits = "60" + digits.slice(1);
+  if (!digits.startsWith("60") || !/^60\d{9,10}$/.test(digits)) {
+    console.error("Order Placed WhatsApp skipped: invalid customer phone.");
+    return;
+  }
+
+  const trackingUrl = new URL("tracking.html", customerBaseUrl.endsWith("/") ? customerBaseUrl : customerBaseUrl + "/");
+  trackingUrl.searchParams.set("orderId", String(order.id));
+  trackingUrl.searchParams.set("token", String(order.tracking_token || ""));
+  const pickupText = order.pickup_mode === "scheduled" && order.pickup_time
+    ? new Date(order.pickup_time).toLocaleString("en-MY", { timeZone: "Asia/Kuching" })
+    : "As soon as possible";
+  const body = [
+    `Hi ${order.customer_name || "Customer"}!`,
+    "",
+    "Your M Coffee order has been successfully placed and payment is confirmed.",
+    `Order Reference: ${order.order_number || order.id}`,
+    order.queue_number ? `Queue Number: #${order.queue_number}` : null,
+    `Pickup: ${pickupText}`,
+    "",
+    `Track your order: ${trackingUrl.toString()}`,
+    "",
+    "Thank you for choosing M Coffee!"
+  ].filter(Boolean).join("\\n");
+
+  const { data: existing, error: existingError } = await db.from("whatsapp_notification_logs")
+    .select("id,status").eq("order_id", order.id).eq("notification_type", "order_placed").maybeSingle();
+  if (existingError) {
+    console.error("Order Placed WhatsApp log lookup failed:", existingError.message);
+    return;
+  }
+  if (existing?.status === "sent" || existing?.status === "pending") return;
+
+  if (existing?.id) {
+    const { error } = await db.from("whatsapp_notification_logs")
+      .update({ status: "pending", sent_at: null }).eq("id", existing.id);
+    if (error) {
+      console.error("Order Placed WhatsApp retry log update failed:", error.message);
+      return;
+    }
+  } else {
+    const { error } = await db.from("whatsapp_notification_logs").insert({
+      order_id: order.id, notification_type: "order_placed", status: "pending"
+    });
+    if (error) {
+      // A concurrent callback may already have created the unique log row.
+      if (error.code !== "23505") console.error("Order Placed WhatsApp log insert failed:", error.message);
+      return;
+    }
+  }
+
+  try {
+    const form = new URLSearchParams({ From: from, To: `whatsapp:+${digits}`, Body: body });
+    const response = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`, {
+      method: "POST",
+      headers: {
+        "Authorization": "Basic " + btoa(accountSid + ":" + authToken),
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: form,
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("Order Placed WhatsApp Twilio request failed:", response.status, errorText.slice(0, 500));
+      await db.from("whatsapp_notification_logs").update({ status: "failed" })
+        .eq("order_id", order.id).eq("notification_type", "order_placed");
+      return;
+    }
+    await db.from("whatsapp_notification_logs").update({ status: "sent", sent_at: new Date().toISOString() })
+      .eq("order_id", order.id).eq("notification_type", "order_placed");
+  } catch (error) {
+    // Leave pending on an ambiguous network result to avoid duplicate messages.
+    console.error("Order Placed WhatsApp request outcome is uncertain:", error);
+  }
+}
+
 function validateHash(secret: string, status: string, reference: string, refno: string, hash: string) {
   if (!/^[a-f0-9]{32}$/i.test(hash)) return false;
   const expected = createHash("md5").update(secret + status + reference + refno + "ok").digest("hex");
@@ -89,13 +185,16 @@ Deno.serve(async (req: Request) => {
       }
       const table = reference.startsWith("MCN") ? "normal_payment_attempts" : "bulk_payment_attempts";
       const { data: attempt, error } = await db.from(table)
-        .select("external_reference,bill_code,amount,gateway_environment,status")
+        .select("external_reference,bill_code,amount,gateway_environment,status,order_id")
         .eq("external_reference", reference).maybeSingle();
       if (error) throw new PaymentError(503, "Payment lookup unavailable");
       if (!attempt || attempt.bill_code !== bill || attempt.gateway_environment !== environment) {
         return json({ error: "Unknown payment" }, 404);
       }
-      if (attempt.status === "paid") return json({ ok: true });
+      if (attempt.status === "paid") {
+        if (reference.startsWith("MCN")) await sendNormalOrderPlacedWhatsApp(db, Number(attempt.order_id));
+        return json({ ok: true });
+      }
       const transactions = await gateway("getBillTransactions", { billCode: bill, userSecretKey: secret });
       if (!Array.isArray(transactions)) throw new PaymentError(503, "Payment verification unavailable");
       const matches = transactions.filter((t) =>
@@ -117,6 +216,9 @@ Deno.serve(async (req: Request) => {
           amount: String(current.billpaymentAmount), external_reference: reference },
       });
       if (settleError) throw new PaymentError(503, "Payment settlement requires reconciliation");
+      if (next === "paid" && reference.startsWith("MCN")) {
+        await sendNormalOrderPlacedWhatsApp(db, Number(attempt.order_id));
+      }
       return json({ ok: true });
     }
 
