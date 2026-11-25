@@ -1713,3 +1713,255 @@ mark {
     .staff-detail-hero { padding: 14px; }
     .staff-detail-section { padding: 13px; }
 }
+
+
+/* Simplified single-card order modal: controls stay inside the same card */
+#orderModal {
+    padding: 12px;
+    box-sizing: border-box;
+}
+
+#orderModal .modal-content {
+    width: min(680px, 100%);
+    max-width: 680px;
+    max-height: min(92dvh, 900px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 18px;
+}
+
+#orderModal .modal-header {
+    flex: 0 0 auto;
+    padding: 16px 22px;
+}
+
+#orderModal .modal-body {
+    min-height: 0;
+    flex: 1 1 auto;
+    padding: 16px;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+}
+
+#orderModal .staff-order-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    background: #FFFFFF;
+    border: 1px solid #E3E9E1;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+#orderModal .staff-detail-hero {
+    margin: 0;
+    padding: 16px 18px;
+    border: 0;
+    border-radius: 0;
+    background: #F0F5ED;
+}
+
+#orderModal .staff-detail-order-number {
+    font-size: clamp(16px, 2.5vw, 20px);
+}
+
+#orderModal .staff-detail-queue {
+    margin: 12px 0 8px;
+    padding: 9px 12px;
+}
+
+#orderModal .staff-detail-queue strong {
+    font-size: 24px;
+}
+
+#orderModal .staff-detail-section {
+    padding: 14px 18px;
+    border: 0;
+    border-bottom: 1px solid #E9EDE7;
+    border-radius: 0;
+    background: #FFFFFF;
+}
+
+#orderModal .staff-detail-section-heading {
+    margin-bottom: 9px;
+}
+
+#orderModal .staff-detail-section-heading h4 {
+    font-size: 13px;
+}
+
+#orderModal .staff-detail-customer-name {
+    margin-bottom: 9px;
+    font-size: 14px;
+}
+
+#orderModal .staff-detail-contact-grid {
+    gap: 8px;
+}
+
+#orderModal .staff-detail-info-cell {
+    padding: 8px 10px;
+}
+
+#orderModal .staff-detail-pickup-row {
+    padding: 7px 0;
+}
+
+#orderModal .staff-detail-item {
+    padding: 9px 10px;
+}
+
+#orderModal .staff-detail-item-number {
+    display: none;
+}
+
+#orderModal .modal-footer {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 14px 18px 16px;
+    gap: 12px;
+    border: 0;
+    border-top: 1px solid #E3E9E1;
+    background: #FFFFFF;
+    overflow: visible;
+}
+
+#orderModal .modal-footer-timer-row {
+    padding: 0 0 12px;
+    border: 0;
+}
+
+#orderModal .modal-time-control {
+    width: min(100%, 460px);
+    max-width: 100%;
+    flex-wrap: wrap;
+    white-space: normal;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 14px;
+}
+
+#orderModal .modal-time-control span {
+    min-width: 0;
+    font-size: 14px;
+}
+
+#orderModal .modal-time-control .modal-time-input {
+    width: 42px;
+    min-width: 42px;
+    flex: 0 0 42px;
+    font-size: 17px;
+}
+
+#orderModal .modal-countdown-display {
+    flex-basis: 100%;
+    text-align: center;
+    white-space: normal;
+}
+
+#orderModal .modal-footer-actions-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0;
+}
+
+#orderModal .modal-action-btn {
+    min-width: 0;
+    width: 100%;
+    padding: 10px 8px;
+    font-size: 12px;
+    white-space: normal;
+}
+
+#orderModal .staff-detail-section-icon {
+    display: none !important;
+}
+
+@media (max-width: 600px) {
+    #orderModal {
+        padding: 8px;
+        align-items: center;
+    }
+
+    #orderModal .modal-content {
+        width: 100%;
+        max-width: 100%;
+        max-height: 94dvh;
+        border-radius: 14px;
+    }
+
+    #orderModal .modal-header {
+        padding: 13px 16px;
+    }
+
+    #orderModal .modal-header h3 {
+        font-size: 17px;
+    }
+
+    #orderModal .modal-body {
+        padding: 10px;
+    }
+
+    #orderModal .staff-detail-hero,
+    #orderModal .staff-detail-section {
+        padding: 12px;
+    }
+
+    #orderModal .staff-detail-contact-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #orderModal .staff-detail-info-cell strong {
+        font-size: 12px;
+    }
+
+    #orderModal .modal-footer {
+        padding: 11px 10px 13px;
+    }
+
+    #orderModal .modal-time-control {
+        gap: 6px;
+        padding: 6px;
+    }
+
+    #orderModal .modal-time-control button {
+        width: 30px;
+        height: 30px;
+    }
+
+    #orderModal .modal-time-control span {
+        font-size: 12px;
+    }
+
+    #orderModal .modal-footer-actions-row {
+        gap: 6px;
+    }
+
+    #orderModal .modal-action-btn {
+        padding: 10px 4px;
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 360px) {
+    #orderModal .modal-footer-actions-row {
+        grid-template-columns: 1fr;
+    }
+
+    #orderModal .modal-action-btn {
+        padding: 9px 8px;
+    }
+
+    #orderModal .staff-detail-hero-top {
+        align-items: flex-start;
+    }
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+    #orderModal .modal-content {
+        width: min(620px, 94vw);
+        max-height: 92dvh;
+    }
+}
