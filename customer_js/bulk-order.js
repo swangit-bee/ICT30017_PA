@@ -1,6 +1,6 @@
 /* Supabase-backed bulk cart and booking request. Normal checkout cart is never modified. */
 let bulkCart = [];
-const MIN_BULK_QTY = 20;
+const MIN_BULK_QTY = 30;
 const BULK_TOKEN_KEY = 'mcoffee_bulk_cart_token';
 
 function getBulkClient() {
