@@ -1235,6 +1235,40 @@ function checkPreparationTimeWarnings() {
 }
 
 
+
+async function sendOrderReadyWhatsApp(orderId) {
+  const client = getSupabaseClient();
+  if (!client) throw new Error('Supabase client is unavailable');
+
+  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  if (sessionError) throw sessionError;
+
+  const accessToken = sessionData?.session?.access_token;
+  if (!accessToken) throw new Error('Your staff session has expired. Please sign in again.');
+
+  const apiMeta = document.querySelector('meta[name="admin-api-url"]');
+  const apiBaseUrl = String(apiMeta?.content || '').trim().replace(/\\/$/, '');
+  if (!apiBaseUrl) {
+    throw new Error('Admin API URL is not configured on staff-ordermanagement.html.');
+  }
+
+  const response = await fetch(`${apiBaseUrl}/admin-api/notifications/order-ready`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${accessToken}`
+    },
+    body: JSON.stringify({ orderId })
+  });
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(result.error || `Notification request failed (HTTP ${response.status}).`);
+  }
+
+  return result;
+}
+
 async function updateOrderStatus(orderId, newStatus) {
   const client = getSupabaseClient();
 
@@ -1273,11 +1307,25 @@ async function updateOrderStatus(orderId, newStatus) {
     // The database starts estimated_ready_at atomically with Queued -> Preparing.
     // Keep set_order_estimated_minutes for the Add Time action only.
 
-    // Order-ready WhatsApp delivery is not wired to this branch's API.
-    // Keep the staff status transition independent from the existing Twilio routes.
-    showToast(`Order updated to ${newStatus}`);
+    // Send the WhatsApp notification only after Supabase confirms Ready.
+    // A notification failure must not roll back or block the saved order status.
+    let readyNotificationFailed = false;
+    if (String(newStatus).toLowerCase() === 'ready') {
+      try {
+        await sendOrderReadyWhatsApp(orderId);
+      } catch (notificationError) {
+        readyNotificationFailed = true;
+        console.warn('[Staff Orders] Order Ready WhatsApp notification failed:', notificationError);
+      }
+    }
 
-    // 3. Close modal and refresh staff orders
+    showToast(
+      readyNotificationFailed
+        ? 'Order is Ready, but WhatsApp notification failed.'
+        : `Order updated to ${newStatus}`
+    );
+
+    // Close modal and refresh staff orders
     closeModal();
     await loadOrdersFromSupabase();
 
