@@ -113,7 +113,7 @@
       </section>
 
       <!-- ORDER SUMMARY -->
-      <section class="bulk-section">
+      <section class="bulk-section" id="bulk-order-summary" style="scroll-margin-top: 100px;">
         <h2>Order Summary</h2>
 
         <button type="button" id="bulk-import-cart" class="bulk-empty-link">
@@ -129,7 +129,7 @@
         <!-- EMPTY STATE -->
         <div id="bulk-empty" class="bulk-empty" style="display:none;">
           <i class="ph ph-shopping-cart"></i>
-          <p>Your cart is empty.</p>
+          <p>Your bulk cart is empty.</p>
           <a href="menu.html" class="bulk-empty-link">
             Add items from the menu
           </a>
@@ -211,24 +211,24 @@
   </div>
 
   <!-- FLOATING BOTTOM NAV (ORDER NOW + CART ONLY) -->
-  <div role="group" aria-label="Cart summary" class="bottom-nav">
+  <div role="group" aria-label="Bulk cart summary" class="bottom-nav">
     <!-- ORDER LABEL (DISPLAY ONLY) -->
     <div class="bottom-nav-title">
       <i class="ph ph-shopping-bag" aria-hidden="true"></i>
-      <span>Bulk Order /<br>Order Cart</span>
+      <span>Bulk Order<br>Cart</span>
     </div>
 
     <div class="bottom-nav-divider" aria-hidden="true"></div>
 
     <!-- CART QUANTITY (DISPLAY ONLY) -->
-    <div class="bottom-nav-cart" id="nav-cart" aria-label="Cart summary">
+    <div class="bottom-nav-cart" id="nav-cart" aria-label="Bulk cart items">
       <i class="ph ph-shopping-cart" aria-hidden="true"></i>
       <span class="bottom-nav-cart-quantity">Items: <span id="bottom-nav-cart-count">0</span></span>
     </div>
 
-    <!-- CART TOTAL (OPEN CART) -->
-    <a href="cart.html" class="bottom-nav-price bottom-nav-price-link">
-      <span class="bottom-nav-price-label">View Cart</span>
+    <!-- BULK CART TOTAL (JUMP TO THIS PAGE'S ORDER SUMMARY) -->
+    <a href="#bulk-order-summary" class="bottom-nav-price bottom-nav-price-link" aria-label="View bulk order items">
+      <span class="bottom-nav-price-label">View Items</span>
       <span class="bottom-nav-cart-total" id="bottom-nav-cart-total" aria-live="polite">RM 0.00</span>
     </a>
 
