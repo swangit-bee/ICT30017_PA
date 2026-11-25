@@ -1325,6 +1325,20 @@ async function initializeOrderManagement() {
     });
   }
 
+  if (modalTimeUp) {
+    modalTimeUp.addEventListener('click', async () => {
+      if (modalQueueTimeSpan?.disabled) return;
+      await increaseEstimatedMinutes();
+    });
+  }
+
+  if (modalTimeDown) {
+    modalTimeDown.addEventListener('click', async () => {
+      if (modalQueueTimeSpan?.disabled) return;
+      await decreaseEstimatedMinutes();
+    });
+  }
+
   setInterval(updateClock, 1000);
   setInterval(checkPreparationTimeWarnings, 1000);
   updatePreparationCountdownDisplays();
