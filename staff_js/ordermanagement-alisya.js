@@ -1322,7 +1322,9 @@ async function updateOrderStatus(orderId, newStatus) {
     showToast(
       readyNotificationFailed
         ? 'Order is Ready, but WhatsApp notification failed.'
-        : `Order updated to ${newStatus}`
+        : String(newStatus).toLowerCase() === 'ready'
+          ? 'Order is Ready. WhatsApp notification sent successfully.'
+          : `Order updated to ${newStatus}`
     );
 
     // Close modal and refresh staff orders
