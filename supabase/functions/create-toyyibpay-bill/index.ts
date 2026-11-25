@@ -78,7 +78,7 @@ async function sendNormalOrderPlacedWhatsApp(db: ReturnType<typeof createClient>
     return;
   }
 
-  let digits = String(order.customer_phone || "").replace(/\\D/g, "");
+  let digits = String(order.customer_phone || "").replace(/\D/g, "");
   if (digits.startsWith("0")) digits = "60" + digits.slice(1);
   if (!digits.startsWith("60") || !/^60\d{9,10}$/.test(digits)) {
     console.error("Order Placed WhatsApp skipped: invalid customer phone.");
@@ -102,7 +102,7 @@ async function sendNormalOrderPlacedWhatsApp(db: ReturnType<typeof createClient>
     `Track your order: ${trackingUrl.toString()}`,
     "",
     "Thank you for choosing M Coffee!"
-  ].filter(Boolean).join("\\n");
+  ].filter(Boolean).join("\n");
 
   const { data: existing, error: existingError } = await db.from("whatsapp_notification_logs")
     .select("id,status").eq("order_id", order.id).eq("notification_type", "order_placed").maybeSingle();
