@@ -248,21 +248,27 @@
        FLOATING BOTTOM NAV (ORDER NOW + CART ONLY)
   ========================================== -->
   <nav aria-label="Cart actions" class="bottom-nav">
-    <!-- LEFT: NON-INTERACTIVE LABEL -->
-    <div class="bottom-nav-title">Bulk Order / Order Cart</div>
-
-    <div class="bottom-nav-divider" aria-hidden="true"></div>
-
-    <!-- CENTER: CART PRICE (DISPLAY ONLY) -->
-    <div class="bottom-nav-cart" id="nav-cart" aria-label="Cart summary">
-      <i class="ph ph-shopping-cart" aria-hidden="true"></i>
-      <span id="bottom-nav-cart-count" hidden aria-hidden="true">0</span>
-      <span class="bottom-nav-cart-total" id="bottom-nav-cart-total" aria-live="polite">RM 0.00</span>
+    <!-- ORDER LABEL (DISPLAY ONLY) -->
+    <div class="bottom-nav-title">
+      <i class="ph ph-shopping-bag" aria-hidden="true"></i>
+      <span>Bulk Order /<br>Order Cart</span>
     </div>
 
     <div class="bottom-nav-divider" aria-hidden="true"></div>
 
-    <!-- RIGHT: ONLY CLICKABLE ACTION -->
+    <!-- CART QUANTITY (DISPLAY ONLY) -->
+    <div class="bottom-nav-cart" id="nav-cart" aria-label="Cart summary">
+      <i class="ph ph-shopping-cart" aria-hidden="true"></i>
+      <span class="bottom-nav-cart-quantity">Items: <span id="bottom-nav-cart-count">0</span></span>
+    </div>
+
+    <!-- CART TOTAL (DISPLAY ONLY) -->
+    <div class="bottom-nav-price">
+      <span class="bottom-nav-price-label">Cart Total</span>
+      <span class="bottom-nav-cart-total" id="bottom-nav-cart-total" aria-live="polite">RM 0.00</span>
+    </div>
+
+    <!-- ONLY CLICKABLE ACTION -->
     <div class="bottom-nav-actions">
       <a href="cart.html" class="bottom-nav-btn active" id="nav-order-now">
         <i class="ph ph-lightning" aria-hidden="true"></i>
