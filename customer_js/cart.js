@@ -670,32 +670,8 @@ async function handleContactContinue() {
     updateNavCart();
     closeContactModal();
 
-    // WhatsApp is best-effort and must not undo a successfully saved order.
-    try {
-      const formattedPhone = contact.phone.startsWith('0')
-        ? '+6' + contact.phone
-        : (contact.phone.startsWith('+') ? contact.phone : '+60' + contact.phone);
-      const configuredApiBase = document.querySelector('meta[name="admin-api-base-url"]')?.content?.trim();
-      const apiBase = configuredApiBase
-        || (window.location?.origin && window.location.origin !== 'null' && !window.location.origin.startsWith('file:')
-          ? window.location.origin.replace(/\/$/, '')
-          : 'http://127.0.0.1:8787');
-      const notifyResponse = await fetch(`${apiBase.replace(/\/$/, '')}/admin-api/send-whatsapp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          phone: formattedPhone,
-          notification_type: 'order_placed',
-          reference: createdOrder.order_number,
-          customer_name: contact.name
-        })
-      });
-      if (!notifyResponse.ok) {
-        console.warn('Order saved, but WhatsApp notification failed:', notifyResponse.status);
-      }
-    } catch (notifyError) {
-      console.warn('Order saved, but WhatsApp notification could not be sent:', notifyError);
-    }
+    // Order Placed WhatsApp is sent by the verified Supabase payment callback,
+    // never at order creation while payment is still pending.
 
     try {
       await openToyyibPay('normal', createdOrder.order_id, createdOrder.tracking_token);
