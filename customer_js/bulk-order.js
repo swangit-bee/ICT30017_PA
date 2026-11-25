@@ -62,25 +62,63 @@ async function loadBulkCart() {
   renderBulkItems();
 }
 
-// Explicitly copy the current standard cart into the separate bulk cart.
-// This never clears or modifies the standard checkout cart.
-async function importRegularCartToBulk() {
+// Copy selected items without changing the regular checkout cart.
+function readRegularCart() {
   let regularCart = [];
   try { regularCart = JSON.parse(localStorage.getItem('cart') || '[]'); } catch { regularCart = []; }
-  if (!Array.isArray(regularCart) || regularCart.length === 0) {
-    showBulkError('Your regular cart is empty. Add items from the menu first.');
+  return Array.isArray(regularCart)
+    ? regularCart.filter(item => item && typeof item === 'object' && String(item.name || '').trim()).map(item => ({
+        name: item.name || '', price: Math.max(0, Number(item.price) || 0),
+        quantity: Math.max(1, Math.floor(Number(item.quantity) || 1)),
+        temperature: item.temperature || '', milk: item.milk || '',
+        addons: Array.isArray(item.addons) ? item.addons : [],
+        notes: item.notes || '', image: item.image || ''
+      }))
+    : [];
+}
+
+function updateBulkImportLabel(message) {
+  const button = document.getElementById('bulk-import-cart');
+  const note = document.getElementById('bulk-import-note');
+  if (button) button.textContent = bulkCart.length ? 'Replace with items from regular cart' : 'Use items from regular cart';
+  if (message && note) note.textContent = message;
+}
+
+async function importRegularCartToBulk({ automatic = false } = {}) {
+  const regularCart = readRegularCart();
+  if (automatic && bulkCart.length) {
+    updateBulkImportLabel('Your existing bulk order draft has been kept. You can replace its items using the button above.');
     return;
   }
-  bulkCart = regularCart.filter(item => item && typeof item === 'object').map(item => ({
-    name: item.name || '', price: Number(item.price) || 0,
-    quantity: Math.max(1, Number(item.quantity) || 1),
-    temperature: item.temperature || '', milk: item.milk || '',
-    addons: Array.isArray(item.addons) ? item.addons : [],
-    notes: item.notes || '', image: item.image || ''
-  }));
-  await persistAndRender();
+  if (!regularCart.length) {
+    if (!automatic) showBulkError('Your regular cart is empty. Add items from the menu first.');
+    return;
+  }
+  if (!automatic && bulkCart.length && !window.confirm('Replace the items in your existing bulk order draft with your regular cart?')) return;
+
+  const previous = bulkCart;
   const button = document.getElementById('bulk-import-cart');
-  if (button) button.textContent = 'Replace with latest regular cart';
+  const submit = document.getElementById('bulk-submit-btn');
+  if (button) button.disabled = true;
+  if (submit) submit.disabled = true;
+  try {
+    hideBulkError();
+    bulkCart = regularCart;
+    await saveBulkCart();
+    renderBulkItems();
+    updateBulkImportLabel('Items copied from your regular cart. Review your quantities before submitting.');
+  } catch (error) {
+    bulkCart = previous;
+    renderBulkItems();
+    if (automatic) throw error;
+    console.error(error);
+    showBulkError(error.message || 'Unable to save your bulk cart.');
+  } finally {
+    if (!automatic) {
+      if (button) button.disabled = false;
+      if (submit) submit.disabled = false;
+    }
+  }
 }
 
 function updateBulkNavCart() {
@@ -232,10 +270,29 @@ function setMinPickupDate() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   const form = document.getElementById('bulk-order-form');
+  const importButton = document.getElementById('bulk-import-cart');
+  const submitButton = document.getElementById('bulk-submit-btn');
   form?.addEventListener('submit', submitBulkOrder);
-  document.getElementById('bulk-import-cart')?.addEventListener('click', importRegularCartToBulk);
+  importButton?.addEventListener('click', () => importRegularCartToBulk());
   setMinPickupDate();
   updateBulkNavCart();
-  try { await loadBulkCart(); }
-  catch (error) { console.error(error); showBulkError(error.message || 'Unable to load your bulk cart.'); }
+  if (importButton) importButton.disabled = true;
+  if (submitButton) submitButton.disabled = true;
+  try {
+    await loadBulkCart();
+    updateBulkImportLabel();
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('fromCart') === '1') {
+      await importRegularCartToBulk({ automatic: true });
+      // Consume the explicit transfer so refreshing cannot re-import removed items.
+      params.delete('fromCart');
+      const query = params.toString();
+      window.history.replaceState(window.history.state, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+    }
+    if (importButton) importButton.disabled = false;
+    if (submitButton) submitButton.disabled = false;
+  } catch (error) {
+    console.error(error);
+    showBulkError(error.message || 'Unable to load your bulk cart. Please refresh and try again.');
+  }
 });
