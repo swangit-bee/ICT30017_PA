@@ -116,10 +116,10 @@
       <section class="bulk-section" id="bulk-order-summary" style="scroll-margin-top: 100px;">
         <h2>Order Summary</h2>
 
-        <button type="button" id="bulk-import-cart" class="bulk-empty-link">
-          Import items from regular cart
+        <button type="button" id="bulk-import-cart" class="bulk-empty-link" disabled>
+          Use items from regular cart
         </button>
-        <p class="bulk-modal-note">This copies your current menu cart into the separate bulk-order cart without clearing your regular checkout cart.</p>
+        <p id="bulk-import-note" class="bulk-modal-note" aria-live="polite">Select drinks from the menu, then review their quantities here. Your regular cart stays unchanged.</p>
 
         <!-- ITEMS (populated from cart) -->
         <div id="bulk-items" class="bulk-items">
@@ -147,6 +147,7 @@
         type="submit"
         class="bulk-submit-btn"
         id="bulk-submit-btn"
+        disabled
       >
         Submit Booking Request
       </button>
