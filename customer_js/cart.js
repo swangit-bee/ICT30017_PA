@@ -503,27 +503,10 @@ function handlePlaceOrder() {
     pickupTime = '';
   }
 
-  const bankEl = document.getElementById('ck-bank-select');
-  const bankErr = document.getElementById('ck-bank-error');
-
-  const bank = bankEl?.value || '';
-
-  if (!bank) {
-
-    if (bankEl) bankEl.classList.add('invalid');
-    if (bankErr) bankErr.textContent = 'Please select your bank.';
-
-    showCartError('Please select your bank before placing the order.');
-    return;
-  }
-
-  if (bankEl) bankEl.classList.remove('invalid');
-  if (bankErr) bankErr.textContent = '';
-
   sessionStorage.setItem('checkout_pickup_mode', pickupMode);
   sessionStorage.setItem('checkout_pickup_date', pickupDate);
   sessionStorage.setItem('checkout_pickup_time', pickupTime);
-  sessionStorage.setItem('checkout_bank', bank);
+  sessionStorage.removeItem('checkout_bank');
 
   openContactModal();
 }
@@ -615,7 +598,6 @@ async function handleContactContinue() {
       throw new Error('The ordering service is unavailable. Please refresh the page and try again.');
     }
 
-    const bank = sessionStorage.getItem('checkout_bank') || '';
     const selectedPickupMode = sessionStorage.getItem('checkout_pickup_mode') || 'asap';
     const selectedPickupDate = sessionStorage.getItem('checkout_pickup_date') || '';
     const selectedPickupTime = sessionStorage.getItem('checkout_pickup_time') || '';
@@ -657,7 +639,6 @@ async function handleContactContinue() {
       p_payment_method: 'fpx',
       p_payment_details: {
         provider: 'ToyyibPay',
-        bank,
         status: 'pending',
         note: 'Payment has not been completed.'
       },
@@ -769,20 +750,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (timeEl) {
     timeEl.addEventListener('change', () => {
       pickupTime = timeEl.value;
-    });
-  }
-
-  /* Bank change listener */
-
-  const bankEl = document.getElementById('ck-bank-select');
-
-  if (bankEl) {
-    bankEl.addEventListener('change', () => {
-      if (bankEl.value) {
-        bankEl.classList.remove('invalid');
-        const err = document.getElementById('ck-bank-error');
-        if (err) err.textContent = '';
-      }
     });
   }
 
