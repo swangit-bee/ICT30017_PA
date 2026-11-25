@@ -675,7 +675,7 @@
 }
 
 /* =========================================================
-   FLOATING BOTTOM NAV — display + single cart action
+   FLOATING BOTTOM NAV — order label, cart summary and action
 ========================================================= */
 
 .bottom-nav {
@@ -683,56 +683,82 @@
   right: 20px;
   bottom: 20px;
   z-index: 999;
-  display: flex;
+  display: grid;
+  grid-template-columns: max-content 1px max-content minmax(110px, auto) max-content;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   box-sizing: border-box;
   max-width: calc(100% - 40px);
-  padding: 8px 10px 8px 16px;
-  border-radius: 24px;
+  padding: 9px 10px 9px 18px;
+  border: 1px solid #A8BE9A;
+  border-radius: 999px;
   background-color: #1F3428;
   box-shadow: 0 14px 32px rgba(31, 52, 40, 0.28);
 }
 
-.bottom-nav-title {
-  flex: 0 1 148px;
+.bottom-nav-title,
+.bottom-nav-cart {
+  display: flex;
+  align-items: center;
+  gap: 9px;
   min-width: 0;
+  color: #FFFFFF;
+  cursor: default;
+}
+
+.bottom-nav-title {
   color: #E3EBDD;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   line-height: 1.3;
-  cursor: default;
+}
+
+.bottom-nav-title > i {
+  flex-shrink: 0;
+  color: #A8BE9A;
+  font-size: 30px;
 }
 
 .bottom-nav-divider {
-  flex: 0 0 1px;
+  width: 1px;
   height: 36px;
-  background-color: rgba(255, 255, 255, 0.18);
-}
-
-.bottom-nav-cart {
-  display: flex;
-  flex: 1 1 auto;
-  min-width: 0;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  color: #FFFFFF;
-  cursor: default;
+  background-color: rgba(255, 255, 255, 0.24);
 }
 
 .bottom-nav-cart > i {
-  font-size: 21px;
+  flex-shrink: 0;
+  font-size: 26px;
 }
 
-.bottom-nav-cart [hidden] {
-  display: none !important;
+.bottom-nav-cart-quantity {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.bottom-nav-price {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: 3px;
+  padding: 8px 14px;
+  border-radius: 18px;
+  background-color: #E3EBDD;
+  color: #1F3428;
+  cursor: default;
+}
+
+.bottom-nav-price-label {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .bottom-nav-cart-total {
-  color: #FFFFFF;
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 800;
   line-height: 1.2;
   text-align: center;
@@ -742,27 +768,26 @@
 
 .bottom-nav-actions {
   display: flex;
-  flex: 0 0 auto;
   align-items: center;
+  min-width: 0;
 }
 
 .bottom-nav-btn {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 6px;
   box-sizing: border-box;
-  min-width: 92px;
   min-height: 48px;
-  padding: 8px 12px;
-  border-radius: 16px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 999px;
   color: #FFFFFF;
   text-decoration: none;
   font-family: var(--font-family);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.35px;
   line-height: 1.15;
   text-align: center;
   white-space: nowrap;
@@ -787,38 +812,59 @@
   outline-offset: 3px;
 }
 
-@media (max-width: 480px) {
+/* Keep the same sections readable on narrow screens instead of shrinking text. */
+@media (max-width: 600px) {
   .bottom-nav {
     right: 12px;
     bottom: max(14px, env(safe-area-inset-bottom));
+    width: min(360px, calc(100% - 24px));
     max-width: calc(100% - 24px);
-    gap: 8px;
-    padding: 7px 8px 7px 10px;
-    border-radius: 20px;
-  }
-
-  .bottom-nav-title {
-    flex-basis: 105px;
-    font-size: 11px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 9px 12px;
+    padding: 10px 12px;
+    border-radius: 22px;
   }
 
   .bottom-nav-divider {
-    height: 32px;
+    display: none;
   }
 
-  .bottom-nav-cart-total {
+  .bottom-nav-title {
     font-size: 12px;
   }
 
+  .bottom-nav-title > i {
+    font-size: 25px;
+  }
+
+  .bottom-nav-cart {
+    justify-content: flex-end;
+  }
+
   .bottom-nav-cart > i {
-    font-size: 18px;
+    font-size: 22px;
+  }
+
+  .bottom-nav-cart-quantity {
+    font-size: 12px;
+  }
+
+  .bottom-nav-price {
+    padding: 7px 9px;
+  }
+
+  .bottom-nav-cart-total {
+    font-size: 15px;
   }
 
   .bottom-nav-btn {
-    min-width: 76px;
     min-height: 44px;
-    padding: 6px 8px;
-    font-size: 9px;
+    padding: 8px;
+    font-size: 10px;
+  }
+
+  body:has(.bottom-nav) {
+    padding-bottom: 160px;
   }
 }
 
