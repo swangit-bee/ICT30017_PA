@@ -210,7 +210,7 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
         'Payment is pending confirmation.',
         '',
         'Thank you for ordering with M Coffee!'
-      ].join('\\n');
+      ].join('\n');
 
       message = await client.messages.create({
         from: twilioConfig.from,
@@ -304,7 +304,7 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
     }
 
     const orderId = req.body?.orderId;
-    if (!orderId || !/^\\d+$/.test(String(orderId))) {
+    if (!orderId || !/^\d+$/.test(String(orderId))) {
       return res.status(400).json({ error: 'A valid orderId is required.' });
     }
 
@@ -365,7 +365,7 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
       'Please collect your order at M Coffee.',
       '',
       'Thank you for choosing M Coffee!'
-    ].join('\\n');
+    ].join('\n');
 
     try {
       const message = await twilio(twilioConfig.accountSid, twilioConfig.authToken)
