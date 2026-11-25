@@ -243,7 +243,10 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
         `Unfortunately, your Bulk Order ${reference} has been REJECTED by M Coffee.`,
         `Reason: ${reason || 'No reason provided'}`,
         '',
-        'Please contact us for more details.'
+        'We sincerely apologise for the inconvenience and appreciate your understanding.',
+        'We hope to serve you again next time!',
+        '',
+        'Thank you for considering M Coffee.'
       ].join('\n');
 
       message = await client.messages.create({
