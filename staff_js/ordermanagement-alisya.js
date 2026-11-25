@@ -610,26 +610,102 @@ syncEstimatedMinutesDisplay(
   currentEstimatedMinutes
 );
 
-  const itemsHtml = (order.items || []).map(item => `
-    <div style="padding:10px 0;border-bottom:1px solid rgba(0,0,0,0.08);">
-      <div style="font-weight:600;">${escapeHtml(item.name || 'Item')} x${escapeHtml(item.quantity ?? 1)}</div>
-      <div style="font-size:12px;color:#666;">${escapeHtml(formatItemModifiers(item.options))}</div>
-    </div>
-  `).join('');
+  const statusLabel = String(order.status || 'unknown').replace(/_/g, ' ').toUpperCase();
+  const queueNumber = order.queue_number ?? '—';
+  const orderNumber = order.order_number || order.id;
+  const pickupLabel = isScheduledOrder(order)
+    ? (order.pickup_time ? new Date(order.pickup_time).toLocaleString() : 'Scheduled pickup')
+    : 'ASAP';
+  const orderDateLabel = order.created_at
+    ? new Date(order.created_at).toLocaleString()
+    : '—';
+
+  const itemsHtml = (order.items || []).map((item, index) => {
+    const itemName = escapeHtml(item.name || 'Item');
+    const quantity = escapeHtml(item.quantity ?? 1);
+    const modifiers = escapeHtml(formatItemModifiers(item.options));
+    return `
+      <article class="staff-detail-item">
+        <div class="staff-detail-item-main">
+          <span class="staff-detail-item-number">${index + 1}</span>
+          <div class="staff-detail-item-copy">
+            <div class="staff-detail-item-name">${itemName}</div>
+            <div class="staff-detail-item-modifiers">${modifiers}</div>
+          </div>
+        </div>
+        <span class="staff-detail-item-qty">× ${quantity}</span>
+      </article>
+    `;
+  }).join('');
+
+  const paymentLabel = String(order.payment_status || '').toLowerCase();
+  const paymentBadge = paymentLabel
+    ? `<span class="staff-detail-payment ${paymentLabel === 'paid' ? 'is-paid' : ''}">${escapeHtml(paymentLabel.replace(/_/g, ' ').toUpperCase())}</span>`
+    : '';
 
   modalBody.innerHTML = `
-    <div style="display:grid;gap:10px;">
-      <div><strong>Order:</strong> #${escapeHtml(order.order_number || order.id)}</div>
-      <div><strong>Customer:</strong> ${escapeHtml(order.customer_name || '-')}</div>
-      <div><strong>Email:</strong> ${escapeHtml(order.customer_email || '-')}</div>
-      <div><strong>Phone:</strong> ${escapeHtml(order.customer_phone || '-')}</div>
-      <div><strong>Status:</strong> ${escapeHtml(String(order.status || '-').toUpperCase())}</div>
-      <div><strong>Estimated prep time:</strong> <span id="orderEstimatedMinutes">${currentEstimatedMinutes} mins</span></div>
-      <div><strong>Pickup:</strong> ${escapeHtml(order.pickup_mode || '-')} ${order.pickup_time ? `(${escapeHtml(new Date(order.pickup_time).toLocaleString())})` : ''}</div>
-    </div>
-    <div style="margin-top:16px;">
-      <h4 style="margin:0 0 8px;">Items</h4>
-      ${itemsHtml || '<div style="color:#777;">No items</div>'}
+    <div class="staff-order-details">
+      <section class="staff-detail-hero">
+        <div class="staff-detail-hero-top">
+          <div>
+            <div class="staff-detail-eyebrow">ORDER REFERENCE</div>
+            <div class="staff-detail-order-number">#${escapeHtml(orderNumber)}</div>
+          </div>
+          <span class="staff-detail-status staff-status-${escapeHtml(String(order.status || '').toLowerCase())}">${escapeHtml(statusLabel)}</span>
+        </div>
+        <div class="staff-detail-queue">
+          <span class="staff-detail-queue-label">QUEUE NUMBER</span>
+          <strong>#${escapeHtml(queueNumber)}</strong>
+        </div>
+        <div class="staff-detail-hero-bottom">
+          ${paymentBadge}
+          <span>Placed: ${escapeHtml(orderDateLabel)}</span>
+        </div>
+      </section>
+
+      <section class="staff-detail-section">
+        <div class="staff-detail-section-heading">
+          <span class="staff-detail-section-icon">👤</span>
+          <h4>Customer information</h4>
+        </div>
+        <div class="staff-detail-customer-name">${escapeHtml(order.customer_name || 'Customer name unavailable')}</div>
+        <div class="staff-detail-contact-grid">
+          <div class="staff-detail-info-cell">
+            <span>Email</span>
+            <strong>${escapeHtml(order.customer_email || 'Not provided')}</strong>
+          </div>
+          <div class="staff-detail-info-cell">
+            <span>Phone</span>
+            <strong>${escapeHtml(order.customer_phone || 'Not provided')}</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="staff-detail-section staff-detail-order-info">
+        <div class="staff-detail-section-heading">
+          <span class="staff-detail-section-icon">🛍️</span>
+          <h4>Pickup information</h4>
+        </div>
+        <div class="staff-detail-pickup-row">
+          <span>Pickup type</span>
+          <strong>${isScheduledOrder(order) ? 'Scheduled' : 'ASAP'}</strong>
+        </div>
+        <div class="staff-detail-pickup-row">
+          <span>Pickup time</span>
+          <strong>${escapeHtml(pickupLabel)}</strong>
+        </div>
+      </section>
+
+      <section class="staff-detail-section staff-detail-items-section">
+        <div class="staff-detail-section-heading">
+          <span class="staff-detail-section-icon">☕</span>
+          <h4>Order items</h4>
+          <span class="staff-detail-items-count">${(order.items || []).length} item type(s)</span>
+        </div>
+        <div class="staff-detail-items-list">
+          ${itemsHtml || '<div class="staff-detail-empty">No items found for this order.</div>'}
+        </div>
+      </section>
     </div>
   `;
 
