@@ -28,6 +28,7 @@ let searchDebounceTimer = null;
 
 const modal = document.getElementById('orderModal');
 const modalBody = document.getElementById('modalBody');
+const modalFooter = document.querySelector('#orderModal .modal-footer');
 const modalClose = document.getElementById('modalClose');
 const modalTimeDown = document.getElementById('modalTimeDown');
 const modalTimeUp = document.getElementById('modalTimeUp');
@@ -595,6 +596,8 @@ function getStatusColor(status) {
 
 function showOrderDetails(order) {
   currentOrderId = order.id;
+  // Detach the controls before replacing the modal content, then place them inside the order card.
+  if (modalFooter && modalFooter.parentElement !== modal) modal.appendChild(modalFooter);
 
   if (!modal || !modalBody) return;
 
@@ -665,7 +668,7 @@ syncEstimatedMinutesDisplay(
 
       <section class="staff-detail-section">
         <div class="staff-detail-section-heading">
-          <span class="staff-detail-section-icon">👤</span>
+          
           <h4>Customer information</h4>
         </div>
         <div class="staff-detail-customer-name">${escapeHtml(order.customer_name || 'Customer name unavailable')}</div>
@@ -683,7 +686,7 @@ syncEstimatedMinutesDisplay(
 
       <section class="staff-detail-section staff-detail-order-info">
         <div class="staff-detail-section-heading">
-          <span class="staff-detail-section-icon">🛍️</span>
+          
           <h4>Pickup information</h4>
         </div>
         <div class="staff-detail-pickup-row">
@@ -698,7 +701,7 @@ syncEstimatedMinutesDisplay(
 
       <section class="staff-detail-section staff-detail-items-section">
         <div class="staff-detail-section-heading">
-          <span class="staff-detail-section-icon">☕</span>
+          
           <h4>Order items</h4>
           <span class="staff-detail-items-count">${(order.items || []).length} item type(s)</span>
         </div>
@@ -708,6 +711,10 @@ syncEstimatedMinutesDisplay(
       </section>
     </div>
   `;
+
+  if (modalFooter) {
+    modalBody.querySelector('.staff-order-details')?.appendChild(modalFooter);
+  }
 
   setModalActionSelection(order.status);
 
