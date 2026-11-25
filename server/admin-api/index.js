@@ -266,6 +266,144 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
   }
 });
 
+
+/**
+ * Send a WhatsApp message after a normal order has successfully changed to Ready.
+ * Status/payment checks and the unique notification log keep this independent
+ * from the staff status/countdown workflow.
+ */
+app.post('/admin-api/notifications/order-ready', async (req, res) => {
+  try {
+    const authorization = req.headers.authorization || '';
+    const accessToken = authorization.startsWith('Bearer ')
+      ? authorization.slice(7).trim()
+      : '';
+
+    if (!accessToken) {
+      return res.status(401).json({ error: 'Authentication required.' });
+    }
+
+    const { data: authData, error: authError } = await svc.auth.getUser(accessToken);
+    if (authError || !authData?.user) {
+      return res.status(401).json({ error: 'Invalid or expired authentication token.' });
+    }
+
+    const { data: employee, error: employeeError } = await svc
+      .from('employees')
+      .select('auth_id, role, status')
+      .eq('auth_id', authData.user.id)
+      .maybeSingle();
+
+    if (
+      employeeError ||
+      !employee ||
+      !['staff', 'admin'].includes(String(employee.role || '').toLowerCase()) ||
+      !['active', 'approved'].includes(String(employee.status || '').toLowerCase())
+    ) {
+      return res.status(403).json({ error: 'You are not authorised to send notifications.' });
+    }
+
+    const orderId = req.body?.orderId;
+    if (!orderId || !/^\\d+$/.test(String(orderId))) {
+      return res.status(400).json({ error: 'A valid orderId is required.' });
+    }
+
+    const { data: order, error: orderError } = await svc
+      .from('orders')
+      .select('id, order_number, queue_number, customer_name, customer_phone, status, payment_status')
+      .eq('id', orderId)
+      .maybeSingle();
+
+    if (orderError || !order) {
+      return res.status(404).json({ error: 'Order not found.' });
+    }
+
+    if (String(order.status || '').toLowerCase() !== 'ready') {
+      return res.status(409).json({ error: 'The order must be Ready before notifying the customer.' });
+    }
+
+    if (String(order.payment_status || '').toLowerCase() !== 'paid') {
+      return res.status(409).json({ error: 'Only successfully paid orders can receive this notification.' });
+    }
+
+    if (!order.customer_phone) {
+      return res.status(400).json({ error: 'Customer phone number is missing.' });
+    }
+
+    if (!twilioConfig.accountSid || !twilioConfig.authToken || !twilioConfig.from) {
+      return res.status(503).json({ error: 'Twilio is not fully configured on the Admin API.' });
+    }
+
+    const to = formatWhatsAppNumber(order.customer_phone);
+
+    const { error: logError } = await svc
+      .from('whatsapp_notification_logs')
+      .insert({
+        order_id: order.id,
+        notification_type: 'order_ready',
+        status: 'pending'
+      });
+
+    if (logError) {
+      if (logError.code === '23505') {
+        return res.status(409).json({ error: 'An Order Ready notification has already been attempted for this order.' });
+      }
+      console.error('Order Ready notification log error:', logError);
+      return res.status(500).json({ error: 'Unable to record the notification attempt.' });
+    }
+
+    const queueNumber = order.queue_number != null
+      ? `#${String(order.queue_number).padStart(3, '0')}`
+      : 'Not assigned';
+    const orderReference = order.order_number || order.id;
+    const messageBody = [
+      `Hi ${order.customer_name || 'Customer'}!`,
+      '',
+      'Your M Coffee order is ready for pickup.',
+      `Order: ${orderReference}`,
+      `Queue Number: ${queueNumber}`,
+      'Please collect your order at M Coffee.',
+      '',
+      'Thank you for choosing M Coffee!'
+    ].join('\\n');
+
+    try {
+      const message = await twilio(twilioConfig.accountSid, twilioConfig.authToken)
+        .messages.create({
+          from: twilioConfig.from,
+          to,
+          body: messageBody
+        });
+
+      const { error: updateLogError } = await svc
+        .from('whatsapp_notification_logs')
+        .update({ status: 'sent', sent_at: new Date().toISOString() })
+        .eq('order_id', order.id)
+        .eq('notification_type', 'order_ready')
+        .eq('status', 'pending');
+
+      if (updateLogError) {
+        console.error('Order Ready log update error after Twilio accepted message:', updateLogError);
+      }
+
+      return res.json({ ok: true, sid: message.sid, status: message.status, queueNumber });
+    } catch (twilioError) {
+      console.error('Order Ready Twilio error:', twilioError);
+      await svc
+        .from('whatsapp_notification_logs')
+        .delete()
+        .eq('order_id', order.id)
+        .eq('notification_type', 'order_ready')
+        .eq('status', 'pending');
+
+      return res.status(502).json({ error: 'Order status was saved, but WhatsApp delivery failed.' });
+    }
+  } catch (err) {
+    console.error('Order Ready notification route error:', err);
+    return res.status(500).json({ error: 'Unable to send Order Ready notification.' });
+  }
+});
+
 // Payments are handled by the Supabase Edge Function. These former routes
 // intentionally fail closed so stale clients cannot bypass gateway verification.
 app.post('/admin-api/create-toyyibpay', (_req, res) => {
