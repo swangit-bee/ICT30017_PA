@@ -220,7 +220,7 @@ function renderReports(range) {
   const comparison = (reportData.comparison || []).map(point => ({ ...point, selected_revenue: Number(point.selected_revenue || 0) + Number(bulkSummary.revenue || 0), previous_revenue: Number(point.previous_revenue || 0) + Number(reportData.bulk_previous_sales?.summary?.revenue || 0) }));
   renderRevenueChart(combinedTrend);
   renderPeakBars(reportData.peak_hours || []);
-  renderMonthlyComparison(comparison);
+  renderMonthlyComparison(comparison, range);
   renderSalesByItem(combinedItems.slice(0, 10));
   renderOrderHistory(reportData.orders || []);
   renderBulkSalesOrders(reportData.bulk_sales?.orders || []);
@@ -262,22 +262,72 @@ function renderPeakBars(peakHours) {
   }).join('');
 }
 
-function renderMonthlyComparison(comparison) {
-  if (typeof Chart === 'undefined') return;
-  const context = document.getElementById('monthly-compare-chart').getContext('2d');
-  if (monthlyChart) monthlyChart.destroy();
-  monthlyChart = new Chart(context, {
-    type: 'bar',
-    data: { labels: comparison.map(point => point.label), datasets: [
-      { label: 'Selected period', data: comparison.map(point => Number(point.selected_revenue || 0)), backgroundColor: 'rgba(27,67,50,0.85)', borderRadius: 6 },
-      { label: 'Previous period', data: comparison.map(point => Number(point.previous_revenue || 0)), backgroundColor: 'rgba(82,183,136,0.55)', borderRadius: 6 }
-    ] },
-    options: { responsive: true, maintainAspectRatio: false, scales: { y: { ticks: { callback: value => `RM ${value}` } } } }
-  });
-  const selected = Number(comparison[0]?.selected_revenue || 0);
-  const previous = Number(comparison[0]?.previous_revenue || 0);
-  const change = previous ? `${((selected - previous) / previous * 100).toFixed(1)}%` : (selected ? 'N/A (no previous sales)' : '0.0%');
-  document.getElementById('comparison-change').textContent = `Change vs previous: ${change}`;
+
+function formatComparisonPeriod(start, endExclusive) {
+  const end = addDays(endExclusive, -1);
+  const startDate = new Date(`${start}T00:00:00Z`);
+  const endDate = new Date(`${end}T00:00:00Z`);
+  const sameMonth = start.slice(0, 7) === end.slice(0, 7);
+  const monthYear = new Intl.DateTimeFormat('en-MY', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const day = value => new Intl.DateTimeFormat('en-MY', { day: 'numeric', timeZone: 'UTC' }).format(value);
+  if (sameMonth) return `${monthYear.format(startDate)} (${day(startDate)}–${day(endDate)})`;
+  const dateLabel = value => new Intl.DateTimeFormat('en-MY', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(value);
+  return `${dateLabel(startDate)} – ${dateLabel(endDate)}`;
+}
+
+function renderMonthlyComparison(comparison, range) {
+  const chartElement = document.getElementById('monthly-compare-chart');
+  const changeElement = document.getElementById('comparison-change');
+  const subtitle = document.getElementById('monthly-compare-subtitle');
+  if (!chartElement || !range) return;
+  const point = comparison?.[0] || {};
+  const selected = Number(point.selected_revenue || 0);
+  const previous = Number(point.previous_revenue || 0);
+  const selectedLabel = formatComparisonPeriod(range.start, range.end);
+  const previousLabel = formatComparisonPeriod(range.previousStart, range.previousEnd);
+  if (subtitle) subtitle.textContent = `${selectedLabel} compared with ${previousLabel}`;
+  if (typeof Chart !== 'undefined') {
+    const context = chartElement.getContext('2d');
+    if (monthlyChart) monthlyChart.destroy();
+    monthlyChart = new Chart(context, {
+      type: 'bar',
+      data: {
+        labels: [selectedLabel, previousLabel],
+        datasets: [{
+          label: 'Combined paid revenue (RM)',
+          data: [selected, previous],
+          backgroundColor: ['rgba(27,67,50,0.88)', 'rgba(82,183,136,0.62)'],
+          borderRadius: 7,
+          maxBarThickness: 110
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: context => `Combined paid revenue: RM ${Number(context.parsed.y || 0).toFixed(2)}` } }
+        },
+        scales: {
+          y: { beginAtZero: true, ticks: { callback: value => `RM ${Number(value).toLocaleString('en-MY')}` } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  }
+  const difference = selected - previous;
+  let message;
+  if (previous > 0) {
+    const percentage = (difference / previous) * 100;
+    const direction = difference > 0 ? 'increased' : difference < 0 ? 'decreased' : 'did not change';
+    message = `Revenue ${direction} by RM ${Math.abs(difference).toFixed(2)} (${Math.abs(percentage).toFixed(1)}%) compared with the previous period. `;
+    message += `Current: RM ${selected.toFixed(2)} · Previous: RM ${previous.toFixed(2)}.`;
+  } else if (selected > 0) {
+    message = `Current revenue is RM ${selected.toFixed(2)}; the previous period had no paid sales, so percentage growth cannot be calculated meaningfully.`;
+  } else {
+    message = 'There were no recognised paid sales in either period.';
+  }
+  if (changeElement) changeElement.textContent = message;
 }
 
 function renderSalesByItem(items) {
