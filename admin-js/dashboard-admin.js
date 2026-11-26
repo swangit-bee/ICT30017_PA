@@ -295,7 +295,7 @@ async function loadDailyGoalRevenue() {
     if (result.error) throw result.error;
     const revenue = asFiniteNumber(result.data && result.data.summary && result.data.summary.total_revenue);
     if (revenue === null) throw new Error('Today completed sales are unavailable.');
-    dashboardGoalRevenue = revenue;
+    const todayRange = getTodayRange();\n    const bulkResult = await getDashboardClient().rpc('get_admin_bulk_sales_report', { p_start_date: kuchingDateToUtcIso(todayRange.start), p_end_date: kuchingDateToUtcIso(todayRange.end) });\n    if (bulkResult.error) throw bulkResult.error;\n    dashboardGoalRevenue = revenue + Number(bulkResult.data?.summary?.revenue || 0);
   } catch (error) {
     dashboardGoalRevenue = null;
     console.warn('[Admin Dashboard] Today goal revenue unavailable:', error.message);
@@ -528,7 +528,7 @@ function initRevenueChart(mode = 'daily') {
       labels: points.map(point => point.label || (String(point.hour).padStart(2,'0') + ':00')),
       datasets: [{
         label: 'Revenue (RM)',
-        data: points.map(point => Number(point.revenue || 0)),
+        data: points.map(point => Number(selectedRevenueMode === 'hourly' ? point.normal_revenue : point.revenue) || 0),
         fill: true,
         backgroundColor: gradient,
         borderColor: '#52B788',
@@ -543,7 +543,7 @@ function initRevenueChart(mode = 'daily') {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { display: false },
+        legend: { display: selectedRevenueMode === 'hourly' },
         tooltip: {
           ...chartTooltip(),
           callbacks: {
