@@ -28,6 +28,15 @@
     .chart-container > .empty-state[hidden] { display:none; }
     .recent-order-row { display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--border); }
     .recent-order-row:last-child { border-bottom:none; }
+    .bulk-approval-queue-list { display:flex; flex-direction:column; }
+    .bulk-approval-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); }
+    .bulk-approval-row:last-child { border-bottom:0; }
+    .bulk-approval-meta { min-width:0; display:flex; flex-direction:column; gap:3px; }
+    .bulk-approval-ref { font-size:.84rem; font-weight:700; color:var(--text-primary); }
+    .bulk-approval-customer,.bulk-approval-pickup { font-size:.75rem; color:var(--text-muted); }
+    .bulk-approval-total { white-space:nowrap; text-align:right; font-size:.86rem; font-weight:700; color:var(--green-accent); }
+    .bulk-approval-total small { display:block; font-size:.72rem; color:var(--text-muted); font-weight:500; }
+    .bulk-approval-empty { padding:28px 12px; text-align:center; color:var(--text-muted); font-size:.85rem; }
     .order-icon { width:34px; height:34px; border-radius:var(--radius-sm); background:var(--green-pale); display:flex; align-items:center; justify-content:center; font-size:.85rem; color:var(--green-accent); flex-shrink:0; }
     .order-meta { flex:1; min-width:0; }
     .order-name { font-size:.85rem; font-weight:600; color:var(--text-primary); }
@@ -36,14 +45,17 @@
     .chart-toggle { display:flex; gap:4px; }
     .chart-toggle-btn { padding:4px 12px; border-radius:var(--radius-sm); font-size:.75rem; font-weight:600; color:var(--text-muted); transition:var(--transition); border:1px solid var(--border); background:var(--surface-2); }
     .chart-toggle-btn.active { background:var(--green-accent); color:#fff; border-color:var(--green-accent); }
-    .dashboard-status { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:24px; padding:12px 16px; border:1px solid var(--border); border-radius:var(--radius-md); background:var(--surface); color:var(--text-secondary); }
     .dashboard-operational-only #kpi-card-revenue, .dashboard-operational-only #kpi-card-orders, .dashboard-operational-only #kpi-card-customers, .dashboard-operational-only #kpi-card-aov, .dashboard-operational-only #goal-tracker-card, .dashboard-operational-only #recent-orders-card, .dashboard-operational-only .analytics-grid:not(:has(#open-order-queue-card)) { display:none !important; }
     .dashboard-operational-only .quick-actions { display:none !important; }
     .dashboard-operational-only .kpi-grid { grid-template-columns:minmax(0,1fr); }
-    .dashboard-operational-only .analytics-grid:has(#open-order-queue-card) { grid-template-columns:minmax(0,1fr); }
+    .dashboard-operational-only .analytics-grid:has(#bulk-approval-queue-card) { grid-template-columns:minmax(0,1fr); }
     @media (max-width:1200px) { .kpi-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
     @media (max-width:900px) { .analytics-grid { grid-template-columns:1fr; } .kpi-grid, .quick-actions { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
     @media (max-width:560px) { .kpi-grid, .quick-actions { grid-template-columns:1fr; } .chart-container { height:240px; } }
+  </style>
+  <style>
+/* Page-specific responsive refinements */
+@media(max-width:768px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-grid{grid-template-columns:minmax(0,1fr)}#dashboard-bulk-sales .kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}.dashboard-controls{width:100%;min-width:0}#goal-tracker-card .card-header{align-items:flex-start;flex-wrap:wrap}}@media(max-width:480px){.quick-actions{grid-template-columns:minmax(0,1fr)}#dashboard-bulk-sales .kpi-grid{grid-template-columns:1fr!important}.chart-container{height:230px}}
   </style>
 </head>
 <body>
@@ -79,6 +91,16 @@
         <div class="kpi-card red" id="kpi-card-open-orders"><div class="kpi-icon"><i class="fas fa-hourglass-half"></i></div><div class="kpi-value" id="kpi-pending">—</div><div class="kpi-label">Open Orders</div><div class="kpi-change">Queued, preparing and ready</div></div>
       </div>
 
+      <section class="card fade-in-1" id="dashboard-bulk-sales" style="margin-bottom:24px;">
+        <div class="card-header"><div><div class="card-title"><i class="fas fa-boxes-stacked" style="color:var(--green-accent);margin-right:7px;"></i>Bulk Sales</div><div class="card-subtitle">Verified bulk payments in the selected reporting period · shown separately from ASAP and Scheduled sales</div></div></div>
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0;">
+          <div><div class="kpi-value" id="dashboard-bulk-revenue">—</div><div class="kpi-label">Bulk Sales (RM)</div></div>
+          <div><div class="kpi-value" id="dashboard-bulk-orders">—</div><div class="kpi-label">Paid Bulk Orders</div></div>
+          <div><div class="kpi-value" id="dashboard-bulk-cups">—</div><div class="kpi-label">Cups Sold</div></div>
+        </div>
+        <div class="card-subtitle" id="dashboard-bulk-note" style="margin-top:10px;">Bulk Sales are reported separately and do not change the normal-order KPIs.</div>
+      </section>
+
       <div class="quick-actions fade-in-1" aria-label="Quick actions">
         <a class="btn btn-secondary" href="admin-orders.html"><i class="fas fa-clipboard-check"></i> Manage Orders</a>
         <a class="btn btn-secondary" href="admin-menu.html?filter=sold-out"><i class="fas fa-utensils"></i> Manage Menu</a>
@@ -87,12 +109,18 @@
       </div>
 
       <div class="card fade-in-2" style="margin-bottom:24px;" id="goal-tracker-card">
-        <div class="card-header"><div><div class="card-title"><i class="fas fa-bullseye" style="color:var(--green-accent);margin-right:7px;"></i>Daily Completed Sales Goal</div><div class="card-subtitle" id="goal-subtitle">Tracking today's performance</div></div><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:.78rem;color:var(--text-muted);">Goal:</span><div style="position:relative;display:flex;align-items:center;"><span style="position:absolute;left:10px;font-size:.8rem;color:var(--text-muted);">RM</span><input type="number" id="goal-input" value="1500" min="100" step="100" style="background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px 6px 34px;color:var(--text-primary);font-size:.85rem;font-weight:700;width:110px;outline:none;" onchange="updateGoal(this.value)" /><span id="goal-save-status" class="kpi-change" aria-live="polite"></span></div></div></div>
+        <div class="card-header"><div><div class="card-title"><i class="fas fa-bullseye" style="color:var(--green-accent);margin-right:7px;"></i>Daily Normal-Order Sales Goal</div><div class="card-subtitle" id="goal-subtitle">Tracking today's performance</div></div><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:.78rem;color:var(--text-muted);">Goal:</span><div style="position:relative;display:flex;align-items:center;"><span style="position:absolute;left:10px;font-size:.8rem;color:var(--text-muted);">RM</span><input type="number" id="goal-input" value="1500" min="100" step="100" style="background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px 6px 34px;color:var(--text-primary);font-size:.85rem;font-weight:700;width:110px;outline:none;" onchange="updateGoal(this.value)" /><span id="goal-save-status" class="kpi-change" aria-live="polite"></span></div></div></div>
         <div style="padding:0 0 4px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:.82rem;color:var(--text-muted);">Current: <strong style="color:var(--text-primary);" id="goal-current">—</strong></span><span style="font-size:.82rem;font-weight:700;" id="goal-pct-label">—</span></div><div style="height:10px;background:var(--surface-3);border-radius:var(--radius-full);overflow:hidden;"><div id="goal-bar" style="height:100%;border-radius:var(--radius-full);transition:width .8s cubic-bezier(.4,0,.2,1);background:linear-gradient(90deg,var(--green-primary),var(--green-accent));width:0%;"></div></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-size:.72rem;color:var(--text-muted);"><span>RM 0</span><span id="goal-remaining"></span><span id="goal-target-label">Goal: RM 1,500</span></div></div>
       </div>
 
       <div class="analytics-grid fade-in-3">
-        <div class="card" id="open-order-queue-card"><div class="card-header"><div><div class="card-title">Open Order Queue</div><div class="card-subtitle">Today · Asia/Kuching <strong id="oldest-open-order" style="margin-left:8px;">Oldest waiting: —</strong></div></div></div><div id="pending-actions" class="empty-state">Open orders will appear here.</div></div>
+        <div class="card" id="bulk-approval-queue-card">
+          <div class="card-header">
+            <div><div class="card-title"><i class="fas fa-clipboard-list" style="color:var(--green-accent);margin-right:7px;"></i>Bulk Orders Awaiting Approval</div><div class="card-subtitle"><strong id="bulk-approval-pending-count">Loading pending requests…</strong></div></div>
+            <a href="admin-bulk-approval.html" class="btn btn-ghost btn-sm">Review Bulk Orders <i class="fas fa-arrow-right"></i></a>
+          </div>
+          <div id="bulk-approval-queue-list" class="bulk-approval-queue-list"><div class="empty-state">Loading pending bulk requests…</div></div>
+        </div>
         <div class="card" id="recent-orders-card"><div class="card-header"><div><div class="card-title">Recent Orders</div><div class="card-subtitle">Latest 5 orders</div></div><a href="admin-orders.html" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-right"></i> View All</a></div><div id="recent-orders-list"></div></div>
       </div>
 
@@ -107,7 +135,6 @@
         </div>
       </div>
 
-      <div id="dashboard-status" class="dashboard-status" role="alert" hidden><span id="dashboard-status-message"></span><button id="dashboard-retry" class="btn btn-ghost btn-sm" type="button">Retry</button></div>
     </div>
   </main>
 </div>
@@ -117,6 +144,6 @@
 <script src="admin-js/supabase-loader.js"></script>
 <script src="admin-js/admin-access.js?v=20261123a"></script>
 <script src="admin-js/sidebar.js?v=20261123a"></script>
-<script src="admin-js/dashboard-admin.js?v=20261123a"></script>
+<script src="admin-js/dashboard-admin.js?v=20261127c"></script>
 </body>
 </html>

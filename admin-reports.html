@@ -96,6 +96,17 @@
     #order-history-table th:nth-child(10), #order-history-table td:nth-child(10),
     #order-history-table th:nth-child(11), #order-history-table td:nth-child(11) { min-width:155px; overflow-wrap:anywhere; }
     #order-history-table .badge { display:inline-flex; white-space:nowrap; }
+    #bulk-sales-orders-table { width:100%; min-width:1050px; border-collapse:separate; border-spacing:0; }
+    #bulk-sales-orders-table thead th { position:sticky; top:0; z-index:1; padding:12px 13px; background:var(--surface-soft, #f7faf8); color:var(--text-muted); font-size:.67rem; font-weight:750; letter-spacing:.045em; text-transform:uppercase; white-space:nowrap; border-bottom:1px solid var(--border); }
+    #bulk-sales-orders-table tbody td { padding:13px; color:var(--text-primary); font-size:.78rem; line-height:1.45; vertical-align:middle; border-bottom:1px solid var(--border); }
+    #bulk-sales-orders-table tbody tr:last-child td { border-bottom:0; }
+    #bulk-sales-orders-table tbody tr { transition:background .16s ease; }
+    #bulk-sales-orders-table tbody tr:hover { background:rgba(82,183,136,.055); }
+    #bulk-sales-orders-table th:first-child, #bulk-sales-orders-table td:first-child { min-width:140px; font-weight:700; color:var(--green-primary); }
+    #bulk-sales-pagination { display:flex; justify-content:center; align-items:center; gap:12px; margin-top:18px; padding:4px 0 2px; color:var(--text-muted); font-size:.8rem; }
+    #bulk-sales-pagination .pagination-btn { min-width:84px; padding:8px 13px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--green-primary); font-weight:650; cursor:pointer; }
+    #bulk-sales-pagination .pagination-btn:disabled { opacity:.4; cursor:not-allowed; }
+    #bulk-sales-pagination span { min-width:90px; text-align:center; }
     #report-pagination { padding:4px 0 2px; }
     #report-pagination .pagination-btn { min-width:84px; padding:8px 13px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--green-primary); font-weight:650; cursor:pointer; }
     #report-pagination .pagination-btn:disabled { opacity:.4; cursor:not-allowed; }
@@ -105,6 +116,10 @@
       #order-history-table thead th, #order-history-table tbody td { padding:10px; }
     }
   </style>
+  <style>
+/* Page-specific responsive refinements */
+@media(max-width:768px){.report-toolbar-row-primary,.report-toolbar-row-secondary{grid-template-columns:minmax(0,1fr)}.report-date-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.revenue-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}#report-bulk-sales .revenue-summary{grid-template-columns:repeat(3,minmax(0,1fr))!important}.report-actions{width:100%;justify-content:stretch}.report-actions .btn{flex:1 1 0;min-width:0}.report-charts{grid-template-columns:minmax(0,1fr)}.order-history-table-wrap{width:100%;max-width:100%;overflow-x:auto}.order-history-table-wrap table{min-width:1180px}#bulk-sales-orders-table{min-width:1050px}.peak-hour-bars{min-width:0;gap:3px}}@media(max-width:520px){.report-date-fields{grid-template-columns:minmax(0,1fr)}.revenue-summary{grid-template-columns:minmax(0,1fr)!important}#report-bulk-sales .revenue-summary{grid-template-columns:minmax(0,1fr)!important}.report-actions{flex-direction:column}.report-actions .btn{width:100%}.report-period-heading{align-items:stretch}.tab-nav{max-width:100%}}
+  </style>
 </head>
 <body class="reports-auth-pending">
 <div class="app-layout">
@@ -113,7 +128,7 @@
     <header class="page-header">
       <div class="page-header-left">
         <h2>Reports</h2>
-        <span class="page-subtitle">Page 06 · Sales analytics and business performance reports</span>
+        <span class="page-subtitle">Sales analytics and business performance reports</span>
       </div>
       <div class="page-header-right">
         <span class="header-date" id="header-date"></span>
@@ -165,12 +180,12 @@
         <div class="kpi-card green report-data" style="padding:16px;">
           <div class="kpi-icon"><i class="fas fa-wallet"></i></div>
           <div class="kpi-value" id="rpt-total-revenue">—</div>
-          <div class="kpi-label">Paid &amp; Completed Order Value</div>
+          <div class="kpi-label">Combined Paid Sales (Normal + Bulk)</div>
         </div>
         <div class="kpi-card blue report-data" style="padding:16px;">
           <div class="kpi-icon"><i class="fas fa-divide"></i></div>
           <div class="kpi-value" id="rpt-avg-order">—</div>
-          <div class="kpi-label">Avg. Paid &amp; Completed Order Value</div>
+          <div class="kpi-label">Average Combined Paid Order Value</div>
         </div>
         <div class="kpi-card red report-data" style="padding:16px;">
           <div class="kpi-icon"><i class="fas fa-fire"></i></div>
@@ -188,6 +203,20 @@
           <div class="kpi-label">Cancelled Orders</div>
         </div>
       </div>
+      <section class="card fade-in-2" id="report-bulk-sales" style="margin-bottom:24px;">
+        <div class="card-header"><div><div class="card-title"><i class="fas fa-boxes-stacked" style="color:var(--green-accent);margin-right:7px;"></i>Bulk Sales (Included in Combined Totals)</div><div class="card-subtitle">Approved bulk orders with verified successful payments, recognised by paid date</div></div></div>
+        <div class="revenue-summary" style="margin:0;grid-template-columns:repeat(3,minmax(0,1fr));">
+          <div class="kpi-card green" style="padding:16px;"><div class="kpi-value" id="rpt-bulk-revenue">—</div><div class="kpi-label">Bulk Sales Value (RM)</div></div>
+          <div class="kpi-card blue" style="padding:16px;"><div class="kpi-value" id="rpt-bulk-orders">—</div><div class="kpi-label">Paid Bulk Orders</div></div>
+          <div class="kpi-card gold" style="padding:16px;"><div class="kpi-value" id="rpt-bulk-cups">—</div><div class="kpi-label">Bulk Cups Sold</div></div>
+        </div>
+                <p class="card-subtitle" id="rpt-bulk-note" style="margin-top:12px;">Bulk Sales are included in combined totals; detailed bulk requests remain identified separately.</p>
+        <div class="order-history-table-wrap" style="margin-top:14px;">
+          <table class="data-table" id="bulk-sales-orders-table"><thead><tr><th>Bulk Request</th><th>Customer</th><th>Paid At</th><th>Pickup</th><th>Cups</th><th>Revenue</th><th>Payment</th><th>Preparation</th></tr></thead><tbody id="rpt-bulk-orders-tbody"><tr><td colspan="8">Loading verified Bulk Sales…</td></tr></tbody></table>
+        </div>
+        <div class="order-history-count" id="bulk-sales-orders-count" style="margin-top:12px;">0 orders</div>
+        <div id="bulk-sales-pagination" aria-label="Bulk sales order pages"></div>
+      </section>
       <!-- Charts -->
       <div class="report-charts fade-in-3 report-data">
         <div class="card">
@@ -206,20 +235,6 @@
           <div class="peak-hour-bars" id="peak-bars"></div>
           <div id="peak-hour-axis" style="display:flex;justify-content:space-between;padding:4px 4px 0;font-size:0.62rem;color:var(--text-muted);"></div>
         </div>
-      </div>
-
-      <!-- Monthly Comparison Chart -->
-      <div class="card fade-in-5 report-data" style="margin-bottom:24px;">
-        <div class="card-header">
-          <div>
-            <div class="card-title" id="monthly-compare-title"><i class="fas fa-calendar-alt" style="color:var(--green-accent);margin-right:7px;"></i>Period Comparison</div>
-              <div class="card-subtitle">Selected period vs previous period</div>
-          </div>
-        </div>
-        <div class="chart-container" style="height:220px;">
-          <canvas id="monthly-compare-chart"></canvas>
-        </div>
-        <div id="comparison-change" class="card-subtitle" style="padding:0 16px 12px;"></div>
       </div>
 
       <div class="card fade-in-4 report-data" style="margin-bottom:24px;">

@@ -5,10 +5,11 @@ let currentPeriod = 'monthly';
 let reportData = null;
 let reportRequestId = 0;
 let rptChart;
-let monthlyChart;
 let reportsRealtimeChannel = null;
 let reportRefreshTimeout;
 let reportFilterTimeout;
+let bulkSalesOrdersPage = 1;
+const BULK_SALES_PAGE_SIZE = 5;
 
 function getReportsSupabaseClient() {
   if (window.supabaseClient && typeof window.supabaseClient.rpc === 'function') return window.supabaseClient;
@@ -148,33 +149,77 @@ function getEmptyMessage(colspan) {
   return `<tr><td colspan="${colspan}"><div class="empty-state"><div class="empty-title">No sales data</div><div class="empty-desc">There are no records matching the selected filters.</div></div></td></tr>`;
 }
 
+
+function mergeReportTrend(normal, bulk) {
+  const rows = new Map();
+  [...normal, ...bulk].forEach(point => {
+    const key = point.label;
+    const row = rows.get(key) || { label: key, revenue: 0, orders: 0 };
+    row.revenue += Number(point.revenue || 0);
+    row.orders += Number(point.orders || 0);
+    rows.set(key, row);
+  });
+  return [...rows.values()];
+}
+
+function mergeReportItems(normal, bulk) {
+  const rows = new Map();
+  [...normal, ...bulk].forEach(item => {
+    const name = String(item.name || 'Unnamed item').trim();
+    const key = name.toLocaleLowerCase();
+    const row = rows.get(key) || { name, quantity: 0, revenue: 0 };
+    row.quantity += Number(item.quantity || 0);
+    row.revenue += Number(item.revenue || 0);
+    rows.set(key, row);
+  });
+  return [...rows.values()].sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue || a.name.localeCompare(b.name));
+}
+
 async function loadReports() {
   const client = getReportsSupabaseClient();
   if (!client) throw new Error('Supabase client is unavailable');
   const range = getReportRange();
   if (range.error) throw new Error(range.error);
   const requestId = ++reportRequestId;
-  const { data, error } = await client.rpc('get_admin_reports', getRpcParams(range));
+  const params = getRpcParams(range);
+  const { data, error } = await client.rpc('get_admin_reports', params);
   if (error) throw error;
+  const [bulkResult, previousBulkResult] = await Promise.all([
+    client.rpc('get_admin_bulk_sales_report', { p_start_date: params.p_start_date, p_end_date: params.p_end_date }),
+    client.rpc('get_admin_bulk_sales_report', { p_start_date: params.p_previous_start_date, p_end_date: params.p_previous_end_date })
+  ]);
+  if (bulkResult.error) throw bulkResult.error;
+  if (previousBulkResult.error) throw previousBulkResult.error;
   if (requestId !== reportRequestId) return;
   reportData = data || {};
+  reportData.bulk_sales = bulkResult.data || {};
+  reportData.bulk_previous_sales = previousBulkResult.data || {};
   renderReports(range);
 }
 
 function renderReports(range) {
   const summary = reportData.summary || {};
-  document.getElementById('rpt-total-revenue').textContent = formatRM(summary.total_revenue || 0);
-  document.getElementById('rpt-avg-order').textContent = formatRM(summary.average_order_value || 0);
+  const bulkSummary = (reportData.bulk_sales && reportData.bulk_sales.summary) || {};
+  const combinedRevenue = Number(summary.total_revenue || 0) + Number(bulkSummary.revenue || 0);
+  const combinedPaidOrders = Number(summary.completed_orders || 0) + Number(bulkSummary.paid_orders || 0);
+  document.getElementById('rpt-total-revenue').textContent = formatRM(combinedRevenue);
+  document.getElementById('rpt-avg-order').textContent = formatRM(combinedPaidOrders ? combinedRevenue / combinedPaidOrders : 0);
   document.getElementById('rpt-top-item').textContent = summary.top_item || '—';
-  document.getElementById('rpt-completed-orders').textContent = Number(summary.completed_orders || 0);
+  document.getElementById('rpt-completed-orders').textContent = combinedPaidOrders;
   document.getElementById('rpt-cancelled-orders').textContent = Number(summary.cancelled_orders || 0);
+  document.getElementById('rpt-bulk-revenue').textContent = formatRM(bulkSummary.revenue || 0);
+  document.getElementById('rpt-bulk-orders').textContent = Number(bulkSummary.paid_orders || 0);
+  document.getElementById('rpt-bulk-cups').textContent = Number(bulkSummary.total_cups || 0);
+  document.getElementById('rpt-bulk-note').textContent = reportData.bulk_sales.recognised_sales_definition || 'Verified paid Bulk Orders only; reported separately from ASAP and Scheduled orders.';
   document.getElementById('report-period-label').textContent = `${range.start} to ${addDays(range.end, -1)} (${REPORT_TIMEZONE})`;
-  document.getElementById('monthly-compare-title').innerHTML = `<i class="fas fa-calendar-alt" style="color:var(--green-accent);margin-right:7px;"></i>${currentPeriod === 'daily' ? 'Daily' : currentPeriod === 'weekly' ? 'Weekly' : currentPeriod === 'monthly' ? 'Monthly' : 'Custom Range'} Comparison`;
-  renderRevenueChart(reportData.trend || []);
+  const combinedTrend = mergeReportTrend(reportData.trend || [], reportData.bulk_sales?.trend || []);
+  const combinedItems = mergeReportItems(reportData.top_items || [], reportData.bulk_sales?.top_items || []);
+  document.getElementById('rpt-top-item').textContent = combinedItems[0]?.name || '—';
+  renderRevenueChart(combinedTrend);
   renderPeakBars(reportData.peak_hours || []);
-  renderMonthlyComparison(reportData.comparison || []);
-  renderSalesByItem((reportData.top_items || []).slice(0, 10));
+  renderSalesByItem(combinedItems.slice(0, 10));
   renderOrderHistory(reportData.orders || []);
+  renderBulkSalesOrders(reportData.bulk_sales?.orders || []);
   renderPagination();
 }
 
@@ -213,23 +258,7 @@ function renderPeakBars(peakHours) {
   }).join('');
 }
 
-function renderMonthlyComparison(comparison) {
-  if (typeof Chart === 'undefined') return;
-  const context = document.getElementById('monthly-compare-chart').getContext('2d');
-  if (monthlyChart) monthlyChart.destroy();
-  monthlyChart = new Chart(context, {
-    type: 'bar',
-    data: { labels: comparison.map(point => point.label), datasets: [
-      { label: 'Selected period', data: comparison.map(point => Number(point.selected_revenue || 0)), backgroundColor: 'rgba(27,67,50,0.85)', borderRadius: 6 },
-      { label: 'Previous period', data: comparison.map(point => Number(point.previous_revenue || 0)), backgroundColor: 'rgba(82,183,136,0.55)', borderRadius: 6 }
-    ] },
-    options: { responsive: true, maintainAspectRatio: false, scales: { y: { ticks: { callback: value => `RM ${value}` } } } }
-  });
-  const selected = Number(comparison[0]?.selected_revenue || 0);
-  const previous = Number(comparison[0]?.previous_revenue || 0);
-  const change = previous ? `${((selected - previous) / previous * 100).toFixed(1)}%` : (selected ? 'N/A (no previous sales)' : '0.0%');
-  document.getElementById('comparison-change').textContent = `Change vs previous: ${change}`;
-}
+
 
 function renderSalesByItem(items) {
   const tbody = document.getElementById('sales-by-item-tbody');
@@ -246,6 +275,38 @@ function renderSalesByItem(items) {
 function statusBadge(status) {
   const classes = { queued: 'badge-warning', preparing: 'badge-info', ready: 'badge-success', completed: 'badge-success', cancelled: 'badge-danger' };
   return `<span class="badge ${classes[status] || 'badge-muted'}">${escapeReportHtml(getStatusLabel(status))}</span>`;
+}
+
+
+function renderBulkSalesOrders(orders) {
+  const tbody = document.getElementById('rpt-bulk-orders-tbody');
+  const pagination = document.getElementById('bulk-sales-pagination');
+  const count = document.getElementById('bulk-sales-orders-count');
+  if (!tbody || !pagination || !count) return;
+  const search = (document.getElementById('report-search')?.value || '').trim().toLowerCase();
+  const rows = (Array.isArray(orders) ? orders : []).filter(order => !search || [
+    order.request_number, order.customer_name, order.preparation_status, order.payment_status
+  ].some(value => String(value || '').toLowerCase().includes(search)));
+  const totalRecords = rows.length;
+  const totalPages = Math.ceil(totalRecords / BULK_SALES_PAGE_SIZE);
+  bulkSalesOrdersPage = Math.min(Math.max(1, bulkSalesOrdersPage), Math.max(1, totalPages));
+  const firstRecord = totalRecords ? ((bulkSalesOrdersPage - 1) * BULK_SALES_PAGE_SIZE) + 1 : 0;
+  const lastRecord = Math.min(bulkSalesOrdersPage * BULK_SALES_PAGE_SIZE, totalRecords);
+  count.textContent = totalRecords ? `${firstRecord}–${lastRecord} of ${totalRecords} orders` : '0 orders';
+  const pageRows = rows.slice((bulkSalesOrdersPage - 1) * BULK_SALES_PAGE_SIZE, bulkSalesOrdersPage * BULK_SALES_PAGE_SIZE);
+  tbody.innerHTML = pageRows.length ? pageRows.map(order => {
+    const paidAt = order.paid_at ? formatDateTime(order.paid_at) : '—';
+    const pickup = [order.pickup_date || '', order.pickup_time || ''].filter(Boolean).join(' ') || '—';
+    return `<tr><td>${escapeReportHtml(order.request_number || '—')}</td><td>${escapeReportHtml(order.customer_name || '—')}</td><td>${escapeReportHtml(paidAt)}</td><td>${escapeReportHtml(pickup)}</td><td>${Number(order.total_cups || 0)}</td><td>${formatRM(order.revenue || 0)}</td><td>${escapeReportHtml(getStatusLabel(order.payment_status || 'paid'))}</td><td>${escapeReportHtml(getStatusLabel(order.preparation_status || 'not started'))}</td></tr>`;
+  }).join('') : '<tr><td colspan="8"><div class="empty-state"><div class="empty-desc">No verified Bulk Sales match this search and period.</div></div></td></tr>';
+  pagination.innerHTML = totalPages > 1
+    ? `<button class="pagination-btn" onclick="goToBulkSalesPage(${bulkSalesOrdersPage - 1})" ${bulkSalesOrdersPage === 1 ? 'disabled' : ''}>Previous</button><span>Page ${bulkSalesOrdersPage} of ${totalPages}</span><button class="pagination-btn" onclick="goToBulkSalesPage(${bulkSalesOrdersPage + 1})" ${bulkSalesOrdersPage === totalPages ? 'disabled' : ''}>Next</button>`
+    : '';
+}
+
+function goToBulkSalesPage(page) {
+  bulkSalesOrdersPage = Math.max(1, Number(page) || 1);
+  renderBulkSalesOrders(reportData?.bulk_sales?.orders || []);
 }
 
 function renderOrderHistory(orders) {
@@ -270,6 +331,7 @@ function renderPagination() {
 }
 
 function reloadReports() {
+  bulkSalesOrdersPage = 1;
   hideReportsError();
   setLoadingState(true);
   loadReports().catch(error => { console.error('[Admin Reports] Failed to load report:', error); showReportsError(`Unable to load reports: ${error.message}`); }).finally(() => setLoadingState(false));
@@ -288,6 +350,7 @@ function setPeriod(period) {
 }
 
 function applyReportFilters() {
+  bulkSalesOrdersPage = 1;
   currentPeriod = 'custom';
   document.querySelectorAll('.tab-btn[data-period]').forEach(button => button.classList.toggle('active', false));
   clearTimeout(reportFilterTimeout);
@@ -305,7 +368,15 @@ function goToReportPage(page) {
   client.rpc('get_admin_reports', getRpcParams(range, page)).then(({ data, error }) => {
     if (error) throw error;
     if (requestId !== reportRequestId) return;
-    reportData = data || {};
+    // Pagination only refreshes normal order-history rows. Preserve the separately
+    // loaded Bulk Sales payload so renderReports() can continue rendering combined KPIs.
+    const existingBulkSales = reportData?.bulk_sales || {};
+    const existingBulkPreviousSales = reportData?.bulk_previous_sales || {};
+    reportData = {
+      ...(data || {}),
+      bulk_sales: existingBulkSales,
+      bulk_previous_sales: existingBulkPreviousSales
+    };
     renderReports(range);
   }).catch(error => showReportsError(`Unable to load report page: ${error.message}`)).finally(() => setLoadingState(false));
 }
@@ -316,6 +387,7 @@ function subscribeToReportChanges() {
   reportsRealtimeChannel = client.channel('admin-reports-live')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => { clearTimeout(reportRefreshTimeout); reportRefreshTimeout = setTimeout(reloadReports, 400); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'order_items' }, () => { clearTimeout(reportRefreshTimeout); reportRefreshTimeout = setTimeout(reloadReports, 400); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bulk_orders' }, () => { clearTimeout(reportRefreshTimeout); reportRefreshTimeout = setTimeout(reloadReports, 400); })
     .subscribe();
 }
 
@@ -370,11 +442,11 @@ function getReportSummaryRows() {
     ['Export generated', getReportExportTimestamp()],
     ['Timezone', REPORT_TIMEZONE],
     ['Comparison period', range.error ? 'Unavailable' : `${range.previousStart} to ${addDays(range.previousEnd, -1)} (${REPORT_TIMEZONE})`],
-    ['Paid & Completed Order Value (RM)', Number(summary.total_revenue || 0)],
-    ['All Orders in Period', Number(summary.total_orders || 0)],
-    ['Paid & Completed Orders', Number(summary.completed_orders || 0)],
+    ['Combined Paid Sales (Normal + Bulk) (RM)', Number(summary.total_revenue || 0) + Number(reportData.bulk_sales?.summary?.revenue || 0)],
+    ['All Normal Orders + Verified Paid Bulk Orders', Number(summary.total_orders || 0) + Number(reportData.bulk_sales?.summary?.paid_orders || 0)],
+    ['Paid & Completed Normal + Verified Bulk Orders', Number(summary.completed_orders || 0) + Number(reportData.bulk_sales?.summary?.paid_orders || 0)],
     ['Cancelled Orders', Number(summary.cancelled_orders || 0)],
-    ['Average Completed Order Value', Number(summary.average_order_value || 0)],
+    ['Average Combined Paid Order Value', (() => { const count = Number(summary.completed_orders || 0) + Number(reportData.bulk_sales?.summary?.paid_orders || 0); return count ? (Number(summary.total_revenue || 0) + Number(reportData.bulk_sales?.summary?.revenue || 0)) / count : 0; })()],
     ['Top Item by Quantity', summary.top_item || '—'],
     [],
     ['Definitions'],
@@ -396,6 +468,22 @@ async function exportExcel() {
     const orders = await getAllReportOrders();
     const workbook = window.XLSX.utils.book_new();
     appendWorksheet(workbook, 'Report Summary', getReportSummaryRows());
+    const bulkSummary = reportData.bulk_sales?.summary || {};
+    appendWorksheet(workbook, 'Bulk Sales Summary', [
+      ['Metric', 'Value'],
+      ['Verified Bulk Sales (RM)', Number(bulkSummary.revenue || 0)],
+      ['Paid Bulk Orders', Number(bulkSummary.paid_orders || 0)],
+      ['Cups Sold', Number(bulkSummary.total_cups || 0)],
+      ['Recognition Basis', 'Verified payment date (paid_at)']
+    ]);
+    appendWorksheet(workbook, 'Bulk Order Details', [
+      ['Request Number', 'Customer', 'Paid At', 'Pickup Date', 'Pickup Time', 'Cups', 'Bulk Sales (RM)', 'Preparation Status'],
+      ...(reportData.bulk_sales?.orders || []).map(order => [
+        order.request_number, order.customer_name, order.paid_at, order.pickup_date,
+        order.pickup_time, Number(order.total_cups || 0), Number(order.revenue || 0),
+        order.preparation_status || 'Not started'
+      ])
+    ]);
     appendWorksheet(workbook, 'Order Status Summary', [
       ['Status', 'Order Count'],
       ...(reportData.status_breakdown || []).map(item => [getStatusLabel(item.status), Number(item.count || 0)])
@@ -403,7 +491,7 @@ async function exportExcel() {
     appendWorksheet(workbook, 'Product Performance', [
       ['Item', 'Quantity Sold', 'Completed Order Value (RM)', 'Share of Product Value'],
       ...(() => {
-        const products = (reportData.top_items || []).slice(0, 10);
+        const products = mergeReportItems(reportData.top_items || [], reportData.bulk_sales?.top_items || []).slice(0, 10);
         const totalProductValue = products.reduce((sum, product) => sum + Number(product.revenue || 0), 0);
         return products.map(item => [
           item.name,
@@ -434,12 +522,15 @@ async function exportPDF() {
     doc.setFontSize(9);
     doc.text(`Period: ${document.getElementById('report-period-label').textContent}`, 14, 20);
     doc.text(`Generated: ${getReportExportTimestamp()}`, 14, 25);
-    doc.text(`Paid & completed order value: RM ${Number(summary.total_revenue || 0).toFixed(2)}`, 14, 31);
-    doc.text(`All orders: ${Number(summary.total_orders || 0)} | Paid & completed: ${Number(summary.completed_orders || 0)} | Cancelled: ${Number(summary.cancelled_orders || 0)} | Avg: RM ${Number(summary.average_order_value || 0).toFixed(2)}`, 14, 36);
+    doc.text(`Combined paid sales: RM ${(Number(summary.total_revenue || 0) + Number(reportData.bulk_sales?.summary?.revenue || 0)).toFixed(2)}`, 14, 31);
+    const bulkSummary = reportData.bulk_sales?.summary || {};
+    doc.text(`Bulk Sales (separate, verified paid): RM ${Number(bulkSummary.revenue || 0).toFixed(2)} | Orders: ${Number(bulkSummary.paid_orders || 0)} | Cups: ${Number(bulkSummary.total_cups || 0)}`, 14, 36);
+    doc.text(`All normal + verified paid bulk orders: ${Number(summary.total_orders || 0) + Number(bulkSummary.paid_orders || 0)} | Paid & completed: ${Number(summary.completed_orders || 0) + Number(bulkSummary.paid_orders || 0)} | Cancelled: ${Number(summary.cancelled_orders || 0)} | Avg: RM ${Number(summary.average_order_value || 0).toFixed(2)}`, 14, 42);
     doc.setFontSize(8);
-    doc.text(`Order-detail filters: ${getExportFilterDescription()}. Revenue includes paid + completed orders only.`, 14, 42);
+    doc.text(`Combined totals include paid + completed normal orders and verified paid Bulk Sales.`, 14, 48);
     if (typeof doc.autoTable !== 'function') throw new Error('PDF table library is unavailable');
-    doc.autoTable({ startY: 48, head: [['Status', 'Order Count']], body: (reportData.status_breakdown || []).map(item => [getStatusLabel(item.status), Number(item.count || 0)]), styles: { fontSize: 8 }, theme: 'grid' });
+    doc.autoTable({ startY: 54, head: [['Bulk Request', 'Customer', 'Paid At', 'Pickup', 'Cups', 'Bulk Sales']], body: (reportData.bulk_sales?.orders || []).map(order => [order.request_number, order.customer_name, order.paid_at, order.pickup_date + ' ' + order.pickup_time, Number(order.total_cups || 0), `RM ${Number(order.revenue || 0).toFixed(2)}`]), styles: { fontSize: 8 }, theme: 'grid' });
+    doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Status', 'Order Count']], body: (reportData.status_breakdown || []).map(item => [getStatusLabel(item.status), Number(item.count || 0)]), styles: { fontSize: 8 }, theme: 'grid' });
     doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Item', 'Qty', 'Completed Order Value']], body: (reportData.top_items || []).slice(0, 10).map(item => [item.name, Number(item.quantity || 0), `RM ${Number(item.revenue || 0).toFixed(2)}`]), styles: { fontSize: 8 }, theme: 'grid' });
     doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Order ID', 'Customer', 'Items', 'Type', 'Total', 'Date', 'Order Status', 'Payment Status', 'ToyyibPay Bill', 'Payment Ref']], body: getReportOrderRows(orders).map(row => [row[0], row[1], row[3], row[4], `RM ${Number(row[5] || 0).toFixed(2)}`, row[6], row[7], row[8], row[9], row[10]]), styles: { fontSize: 8 }, theme: 'grid' });
     doc.save(`mcoffee_report_${currentPeriod}_${getKuchingDateParts().year}-${getKuchingDateParts().month}-${getKuchingDateParts().day}.pdf`);

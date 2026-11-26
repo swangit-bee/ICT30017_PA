@@ -912,11 +912,14 @@ function renderMenu() {
   const search = (document.getElementById('menu-search')?.value || '').toLowerCase();
   const items = menuItems.filter(item => {
     const archived = Boolean(item.isArchived);
+    // Archived is a status view of its own. Do not let the default "All"
+    // category filter exclude archived records.
     const statusMatch = activeStatusFilter === 'archived' ? archived :
       !archived && (activeStatusFilter === 'sold-out' ? !item.available :
       activeStatusFilter === 'available' ? item.available : true);
-    const categoryMatch = activeCategory === 'Archived' ? archived :
-      !archived && (activeCategory === 'All' || item.category === activeCategory);
+    const categoryMatch = activeStatusFilter === 'archived'
+      ? (activeCategory === 'All' || activeCategory === 'Archived' || item.category === activeCategory)
+      : !archived && (activeCategory === 'All' || item.category === activeCategory);
     const textMatch = String(item.name || '').toLowerCase().includes(search) ||
       String(item.description || '').toLowerCase().includes(search);
     return statusMatch && categoryMatch && textMatch;

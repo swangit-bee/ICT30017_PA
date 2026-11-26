@@ -20,7 +20,11 @@ let selectedReportingPeriod = 'daily';
 let dashboardRole = null;
 let dashboardCanViewFinance = false;
 let dashboardOperationalData = null;
+let dashboardPendingBulkRequests = [];
 let dashboardHourlyRevenue = [];
+let dashboardBulkSummary = { revenue: 0, paid_orders: 0, total_cups: 0 };
+let dashboardBulkReport = null;
+let dashboardBulkPreviousRevenue = 0;
 let dashboardSalesGoal = DEFAULT_REVENUE_GOAL;
 let dashboardAgeRefreshTimer = null;
 
@@ -234,6 +238,62 @@ function getDashboardRpcParams(range) {
   };
 }
 
+
+function mergeDashboardSeries(normalSeries, bulkSeries) {
+  const merged = new Map();
+  (Array.isArray(normalSeries) ? normalSeries : []).forEach(point => merged.set(point.label, { label: point.label, revenue: Number(point.revenue || 0), orders: Number(point.orders || 0) }));
+  (Array.isArray(bulkSeries) ? bulkSeries : []).forEach(point => {
+    const row = merged.get(point.label) || { label: point.label, revenue: 0, orders: 0 };
+    row.revenue += Number(point.revenue || 0);
+    row.orders += Number(point.orders || 0);
+    merged.set(point.label, row);
+  });
+  return [...merged.values()];
+}
+
+function mergeDashboardItems(normalItems, bulkItems) {
+  const merged = new Map();
+  [...(Array.isArray(normalItems) ? normalItems : []), ...(Array.isArray(bulkItems) ? bulkItems : [])].forEach(item => {
+    const name = String(item.name || 'Unnamed item').trim();
+    const key = name.toLocaleLowerCase();
+    const row = merged.get(key) || { name, quantity: 0, revenue: 0 };
+    row.quantity += Number(item.quantity || 0);
+    row.revenue += Number(item.revenue || 0);
+    merged.set(key, row);
+  });
+  return [...merged.values()].sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue || a.name.localeCompare(b.name));
+}
+
+async function loadDashboardBulkSales() {
+  const panel = document.getElementById('dashboard-bulk-sales');
+  if (!panel || !dashboardCanViewFinance) return;
+  const range = getDashboardRange();
+  try {
+    const { data, error } = await getDashboardClient().rpc('get_admin_bulk_sales_report', {
+      p_start_date: kuchingDateToUtcIso(range.start),
+      p_end_date: kuchingDateToUtcIso(range.end)
+    });
+    if (error) throw error;
+    const summary = data?.summary || {};
+    dashboardBulkSummary = { revenue: Number(summary.revenue || 0), paid_orders: Number(summary.paid_orders || 0), total_cups: Number(summary.total_cups || 0) };
+    dashboardBulkReport = data || null;
+    const previous = await getDashboardClient().rpc('get_admin_bulk_sales_report', { p_start_date: kuchingDateToUtcIso(range.previousStart), p_end_date: kuchingDateToUtcIso(range.previousEnd) });
+    if (previous.error) throw previous.error;
+    dashboardBulkPreviousRevenue = Number(previous.data?.summary?.revenue || 0);
+    document.getElementById('dashboard-bulk-revenue').textContent = formatDashboardMoney(summary.revenue);
+    document.getElementById('dashboard-bulk-orders').textContent = String(Number(summary.paid_orders || 0));
+    document.getElementById('dashboard-bulk-cups').textContent = String(Number(summary.total_cups || 0));
+    document.getElementById('dashboard-bulk-note').textContent = 'Verified payments only · recognised by payment date · reported separately from normal orders.';
+  } catch (error) {
+    console.error('[Admin Dashboard] Bulk Sales report:', error);
+    dashboardBulkSummary = { revenue: 0, paid_orders: 0, total_cups: 0 };
+    document.getElementById('dashboard-bulk-revenue').textContent = '—';
+    document.getElementById('dashboard-bulk-orders').textContent = '—';
+    document.getElementById('dashboard-bulk-cups').textContent = '—';
+    document.getElementById('dashboard-bulk-note').textContent = 'Bulk Sales data is unavailable. Check that the Bulk Sales reporting migration has been applied.';
+  }
+}
+
 async function loadDashboardReport() {
   if (!dashboardCanViewFinance) return null;
   if (dashboardRequest) return dashboardRequest;
@@ -248,6 +308,7 @@ async function loadDashboardReport() {
       const report = validateDashboardResponse(result.data);
       if (requestVersion !== dashboardRequestVersion) return dashboardReport;
       dashboardReport = report;
+      await loadDashboardBulkSales();
       renderDashboard();
       setDashboardStatus('', false, false);
       return dashboardReport;
@@ -270,7 +331,10 @@ async function loadDailyGoalRevenue() {
     if (result.error) throw result.error;
     const revenue = asFiniteNumber(result.data && result.data.summary && result.data.summary.total_revenue);
     if (revenue === null) throw new Error('Today completed sales are unavailable.');
-    dashboardGoalRevenue = revenue;
+    const todayRange = getTodayRange();
+    const bulkResult = await getDashboardClient().rpc('get_admin_bulk_sales_report', { p_start_date: kuchingDateToUtcIso(todayRange.start), p_end_date: kuchingDateToUtcIso(todayRange.end) });
+    if (bulkResult.error) throw bulkResult.error;
+    dashboardGoalRevenue = revenue + Number(bulkResult.data?.summary?.revenue || 0);
   } catch (error) {
     dashboardGoalRevenue = null;
     console.warn('[Admin Dashboard] Today goal revenue unavailable:', error.message);
@@ -309,6 +373,86 @@ async function saveDashboardGoal(value) {
   dashboardSalesGoal = goal;
   if (status) status.textContent = 'Saved to Supabase';
   renderRevenueGoal(dashboardGoalRevenue);
+}
+
+
+function formatBulkApprovalPickup(dateValue, timeValue) {
+  const date = dateValue ? new Date(`${dateValue}T00:00:00`) : null;
+  const dateLabel = date && !Number.isNaN(date.getTime())
+    ? date.toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })
+    : 'Date not set';
+  const time = String(timeValue || '').slice(0, 5);
+  let timeLabel = '';
+  if (time) {
+    const [hours, minutes] = time.split(':').map(Number);
+    const suffix = hours >= 12 ? 'PM' : 'AM';
+    timeLabel = `${String(hours % 12 || 12).padStart(2, '0')}:${String(minutes || 0).padStart(2, '0')} ${suffix}`;
+  }
+  return [dateLabel, timeLabel].filter(Boolean).join(' · ');
+}
+
+function renderBulkApprovalQueue() {
+  const list = document.getElementById('bulk-approval-queue-list');
+  const count = document.getElementById('bulk-approval-pending-count');
+  if (!list || !count) return;
+  const requests = dashboardPendingBulkRequests;
+  count.textContent = `${requests.length} request${requests.length === 1 ? '' : 's'} awaiting review`;
+  list.replaceChildren();
+  if (!requests.length) {
+    const empty = document.createElement('div');
+    empty.className = 'bulk-approval-empty';
+    empty.textContent = 'No bulk orders are waiting for approval.';
+    list.appendChild(empty);
+    return;
+  }
+  requests.slice(0, 3).forEach(request => {
+    const row = document.createElement('div');
+    row.className = 'bulk-approval-row';
+    const meta = document.createElement('div');
+    meta.className = 'bulk-approval-meta';
+    const ref = document.createElement('div');
+    ref.className = 'bulk-approval-ref';
+    ref.textContent = request.request_number || 'Bulk request';
+    const customer = document.createElement('div');
+    customer.className = 'bulk-approval-customer';
+    customer.textContent = request.customer_name || 'Customer not provided';
+    const pickup = document.createElement('div');
+    pickup.className = 'bulk-approval-pickup';
+    pickup.textContent = `Pickup: ${formatBulkApprovalPickup(request.pickup_date, request.pickup_time)}`;
+    meta.append(ref, customer, pickup);
+    const total = document.createElement('div');
+    total.className = 'bulk-approval-total';
+    total.textContent = formatDashboardMoney(request.estimated_total);
+    const cups = document.createElement('small');
+    cups.textContent = `${Number(request.total_cups || 0)} cups`;
+    total.appendChild(cups);
+    row.append(meta, total);
+    list.appendChild(row);
+  });
+}
+
+async function loadDashboardBulkApprovals() {
+  const list = document.getElementById('bulk-approval-queue-list');
+  if (!list) return;
+  try {
+    const client = getDashboardClient();
+    if (!client) throw new Error('Supabase client is unavailable.');
+    const { data, error } = await client.rpc('admin_list_bulk_orders', { p_status: 'pending_approval' });
+    if (error) throw error;
+    dashboardPendingBulkRequests = Array.isArray(data) ? data : [];
+    renderBulkApprovalQueue();
+  } catch (error) {
+    console.error('[Admin Dashboard] Pending bulk approvals:', error);
+    const count = document.getElementById('bulk-approval-pending-count');
+    if (count) count.textContent = 'Unable to load pending requests';
+    if (list) {
+      list.replaceChildren();
+      const message = document.createElement('div');
+      message.className = 'bulk-approval-empty';
+      message.textContent = 'Bulk approval data is unavailable. Use Refresh to try again.';
+      list.appendChild(message);
+    }
+  }
 }
 
 async function loadDashboardOperationalSummary() {
@@ -355,7 +499,7 @@ function renderOperationalSummary() {
 async function loadDashboardHourlyRevenue() {
   if (!dashboardCanViewFinance) return;
   const range = getDashboardRange();
-  const result = await getDashboardClient().rpc('get_dashboard_hourly_revenue', {
+  const result = await getDashboardClient().rpc('get_dashboard_hourly_revenue_split', {
     p_start_date: kuchingDateToUtcIso(range.start),
     p_end_date: kuchingDateToUtcIso(range.end)
   });
@@ -368,11 +512,18 @@ function renderDashboard() {
   const summary = dashboardReport.summary;
   const comparison = dashboardReport.comparison && dashboardReport.comparison[0];
   updateKpiLabels();
-  document.getElementById('kpi-revenue').textContent = formatDashboardMoney(summary.total_revenue);
-  const completedOrders = Number(summary.completed_orders || 0);
-  document.getElementById('kpi-orders').textContent = String(Number(summary.total_orders || 0));
+  const completedOrders = Number(summary.completed_orders || 0) + dashboardBulkSummary.paid_orders;
+  const combinedRevenue = Number(summary.total_revenue || 0) + dashboardBulkSummary.revenue;
+  dashboardReport.combinedTrend = mergeDashboardSeries(dashboardReport.trend, dashboardBulkReport?.trend);
+  dashboardReport.combinedTopItems = mergeDashboardItems(dashboardReport.top_items, dashboardBulkReport?.top_items);
+  dashboardReport.combinedOrders = [
+    ...(dashboardReport.orders || []).map(order => ({ ...order, order_type: 'Normal' })),
+    ...((dashboardBulkReport?.orders || []).map(order => ({ id: order.request_number, order_number: order.request_number, customer_name: order.customer_name, total: order.revenue, paid_at: order.paid_at, status: 'completed', order_type: 'Bulk', items: [] })))
+  ].sort((a, b) => new Date(b.created_at || b.paid_at || 0) - new Date(a.created_at || a.paid_at || 0));
+  document.getElementById('kpi-revenue').textContent = formatDashboardMoney(combinedRevenue);
+  document.getElementById('kpi-orders').textContent = String(Number(summary.total_orders || 0) + dashboardBulkSummary.paid_orders);
   document.getElementById('kpi-customers').textContent = dashboardReport.customer_count === null ? '—' : String(dashboardReport.customer_count);
-  document.getElementById('kpi-aov').textContent = formatDashboardMoney(completedOrders > 0 ? Number(summary.total_revenue || 0) / completedOrders : 0);
+  document.getElementById('kpi-aov').textContent = formatDashboardMoney(completedOrders > 0 ? combinedRevenue / completedOrders : 0);
   renderComparison(comparison);
   renderRevenueGoal(dashboardGoalRevenue);
   initRevenueChart(selectedRevenueMode);
@@ -381,8 +532,8 @@ function renderDashboard() {
 }
 
 function renderComparison(comparison) {
-  const current = asFiniteNumber(comparison?.selected_revenue);
-  const previous = asFiniteNumber(comparison?.previous_revenue);
+  const current = asFiniteNumber(comparison?.selected_revenue) + dashboardBulkSummary.revenue;
+  const previous = asFiniteNumber(comparison?.previous_revenue) + dashboardBulkPreviousRevenue;
   const revenueChange = document.getElementById('kpi-revenue-change');
   const ordersChange = document.getElementById('kpi-orders-change');
   const comparisonLabel = selectedReportingPeriod === 'today'
@@ -470,7 +621,7 @@ function initRevenueChart(mode = 'daily') {
   if (typeof Chart === 'undefined') return;
 
   const points = selectedRevenueMode === 'daily'
-    ? dashboardReport.trend
+    ? (dashboardReport.combinedTrend || dashboardReport.trend)
     : dashboardHourlyRevenue;
   const subtitle = document.getElementById('revenue-chart-subtitle');
 
@@ -503,7 +654,7 @@ function initRevenueChart(mode = 'daily') {
       labels: points.map(point => point.label || (String(point.hour).padStart(2,'0') + ':00')),
       datasets: [{
         label: 'Revenue (RM)',
-        data: points.map(point => Number(point.revenue || 0)),
+        data: points.map(point => Number(selectedRevenueMode === 'hourly' ? point.normal_revenue : point.revenue) || 0),
         fill: true,
         backgroundColor: gradient,
         borderColor: '#52B788',
@@ -512,13 +663,16 @@ function initRevenueChart(mode = 'daily') {
         pointRadius: 4,
         pointHoverRadius: 6,
         tension: 0.4
-      }]
+      }, ...(selectedRevenueMode === 'hourly' ? [{
+        label: 'Verified Bulk Sales (RM)', data: points.map(point => Number(point.bulk_revenue || 0)),
+        fill: false, borderColor: '#D4A017', backgroundColor: '#D4A017', borderWidth: 2, pointRadius: 3, tension: 0.35
+      }] : [])]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { display: false },
+        legend: { display: selectedRevenueMode === 'hourly' },
         tooltip: {
           ...chartTooltip(),
           callbacks: {
@@ -557,7 +711,7 @@ function initPopularChart() {
   const empty = document.getElementById('popular-empty');
   if (!canvas || !dashboardReport) return;
 
-  const items = dashboardReport.top_items.slice(0, 5);
+  const items = (dashboardReport.combinedTopItems || dashboardReport.top_items).slice(0, 5);
   if (dashboardPopularChart) {
     dashboardPopularChart.destroy();
     dashboardPopularChart = null;
@@ -625,12 +779,13 @@ function renderRecentOrders() {
 
   while (container.firstChild) container.removeChild(container.firstChild);
 
-  if (!dashboardReport.orders.length) {
+  const recentOrders = dashboardReport.combinedOrders || dashboardReport.orders || [];
+  if (!recentOrders.length) {
     appendTextElement(container, 'div', 'empty-state', 'No orders found');
     return;
   }
 
-  dashboardReport.orders.slice(0, 5).forEach(order => {
+  recentOrders.slice(0, 5).forEach(order => {
     const row = document.createElement('div');
     row.className = 'recent-order-row';
 
@@ -649,7 +804,7 @@ function renderRecentOrders() {
     badge.className = 'badge badge-muted';
     badge.style.fontSize = '0.65rem';
     badge.style.padding = '2px 7px';
-    badge.textContent = String(order.status || 'unknown');
+    badge.textContent = `${order.order_type || 'Normal'} · ${String(order.status || 'unknown')}`;
     name.appendChild(document.createTextNode(' '));
     name.appendChild(badge);
     meta.appendChild(name);
@@ -680,6 +835,7 @@ function scheduleDashboardRefresh() {
   dashboardRefreshTimer = setTimeout(async () => {
     try {
       await loadDashboardOperationalSummary();
+      await loadDashboardBulkApprovals();
       if (dashboardCanViewFinance) {
         await loadDailyGoalRevenue();
         await loadDashboardReport();
@@ -824,7 +980,7 @@ async function subscribeToDashboardChanges() {
     return;
   }
 
-  const tables = ['orders', 'order_items', 'menu'];
+  const tables = ['orders', 'order_items', 'menu', 'bulk_orders'];
   for (const table of tables) {
     const existingChannel = dashboardRealtimeChannels.get(table);
     if (isHealthyRealtimeChannel(existingChannel)) {
@@ -874,13 +1030,14 @@ async function initializeDashboard() {
       Chart.defaults.font.family = "'Inter', sans-serif";
 
       await loadDashboardOperationalSummary();
+      await loadDashboardBulkApprovals();
       if (dashboardCanViewFinance) {
         await loadDashboardGoal();
         await loadDailyGoalRevenue();
         await loadDashboardReport();
       }
       await subscribeToDashboardChanges();
-      dashboardAgeRefreshTimer = setInterval(() => loadDashboardOperationalSummary().catch(error => console.warn('[Admin Dashboard] Queue refresh failed:', error.message)), 60000);
+      dashboardAgeRefreshTimer = setInterval(() => { loadDashboardOperationalSummary().catch(error => console.warn('[Admin Dashboard] Queue refresh failed:', error.message)); loadDashboardBulkApprovals(); }, 60000);
     } catch (error) {
       console.error('[Admin Dashboard]', error);
       setDashboardStatus(
@@ -900,6 +1057,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const refreshAll = async () => {
     try {
       await loadDashboardOperationalSummary();
+      await loadDashboardBulkApprovals();
       if (dashboardCanViewFinance) {
         await loadDashboardGoal(); await loadDailyGoalRevenue(); await loadDashboardReport();
         if (selectedRevenueMode === 'hourly') { await loadDashboardHourlyRevenue(); initRevenueChart('hourly'); }

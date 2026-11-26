@@ -10,13 +10,17 @@
   <link rel="stylesheet" href="admin-css/component-admin.css">
   <link rel="stylesheet" href="admin-css/profit-loss.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+/* Page-specific responsive refinements */
+@media(max-width:768px){.finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}#pl-bulk-sales .finance-kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important}.finance-toolbar{grid-template-columns:minmax(0,1fr)}.menu-costs-header{align-items:stretch}.menu-costs-controls{width:100%;justify-content:flex-start}.table-wrapper{width:100%;max-width:100%;overflow-x:auto}.expense-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.finance-kpis{grid-template-columns:minmax(0,1fr)!important}#pl-bulk-sales .finance-kpis{grid-template-columns:minmax(0,1fr)!important}.expense-category-grid{grid-template-columns:minmax(0,1fr)}.menu-costs-controls{flex-direction:column;align-items:stretch}.menu-cost-search,.menu-cost-search .form-input{width:100%;max-width:100%}.finance-filter-label{justify-content:space-between}}
+  </style>
 </head>
 <body>
 <div class="app-layout">
   <div id="sidebar-container"></div>
   <main class="main-content">
     <header class="page-header">
-      <div class="page-header-left"><h2>Profit &amp; Loss</h2><span class="page-subtitle">Page 07 · Financial performance and operating expenses</span></div>
+      <div class="page-header-left"><h2>Profit &amp; Loss</h2><span class="page-subtitle">Financial performance and operating expenses</span></div>
       <div class="page-header-right"><span class="header-date" id="header-date"></span><div class="header-user"><div class="header-avatar">AD</div> Admin</div></div>
     </header>
     <div class="page-body">
@@ -26,13 +30,22 @@
         <div class="form-group"><label class="form-label" for="finance-end">End date</label><input class="form-input" type="date" id="finance-end"></div>
         <button class="btn btn-primary" id="finance-refresh"><i class="fas fa-filter"></i> Apply</button>
       </div>
-      <div class="finance-note" id="finance-historical-note"><i class="fas fa-circle-info"></i><span>Completed Order Value is the order total for completed orders, not verified collected payment. Ingredient costs are included in COGS, not operating expenses. Historical orders created before cost snapshots were introduced are not automatically assigned costs; current menu costs never rewrite historical order costs.</span></div>
+      <div class="finance-note" id="finance-historical-note"><i class="fas fa-circle-info"></i><span>Combined revenue includes verified paid Bulk Sales and paid + completed ASAP and Scheduled orders. The Bulk Sales section below is a breakdown of revenue already included above, not additional revenue. Ingredient costs are included in COGS, not operating expenses. Historical orders created before cost snapshots were introduced are not automatically assigned costs; current menu costs never rewrite historical order costs.</span></div>
       <section class="finance-kpis">
-        <article class="kpi-card green"><div class="kpi-icon"><i class="fas fa-wallet"></i></div><div class="kpi-value" id="pl-revenue">—</div><div class="kpi-label">Completed Order Value</div></article>
+        <article class="kpi-card green"><div class="kpi-icon"><i class="fas fa-wallet"></i></div><div class="kpi-value" id="pl-revenue">—</div><div class="kpi-label">Combined Paid Sales (Normal + Bulk)</div></article>
         <article class="kpi-card blue"><div class="kpi-icon"><i class="fas fa-box"></i></div><div class="kpi-value" id="pl-cogs">—</div><div class="kpi-label">Recorded COGS</div></article>
         <article class="kpi-card gold"><div class="kpi-icon"><i class="fas fa-chart-line"></i></div><div class="kpi-value" id="pl-gross">—</div><div class="kpi-label">Gross Profit*</div></article>
         <article class="kpi-card red"><div class="kpi-icon"><i class="fas fa-receipt"></i></div><div class="kpi-value" id="pl-expenses">—</div><div class="kpi-label">Operating Expenses</div></article>
         <article class="kpi-card green"><div class="kpi-icon"><i class="fas fa-scale-balanced"></i></div><div class="kpi-value" id="pl-net">—</div><div class="kpi-label">Net Profit*</div></article>
+      </section>
+      <section class="card finance-section" id="pl-bulk-sales">
+        <div class="card-header"><div><div class="card-title"><i class="fas fa-boxes-stacked" style="color:var(--green-accent);margin-right:7px;"></i>Bulk Sales Breakdown (Included Above)</div><div class="card-subtitle">Verified paid bulk orders recognised by payment date; included in Combined Paid Sales above</div></div></div>
+        <div class="finance-kpis" style="margin:0;grid-template-columns:repeat(3,minmax(0,1fr));">
+          <article class="kpi-card green"><div class="kpi-value" id="pl-bulk-revenue">—</div><div class="kpi-label">Bulk Sales Value (RM)</div></article>
+          <article class="kpi-card blue"><div class="kpi-value" id="pl-bulk-orders">—</div><div class="kpi-label">Paid Bulk Orders</div></article>
+          <article class="kpi-card gold"><div class="kpi-value" id="pl-bulk-cups">—</div><div class="kpi-label">Bulk Cups Sold</div></article>
+        </div>
+        <p class="finance-footnote" id="pl-bulk-note">Bulk sales are displayed separately and are not included in normal-order gross/net profit because bulk ingredient-cost snapshots are not yet recorded.</p>
       </section>
       <section class="card finance-coverage">
         <div class="card-header"><div><div class="card-title">Costing coverage</div><div class="card-subtitle">Share of completed-order items with a saved historical cost snapshot</div></div><strong id="pl-coverage">—</strong></div>
@@ -45,9 +58,14 @@
         <div class="expense-category-grid" id="expense-category-grid"><div class="card-subtitle">Loading category totals…</div></div>
       </section>
       <section class="card finance-section">
-        <div class="card-header"><div><div class="card-title">Menu item costs</div><div class="card-subtitle">Maintain current unit cost for each menu item. Historical snapshots are not overwritten.</div></div><label class="finance-filter-label" for="menu-cost-filter">Show <select class="form-input" id="menu-cost-filter"><option value="all">All Items</option><option value="missing">Missing Cost</option></select></label></div>
+        <div class="card-header menu-costs-header"><div><div class="card-title">Menu item costs</div><div class="card-subtitle">Maintain current unit cost for each menu item. Historical snapshots are not overwritten.</div></div>
+          <div class="menu-costs-controls">
+            <label class="menu-cost-search" for="menu-cost-search"><span>Search menu</span><input class="form-input" type="search" id="menu-cost-search" placeholder="Search item name…" autocomplete="off"></label>
+            <label class="finance-filter-label" for="menu-cost-filter">Show <select class="form-input" id="menu-cost-filter"><option value="all">All Items</option><option value="missing">Missing Cost</option></select></label>
+          </div>
+        </div>
         <div class="table-wrapper"><table class="data-table"><thead><tr><th>Item</th><th>Category</th><th>Selling price</th><th>Unit cost (RM)</th><th>Action</th></tr></thead><tbody id="menu-costs-body"><tr><td colspan="5">Loading menu costs…</td></tr></tbody></table></div>
-        <p id="menu-costs-empty" class="empty-state" hidden>No menu items are available in the database yet.</p>
+        <div class="menu-costs-footer"><p id="menu-costs-count" class="card-subtitle" aria-live="polite">Loading menu items…</p><nav id="menu-costs-pagination" class="menu-costs-pagination" aria-label="Menu item cost pages"></nav></div>
       </section>
       <section class="card finance-section">
         <div class="card-header"><div><div class="card-title">Operating expenses</div><div class="card-subtitle">Record non-COGS operating expenses for the selected period.</div></div><button class="btn btn-primary btn-sm" id="add-expense"><i class="fas fa-plus"></i> Add expense</button></div>

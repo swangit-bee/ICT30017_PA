@@ -21,11 +21,17 @@
 .staff-access-label{font-size:.74rem;font-weight:700;white-space:nowrap}.staff-invite-time{min-width:150px;color:var(--text-muted);font-size:.74rem;line-height:1.4}.staff-action-group{display:flex;gap:6px;flex-wrap:wrap;min-width:145px}
 .staff-modal-note{padding:10px 12px;border-radius:var(--radius-sm);background:var(--info-pale);color:var(--info);font-size:.78rem;line-height:1.5}
 .staff-form-toggle{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--border);border-radius:var(--radius-sm)}.staff-form-toggle input{width:17px;height:17px;accent-color:var(--green-accent)}.staff-form-toggle span{display:flex;flex-direction:column;gap:2px}.staff-form-toggle small{color:var(--text-muted);font-size:.72rem}
-.staff-modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}\n@media(max-width:1050px){.staff-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}\n@media(max-width:640px){.staff-stats{grid-template-columns:1fr 1fr}.staff-modal-grid,.form-row{grid-template-columns:1fr}}@media(max-width:1050px){.staff-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.staff-stats{grid-template-columns:1fr 1fr}.staff-modal-grid,.form-row{grid-template-columns:1fr}}
+.staff-modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:1050px){.staff-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.staff-stats{grid-template-columns:1fr 1fr}.staff-modal-grid,.form-row{grid-template-columns:1fr}}@media(max-width:1050px){.staff-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.staff-stats{grid-template-columns:1fr 1fr}.staff-modal-grid,.form-row{grid-template-columns:1fr}}
     .staff-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--green-primary), var(--green-accent)); display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; color: #fff; flex-shrink: 0; }
     .action-group { display: flex; gap: 6px; }
     .suspended-highlight { background: rgba(231,76,60,0.05) !important; }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  </style>
+  <style>
+/* Page-specific responsive refinements */
+@media(max-width:768px){.staff-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.staff-table-wrap{width:100%;max-width:100%;overflow-x:auto}.staff-modal-grid,.form-row{grid-template-columns:minmax(0,1fr)}}@media(max-width:480px){.staff-stats{grid-template-columns:minmax(0,1fr)}.staff-action-group{min-width:0}}
   </style>
 </head>
 <body>

@@ -84,7 +84,7 @@ function getCustomerFilters() {
 }
 
 async function requestCustomers(client, params) {
-  return client.rpc('get_admin_customers', params);
+  return client.rpc('get_admin_customers_with_bulk', params);
 }
 
 async function loadCustomers() {
@@ -233,12 +233,12 @@ function renderCustomerOrderHistory(orders, loading = false) {
       <td>${items}</td>
       <td><strong>${formatCustomerMoney(order.subtotal ?? order.total)}</strong><div style="font-size:0.68rem;color:var(--text-muted);">Total ${formatCustomerMoney(order.total)}</div></td>
       <td><span style="display:inline-flex;padding:3px 7px;border-radius:20px;font-size:0.68rem;font-weight:700;background:${paid ? 'rgba(22,163,74,.12)' : 'rgba(217,119,6,.12)'};color:${paid ? '#15803d' : '#b45309'};">${escapeHtml(paymentStatus)}</span><div style="font-size:0.7rem;color:var(--text-muted);">${escapeHtml(order.payment_method || '-')}</div>${toyBill}${paymentRef}${paidAt}</td>
-      <td>${escapeHtml(order.pickup_mode || '-')}<div style="font-size:0.7rem;color:var(--text-muted);">${escapeHtml(order.pickup_time || '')}</div></td>
+      <td>${String(order.pickup_mode || '').toLowerCase() === 'bulk' ? 'Bulk' : (String(order.pickup_mode || '').toLowerCase() === 'schedule' ? 'Scheduled' : 'ASAP')}<div style="font-size:0.7rem;color:var(--text-muted);">${escapeHtml(order.pickup_date || '')} ${escapeHtml(order.pickup_time || '')}</div></td>
       <td>${escapeHtml(status)}</td>
     </tr>`;
   }).join('');
 
-  return `<div class="section-label" style="padding:10px 0 6px;">Customer Order History (${orders.length}) — includes unpaid and cancelled orders</div>
+  return `<div class="section-label" style="padding:10px 0 6px;">Customer Order History (${orders.length}) — includes normal and bulk requests, including unpaid and cancelled records</div>
     ${favorite ? `<div style="display:inline-flex;align-items:center;gap:8px;margin:4px 0 10px;padding:8px 12px;border-radius:8px;background:var(--green-pale);color:var(--green-primary);font-size:0.8rem;"><i class="fas fa-heart"></i><span>Most Ordered Item: <strong>${escapeHtml(favorite[0])}</strong> · ${favorite[1]} ordered</span></div>` : '<div style="font-size:0.78rem;color:var(--text-muted);margin:4px 0 10px;">No paid and completed items yet.</div>'}
     <div class="order-history-scroll"><table class="mini-orders-table"><thead><tr><th>Order / Date</th><th>Items & Variants</th><th>Subtotal / Total</th><th>Payment / ToyyibPay</th><th>Pickup</th><th>Order Status</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
@@ -254,7 +254,7 @@ async function refreshExpandedCustomerOrders(customerKey) {
     const container = document.querySelector(`[data-customer-orders="${CSS.escape(customerKey)}"]`);
     if (!client || !container) return;
     try {
-      const { data, error } = await client.rpc('get_admin_customer_orders', { p_customer_key: customerKey });
+      const { data, error } = await client.rpc('get_admin_customer_orders_with_bulk', { p_customer_key: customerKey });
       if (error) throw error;
       if (requestId !== customerOrdersRequestId || expandedCustomerKey !== customerKey || !container.isConnected) return;
       expandedCustomerOrders = Array.isArray(data) ? data : [];
@@ -370,7 +370,8 @@ function subscribeToCustomerChanges() {
   if (customersRealtimeChannel) client.removeChannel(customersRealtimeChannel);
   customersRealtimeChannel = client
     .channel('admin-customer-management-live')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, scheduleCustomerRefresh)
+     .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, scheduleCustomerRefresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bulk_orders' }, scheduleCustomerRefresh)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'order_items' }, scheduleCustomerRefresh)
     .subscribe();
 }
