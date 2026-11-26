@@ -510,7 +510,7 @@ app.post('/admin-api/notifications/bulk-order-ready', async (req, res) => {
           `Scheduled Pickup: ${pickupText}`,
           'Please collect your order at the scheduled time.', '',
           'Thank you for choosing M Coffee!'
-        ].join('\\n')
+        ].join('\n')
       });
       const { error: logUpdateError } = await svc.from('bulk_order_whatsapp_notification_logs')
         .update({ status: 'sent', twilio_sid: message.sid, sent_at: new Date().toISOString() })
