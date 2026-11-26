@@ -105,6 +105,21 @@ function renderBulkStatus(request) {
     const pending = paymentStatus === 'pending';
     const canPay = ['unpaid', 'pending', 'failed'].includes(paymentStatus);
 
+    // Display only the queue number already assigned by the database after
+    // verified payment. Never generate or guess a customer-side queue number.
+    const queueNumber = String(request.queue_number || '').trim();
+    const showQueueNumber = paid && queueNumber.length > 0;
+    const queueRow = document.getElementById('status-queue-row');
+    const queueNumberEl = document.getElementById('status-queue-number');
+
+    if (queueRow) {
+      queueRow.hidden = !showQueueNumber;
+      queueRow.style.display = showQueueNumber ? 'flex' : 'none';
+    }
+    if (queueNumberEl) {
+      queueNumberEl.textContent = showQueueNumber ? queueNumber : '—';
+    }
+
     const preparationLabels = { scheduled: 'Scheduled', preparing: 'Preparing', ready: 'Ready for Pickup', completed: 'Completed' };
     const preparation = String(request.preparation_status || '');
     const preparationRow = document.getElementById('status-preparation-row');
