@@ -436,6 +436,99 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
   }
 });
 
+
+/**
+ * Send a WhatsApp message only after a paid bulk order has successfully reached Ready.
+ * The separate bulk notification ledger prevents duplicate payment/ready messages.
+ */
+app.post('/admin-api/notifications/bulk-order-ready', async (req, res) => {
+  try {
+    const authorization = req.headers.authorization || '';
+    const accessToken = authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
+    if (!accessToken) return res.status(401).json({ error: 'Authentication required.' });
+
+    const { data: authData, error: authError } = await svc.auth.getUser(accessToken);
+    if (authError || !authData?.user) return res.status(401).json({ error: 'Invalid or expired authentication token.' });
+
+    const { data: employee, error: employeeError } = await svc.from('employees')
+      .select('auth_id,role,status').eq('auth_id', authData.user.id).maybeSingle();
+    if (employeeError || !employee ||
+        !['staff','admin'].includes(String(employee.role || '').toLowerCase()) ||
+        !['active','approved'].includes(String(employee.status || '').toLowerCase())) {
+      return res.status(403).json({ error: 'You are not authorised to send notifications.' });
+    }
+
+    const requestNumber = String(req.body?.requestNumber || '').trim();
+    if (!requestNumber) return res.status(400).json({ error: 'A valid bulk order reference is required.' });
+
+    const { data: order, error: orderError } = await svc.from('bulk_orders')
+      .select('id,request_number,customer_name,customer_phone,pickup_date,pickup_time,status,payment_status,paid_at,payment_reference,estimated_total,payment_bill_code')
+      .eq('request_number', requestNumber).maybeSingle();
+    if (orderError || !order) return res.status(404).json({ error: 'Bulk order not found.' });
+    if (order.status !== 'approved' || order.payment_status !== 'paid' || !order.paid_at) {
+      return res.status(409).json({ error: 'Only approved and successfully paid bulk orders can receive this notification.' });
+    }
+
+    const { data: payment, error: paymentError } = await svc.from('bulk_payment_attempts')
+      .select('status,bill_code,amount,gateway_reference,gateway_payload')
+      .eq('bulk_order_id', order.id).eq('status', 'paid').maybeSingle();
+    if (paymentError || !payment || payment.bill_code !== order.payment_bill_code ||
+        Number(payment.amount) !== Number(order.estimated_total) ||
+        payment.gateway_reference !== order.payment_reference ||
+        payment.gateway_payload?.transaction_status !== '1') {
+      return res.status(409).json({ error: 'Verified ToyyibPay settlement could not be confirmed.' });
+    }
+
+    const { data: ready, error: readyError } = await svc.from('bulk_order_preparation_history')
+      .select('bulk_order_id').eq('bulk_order_id', order.id).eq('preparation_status', 'ready').maybeSingle();
+    if (readyError || !ready) return res.status(409).json({ error: 'The bulk order must be Ready before notifying the customer.' });
+    if (!order.customer_phone) return res.status(400).json({ error: 'Customer phone number is missing.' });
+    if (!twilioConfig.accountSid || !twilioConfig.authToken || !twilioConfig.from) {
+      return res.status(503).json({ error: 'Twilio is not fully configured on the Admin API.' });
+    }
+
+    const to = formatWhatsAppNumber(order.customer_phone);
+    const pickupText = order.pickup_date
+      ? new Intl.DateTimeFormat('en-MY', { timeZone: 'Asia/Kuching', dateStyle: 'medium' }).format(new Date(String(order.pickup_date) + 'T12:00:00+08:00')) +
+        (order.pickup_time ? ' at ' + String(order.pickup_time).slice(0,5) : '')
+      : 'your confirmed pickup schedule';
+    const { error: logError } = await svc.from('bulk_order_whatsapp_notification_logs')
+      .insert({ bulk_order_id: order.id, notification_type: 'bulk_order_ready', status: 'pending' });
+    if (logError) {
+      if (logError.code === '23505') return res.status(409).json({ error: 'A Bulk Order Ready notification has already been attempted.' });
+      console.error('Bulk Order Ready log insert failed:', logError);
+      return res.status(500).json({ error: 'Unable to record the notification attempt.' });
+    }
+
+    try {
+      const message = await twilio(twilioConfig.accountSid, twilioConfig.authToken).messages.create({
+        from: twilioConfig.from, to,
+        body: [
+          `Hi ${order.customer_name || 'Customer'}!`, '',
+          'Your M Coffee bulk order is now ready for pickup.',
+          `Bulk Order Reference: ${order.request_number}`,
+          `Scheduled Pickup: ${pickupText}`,
+          'Please collect your order at the scheduled time.', '',
+          'Thank you for choosing M Coffee!'
+        ].join('\n')
+      });
+      const { error: logUpdateError } = await svc.from('bulk_order_whatsapp_notification_logs')
+        .update({ status: 'sent', twilio_sid: message.sid, sent_at: new Date().toISOString() })
+        .eq('bulk_order_id', order.id).eq('notification_type', 'bulk_order_ready').eq('status', 'pending');
+      if (logUpdateError) console.error('Bulk Order Ready log update failed:', logUpdateError);
+      return res.json({ ok: true, sid: message.sid, status: message.status });
+    } catch (twilioError) {
+      console.error('Bulk Order Ready Twilio error:', twilioError);
+      await svc.from('bulk_order_whatsapp_notification_logs').delete()
+        .eq('bulk_order_id', order.id).eq('notification_type', 'bulk_order_ready').eq('status', 'pending');
+      return res.status(502).json({ error: 'Bulk order status was saved, but WhatsApp delivery failed.' });
+    }
+  } catch (err) {
+    console.error('Bulk Order Ready notification route error:', err);
+    return res.status(500).json({ error: 'Unable to send Bulk Order Ready notification.' });
+  }
+});
+
 // Payments are handled by the Supabase Edge Function. These former routes
 // intentionally fail closed so stale clients cannot bypass gateway verification.
 app.post('/admin-api/create-toyyibpay', (_req, res) => {
