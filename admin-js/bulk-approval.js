@@ -188,7 +188,8 @@ async function confirmApprove() {
     try {
       await sendWhatsAppNotification({
         phone: request.customer_phone, notification_type: 'bulk_approved',
-        reference: ref, pickup_date: request.pickup_date, customer_name: request.customer_name
+        reference: ref, pickup_date: request.pickup_date, pickup_time: request.pickup_time,
+        queue_number: request.queue_number, customer_name: request.customer_name
       });
       showToast(`WhatsApp notification accepted for ${request.customer_name}.`, 'success');
     } catch (notifyError) {
@@ -233,7 +234,8 @@ async function confirmReject() {
     try {
       await sendWhatsAppNotification({
         phone: request.customer_phone, notification_type: 'bulk_rejected',
-        reference: ref, pickup_date: request.pickup_date, reason, customer_name: request.customer_name
+        reference: ref, pickup_date: request.pickup_date, pickup_time: request.pickup_time,
+        queue_number: request.queue_number, reason, customer_name: request.customer_name
       });
       showToast(`WhatsApp notification accepted for ${request.customer_name}.`, 'success');
     } catch (notifyError) {
