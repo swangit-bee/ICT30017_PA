@@ -76,20 +76,6 @@
       if (countLabel) countLabel.textContent = rows.length + ' of ' + total + ' orders';
       message.textContent = rows.length ? rows.length + (rows.length === 1 ? ' bulk order' : ' bulk orders') :
         (total ? 'No bulk orders match these filters.' : completed ? 'No completed bulk orders yet.' : 'No approved and paid bulk orders yet.');
-      const summary = section.querySelector('.staff-bulk-summary');
-      if (summary) {
-        const counts = { scheduled: 0, preparing: 0, ready: 0 };
-        for (const row of rows) {
-          const status = String(row.preparation_status || '').toLowerCase();
-          if (Object.prototype.hasOwnProperty.call(counts, status)) counts[status] += 1;
-        }
-        summary.replaceChildren();
-        for (const [key, label] of [['scheduled', 'Upcoming'], ['preparing', 'Preparing'], ['ready', 'Ready']]) {
-          const tile = node('div', null, 'staff-bulk-summary-tile');
-          tile.append(node('span', label), node('strong', counts[key]));
-          summary.append(tile);
-        }
-      }
       for (const order of rows) {
         const card = node('article', null, 'staff-bulk-card');
         const top = node('div', null, 'staff-bulk-card-top');
