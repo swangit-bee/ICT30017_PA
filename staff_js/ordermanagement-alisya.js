@@ -1421,7 +1421,7 @@ function renderScheduledPreparationWindows() {
 function initializeOrderCategoryCards() {
   const buttons = document.querySelectorAll('[data-order-category-button]');
   const panels = {
-    asap: ['activeOrdersHeader', 'activeOrdersSearch', 'activeOrdersGrid'],
+    asap: ['activeOrdersHeader', 'activeOrdersSearch', 'ordersGrid'],
     scheduled: ['scheduledOrdersHeader', 'scheduledOrdersTable'],
     bulk: ['staffBulkOrders']
   };
@@ -1438,6 +1438,7 @@ function initializeOrderCategoryCards() {
   }
   buttons.forEach(button => button.addEventListener('click', () => select(button.dataset.orderCategoryButton)));
   select('asap');
+  window.setInterval(renderScheduledPreparationWindows, 60000);
 }
 
 async function initializeOrderManagement() {
