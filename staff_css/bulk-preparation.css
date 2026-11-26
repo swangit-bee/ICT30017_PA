@@ -45,3 +45,18 @@
 .staff-bulk-section .staff-bulk-progress-track{height:7px;border-radius:99px;background:#e8eee4;overflow:hidden}
 .staff-bulk-section .staff-bulk-progress-fill{display:block;height:100%;border-radius:99px;background:#668b5d;transition:width .2s ease}
 @media(max-width:480px){.staff-bulk-section .staff-bulk-summary{gap:7px}.staff-bulk-section .staff-bulk-summary-tile{padding:10px}.staff-bulk-section .staff-bulk-summary-tile strong{font-size:19px}}
+
+
+/* Bulk toolbar and row presentation aligned with the scheduled-order table. */
+.staff-bulk-section .staff-bulk-tools{margin:14px 0}
+.staff-bulk-section .staff-bulk-list{display:grid;grid-template-columns:1fr;gap:0;border:1px solid #e1e8dd;border-radius:12px;overflow:hidden;background:#fff}
+.staff-bulk-section .staff-bulk-card{display:grid;grid-template-columns:minmax(150px,1fr) minmax(130px,1fr) minmax(180px,1.5fr) minmax(180px,1.5fr) minmax(150px,auto);align-items:center;gap:14px;padding:14px 16px;border:0;border-bottom:1px solid #edf1ea;border-radius:0;background:#fff}
+.staff-bulk-section .staff-bulk-card:last-child{border-bottom:0}
+.staff-bulk-section .staff-bulk-card-top,.staff-bulk-section .staff-bulk-pickup,.staff-bulk-section .staff-bulk-card-bottom{justify-content:flex-start}
+.staff-bulk-section .staff-bulk-card-top{flex-direction:column;align-items:flex-start;gap:6px}
+.staff-bulk-section .staff-bulk-card-bottom{border:0;padding:0;margin:0;flex-direction:column;align-items:flex-start}
+.staff-bulk-section .staff-bulk-details{min-width:0}
+.staff-bulk-section .staff-bulk-progress{min-width:0}
+.staff-bulk-section .staff-bulk-customer{overflow-wrap:anywhere}
+@media(max-width:1000px){.staff-bulk-section .staff-bulk-card{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.staff-bulk-section{padding:14px}.staff-bulk-section .staff-bulk-card{grid-template-columns:1fr;gap:10px}}
