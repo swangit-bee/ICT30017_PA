@@ -330,6 +330,55 @@
   text-overflow: ellipsis;
 }
 
+/* Customisation chips match the normal-order cart. */
+.bulk-item-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.bulk-item-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  padding: 0.35rem 0.85rem;
+  background: rgba(74, 93, 63, 0.1);
+  color: var(--dark-green);
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.bulk-item-tag-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.2s ease, background 0.2s ease;
+}
+
+.bulk-item-tag-remove:hover {
+  opacity: 1;
+  background: rgba(31, 52, 40, 0.1);
+}
+
+.bulk-item-tag-remove:focus-visible {
+  outline: 2px solid #556B4F;
+  outline-offset: 2px;
+}
+
 .bulk-item-actions {
   display: flex;
   align-items: center;
