@@ -214,6 +214,7 @@ function renderReports(range) {
   document.getElementById('monthly-compare-title').innerHTML = `<i class="fas fa-calendar-alt" style="color:var(--green-accent);margin-right:7px;"></i>${currentPeriod === 'daily' ? 'Daily' : currentPeriod === 'weekly' ? 'Weekly' : currentPeriod === 'monthly' ? 'Monthly' : 'Custom Range'} Comparison`;
   const combinedTrend = mergeReportTrend(reportData.trend || [], reportData.bulk_sales?.trend || []);
   const combinedItems = mergeReportItems(reportData.top_items || [], reportData.bulk_sales?.top_items || []);
+  document.getElementById('rpt-top-item').textContent = combinedItems[0]?.name || '—';
   const comparison = (reportData.comparison || []).map(point => ({ ...point, selected_revenue: Number(point.selected_revenue || 0) + Number(bulkSummary.revenue || 0), previous_revenue: Number(point.previous_revenue || 0) + Number(reportData.bulk_previous_sales?.summary?.revenue || 0) }));
   renderRevenueChart(combinedTrend);
   renderPeakBars(reportData.peak_hours || []);
@@ -437,8 +438,8 @@ function getReportSummaryRows() {
     ['Timezone', REPORT_TIMEZONE],
     ['Comparison period', range.error ? 'Unavailable' : `${range.previousStart} to ${addDays(range.previousEnd, -1)} (${REPORT_TIMEZONE})`],
     ['Combined Paid Sales (Normal + Bulk) (RM)', Number(summary.total_revenue || 0) + Number(reportData.bulk_sales?.summary?.revenue || 0)],
-    ['All Orders in Period', Number(summary.total_orders || 0)],
-    ['Paid & Completed Orders', Number(summary.completed_orders || 0)],
+    ['All Normal Orders + Verified Paid Bulk Orders', Number(summary.total_orders || 0) + Number(reportData.bulk_sales?.summary?.paid_orders || 0)],
+    ['Paid & Completed Normal + Verified Bulk Orders', Number(summary.completed_orders || 0) + Number(reportData.bulk_sales?.summary?.paid_orders || 0)],
     ['Cancelled Orders', Number(summary.cancelled_orders || 0)],
     ['Average Combined Paid Order Value', (() => { const count = Number(summary.completed_orders || 0) + Number(reportData.bulk_sales?.summary?.paid_orders || 0); return count ? (Number(summary.total_revenue || 0) + Number(reportData.bulk_sales?.summary?.revenue || 0)) / count : 0; })()],
     ['Top Item by Quantity', summary.top_item || '—'],
@@ -519,7 +520,7 @@ async function exportPDF() {
     doc.text(`Combined paid sales: RM ${(Number(summary.total_revenue || 0) + Number(reportData.bulk_sales?.summary?.revenue || 0)).toFixed(2)}`, 14, 31);
     const bulkSummary = reportData.bulk_sales?.summary || {};
     doc.text(`Bulk Sales (separate, verified paid): RM ${Number(bulkSummary.revenue || 0).toFixed(2)} | Orders: ${Number(bulkSummary.paid_orders || 0)} | Cups: ${Number(bulkSummary.total_cups || 0)}`, 14, 36);
-    doc.text(`All normal orders: ${Number(summary.total_orders || 0)} | Paid & completed: ${Number(summary.completed_orders || 0)} | Cancelled: ${Number(summary.cancelled_orders || 0)} | Avg: RM ${Number(summary.average_order_value || 0).toFixed(2)}`, 14, 42);
+    doc.text(`All normal + verified paid bulk orders: ${Number(summary.total_orders || 0) + Number(bulkSummary.paid_orders || 0)} | Paid & completed: ${Number(summary.completed_orders || 0) + Number(bulkSummary.paid_orders || 0)} | Cancelled: ${Number(summary.cancelled_orders || 0)} | Avg: RM ${Number(summary.average_order_value || 0).toFixed(2)}`, 14, 42);
     doc.setFontSize(8);
     doc.text(`Combined totals include paid + completed normal orders and verified paid Bulk Sales.`, 14, 48);
     if (typeof doc.autoTable !== 'function') throw new Error('PDF table library is unavailable');
