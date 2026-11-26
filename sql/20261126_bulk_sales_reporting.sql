@@ -174,4 +174,6 @@ $function$;
 revoke all on function public.get_admin_bulk_sales_report(timestamptz,timestamptz) from public;
 grant execute on function public.get_admin_bulk_sales_report(timestamptz,timestamptz) to authenticated;
 
+notify pgrst, 'reload schema';
+
 commit;
