@@ -182,19 +182,40 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
     return;
   }
 
-  const pickup = order.pickup_date
-    ? new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuching", dateStyle: "medium" }).format(new Date(String(order.pickup_date) + "T12:00:00+08:00")) +
-      (order.pickup_time ? " at " + String(order.pickup_time).slice(0,5) : "")
+  const pickupDate = order.pickup_date
+    ? new Intl.DateTimeFormat("en-MY", {
+        timeZone: "Asia/Kuching",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      }).format(new Date(String(order.pickup_date) + "T12:00:00+08:00"))
     : "As confirmed with M Coffee";
+  const rawPickupTime = String(order.pickup_time || "").slice(0, 5);
+  let pickupTime = "";
+  if (rawPickupTime) {
+    const [hours, minutes] = rawPickupTime.split(":").map(Number);
+    pickupTime = `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${hours >= 12 ? "PM" : "AM"}`;
+  }
+  const pickup = order.pickup_date
+    ? pickupDate + (pickupTime ? " at " + pickupTime : "")
+    : pickupDate;
   const body = [
-    `Hi ${order.customer_name || "Customer"}!`,
+    `Hello ${order.customer_name || "Customer"},`,
     "",
-    "Your M Coffee bulk order payment has been successfully verified.",
-    `Bulk Order Reference: ${order.request_number}`,
+    "Thank you for your payment. Your M Coffee bulk order has been successfully confirmed.",
+    "",
+    "ORDER DETAILS",
+    `Order Reference: ${order.request_number}`,
     `Queue Number: ${order.queue_number || "Not assigned"}`,
     `Scheduled Pickup: ${pickup}`,
     "",
-    "Thank you for choosing M Coffee!"
+    "PICKUP LOCATION",
+    "Swinburne University",
+    "Borneo Atrium (Below The Junction)",
+    "",
+    "Please arrive at your scheduled pickup time and provide your queue number to our staff.",
+    "",
+    "Thank you for choosing M Coffee."
   ].join("\n");
 
   const { data: existingLog, error: lookupError } = await db.from("bulk_order_whatsapp_notification_logs")
