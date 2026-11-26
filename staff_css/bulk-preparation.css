@@ -381,3 +381,251 @@
   .staff-bulk-modal-info{grid-template-columns:1fr}
   .staff-bulk-modal-footer{grid-template-columns:1fr}
 }
+
+
+/* Bulk Order Details modal — visual language follows the ASAP Order Details card.
+   Bulk-specific fields and checklist remain; no preparation countdown is added. */
+.staff-bulk-modal.staff-bulk-asap-style{
+  width:min(850px,calc(100vw - 32px));
+  max-height: min(92vh,900px);
+  padding:0;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  border:1px solid #dce7d8;
+  border-radius:18px;
+  background:#fff;
+  color:#243b27;
+}
+.staff-bulk-asap-header{
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  padding:17px 24px;
+  background:#193d1b;
+  color:#fff;
+}
+.staff-bulk-asap-header h3{
+  margin:0;
+  color:#fff;
+  font-size:20px;
+  font-weight:750;
+}
+.staff-bulk-asap-close{
+  width:34px;
+  height:34px;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:#fff;
+  font-size:27px;
+  line-height:1;
+  cursor:pointer;
+}
+.staff-bulk-asap-close:hover{background:rgba(255,255,255,.12)}
+.staff-bulk-asap-content{
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  background:#fff;
+}
+.staff-bulk-asap-content .staff-detail-hero{
+  padding:17px 22px 15px;
+  border:0;
+  border-radius:0;
+  background:#f0f5ed;
+}
+.staff-bulk-asap-content .staff-detail-order-number{
+  font-size:clamp(17px,2.5vw,22px);
+}
+.staff-bulk-asap-content .staff-detail-queue{
+  margin:12px 0 9px;
+  padding:10px 13px;
+}
+.staff-bulk-asap-content .staff-detail-queue strong{
+  color:#205a2b;
+  font-size:26px;
+}
+.staff-bulk-asap-content .staff-detail-hero-bottom{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  color:#758075;
+  font-size:11px;
+}
+.staff-bulk-asap-content .staff-detail-section{
+  padding:15px 22px;
+  border:0;
+  border-bottom:1px solid #e9ede7;
+  border-radius:0;
+  background:#fff;
+}
+.staff-bulk-asap-content .staff-bulk-asap-section-title{
+  margin:0 0 10px;
+  color:#29452e;
+  font-size:14px;
+  font-weight:800;
+}
+.staff-bulk-asap-content .staff-detail-customer-name{
+  margin:0 0 9px;
+  color:#202820;
+  font-size:15px;
+  font-weight:750;
+}
+.staff-bulk-asap-content .staff-detail-info-cell{
+  padding:9px 11px;
+  border-radius:10px;
+  background:#f6f8f5;
+}
+.staff-bulk-asap-content .staff-detail-pickup-row{
+  padding:8px 0;
+}
+.staff-bulk-asap-content .staff-detail-pickup-row strong{
+  max-width:65%;
+  overflow-wrap:anywhere;
+}
+.staff-bulk-asap-content .staff-detail-items-section{
+  padding-bottom:17px;
+}
+.staff-bulk-asap-content .staff-detail-section-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:11px;
+}
+.staff-bulk-asap-content .staff-detail-section-heading h4{
+  margin:0;
+  color:#29452e;
+  font-size:14px;
+  font-weight:800;
+}
+.staff-bulk-asap-content .staff-detail-items-list{
+  display:grid;
+  gap:8px;
+}
+.staff-bulk-asap-content .staff-bulk-asap-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px 12px;
+  border:1px solid #edf0ea;
+  border-radius:10px;
+  background:#fafbf9;
+  cursor:pointer;
+}
+.staff-bulk-asap-content .staff-detail-item-main{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  min-width:0;
+}
+.staff-bulk-asap-content .staff-detail-item-main input{
+  width:17px;
+  height:17px;
+  flex:0 0 17px;
+  margin:2px 0 0;
+  accent-color:#557a50;
+}
+.staff-bulk-asap-content .staff-detail-item-copy{min-width:0}
+.staff-bulk-asap-content .staff-detail-item-name{
+  color:#29372b;
+  font-size:13px;
+  font-weight:750;
+  overflow-wrap:anywhere;
+}
+.staff-bulk-asap-content .staff-detail-item-modifiers{
+  margin-top:3px;
+  color:#778078;
+  font-size:11px;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+.staff-bulk-asap-content .staff-detail-item-qty{
+  flex:0 0 auto;
+  padding:5px 9px;
+  border-radius:8px;
+  background:#e7f0e4;
+  color:#37633d;
+  font-size:12px;
+  font-weight:800;
+}
+.staff-bulk-asap-content .staff-bulk-progress{
+  display:grid;
+  gap:6px;
+  margin-top:12px;
+}
+.staff-bulk-asap-content .staff-bulk-progress-label{
+  color:#61705e;
+  font-size:11px;
+  font-weight:650;
+}
+.staff-bulk-asap-content .staff-bulk-progress-track{
+  height:7px;
+  overflow:hidden;
+  border-radius:99px;
+  background:#e8eee4;
+}
+.staff-bulk-asap-content .staff-bulk-progress-fill{
+  display:block;
+  height:100%;
+  border-radius:99px;
+  background:#668b5d;
+  transition:width .2s ease;
+}
+.staff-bulk-modal.staff-bulk-asap-style .staff-bulk-asap-footer{
+  flex:0 0 auto;
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  gap:10px;
+  margin:0;
+  padding:14px 22px 18px;
+  border-top:1px solid #e5ebe1;
+  background:#fff;
+}
+.staff-bulk-asap-footer button{
+  min-height:42px;
+  padding:9px 18px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:750;
+}
+.staff-bulk-asap-footer .staff-bulk-action{
+  min-width:150px;
+  border:1px solid #193d1b;
+  background:#193d1b;
+  color:#fff;
+}
+.staff-bulk-asap-footer .staff-bulk-action:hover{background:#28552d}
+.staff-bulk-asap-footer .staff-bulk-modal-cancel{
+  min-width:95px;
+  border:1px solid #cbd7c5;
+  background:#fff;
+  color:#40583e;
+}
+@media(max-width:600px){
+  .staff-bulk-modal.staff-bulk-asap-style{
+    width:calc(100vw - 16px);
+    max-height:94vh;
+    border-radius:14px;
+  }
+  .staff-bulk-asap-header{padding:14px 16px}
+  .staff-bulk-asap-header h3{font-size:17px}
+  .staff-bulk-asap-content .staff-detail-hero{padding:14px 15px}
+  .staff-bulk-asap-content .staff-detail-section{padding:13px 15px}
+  .staff-bulk-asap-content .staff-detail-contact-grid{grid-template-columns:1fr}
+  .staff-bulk-asap-content .staff-detail-hero-top{align-items:flex-start}
+  .staff-bulk-modal.staff-bulk-asap-style .staff-bulk-asap-footer{
+    padding:12px 15px 15px;
+  }
+  .staff-bulk-asap-footer .staff-bulk-action{min-width:0;flex:1}
+}
+@media(max-width:380px){
+  .staff-bulk-asap-footer button{padding:9px 12px}
+  .staff-bulk-asap-content .staff-detail-queue strong{font-size:22px}
+}
