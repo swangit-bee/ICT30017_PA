@@ -63,7 +63,7 @@
           const checkbox = node('input');
           checkbox.type = 'checkbox';
           checkbox.checked = item.checklist_checked === true;
-          checkbox.disabled = completed || busy || !item.id;
+          checkbox.disabled = completed || busy || order.preparation_status === 'ready' || !item.id;
           checkbox.setAttribute('aria-label', 'Mark ' + item.name + ' preparation complete');
           const label = node('span', itemText(item));
           checkbox.addEventListener('change', async () => {
@@ -81,7 +81,7 @@
               checkbox.checked = !checkbox.checked;
               message.textContent = 'Unable to save checklist item: ' + (error.message || 'Please refresh and retry.');
             } finally {
-              checkbox.disabled = completed;
+              checkbox.disabled = completed || order.preparation_status === 'ready';
             }
           });
           label.classList.toggle('is-checked', checkbox.checked);
