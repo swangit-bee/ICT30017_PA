@@ -368,7 +368,15 @@ function goToReportPage(page) {
   client.rpc('get_admin_reports', getRpcParams(range, page)).then(({ data, error }) => {
     if (error) throw error;
     if (requestId !== reportRequestId) return;
-    reportData = data || {};
+    // Pagination only refreshes normal order-history rows. Preserve the separately
+    // loaded Bulk Sales payload so renderReports() can continue rendering combined KPIs.
+    const existingBulkSales = reportData?.bulk_sales || {};
+    const existingBulkPreviousSales = reportData?.bulk_previous_sales || {};
+    reportData = {
+      ...(data || {}),
+      bulk_sales: existingBulkSales,
+      bulk_previous_sales: existingBulkPreviousSales
+    };
     renderReports(range);
   }).catch(error => showReportsError(`Unable to load report page: ${error.message}`)).finally(() => setLoadingState(false));
 }
