@@ -162,9 +162,8 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
   const accountSid = Deno.env.get("TWILIO_ACCOUNT_SID");
   const authToken = Deno.env.get("TWILIO_AUTH_TOKEN");
   const from = Deno.env.get("TWILIO_WHATSAPP_FROM");
-  const customerBaseUrl = Deno.env.get("CUSTOMER_BASE_URL");
-  if (!accountSid || !authToken || !from || !customerBaseUrl) {
-    console.error("Bulk Payment WhatsApp skipped: Twilio or CUSTOMER_BASE_URL secret is missing.");
+  if (!accountSid || !authToken || !from) {
+    console.error("Bulk Payment WhatsApp skipped: Twilio secrets are missing.");
     return;
   }
 
@@ -183,9 +182,6 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
     return;
   }
 
-  const statusUrl = new URL("bulk-status.html", customerBaseUrl.endsWith("/") ? customerBaseUrl : customerBaseUrl + "/");
-  statusUrl.searchParams.set("ref", String(order.request_number));
-  statusUrl.searchParams.set("token", String(order.tracking_token || ""));
   const pickup = order.pickup_date
     ? new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuching", dateStyle: "medium" }).format(new Date(String(order.pickup_date) + "T12:00:00+08:00")) +
       (order.pickup_time ? " at " + String(order.pickup_time).slice(0,5) : "")
@@ -196,8 +192,6 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
     "Your M Coffee bulk order payment has been successfully verified.",
     `Bulk Order Reference: ${order.request_number}`,
     `Scheduled Pickup: ${pickup}`,
-    "",
-    `Track your bulk order: ${statusUrl.toString()}`,
     "",
     "Thank you for choosing M Coffee!"
   ].join("\n");
