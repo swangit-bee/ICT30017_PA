@@ -1976,3 +1976,12 @@ mark {
 #scheduledOrdersTable .scheduled-prep-window{margin-top:6px;padding:5px 8px;border-radius:7px;background:#f1f6ed;display:inline-block;font-size:11px}
 #scheduledOrdersTable .scheduled-prep-window.is-overdue{background:#fff1ef}
 @media(max-width:760px){#scheduledOrdersTable{border-radius:10px}}
+
+
+/* Scheduled order search/filter toolbar */
+.staff-order-tools{display:grid;grid-template-columns:minmax(220px,2fr) minmax(140px,1fr) minmax(150px,1fr) auto auto;align-items:center;gap:10px;margin:0 0 12px;padding:12px;border:1px solid #e1e8dd;border-radius:12px;background:#fff}
+.staff-order-tools input,.staff-order-tools select{width:100%;min-width:0;min-height:40px;padding:8px 11px;border:1px solid #d7dfd2;border-radius:8px;background:#fff;color:#2f4a32;font:inherit;font-size:13px}
+.staff-order-tools button{min-height:40px;padding:8px 13px;border:1px solid #b3c4ac;border-radius:8px;background:#f7faf5;color:#2f4a32;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.staff-order-tools span{font-size:12px;color:#61705e;white-space:nowrap}
+@media(max-width:850px){.staff-order-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.staff-order-tools input[type=search]{grid-column:1/-1}.staff-order-tools span{white-space:normal}}
+@media(max-width:480px){.staff-order-tools{grid-template-columns:1fr}.staff-order-tools input[type=search]{grid-column:auto}}
