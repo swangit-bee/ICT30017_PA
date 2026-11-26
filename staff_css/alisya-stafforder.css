@@ -2035,3 +2035,12 @@ mark {
 .staff-scheduled-section .view-order-btn.staff-bulk-action{font:inherit;font-size:12px;font-weight:700;cursor:pointer;border-radius:8px;padding:9px 12px;border:0;background:#586f53;color:#fff;white-space:nowrap}
 .staff-scheduled-section .scheduled-prep-window{display:block;width:max-content;max-width:100%;margin-top:6px;padding:4px 8px;border-radius:7px;background:#f1f6ed;color:#61705e;font-size:11px;white-space:normal}
 @media(max-width:760px){.staff-scheduled-section{padding:20px 14px}.staff-scheduled-section .staff-bulk-table{min-width:900px}}
+
+
+/* Shared three-row pagination for Scheduled and Bulk order tables. */
+.staff-order-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;color:#61705e;font-size:12px}
+.staff-order-pagination-controls{display:flex;align-items:center;gap:10px}
+.staff-order-pagination-controls button{min-height:34px;padding:7px 12px;border:1px solid #b3c4ac;border-radius:8px;background:#fff;color:#2f4a32;font:inherit;font-weight:700;cursor:pointer}
+.staff-order-pagination-controls button:disabled{opacity:.45;cursor:not-allowed}
+.staff-order-pagination-controls span{min-width:76px;text-align:center;font-weight:600}
+@media(max-width:560px){.staff-order-pagination{align-items:flex-start;flex-direction:column}.staff-order-pagination-controls{width:100%;justify-content:space-between}}
