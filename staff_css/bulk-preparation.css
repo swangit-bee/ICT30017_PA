@@ -1181,3 +1181,30 @@
     align-items:center;
   }
 }
+
+
+/* Keep the Action heading and each View Details button on the same centre line,
+   matching the Scheduled Orders Action column. */
+#staffBulkOrders .staff-bulk-table-head > span:last-child{
+  text-align:center;
+  justify-self:stretch;
+}
+#staffBulkOrders .staff-bulk-compact-row > .staff-bulk-view-button{
+  justify-self:center !important;
+  align-self:center;
+  margin-inline:auto;
+}
+@media(max-width:1050px){
+  #staffBulkOrders .staff-bulk-compact-row > .staff-bulk-view-button{
+    justify-self:end !important;
+    margin-left:auto;
+    margin-right:0;
+  }
+}
+@media(max-width:600px){
+  #staffBulkOrders .staff-bulk-compact-row > .staff-bulk-view-button{
+    justify-self:stretch !important;
+    margin:0;
+    text-align:center;
+  }
+}
