@@ -20,3 +20,16 @@
 .staff-bulk-section .staff-bulk-action { border: 1px solid #556b4f; color: #fff; background: #556b4f; }
 .staff-bulk-section button:disabled { opacity: .55; cursor: not-allowed; }
 .staff-bulk-section button:focus-visible { outline: 2px solid #2f4a32; outline-offset: 3px; }
+
+.staff-order-category-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 24px}
+.staff-order-category-cards button{display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:left;padding:18px 20px;border:1px solid #d7dfd2;border-radius:12px;background:#fff;color:#2f4a32;cursor:pointer;font:inherit;transition:border-color .15s,background .15s,box-shadow .15s}
+.staff-order-category-cards button strong{font-size:16px}
+.staff-order-category-cards button span{font-size:12px;color:#667563}
+.staff-order-category-cards button.is-selected{border:2px solid #557a50;background:#f2f7ef;box-shadow:0 3px 12px rgba(47,74,50,.08)}
+.staff-order-category-cards button:focus-visible{outline:2px solid #2f4a32;outline-offset:3px}
+.scheduled-prep-window{margin-top:5px;font-size:11px;color:#56734f;font-weight:600}
+.scheduled-prep-window.is-overdue{color:#a13c31}
+.staff-bulk-checklist-item{display:flex;align-items:flex-start;gap:9px;margin:7px 0;list-style:none}
+.staff-bulk-checklist-item input{margin-top:3px;accent-color:#557a50}
+.staff-bulk-checklist-item .is-checked{text-decoration:line-through;color:#778274}
+@media(max-width:760px){.staff-order-category-cards{grid-template-columns:1fr}.staff-order-category-cards button{padding:14px 16px}}
