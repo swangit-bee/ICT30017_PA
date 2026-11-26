@@ -314,7 +314,7 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
 
     const { data: order, error: orderError } = await svc
       .from('orders')
-      .select('id, order_number, queue_number, customer_name, customer_phone, status, payment_status')
+      .select('id, order_number, queue_number, customer_name, customer_phone, pickup_mode, pickup_time, status, payment_status')
       .eq('id', orderId)
       .maybeSingle();
 
@@ -340,11 +340,15 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
 
     const to = formatWhatsAppNumber(order.customer_phone);
 
+    const pickupMode = String(order.pickup_mode || '').trim().toLowerCase();
+    const isScheduledOrder = ['schedule', 'scheduled'].includes(pickupMode) || Boolean(order.pickup_time);
+    const notificationType = isScheduledOrder ? 'scheduled_order_ready' : 'order_ready';
+
     const { error: logError } = await svc
       .from('whatsapp_notification_logs')
       .insert({
         order_id: order.id,
-        notification_type: 'order_ready',
+        notification_type: notificationType,
         status: 'pending'
       });
 
@@ -360,16 +364,40 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
       ? `#${String(order.queue_number).padStart(3, '0')}`
       : 'Not assigned';
     const orderReference = order.order_number || order.id;
-    const messageBody = [
-      `Hi ${order.customer_name || 'Customer'}!`,
-      '',
-      'Your M Coffee order is ready for pickup.',
-      `Order: ${orderReference}`,
-      `Queue Number: ${queueNumber}`,
-      'Please collect your order at M Coffee.',
-      '',
-      'Thank you for choosing M Coffee!'
-    ].join('\n');
+    const scheduledPickupText = order.pickup_time
+      ? new Intl.DateTimeFormat('en-MY', {
+          timeZone: 'Asia/Kuching',
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true
+        }).format(new Date(order.pickup_time))
+      : 'Please refer to your confirmed pickup schedule.';
+
+    const messageBody = isScheduledOrder
+      ? [
+          `Hi ${order.customer_name || 'Customer'}!`,
+          '',
+          'Your scheduled M Coffee order is now ready for pickup.',
+          `Order Reference: ${orderReference}`,
+          `Queue Number: ${queueNumber}`,
+          `Scheduled Pickup: ${scheduledPickupText}`,
+          'Please collect your order at the scheduled time.',
+          '',
+          'Thank you for choosing M Coffee!'
+        ].join('\\n')
+      : [
+          `Hi ${order.customer_name || 'Customer'}!`,
+          '',
+          'Your M Coffee order is ready for pickup.',
+          `Order: ${orderReference}`,
+          `Queue Number: ${queueNumber}`,
+          'Please collect your order at M Coffee.',
+          '',
+          'Thank you for choosing M Coffee!'
+        ].join('\\n');
 
     try {
       const message = await twilio(twilioConfig.accountSid, twilioConfig.authToken)
@@ -383,7 +411,7 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
         .from('whatsapp_notification_logs')
         .update({ status: 'sent', sent_at: new Date().toISOString() })
         .eq('order_id', order.id)
-        .eq('notification_type', 'order_ready')
+        .eq('notification_type', notificationType)
         .eq('status', 'pending');
 
       if (updateLogError) {
@@ -397,7 +425,7 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
         .from('whatsapp_notification_logs')
         .delete()
         .eq('order_id', order.id)
-        .eq('notification_type', 'order_ready')
+        .eq('notification_type', notificationType)
         .eq('status', 'pending');
 
       return res.status(502).json({ error: 'Order status was saved, but WhatsApp delivery failed.' });
