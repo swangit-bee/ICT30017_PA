@@ -146,47 +146,68 @@
         const existing = document.querySelector('.staff-bulk-modal-backdrop');
         if (existing) existing.remove();
         const backdrop = node('div', null, 'staff-bulk-modal-backdrop');
-        backdrop.setAttribute('role', 'presentation');
-        const modal = node('section', null, 'staff-bulk-modal');
+        const modal = node('section', null, 'staff-bulk-modal staff-bulk-asap-style');
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
         modal.setAttribute('aria-label', 'Bulk order details');
-        const header = node('div', null, 'staff-bulk-modal-header');
-        const heading = node('div', null, 'staff-bulk-modal-heading');
-        heading.append(node('span', 'BULK ORDER DETAILS', 'staff-bulk-eyebrow'));
-        heading.append(node('h3', '#' + order.request_number));
-        const close = node('button', '×', 'staff-bulk-modal-close');
+
+        const header = node('div', null, 'staff-bulk-asap-header');
+        const title = node('h3', 'Bulk Order Details');
+        const close = node('button', '×', 'staff-bulk-asap-close');
         close.type = 'button';
         close.setAttribute('aria-label', 'Close order details');
         close.addEventListener('click', () => backdrop.remove());
-        header.append(heading, close);
+        header.append(title, close);
         modal.append(header);
 
-        const badges = node('div', null, 'staff-bulk-modal-badges');
-        badges.append(node('span', 'Queue ' + (order.queue_number || 'Pending'), 'staff-bulk-queue-pill'));
-        badges.append(node('span', 'Verified Paid', 'staff-bulk-paid'));
-        badges.append(node('span', statusLabels[order.preparation_status] || 'Unknown', 'staff-bulk-status'));
-        modal.append(badges);
+        const details = node('div', null, 'staff-bulk-asap-content');
+        const hero = node('section', null, 'staff-detail-hero');
+        const heroTop = node('div', null, 'staff-detail-hero-top');
+        const identity = node('div');
+        identity.append(node('div', 'ORDER REFERENCE', 'staff-detail-eyebrow'));
+        identity.append(node('div', '#' + order.request_number, 'staff-detail-order-number'));
+        heroTop.append(identity, node('span', statusLabels[order.preparation_status] || 'Unknown', 'staff-detail-status staff-status-' + order.preparation_status));
+        hero.append(heroTop);
+        const queue = node('div', null, 'staff-detail-queue');
+        queue.append(node('span', 'QUEUE NUMBER', 'staff-detail-queue-label'));
+        queue.append(node('strong', order.queue_number || 'Pending'));
+        hero.append(queue);
+        const heroBottom = node('div', null, 'staff-detail-hero-bottom');
+        heroBottom.append(node('span', 'Verified Paid', 'staff-detail-payment is-paid'));
+        heroBottom.append(node('span', 'Scheduled bulk pickup'));
+        hero.append(heroBottom);
+        details.append(hero);
 
-        const info = node('div', null, 'staff-bulk-modal-info');
-        const fields = [
-          ['CUSTOMER', order.customer_name || 'Customer'],
-          ['CUSTOMER PHONE', order.customer_phone || 'Not provided'],
-          ['TOTAL QUANTITY', (order.total_cups ?? '-') + ' cups'],
-          ['SCHEDULED PICKUP', pickupText(order.pickup_date, order.pickup_time)],
-          ['ORDER REFERENCE', order.request_number]
-        ];
-        fields.forEach(([label, value]) => {
-          const field = node('div', null, 'staff-bulk-modal-field');
-          field.append(node('span', label, 'staff-bulk-eyebrow'));
-          field.append(node('strong', value));
-          info.append(field);
-        });
-        modal.append(info);
+        const customer = node('section', null, 'staff-detail-section');
+        customer.append(node('h4', 'Customer information', 'staff-bulk-asap-section-title'));
+        customer.append(node('div', order.customer_name || 'Customer name unavailable', 'staff-detail-customer-name'));
+        const contactGrid = node('div', null, 'staff-detail-contact-grid');
+        const phone = node('div', null, 'staff-detail-info-cell');
+        phone.append(node('span', 'Phone number'));
+        phone.append(node('strong', order.customer_phone || 'Not provided'));
+        contactGrid.append(phone);
+        customer.append(contactGrid);
+        details.append(customer);
 
-        const itemsBlock = node('section', null, 'staff-bulk-modal-items');
-        itemsBlock.append(node('h4', 'Drink Items & Preparation Checklist'));
+        const pickup = node('section', null, 'staff-detail-section');
+        pickup.append(node('h4', 'Pickup information', 'staff-bulk-asap-section-title'));
+        const pickupRow = node('div', null, 'staff-detail-pickup-row');
+        pickupRow.append(node('span', 'Pickup date and time'));
+        pickupRow.append(node('strong', pickupText(order.pickup_date, order.pickup_time)));
+        pickup.append(pickupRow);
+        const quantityRow = node('div', null, 'staff-detail-pickup-row');
+        quantityRow.append(node('span', 'Total quantity'));
+        quantityRow.append(node('strong', (order.total_cups ?? '-') + ' cups'));
+        pickup.append(quantityRow);
+        details.append(pickup);
+
+        const itemsBlock = node('section', null, 'staff-detail-section staff-detail-items-section staff-bulk-asap-checklist');
+        const itemHeading = node('div', null, 'staff-detail-section-heading');
+        itemHeading.append(node('h4', 'Drink items & preparation checklist'));
         const itemRows = Array.isArray(order.items) ? order.items : [];
+        itemHeading.append(node('span', itemRows.length + ' item type(s)', 'staff-detail-items-count'));
+        itemsBlock.append(itemHeading);
+
         const progress = node('div', null, 'staff-bulk-progress');
         const progressLabel = node('div', '', 'staff-bulk-progress-label');
         const progressTrack = node('div', null, 'staff-bulk-progress-track');
@@ -198,15 +219,20 @@
           progressFill.style.width = (itemRows.length ? Math.round(checked / itemRows.length * 100) : 0) + '%';
         }
         updateProgress();
-        const items = node('div', null, 'staff-bulk-modal-item-list');
+        const items = node('div', null, 'staff-detail-items-list');
         itemRows.forEach(item => {
-          const line = node('label', null, 'staff-bulk-modal-item');
+          const line = node('label', null, 'staff-detail-item staff-bulk-asap-item');
+          const main = node('div', null, 'staff-detail-item-main');
           const checkbox = node('input');
           checkbox.type = 'checkbox';
           checkbox.checked = item.checklist_checked === true;
           checkbox.disabled = completed || order.preparation_status === 'ready' || !item.id;
-          const description = node('span', itemText(item));
-          if (checkbox.checked) description.classList.add('is-checked');
+          const copy = node('div', null, 'staff-detail-item-copy');
+          copy.append(node('div', item.name || 'Drink item', 'staff-detail-item-name'));
+          const options = itemText(item).replace(String(item.quantity) + ' × ' + String(item.name), '').replace(/^\s*[—-]\s*/, '');
+          if (options) copy.append(node('div', options, 'staff-detail-item-modifiers'));
+          main.append(checkbox, copy);
+          line.append(main, node('span', '×' + item.quantity, 'staff-detail-item-qty'));
           checkbox.addEventListener('change', async () => {
             checkbox.disabled = true;
             try {
@@ -217,7 +243,6 @@
               });
               if (error) throw error;
               item.checklist_checked = checkbox.checked;
-              description.classList.toggle('is-checked', checkbox.checked);
               updateProgress();
             } catch (error) {
               checkbox.checked = !checkbox.checked;
@@ -226,14 +251,14 @@
               checkbox.disabled = completed || order.preparation_status === 'ready' || !item.id;
             }
           });
-          line.append(checkbox, description);
           items.append(line);
         });
-        if (!itemRows.length) items.append(node('p', 'No drink items found for this order.', 'staff-bulk-empty-items'));
+        if (!itemRows.length) items.append(node('p', 'No drink items found for this order.', 'staff-detail-empty'));
         itemsBlock.append(items, progress);
-        modal.append(itemsBlock);
+        details.append(itemsBlock);
+        modal.append(details);
 
-        const footer = node('div', null, 'staff-bulk-modal-footer');
+        const footer = node('div', null, 'staff-bulk-modal-footer staff-bulk-asap-footer');
         if (completed) {
           if (order.completed_at) footer.append(node('span', 'Collected: ' + localDateTime.format(new Date(order.completed_at)), 'staff-bulk-completed-note'));
         } else {
