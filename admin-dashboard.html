@@ -79,6 +79,16 @@
         <div class="kpi-card red" id="kpi-card-open-orders"><div class="kpi-icon"><i class="fas fa-hourglass-half"></i></div><div class="kpi-value" id="kpi-pending">—</div><div class="kpi-label">Open Orders</div><div class="kpi-change">Queued, preparing and ready</div></div>
       </div>
 
+      <section class="card fade-in-1" id="dashboard-bulk-sales" style="margin-bottom:24px;">
+        <div class="card-header"><div><div class="card-title"><i class="fas fa-boxes-stacked" style="color:var(--green-accent);margin-right:7px;"></i>Bulk Sales</div><div class="card-subtitle">Verified bulk payments in the selected reporting period · shown separately from ASAP and Scheduled sales</div></div></div>
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0;">
+          <div><div class="kpi-value" id="dashboard-bulk-revenue">—</div><div class="kpi-label">Bulk Sales (RM)</div></div>
+          <div><div class="kpi-value" id="dashboard-bulk-orders">—</div><div class="kpi-label">Paid Bulk Orders</div></div>
+          <div><div class="kpi-value" id="dashboard-bulk-cups">—</div><div class="kpi-label">Cups Sold</div></div>
+        </div>
+        <div class="card-subtitle" id="dashboard-bulk-note" style="margin-top:10px;">Bulk Sales are reported separately and do not change the normal-order KPIs.</div>
+      </section>
+
       <div class="quick-actions fade-in-1" aria-label="Quick actions">
         <a class="btn btn-secondary" href="admin-orders.html"><i class="fas fa-clipboard-check"></i> Manage Orders</a>
         <a class="btn btn-secondary" href="admin-menu.html?filter=sold-out"><i class="fas fa-utensils"></i> Manage Menu</a>
