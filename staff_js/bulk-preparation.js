@@ -115,7 +115,7 @@
         progressWrap.append(node('span', itemRows.length ? checkedCount + ' / ' + itemRows.length + ' items prepared' : 'No items found'));
         const track = node('div', null, 'staff-bulk-progress-track');
         const fill = node('span', null, 'staff-bulk-progress-fill'); fill.style.width = progress + '%'; track.append(fill); progressWrap.append(track);
-        card.insertBefore(progressWrap, bottom);
+        card.append(progressWrap);
         const next = nextStatus[order.preparation_status];
         if (!completed && next) {
           const button = node('button', actionLabels[order.preparation_status], 'staff-bulk-action');
