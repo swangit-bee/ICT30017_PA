@@ -689,6 +689,8 @@ subscribeToMenuChanges();
 function applyMenuHeroOrderMode() {
   if (MENU_ORDER_MODE !== 'bulk') return;
 
+  document.body.classList.add('bulk-order-mode');
+
   const tag = document.getElementById('menu-hero-tag');
   const title = document.getElementById('menu-hero-title');
   const description = document.getElementById('menu-hero-description');
@@ -716,9 +718,11 @@ document.addEventListener('DOMContentLoaded', () => {
   initializeMenuPage();
 
 
-  /* HERO CAROUSEL */
-
-  initializeHeroCarousel();
+  /* Keep the regular menu carousel interactive.
+     Bulk mode uses its own static desktop/mobile hero artwork. */
+  if (MENU_ORDER_MODE !== 'bulk') {
+    initializeHeroCarousel();
+  }
 
 });
 
