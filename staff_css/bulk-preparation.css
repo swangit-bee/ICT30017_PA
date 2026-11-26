@@ -629,3 +629,167 @@
   .staff-bulk-asap-footer button{padding:9px 12px}
   .staff-bulk-asap-content .staff-detail-queue strong{font-size:22px}
 }
+
+
+/* Final responsive overrides for the current compact-row renderer and details modal.
+   These breakpoints apply when the browser window/tab is narrowed as well as on phones. */
+#staffBulkOrders,
+#staffBulkOrders *{box-sizing:border-box}
+#staffBulkOrders{width:100%;max-width:100%;min-width:0}
+#staffBulkOrders .staff-bulk-list,
+#staffBulkOrders .staff-bulk-compact-list{width:100%;max-width:100%;min-width:0}
+#staffBulkOrders .staff-bulk-list{overflow:visible}
+#staffBulkOrders .staff-bulk-compact-list{display:grid;gap:8px}
+#staffBulkOrders .staff-bulk-compact-row{
+  display:grid;
+  width:100%;
+  min-width:0;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,.85fr) minmax(0,1fr) minmax(82px,.65fr) auto;
+  align-items:center;
+  gap:10px;
+  padding:11px 12px;
+  border:1px solid #e1e9dc;
+  border-radius:10px;
+  background:#f7faf5;
+}
+#staffBulkOrders .staff-bulk-compact-row>div{min-width:0}
+#staffBulkOrders .staff-bulk-compact-row strong,
+#staffBulkOrders .staff-bulk-compact-row span{
+  display:block;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  white-space:normal;
+  line-height:1.4;
+}
+#staffBulkOrders .staff-bulk-compact-order strong{font-size:12px;color:#29452e}
+#staffBulkOrders .staff-bulk-compact-queue{font-size:11px;color:#66805f}
+#staffBulkOrders .staff-bulk-compact-customer strong{font-size:12px}
+#staffBulkOrders .staff-bulk-compact-customer span,
+#staffBulkOrders .staff-bulk-compact-pickup span{font-size:10px;color:#71806c}
+#staffBulkOrders .staff-bulk-compact-pickup strong{font-size:11px}
+#staffBulkOrders .staff-bulk-compact-status{min-width:0}
+#staffBulkOrders .staff-bulk-view-button{
+  justify-self:end;
+  min-width:78px;
+  padding:7px 10px;
+  font-size:11px;
+  white-space:nowrap;
+}
+#staffBulkOrders .staff-order-pagination{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  min-width:0;
+}
+#staffBulkOrders .staff-order-pagination-controls{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+}
+
+/* Window narrowed / tablet layout: replace the wide row with compact stacked fields. */
+@media(max-width:1100px){
+  #staffBulkOrders .staff-bulk-compact-row{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:9px 14px;
+  }
+  #staffBulkOrders .staff-bulk-compact-order{grid-column:1/-1}
+  #staffBulkOrders .staff-bulk-view-button{
+    grid-column:1/-1;
+    justify-self:start;
+  }
+}
+@media(max-width:700px){
+  .staff-bulk-section{padding:13px;margin:16px 0}
+  .staff-bulk-section .staff-bulk-header{
+    align-items:flex-start;
+    flex-direction:column;
+  }
+  .staff-bulk-section .staff-bulk-tools{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:8px;
+  }
+  .staff-bulk-section .staff-bulk-tools input,
+  .staff-bulk-section .staff-bulk-tools select,
+  .staff-bulk-section .staff-bulk-tools button{width:100%;min-width:0}
+  #staffBulkOrders .staff-bulk-compact-row{padding:11px}
+  #staffBulkOrders .staff-order-pagination{align-items:flex-start;flex-direction:column}
+  #staffBulkOrders .staff-order-pagination-controls{width:100%;justify-content:space-between}
+}
+@media(max-width:420px){
+  #staffBulkOrders .staff-bulk-compact-row{grid-template-columns:minmax(0,1fr);gap:7px}
+  #staffBulkOrders .staff-bulk-compact-order,
+  #staffBulkOrders .staff-bulk-view-button{grid-column:auto}
+  #staffBulkOrders .staff-bulk-view-button{width:100%;justify-self:stretch}
+}
+
+/* Details dialog adapts to the available browser window; header/actions stay visible,
+   while the middle content scrolls independently on short or narrow windows. */
+.staff-bulk-modal-backdrop{
+  position:fixed;
+  inset:0;
+  z-index:10000;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  height:100%;
+  height:100dvh;
+  padding:clamp(6px,2vw,20px);
+  overflow:hidden;
+}
+.staff-bulk-modal.staff-bulk-asap-style{
+  width:min(820px,100%);
+  max-width:100%;
+  max-height:100%;
+  max-height:calc(100dvh - 2 * clamp(6px,2vw,20px));
+  min-width:0;
+  min-height:0;
+  border-radius:16px;
+}
+.staff-bulk-asap-header{min-width:0}
+.staff-bulk-asap-content{min-width:0;overscroll-behavior:contain}
+.staff-bulk-asap-content .staff-detail-hero,
+.staff-bulk-asap-content .staff-detail-section{min-width:0}
+.staff-bulk-asap-content .staff-detail-contact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.staff-bulk-asap-content .staff-detail-pickup-row{flex-wrap:wrap}
+.staff-bulk-asap-content .staff-detail-pickup-row strong{min-width:0}
+.staff-bulk-asap-footer{flex-wrap:wrap}
+@media(max-width:700px){
+  .staff-bulk-modal.staff-bulk-asap-style{
+    width:100%;
+    max-height:calc(100dvh - 16px);
+    border-radius:13px;
+  }
+  .staff-bulk-asap-header{padding:13px 15px}
+  .staff-bulk-asap-content .staff-detail-hero{padding:13px 15px}
+  .staff-bulk-asap-content .staff-detail-section{padding:12px 15px}
+  .staff-bulk-asap-content .staff-detail-contact-grid{grid-template-columns:minmax(0,1fr)}
+  .staff-bulk-modal.staff-bulk-asap-style .staff-bulk-asap-footer{padding:11px 15px 13px}
+}
+@media(max-width:420px){
+  .staff-bulk-modal-backdrop{padding:5px}
+  .staff-bulk-modal.staff-bulk-asap-style{max-height:calc(100dvh - 10px);border-radius:11px}
+  .staff-bulk-asap-header h3{font-size:16px}
+  .staff-bulk-asap-content .staff-detail-queue strong{font-size:21px}
+  .staff-bulk-asap-content .staff-detail-pickup-row{align-items:flex-start;flex-direction:column;gap:3px}
+  .staff-bulk-asap-content .staff-detail-pickup-row strong{max-width:100%;text-align:left}
+  .staff-bulk-modal.staff-bulk-asap-style .staff-bulk-asap-footer{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:7px;
+  }
+  .staff-bulk-asap-footer button{width:100%;min-width:0;padding:9px 8px}
+}
+@media(max-height:560px){
+  .staff-bulk-modal-backdrop{align-items:flex-start}
+  .staff-bulk-modal.staff-bulk-asap-style{max-height:calc(100dvh - 12px)}
+  .staff-bulk-asap-header{padding:9px 14px}
+  .staff-bulk-asap-content .staff-detail-hero,
+  .staff-bulk-asap-content .staff-detail-section{padding:9px 14px}
+  .staff-bulk-modal.staff-bulk-asap-style .staff-bulk-asap-footer{padding:8px 14px}
+}
