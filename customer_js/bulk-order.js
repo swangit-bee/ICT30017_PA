@@ -77,6 +77,44 @@ function updateBulkNavCart() {
   total.textContent = formatBulkMoney(amount);
 }
 
+function editBulkItem(index) {
+  const item = bulkCart[index];
+  if (!item) {
+    showBulkError('This bulk cart item could not be found. Please refresh and try again.');
+    return;
+  }
+
+  localStorage.setItem('bulkEditingCartItem', JSON.stringify({
+    fromEdit: true,
+    index,
+    item
+  }));
+
+  window.location.assign('menu.html?mode=bulk');
+}
+
+async function removeBulkItem(index) {
+  const item = bulkCart[index];
+  if (!item) return;
+
+  const confirmed = window.confirm(`Remove "${item.name || 'this item'}" from your bulk order?`);
+  if (!confirmed) return;
+
+  const previousBulkCart = [...bulkCart];
+  bulkCart = bulkCart.filter((_, itemIndex) => itemIndex !== index);
+
+  try {
+    hideBulkError();
+    await saveBulkCart();
+    renderBulkItems();
+  } catch (error) {
+    bulkCart = previousBulkCart;
+    renderBulkItems();
+    console.error('[Bulk Cart] Failed to remove item:', error);
+    showBulkError(error.message || 'Unable to remove this item. Please try again.');
+  }
+}
+
 function renderBulkItems() {
   const container = document.getElementById('bulk-items');
   const emptyBox = document.getElementById('bulk-empty');
@@ -110,7 +148,26 @@ function renderBulkItems() {
     const meta = document.createElement('div');
     meta.className = 'bulk-item-meta';
     meta.textContent = [item.temperature, item.milk, ...(item.addons || [])].filter(Boolean).join(' • ') || 'No customization';
-    info.append(name, meta);
+
+    const actions = document.createElement('div');
+    actions.className = 'bulk-item-actions';
+
+    const editButton = document.createElement('button');
+    editButton.type = 'button';
+    editButton.className = 'bulk-item-action-btn';
+    editButton.setAttribute('aria-label', `Edit ${item.name || 'bulk order item'}`);
+    editButton.innerHTML = '<i class="ph ph-pencil-simple" aria-hidden="true"></i><span>Edit</span>';
+    editButton.addEventListener('click', () => editBulkItem(index));
+
+    const removeButton = document.createElement('button');
+    removeButton.type = 'button';
+    removeButton.className = 'bulk-item-action-btn bulk-item-action-remove';
+    removeButton.setAttribute('aria-label', `Remove ${item.name || 'bulk order item'}`);
+    removeButton.innerHTML = '<i class="ph ph-trash" aria-hidden="true"></i><span>Remove</span>';
+    removeButton.addEventListener('click', () => removeBulkItem(index));
+
+    actions.append(editButton, removeButton);
+    info.append(name, meta, actions);
     const controls = document.createElement('div');
     controls.className = 'bulk-item-qty';
     const minus = document.createElement('button');
