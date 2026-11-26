@@ -203,7 +203,7 @@
           const checkbox = node('input');
           checkbox.type = 'checkbox';
           checkbox.checked = item.checklist_checked === true;
-          checkbox.disabled = completed || busy || order.preparation_status === 'ready' || !item.id;
+          checkbox.disabled = completed || order.preparation_status === 'ready' || !item.id;
           const description = node('span', itemText(item));
           if (checkbox.checked) description.classList.add('is-checked');
           checkbox.addEventListener('change', async () => {
@@ -222,7 +222,7 @@
               checkbox.checked = !checkbox.checked;
               message.textContent = 'Unable to save checklist item: ' + (error.message || 'Please refresh and retry.');
             } finally {
-              checkbox.disabled = completed || order.preparation_status === 'ready';
+              checkbox.disabled = completed || order.preparation_status === 'ready' || !item.id;
             }
           });
           line.append(checkbox, description);
