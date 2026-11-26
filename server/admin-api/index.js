@@ -519,17 +519,17 @@ app.post('/admin-api/notifications/bulk-order-ready', async (req, res) => {
       const message = await twilio(twilioConfig.accountSid, twilioConfig.authToken).messages.create({
         from: twilioConfig.from, to,
         body: [
-          `Hi ${order.customer_name || 'Customer'}! ☕`, '',
+          `Hi ${order.customer_name || 'Customer'}!`, '',
           'Good news! Your M Coffee bulk order is ready for collection.',
           '',
-          '📋 ORDER DETAILS',
+          'ORDER DETAILS',
           `Order Reference: ${order.request_number}`,
           `Queue Number: ${order.queue_number || 'Not assigned'}`,
           `Scheduled Pickup: ${pickupText}`,
           '',
           'When you arrive, please let our staff know your queue number.',
           '',
-          'Thank you for choosing M Coffee! We look forward to serving you. 💚'
+          'Thank you for choosing M Coffee! We look forward to serving you.'
         ].join('\n')
       });
       const { error: logUpdateError } = await svc.from('bulk_order_whatsapp_notification_logs')
