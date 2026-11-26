@@ -2391,3 +2391,16 @@ body.bulk-order-mode.bulk-order-banner-first-slide .hero-dots:focus-within {
     transform: none !important;
   }
 }
+
+
+/* =========================================================
+   HERO TEXT CONTRAST — MENU + BULK ORDERS
+   Keep all live banner copy white across every carousel slide.
+   This prevents inherited heading styles from turning green.
+========================================================= */
+.hero-content h2,
+.hero-content p,
+.menu-header-content h1,
+.menu-header-subtitle {
+  color: #FFFFFF !important;
+}
