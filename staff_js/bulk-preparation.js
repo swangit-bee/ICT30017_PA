@@ -45,6 +45,20 @@
     function render(rows) {
       list.replaceChildren();
       message.textContent = rows.length ? rows.length + (rows.length === 1 ? ' bulk order' : ' bulk orders') : completed ? 'No completed bulk orders yet.' : 'No approved and paid bulk orders yet.';
+      const summary = section.querySelector('.staff-bulk-summary');
+      if (summary) {
+        const counts = { scheduled: 0, preparing: 0, ready: 0 };
+        for (const row of rows) {
+          const status = String(row.preparation_status || '').toLowerCase();
+          if (Object.prototype.hasOwnProperty.call(counts, status)) counts[status] += 1;
+        }
+        summary.replaceChildren();
+        for (const [key, label] of [['scheduled', 'Upcoming'], ['preparing', 'Preparing'], ['ready', 'Ready']]) {
+          const tile = node('div', null, 'staff-bulk-summary-tile');
+          tile.append(node('span', label), node('strong', counts[key]));
+          summary.append(tile);
+        }
+      }
       for (const order of rows) {
         const card = node('article', null, 'staff-bulk-card');
         const top = node('div', null, 'staff-bulk-card-top');
@@ -89,7 +103,16 @@
           items.append(line);
         }
         details.append(items);
-        card.append(details);
+        const itemRows = Array.isArray(order.items) ? order.items : [];
+        const checkedCount = itemRows.filter(item => item.checklist_checked === true).length;
+        const progress = node('div', null, 'staff-bulk-progress');
+        const progressLabel = node('div', checkedCount + ' of ' + itemRows.length + ' item types checked', 'staff-bulk-progress-label');
+        const progressTrack = node('div', null, 'staff-bulk-progress-track');
+        const progressFill = node('span', null, 'staff-bulk-progress-fill');
+        progressFill.style.width = (itemRows.length ? Math.round(checkedCount / itemRows.length * 100) : 0) + '%';
+        progressTrack.append(progressFill);
+        progress.append(progressLabel, progressTrack);
+        card.append(details, progress);
         const bottom = node('div', null, 'staff-bulk-card-bottom');
         bottom.append(node('strong', statusLabels[order.preparation_status] || 'Unknown status'));
         if (completed && order.completed_at) bottom.append(node('span', 'Collected: ' + localDateTime.format(new Date(order.completed_at))));
