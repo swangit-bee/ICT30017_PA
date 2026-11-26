@@ -87,12 +87,17 @@
       message.textContent = rows.length ? rows.length + (rows.length === 1 ? ' bulk order' : ' bulk orders') :
         (total ? 'No bulk orders match these filters.' : completed ? 'No completed bulk orders yet.' : 'No approved and paid bulk orders yet.');
 
-      const wrap = node('div', null, 'staff-bulk-compact-list');
-      const tableHeader = node('div', null, 'staff-bulk-table-head');
+      // Use the same semantic table structure as Scheduled Orders so the
+      // browser keeps every heading and body cell on the exact same column grid.
+      const table = node('table', null, 'staff-bulk-table');
+      const thead = node('thead');
+      const tableHeader = node('tr');
       ['Order ID', 'Customer', 'Items', 'Scheduled Time', 'Status', 'Action'].forEach(label => {
-        tableHeader.append(node('span', label));
+        tableHeader.append(node('th', label));
       });
-      wrap.append(tableHeader);
+      thead.append(tableHeader);
+      const tbody = node('tbody');
+      table.append(thead, tbody);
 
       async function changeStatus(order, next, modal, button) {
         if (busy) return;
@@ -295,14 +300,17 @@
       }
 
       for (const order of pageRows) {
-        const row = node('article', null, 'staff-bulk-compact-row');
-        const orderCell = node('div', null, 'staff-bulk-compact-order');
+        const row = node('tr', null, 'staff-bulk-table-row');
+
+        const orderCell = node('td', null, 'staff-bulk-order-cell');
         orderCell.append(node('strong', '#' + order.request_number));
-        orderCell.append(node('span', order.queue_number || 'Queue pending', 'staff-bulk-compact-queue'));
-        const customerCell = node('div', null, 'staff-bulk-compact-customer');
+        orderCell.append(node('span', order.queue_number || 'Queue pending', 'staff-bulk-queue-number'));
+
+        const customerCell = node('td', null, 'staff-bulk-customer-cell');
         customerCell.append(node('strong', order.customer_name || 'Customer'));
-        customerCell.append(node('span', (order.total_cups ?? '-') + ' cups'));
-        const itemsCell = node('div', null, 'staff-bulk-compact-items');
+        customerCell.append(node('span', (order.total_cups ?? '-') + ' cups', 'staff-bulk-muted'));
+
+        const itemsCell = node('td', null, 'staff-bulk-items-cell');
         const orderItems = Array.isArray(order.items) ? order.items : [];
         const itemSummary = orderItems.map(item => {
           const options = item.options || {};
@@ -310,19 +318,25 @@
           return String(item.quantity) + ' × ' + item.name + (modifiers.length ? ' — ' + modifiers.join(', ') : '');
         }).join('; ');
         itemsCell.append(node('strong', itemSummary || 'Items not available'));
-        const pickupCell = node('div', null, 'staff-bulk-compact-pickup');
+
+        const pickupCell = node('td', null, 'staff-bulk-pickup-cell');
         pickupCell.append(node('strong', pickupText(order.pickup_date, order.pickup_time)));
-        pickupCell.append(node('span', 'Scheduled pickup'));
-        const statusCell = node('div', null, 'staff-bulk-compact-status');
+        pickupCell.append(node('span', 'Scheduled pickup', 'staff-bulk-muted'));
+
+        const statusCell = node('td', null, 'staff-bulk-status-cell');
         statusCell.append(node('span', statusLabels[order.preparation_status] || 'Unknown', 'staff-bulk-status'));
+
+        const actionCell = node('td', null, 'staff-bulk-action-cell');
         const view = node('button', 'View Details', 'staff-bulk-view-button');
         view.type = 'button';
         view.addEventListener('click', () => openDetails(order));
         view.setAttribute('aria-label', 'View details for bulk order ' + order.request_number);
-        row.append(orderCell, customerCell, itemsCell, pickupCell, statusCell, view);
-        wrap.append(row);
+        actionCell.append(view);
+
+        row.append(orderCell, customerCell, itemsCell, pickupCell, statusCell, actionCell);
+        tbody.append(row);
       }
-      list.append(wrap);
+      list.append(table);
 
       const pagination = node('div', null, 'staff-order-pagination');
       const summary = node('span', rows.length ? 'Showing ' + (startIndex + 1) + '–' + Math.min(startIndex + pageSize, rows.length) + ' of ' + rows.length + ' orders' : 'Showing 0 orders', 'staff-order-pagination-summary');
