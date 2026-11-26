@@ -488,9 +488,24 @@ app.post('/admin-api/notifications/bulk-order-ready', async (req, res) => {
     }
 
     const to = formatWhatsAppNumber(order.customer_phone);
+    const pickupDateText = order.pickup_date
+      ? new Intl.DateTimeFormat('en-MY', {
+          timeZone: 'Asia/Kuching',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        }).format(new Date(String(order.pickup_date) + 'T12:00:00+08:00'))
+      : 'your confirmed date';
+    const rawPickupTime = String(order.pickup_time || '').slice(0, 5);
+    let pickupTimeText = '';
+    if (rawPickupTime) {
+      const [pickupHours, pickupMinutes] = rawPickupTime.split(':').map(Number);
+      const hour12 = pickupHours % 12 || 12;
+      const period = pickupHours >= 12 ? 'PM' : 'AM';
+      pickupTimeText = `${hour12}:${String(pickupMinutes).padStart(2, '0')} ${period}`;
+    }
     const pickupText = order.pickup_date
-      ? new Intl.DateTimeFormat('en-MY', { timeZone: 'Asia/Kuching', dateStyle: 'medium' }).format(new Date(String(order.pickup_date) + 'T12:00:00+08:00')) +
-        (order.pickup_time ? ' at ' + String(order.pickup_time).slice(0,5) : '')
+      ? pickupDateText + (pickupTimeText ? ' at ' + pickupTimeText : '')
       : 'your confirmed pickup schedule';
     const { error: logError } = await svc.from('bulk_order_whatsapp_notification_logs')
       .insert({ bulk_order_id: order.id, notification_type: 'bulk_order_ready', status: 'pending' });
@@ -504,13 +519,17 @@ app.post('/admin-api/notifications/bulk-order-ready', async (req, res) => {
       const message = await twilio(twilioConfig.accountSid, twilioConfig.authToken).messages.create({
         from: twilioConfig.from, to,
         body: [
-          `Hi ${order.customer_name || 'Customer'}!`, '',
-          'Your M Coffee bulk order is now ready for pickup.',
-          `Bulk Order Reference: ${order.request_number}`,
+          `Hi ${order.customer_name || 'Customer'}! ☕`, '',
+          'Good news! Your M Coffee bulk order is ready for collection.',
+          '',
+          '📋 ORDER DETAILS',
+          `Order Reference: ${order.request_number}`,
           `Queue Number: ${order.queue_number || 'Not assigned'}`,
           `Scheduled Pickup: ${pickupText}`,
-          'Please collect your order at the scheduled time.', '',
-          'Thank you for choosing M Coffee!'
+          '',
+          'When you arrive, please let our staff know your queue number.',
+          '',
+          'Thank you for choosing M Coffee! We look forward to serving you. 💚'
         ].join('\n')
       });
       const { error: logUpdateError } = await svc.from('bulk_order_whatsapp_notification_logs')
