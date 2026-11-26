@@ -27,6 +27,10 @@
     .suspended-highlight { background: rgba(231,76,60,0.05) !important; }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   </style>
+  <style>
+/* Page-specific responsive refinements */
+@media(max-width:768px){.staff-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.staff-table-wrap{width:100%;max-width:100%;overflow-x:auto}.staff-modal-grid,.form-row{grid-template-columns:minmax(0,1fr)}}@media(max-width:480px){.staff-stats{grid-template-columns:minmax(0,1fr)}.staff-action-group{min-width:0}}
+  </style>
 </head>
 <body>
 <div class="app-layout">
