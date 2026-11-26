@@ -20,7 +20,7 @@ let selectedReportingPeriod = 'daily';
 let dashboardRole = null;
 let dashboardCanViewFinance = false;
 let dashboardOperationalData = null;
-let dashboardHourlyRevenue = [];
+let dashboardHourlyRevenue = [];\nlet dashboardBulkSummary = { revenue: 0, paid_orders: 0, total_cups: 0 };
 let dashboardSalesGoal = DEFAULT_REVENUE_GOAL;
 let dashboardAgeRefreshTimer = null;
 
@@ -380,7 +380,7 @@ function renderOperationalSummary() {
 async function loadDashboardHourlyRevenue() {
   if (!dashboardCanViewFinance) return;
   const range = getDashboardRange();
-  const result = await getDashboardClient().rpc('get_dashboard_hourly_revenue', {
+  const result = await getDashboardClient().rpc('get_dashboard_hourly_revenue_split', {
     p_start_date: kuchingDateToUtcIso(range.start),
     p_end_date: kuchingDateToUtcIso(range.end)
   });
@@ -397,7 +397,7 @@ function renderDashboard() {
   const completedOrders = Number(summary.completed_orders || 0);
   document.getElementById('kpi-orders').textContent = String(Number(summary.total_orders || 0));
   document.getElementById('kpi-customers').textContent = dashboardReport.customer_count === null ? '—' : String(dashboardReport.customer_count);
-  document.getElementById('kpi-aov').textContent = formatDashboardMoney(completedOrders > 0 ? Number(summary.total_revenue || 0) / completedOrders : 0);
+  document.getElementById('kpi-aov').textContent = formatDashboardMoney(completedOrders > 0 ? combinedRevenue / completedOrders : 0);
   renderComparison(comparison);
   renderRevenueGoal(dashboardGoalRevenue);
   initRevenueChart(selectedRevenueMode);
