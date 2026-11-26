@@ -9,6 +9,8 @@ let monthlyChart;
 let reportsRealtimeChannel = null;
 let reportRefreshTimeout;
 let reportFilterTimeout;
+let bulkSalesOrdersPage = 1;
+const BULK_SALES_PAGE_SIZE = 5;
 
 function getReportsSupabaseClient() {
   if (window.supabaseClient && typeof window.supabaseClient.rpc === 'function') return window.supabaseClient;
@@ -298,20 +300,33 @@ function statusBadge(status) {
 
 function renderBulkSalesOrders(orders) {
   const tbody = document.getElementById('rpt-bulk-orders-tbody');
-  if (!tbody) return;
+  const pagination = document.getElementById('bulk-sales-pagination');
+  const count = document.getElementById('bulk-sales-orders-count');
+  if (!tbody || !pagination || !count) return;
   const search = (document.getElementById('report-search')?.value || '').trim().toLowerCase();
   const rows = (Array.isArray(orders) ? orders : []).filter(order => !search || [
     order.request_number, order.customer_name, order.preparation_status, order.payment_status
   ].some(value => String(value || '').toLowerCase().includes(search)));
-  if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-desc">No verified Bulk Sales match this search and period.</div></div></td></tr>';
-    return;
-  }
-  tbody.innerHTML = rows.map(order => {
+  const totalRecords = rows.length;
+  const totalPages = Math.ceil(totalRecords / BULK_SALES_PAGE_SIZE);
+  bulkSalesOrdersPage = Math.min(Math.max(1, bulkSalesOrdersPage), Math.max(1, totalPages));
+  const firstRecord = totalRecords ? ((bulkSalesOrdersPage - 1) * BULK_SALES_PAGE_SIZE) + 1 : 0;
+  const lastRecord = Math.min(bulkSalesOrdersPage * BULK_SALES_PAGE_SIZE, totalRecords);
+  count.textContent = totalRecords ? `${firstRecord}–${lastRecord} of ${totalRecords} orders` : '0 orders';
+  const pageRows = rows.slice((bulkSalesOrdersPage - 1) * BULK_SALES_PAGE_SIZE, bulkSalesOrdersPage * BULK_SALES_PAGE_SIZE);
+  tbody.innerHTML = pageRows.length ? pageRows.map(order => {
     const paidAt = order.paid_at ? formatDateTime(order.paid_at) : '—';
     const pickup = [order.pickup_date || '', order.pickup_time || ''].filter(Boolean).join(' ') || '—';
     return `<tr><td>${escapeReportHtml(order.request_number || '—')}</td><td>${escapeReportHtml(order.customer_name || '—')}</td><td>${escapeReportHtml(paidAt)}</td><td>${escapeReportHtml(pickup)}</td><td>${Number(order.total_cups || 0)}</td><td>${formatRM(order.revenue || 0)}</td><td>${escapeReportHtml(getStatusLabel(order.payment_status || 'paid'))}</td><td>${escapeReportHtml(getStatusLabel(order.preparation_status || 'not started'))}</td></tr>`;
-  }).join('');
+  }).join('') : '<tr><td colspan="8"><div class="empty-state"><div class="empty-desc">No verified Bulk Sales match this search and period.</div></div></td></tr>';
+  pagination.innerHTML = totalPages > 1
+    ? `<button class="pagination-btn" onclick="goToBulkSalesPage(${bulkSalesOrdersPage - 1})" ${bulkSalesOrdersPage === 1 ? 'disabled' : ''}>Previous</button><span>Page ${bulkSalesOrdersPage} of ${totalPages}</span><button class="pagination-btn" onclick="goToBulkSalesPage(${bulkSalesOrdersPage + 1})" ${bulkSalesOrdersPage === totalPages ? 'disabled' : ''}>Next</button>`
+    : '';
+}
+
+function goToBulkSalesPage(page) {
+  bulkSalesOrdersPage = Math.max(1, Number(page) || 1);
+  renderBulkSalesOrders(reportData?.bulk_sales?.orders || []);
 }
 
 function renderOrderHistory(orders) {
@@ -336,6 +351,7 @@ function renderPagination() {
 }
 
 function reloadReports() {
+  bulkSalesOrdersPage = 1;
   hideReportsError();
   setLoadingState(true);
   loadReports().catch(error => { console.error('[Admin Reports] Failed to load report:', error); showReportsError(`Unable to load reports: ${error.message}`); }).finally(() => setLoadingState(false));
@@ -354,6 +370,7 @@ function setPeriod(period) {
 }
 
 function applyReportFilters() {
+  bulkSalesOrdersPage = 1;
   currentPeriod = 'custom';
   document.querySelectorAll('.tab-btn[data-period]').forEach(button => button.classList.toggle('active', false));
   clearTimeout(reportFilterTimeout);
