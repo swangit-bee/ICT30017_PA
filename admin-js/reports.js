@@ -401,7 +401,7 @@ function appendWorksheet(workbook, name, rows) {
   window.XLSX.utils.book_append_sheet(workbook, worksheet, name);
 }
 
-async async function exportExcel() {
+async function exportExcel() {
   if (!reportData) return showToast('Report data is still loading.', 'error');
   if (!hasExcelExportSupport()) return showToast('Excel export library is unavailable.', 'error');
   try {
