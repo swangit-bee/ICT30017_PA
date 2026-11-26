@@ -152,7 +152,7 @@
                   const accessToken = sessionData?.session?.access_token;
                   if (!accessToken) throw new Error('Staff session expired. Please sign in again.');
                   const apiMeta = document.querySelector('meta[name="admin-api-url"]');
-                  const apiBaseUrl = (apiMeta?.content || 'http://127.0.0.1:8787').replace(/\\/$/, '');
+                  const apiBaseUrl = (apiMeta?.content || 'http://127.0.0.1:8787').replace(/\/$/, '');
                   const response = await fetch(apiBaseUrl + '/admin-api/notifications/bulk-order-ready', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + accessToken },
