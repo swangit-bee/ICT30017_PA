@@ -76,91 +76,68 @@
       if (countLabel) countLabel.textContent = rows.length + ' of ' + total + ' orders';
       message.textContent = rows.length ? rows.length + (rows.length === 1 ? ' bulk order' : ' bulk orders') :
         (total ? 'No bulk orders match these filters.' : completed ? 'No completed bulk orders yet.' : 'No approved and paid bulk orders yet.');
+      const wrap = node('div', null, 'staff-bulk-table-wrap');
+      const table = node('table', null, 'staff-bulk-table');
+      const thead = node('thead'); const headRow = node('tr');
+      ['Order ID', 'Customer', 'Items', 'Scheduled Time', 'Status', 'Action'].forEach(label => headRow.append(node('th', label)));
+      thead.append(headRow); const tbody = node('tbody');
       for (const order of rows) {
-        const card = node('article', null, 'staff-bulk-card');
-        const top = node('div', null, 'staff-bulk-card-top');
-        top.append(node('strong', order.request_number), node('span', 'Verified Paid', 'staff-bulk-paid'));
-        card.append(top, node('p', order.customer_name + ' · ' + order.total_cups + ' cups', 'staff-bulk-customer'));
-        const timing = completed ? '' : pickupTiming(order.pickup_date, order.pickup_time);
-        const pickup = node('div', null, 'staff-bulk-pickup');
-        pickup.append(node('strong', 'Pickup: ' + pickupText(order.pickup_date, order.pickup_time)));
-        if (timing) pickup.append(node('span', timing, 'staff-bulk-timing' + (timing === 'Past pickup time' ? ' staff-bulk-overdue' : '')));
-        card.append(pickup);
-        const details = node('details', null, 'staff-bulk-details');
-        details.append(node('summary', 'View drink items and options'));
+        const row = node('tr');
+        const orderCell = node('td', null, 'staff-bulk-order-cell');
+        orderCell.append(node('strong', '#' + order.request_number), node('span', 'Verified Paid', 'staff-bulk-paid'));
+        const customerCell = node('td', null, 'staff-bulk-customer-cell');
+        customerCell.append(node('strong', order.customer_name || '-'), node('span', (order.total_cups ?? '-') + ' cups'));
+        const itemCell = node('td', null, 'staff-bulk-items-cell');
+        const details = node('details', null, 'staff-bulk-details'); details.append(node('summary', 'View drink items and options'));
         const items = node('ul');
         for (const item of Array.isArray(order.items) ? order.items : []) {
-          const line = node('li', null, 'staff-bulk-checklist-item');
-          const checkbox = node('input');
-          checkbox.type = 'checkbox';
-          checkbox.checked = item.checklist_checked === true;
+          const line = node('li', null, 'staff-bulk-checklist-item'); const checkbox = node('input');
+          checkbox.type = 'checkbox'; checkbox.checked = item.checklist_checked === true;
           checkbox.disabled = completed || busy || order.preparation_status === 'ready' || !item.id;
           checkbox.setAttribute('aria-label', 'Mark ' + item.name + ' preparation complete');
           const label = node('span', itemText(item));
           checkbox.addEventListener('change', async () => {
             checkbox.disabled = true;
             try {
-              const { error } = await db.rpc('set_staff_bulk_item_checked', {
-                p_request_number: order.request_number,
-                p_bulk_order_item_id: item.id,
-                p_is_checked: checkbox.checked
-              });
-              if (error) throw error;
-              item.checklist_checked = checkbox.checked;
-              label.classList.toggle('is-checked', checkbox.checked);
-            } catch (error) {
-              checkbox.checked = !checkbox.checked;
-              message.textContent = 'Unable to save checklist item: ' + (error.message || 'Please refresh and retry.');
-            } finally {
-              checkbox.disabled = completed || order.preparation_status === 'ready';
-            }
+              const { error } = await db.rpc('set_staff_bulk_item_checked', { p_request_number: order.request_number, p_bulk_order_item_id: item.id, p_is_checked: checkbox.checked });
+              if (error) throw error; item.checklist_checked = checkbox.checked; label.classList.toggle('is-checked', checkbox.checked);
+              const checked = (order.items || []).filter(entry => entry.checklist_checked === true).length;
+              progressLabel.textContent = checked + ' of ' + (order.items || []).length + ' item types checked';
+              progressFill.style.width = ((order.items || []).length ? Math.round(checked / order.items.length * 100) : 0) + '%';
+            } catch (error) { checkbox.checked = !checkbox.checked; message.textContent = 'Unable to save checklist item: ' + (error.message || 'Please refresh and retry.'); }
+            finally { checkbox.disabled = completed || order.preparation_status === 'ready'; }
           });
-          label.classList.toggle('is-checked', checkbox.checked);
-          line.append(checkbox, label);
-          items.append(line);
+          label.classList.toggle('is-checked', checkbox.checked); line.append(checkbox, label); items.append(line);
         }
         details.append(items);
         const itemRows = Array.isArray(order.items) ? order.items : [];
         const checkedCount = itemRows.filter(item => item.checklist_checked === true).length;
         const progress = node('div', null, 'staff-bulk-progress');
         const progressLabel = node('div', checkedCount + ' of ' + itemRows.length + ' item types checked', 'staff-bulk-progress-label');
-        const progressTrack = node('div', null, 'staff-bulk-progress-track');
-        const progressFill = node('span', null, 'staff-bulk-progress-fill');
+        const progressTrack = node('div', null, 'staff-bulk-progress-track'); const progressFill = node('span', null, 'staff-bulk-progress-fill');
         progressFill.style.width = (itemRows.length ? Math.round(checkedCount / itemRows.length * 100) : 0) + '%';
-        progressTrack.append(progressFill);
-        progress.append(progressLabel, progressTrack);
-        card.append(details, progress);
-        const bottom = node('div', null, 'staff-bulk-card-bottom');
-        bottom.append(node('strong', statusLabels[order.preparation_status] || 'Unknown status'));
-        if (completed && order.completed_at) bottom.append(node('span', 'Collected: ' + localDateTime.format(new Date(order.completed_at))));
+        progressTrack.append(progressFill); progress.append(progressLabel, progressTrack); itemCell.append(details, progress);
+        const pickupCell = node('td', null, 'staff-bulk-pickup-cell');
+        pickupCell.append(node('strong', pickupText(order.pickup_date, order.pickup_time)));
+        const timing = completed ? '' : pickupTiming(order.pickup_date, order.pickup_time);
+        if (timing) pickupCell.append(node('span', timing, 'staff-bulk-timing' + (timing === 'Past pickup time' ? ' staff-bulk-overdue' : '')));
+        const statusCell = node('td', null, 'staff-bulk-status-cell');
+        statusCell.append(node('span', statusLabels[order.preparation_status] || 'Unknown status', 'staff-bulk-status'));
+        const actionCell = node('td', null, 'staff-bulk-action-cell');
+        if (completed && order.completed_at) actionCell.append(node('span', 'Collected: ' + localDateTime.format(new Date(order.completed_at))));
         const next = nextStatus[order.preparation_status];
         if (!completed && next) {
-          const button = node('button', actionLabels[order.preparation_status], 'staff-bulk-action');
-          button.type = 'button';
+          const button = node('button', actionLabels[order.preparation_status], 'staff-bulk-action'); button.type = 'button';
           button.addEventListener('click', async () => {
-            if (busy) return;
-            busy = true;
-            button.disabled = true;
-            refreshButton.disabled = true;
-            try {
-              const { error } = await db.rpc('set_staff_bulk_order_status', { p_request_number: order.request_number, p_expected_status: order.preparation_status, p_status: next });
-              if (error) throw error;
-              await fetchOrders();
-            } catch (error) {
-              // Clear stale controls and reload the authoritative state.
-              list.replaceChildren();
-              message.textContent = 'Unable to update bulk order: ' + (error.message || 'Please refresh and retry.');
-            } finally {
-              busy = false;
-              refreshButton.disabled = false;
-              button.disabled = false;
-            }
-          });
-          bottom.append(button);
+            if (busy) return; busy = true; button.disabled = true; refreshButton.disabled = true;
+            try { const { error } = await db.rpc('set_staff_bulk_order_status', { p_request_number: order.request_number, p_expected_status: order.preparation_status, p_status: next }); if (error) throw error; await fetchOrders(); }
+            catch (error) { list.replaceChildren(); message.textContent = 'Unable to update bulk order: ' + (error.message || 'Please refresh and retry.'); }
+            finally { busy = false; refreshButton.disabled = false; button.disabled = false; }
+          }); actionCell.append(button);
         }
-        card.append(bottom);
-        list.append(card);
+        row.append(orderCell, customerCell, itemCell, pickupCell, statusCell, actionCell); tbody.append(row);
       }
+      table.append(thead, tbody); wrap.append(table); list.append(wrap);
     }
     async function fetchOrders() {
       const { data, error } = await db.rpc('get_staff_bulk_orders_live', { p_completed: completed });
