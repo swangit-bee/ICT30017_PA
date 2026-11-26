@@ -344,7 +344,9 @@ function splitOrdersBySchedule(rows) {
       return;
     }
 
-    if (isScheduledOrder(order)) {
+    // Queued scheduled pickups stay in Scheduled Orders. Once preparation starts,
+    // the order joins Active Orders and reuses the existing active card and details modal.
+    if (isScheduledOrder(order) && String(order.status || '').toLowerCase() === 'queued') {
       scheduled.push(order);
     } else {
       active.push(order);
@@ -468,7 +470,8 @@ function renderScheduledOrders() {
           ? 'Ready for Pickup'
           : 'View Details';
     const actionDisabled = !nextStatus;
-    row.innerHTML = '<td class="staff-bulk-order-cell"><strong>#' + escapeHtml(order.order_number || order.id) + '</strong></td>' +
+    const queueNumber = order.queue_number != null ? String(order.queue_number).padStart(3, '0') : 'Pending';
+    row.innerHTML = '<td class="staff-bulk-order-cell"><strong>#' + escapeHtml(order.order_number || order.id) + '</strong><span class="scheduled-queue-number">Queue #' + escapeHtml(queueNumber) + '</span></td>' +
       '<td class="staff-bulk-customer-cell"><strong>' + escapeHtml(order.customer_name || '-') + '</strong></td>' +
       '<td class="staff-bulk-items-cell">' + (itemsText || '-') + '</td>' +
       '<td class="staff-bulk-pickup-cell"><strong>' + formatScheduledTime(order.pickup_time) + '</strong><div class="scheduled-prep-window" data-scheduled-window="' + escapeHtml(order.id) + '"></div></td>' +
@@ -647,8 +650,9 @@ function renderActiveOrdersWithSearch() {
         <div><strong>Customer:</strong> ${highlightedCustomerName}</div>
         <div><strong>Email:</strong> ${escapeHtml(order.customer_email || '-')}</div>
         <div><strong>Items:</strong> ${itemsList || '-'}</div>
+        ${isScheduledOrder(order) ? `<div><strong>Pickup:</strong> Scheduled — ${escapeHtml(order.pickup_time ? formatScheduledTime(order.pickup_time) : 'Time to be confirmed')}</div>` : ''}
       </div>
-      ${String(order.status || '').toLowerCase() === 'preparing' ? `
+      ${String(order.status || '').toLowerCase() === 'preparing' && !isScheduledOrder(order) ? `
         <div class="order-preparation-countdown">
           <strong>Preparation countdown:</strong>
           <span data-countdown-order-id="${escapeHtml(order.id)}">--:--</span>
