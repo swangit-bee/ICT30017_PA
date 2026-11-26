@@ -41,6 +41,10 @@ function updateNavCart() {
   });
 
   badge.textContent = items;
+
+  const unitLabel = document.getElementById('bottom-nav-cart-unit');
+  if (unitLabel) unitLabel.textContent = items === 1 ? 'item' : 'items';
+
   total.textContent = `RM ${price.toFixed(2)}`;
 }
 
