@@ -415,11 +415,11 @@ function getReportSummaryRows() {
     ['Export generated', getReportExportTimestamp()],
     ['Timezone', REPORT_TIMEZONE],
     ['Comparison period', range.error ? 'Unavailable' : `${range.previousStart} to ${addDays(range.previousEnd, -1)} (${REPORT_TIMEZONE})`],
-    ['Paid & Completed Order Value (RM)', Number(summary.total_revenue || 0)],
+    ['Combined Paid Sales (Normal + Bulk) (RM)', Number(summary.total_revenue || 0) + Number(reportData.bulk_sales?.summary?.revenue || 0)],
     ['All Orders in Period', Number(summary.total_orders || 0)],
     ['Paid & Completed Orders', Number(summary.completed_orders || 0)],
     ['Cancelled Orders', Number(summary.cancelled_orders || 0)],
-    ['Average Completed Order Value', Number(summary.average_order_value || 0)],
+    ['Average Combined Paid Order Value', (() => { const count = Number(summary.completed_orders || 0) + Number(reportData.bulk_sales?.summary?.paid_orders || 0); return count ? (Number(summary.total_revenue || 0) + Number(reportData.bulk_sales?.summary?.revenue || 0)) / count : 0; })()],
     ['Top Item by Quantity', summary.top_item || '—'],
     [],
     ['Definitions'],
@@ -464,7 +464,7 @@ async function exportExcel() {
     appendWorksheet(workbook, 'Product Performance', [
       ['Item', 'Quantity Sold', 'Completed Order Value (RM)', 'Share of Product Value'],
       ...(() => {
-        const products = (reportData.top_items || []).slice(0, 10);
+        const products = mergeReportItems(reportData.top_items || [], reportData.bulk_sales?.top_items || []).slice(0, 10);
         const totalProductValue = products.reduce((sum, product) => sum + Number(product.revenue || 0), 0);
         return products.map(item => [
           item.name,
@@ -495,12 +495,12 @@ async function exportPDF() {
     doc.setFontSize(9);
     doc.text(`Period: ${document.getElementById('report-period-label').textContent}`, 14, 20);
     doc.text(`Generated: ${getReportExportTimestamp()}`, 14, 25);
-    doc.text(`Paid & completed order value: RM ${Number(summary.total_revenue || 0).toFixed(2)}`, 14, 31);
+    doc.text(`Combined paid sales: RM ${(Number(summary.total_revenue || 0) + Number(reportData.bulk_sales?.summary?.revenue || 0)).toFixed(2)}`, 14, 31);
     const bulkSummary = reportData.bulk_sales?.summary || {};
     doc.text(`Bulk Sales (separate, verified paid): RM ${Number(bulkSummary.revenue || 0).toFixed(2)} | Orders: ${Number(bulkSummary.paid_orders || 0)} | Cups: ${Number(bulkSummary.total_cups || 0)}`, 14, 36);
     doc.text(`All normal orders: ${Number(summary.total_orders || 0)} | Paid & completed: ${Number(summary.completed_orders || 0)} | Cancelled: ${Number(summary.cancelled_orders || 0)} | Avg: RM ${Number(summary.average_order_value || 0).toFixed(2)}`, 14, 42);
     doc.setFontSize(8);
-    doc.text(`Normal-order revenue includes paid + completed ASAP/Scheduled orders. Bulk Sales are separate.`, 14, 48);
+    doc.text(`Combined totals include paid + completed normal orders and verified paid Bulk Sales.`, 14, 48);
     if (typeof doc.autoTable !== 'function') throw new Error('PDF table library is unavailable');
     doc.autoTable({ startY: 54, head: [['Bulk Request', 'Customer', 'Paid At', 'Pickup', 'Cups', 'Bulk Sales']], body: (reportData.bulk_sales?.orders || []).map(order => [order.request_number, order.customer_name, order.paid_at, order.pickup_date + ' ' + order.pickup_time, Number(order.total_cups || 0), `RM ${Number(order.revenue || 0).toFixed(2)}`]), styles: { fontSize: 8 }, theme: 'grid' });
     doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Status', 'Order Count']], body: (reportData.status_breakdown || []).map(item => [getStatusLabel(item.status), Number(item.count || 0)]), styles: { fontSize: 8 }, theme: 'grid' });
