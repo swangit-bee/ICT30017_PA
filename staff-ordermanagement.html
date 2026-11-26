@@ -480,6 +480,14 @@
             </div>
 
 
+            <div class="staff-order-tools" id="scheduledOrderTools" data-order-tools="scheduled">
+                <input type="search" id="scheduledOrderSearch" placeholder="Search order, customer or item..." aria-label="Search scheduled orders">
+                <select id="scheduledOrderStatus" aria-label="Filter scheduled orders by status"><option value="">All statuses</option><option value="queued">Queued</option><option value="preparing">Preparing</option><option value="ready">Ready</option></select>
+                <input type="date" id="scheduledOrderDate" aria-label="Filter scheduled orders by pickup date">
+                <button type="button" id="scheduledOrderClear">Clear filters</button>
+                <span id="scheduledOrderCount" aria-live="polite"></span>
+            </div>
+
             <div class="queue-table" id="scheduledOrdersTable">
 
                 <table>
@@ -534,6 +542,13 @@
                     <button type="button" class="staff-bulk-refresh">Refresh</button>
                 </div>
                 <div class="staff-bulk-summary" aria-label="Bulk order status summary"></div>
+                <div class="staff-order-tools staff-bulk-tools" id="bulkOrderTools">
+                    <input type="search" class="bulk-order-search" placeholder="Search order, customer or item..." aria-label="Search bulk orders">
+                    <select class="bulk-order-status" aria-label="Filter bulk orders by status"><option value="">All statuses</option><option value="scheduled">Scheduled</option><option value="preparing">Preparing</option><option value="ready">Ready for Pickup</option></select>
+                    <input type="date" class="bulk-order-date" aria-label="Filter bulk orders by pickup date">
+                    <button type="button" class="bulk-order-clear">Clear filters</button>
+                    <span class="bulk-order-count" aria-live="polite"></span>
+                </div>
                 <p class="staff-bulk-message" role="status" aria-live="polite">Loading bulk orders...</p>
                 <div class="staff-bulk-list"></div>
             </section>
