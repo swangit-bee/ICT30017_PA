@@ -197,3 +197,84 @@
  .staff-bulk-section .staff-bulk-info-grid{grid-template-columns:1fr 1fr}
  .staff-bulk-section .staff-bulk-info-block:last-child{grid-column:1/-1}
 }
+
+
+/* Compact Bulk Orders overview with an on-demand details modal. */
+.staff-bulk-section .staff-bulk-list{
+  display:block;
+  overflow:visible;
+  border:1px solid #e0e8dc;
+  border-radius:10px;
+  background:#fff;
+}
+.staff-bulk-section .staff-bulk-compact-list{display:grid;grid-template-columns:1fr}
+.staff-bulk-section .staff-bulk-compact-row{
+  display:grid;
+  grid-template-columns:minmax(210px,1.5fr) minmax(120px,1fr) minmax(170px,1.2fr) minmax(110px,.8fr) auto;
+  align-items:center;
+  gap:14px;
+  padding:12px 15px;
+  border-bottom:1px solid #edf1e9;
+  background:#f8faf6;
+}
+.staff-bulk-section .staff-bulk-compact-row:last-child{border-bottom:0}
+.staff-bulk-section .staff-bulk-compact-row>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.staff-bulk-section .staff-bulk-compact-row strong{font-size:13px;color:#304b32;overflow-wrap:anywhere}
+.staff-bulk-section .staff-bulk-compact-row span{font-size:11px;color:#6b7967}
+.staff-bulk-section .staff-bulk-compact-queue{font-weight:700;color:#52734b!important}
+.staff-bulk-section .staff-bulk-compact-status .staff-bulk-status{align-self:flex-start}
+.staff-bulk-section .staff-bulk-view-button{
+  white-space:nowrap;
+  padding:8px 12px;
+  border:1px solid #b8cbb0;
+  border-radius:7px;
+  background:#edf4e9;
+  color:#35583a;
+  font-size:12px;
+  font-weight:700;
+}
+.staff-bulk-section .staff-bulk-view-button:hover{background:#e3eedf}
+.staff-bulk-modal-backdrop{
+  position:fixed;inset:0;z-index:9999;
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;background:rgba(25,38,27,.42);
+}
+.staff-bulk-modal{
+  width:min(650px,100%);max-height:min(88vh,850px);overflow:auto;
+  padding:22px;border:1px solid #dce7d8;border-radius:14px;
+  background:#fbfcf9;color:#2f4a32;
+  box-shadow:0 18px 60px rgba(20,35,22,.22);
+}
+.staff-bulk-modal-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-bottom:14px;border-bottom:1px solid #e5ebe1}
+.staff-bulk-modal-heading h3{margin:5px 0 0;font-size:19px;color:#263f2b;overflow-wrap:anywhere}
+.staff-bulk-modal-close{width:34px;height:34px;padding:0!important;border:0;background:#edf3e9;color:#35583a;font-size:23px!important;line-height:1}
+.staff-bulk-modal-badges{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.staff-bulk-queue-pill{display:inline-flex;padding:6px 10px;border-radius:99px;background:#e6f0e2;color:#315b35;font-size:12px;font-weight:800}
+.staff-bulk-modal-info{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px;border:1px solid #e4ebe0;border-radius:10px;background:#f1f5ed}
+.staff-bulk-modal-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.staff-bulk-modal-field strong{font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.staff-bulk-modal-items{margin-top:16px;padding:15px;border:1px solid #e1e9dc;border-radius:10px;background:#f5f8f2}
+.staff-bulk-modal-items h4{margin:0 0 12px;font-size:14px;color:#304b32}
+.staff-bulk-modal-item-list{display:grid;gap:9px}
+.staff-bulk-modal-item{display:flex;align-items:flex-start;gap:10px;padding:10px;border-radius:8px;background:#fff;font-size:13px;line-height:1.45}
+.staff-bulk-modal-item input{width:16px;height:16px;flex:0 0 16px;margin:1px 0 0;accent-color:#557a50}
+.staff-bulk-modal-item .is-checked{text-decoration:line-through;color:#788474}
+.staff-bulk-modal-items .staff-bulk-progress{margin-top:12px;display:grid;gap:6px}
+.staff-bulk-empty-items{margin:0;color:#687766;font-size:12px}
+.staff-bulk-modal-footer{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid #e5ebe1}
+.staff-bulk-modal-footer button{min-height:38px;padding:9px 15px;font-size:12px}
+.staff-bulk-modal-cancel{border:1px solid #cbd7c5;background:#fff;color:#40583e}
+.staff-bulk-modal-footer .staff-bulk-action{border:1px solid #556b4f;background:#556b4f;color:#fff}
+@media(max-width:760px){
+ .staff-bulk-section .staff-bulk-compact-row{grid-template-columns:1fr 1fr;gap:9px 14px;padding:12px}
+ .staff-bulk-section .staff-bulk-view-button{justify-self:start}
+ .staff-bulk-modal-backdrop{padding:10px}
+ .staff-bulk-modal{padding:16px;max-height:94vh}
+}
+@media(max-width:420px){
+ .staff-bulk-section .staff-bulk-compact-row{grid-template-columns:1fr 1fr}
+ .staff-bulk-section .staff-bulk-compact-order{grid-column:1/-1}
+ .staff-bulk-modal-info{grid-template-columns:1fr}
+ .staff-bulk-modal-footer{flex-wrap:wrap}
+ .staff-bulk-modal-footer button{flex:1}
+}
