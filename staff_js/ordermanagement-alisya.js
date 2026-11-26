@@ -349,15 +349,12 @@ function splitOrdersBySchedule(rows) {
     }
   });
 
-  const kuchingDate = getKuchingDateKey(new Date());
-  const todaysScheduled = scheduled.filter(order => {
-    const pickup = order.pickup_time ? new Date(order.pickup_time) : null;
-    return pickup && !Number.isNaN(pickup.getTime()) && getKuchingDateKey(pickup) === kuchingDate;
-  });
-  todaysScheduled.sort((a, b) => new Date(a.pickup_time) - new Date(b.pickup_time));
+  // Keep all scheduled pickup dates returned by the secured staff RPC.
+  // The date filter in the Scheduled Orders toolbar now selects across this full set.
+  scheduled.sort((a, b) => new Date(a.pickup_time || a.created_at || 0) - new Date(b.pickup_time || b.created_at || 0));
   active.sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
 
-  return { active, scheduled: todaysScheduled };
+  return { active, scheduled };
 }
 
 function mergeOrderRows(ordersData, itemsData) {
@@ -440,7 +437,7 @@ function renderScheduledOrders() {
   tbody.innerHTML = '';
 
   const scheduledHeading = document.querySelector('#scheduledOrdersHeader h2');
-  if (scheduledHeading) scheduledHeading.textContent = 'Scheduled Orders · ' + formatKuchingDate();
+  if (scheduledHeading) scheduledHeading.textContent = 'Scheduled Orders';
 
   const query = scheduledSearchQuery.trim().toLowerCase();
   const filtered = scheduledOrders.filter(order => {
@@ -1491,7 +1488,7 @@ function initializeOrderCategoryCards() {
   const buttons = document.querySelectorAll('[data-order-category-button]');
   const panels = {
     asap: ['activeOrdersHeader', 'activeOrdersSearch', 'ordersGrid'],
-    scheduled: ['scheduledOrdersHeader', 'scheduledOrdersTable'],
+    scheduled: ['scheduledOrdersHeader', 'scheduledOrderTools', 'scheduledOrdersTable'],
     bulk: ['staffBulkOrders']
   };
   function select(category) {
