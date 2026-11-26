@@ -200,22 +200,15 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
     ? pickupDate + (pickupTime ? " at " + pickupTime : "")
     : pickupDate;
   const body = [
-    `Hello ${order.customer_name || "Customer"},`,
+    `Hi ${order.customer_name || "Customer"}!`,
     "",
-    "Thank you for your payment. Your M Coffee bulk order has been successfully confirmed.",
+    "Great news! Your M Coffee bulk order is confirmed, and your payment has been received.",
     "",
-    "ORDER DETAILS",
-    `Order Reference: ${order.request_number}`,
+    `Bulk Order Reference: ${order.request_number}`,
     `Queue Number: ${order.queue_number || "Not assigned"}`,
     `Scheduled Pickup: ${pickup}`,
     "",
-    "PICKUP LOCATION",
-    "Swinburne University",
-    "Borneo Atrium (Below The Junction)",
-    "",
-    "Please arrive at your scheduled pickup time and provide your queue number to our staff.",
-    "",
-    "Thank you for choosing M Coffee."
+    "Thank you for choosing M Coffee. We look forward to serving you!"
   ].join("\n");
 
   const { data: existingLog, error: lookupError } = await db.from("bulk_order_whatsapp_notification_logs")
