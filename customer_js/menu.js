@@ -686,7 +686,30 @@ subscribeToMenuChanges();
   }
 }
 
+function applyMenuHeroOrderMode() {
+  if (MENU_ORDER_MODE !== 'bulk') return;
+
+  const tag = document.getElementById('menu-hero-tag');
+  const title = document.getElementById('menu-hero-title');
+  const description = document.getElementById('menu-hero-description');
+
+  if (tag) {
+    tag.textContent = 'BULK ORDERS · 30 CUPS OR MORE';
+  }
+
+  if (title) {
+    title.textContent = 'Coffee for Everyone';
+  }
+
+  if (description) {
+    description.textContent =
+      'Ordering for a group, event or gathering? Choose your favourite drinks and schedule a pickup time that works for you.';
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+
+  applyMenuHeroOrderMode();
 
   /* MENU / SUPABASE */
 
