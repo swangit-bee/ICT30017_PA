@@ -1354,3 +1354,122 @@
     min-height:36px!important;
   }
 }
+
+
+/* Final table layout: the six-column table scrolls inside its own viewport.
+   Pagination remains a separate full-width row and never joins the horizontal scroll. */
+#staffBulkOrders .staff-bulk-list{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  border:1px solid #dfe7da;
+  border-radius:10px;
+  background:#fff;
+}
+#staffBulkOrders .staff-bulk-compact-list{
+  display:block!important;
+  width:100%!important;
+  min-width:1000px!important;
+  max-width:none!important;
+  overflow:visible!important;
+}
+#staffBulkOrders .staff-bulk-table-head,
+#staffBulkOrders .staff-bulk-compact-row{
+  display:grid!important;
+  width:100%!important;
+  min-width:1000px!important;
+  grid-template-columns:155px 135px minmax(220px,1fr) 170px 120px 120px!important;
+  align-items:center!important;
+  column-gap:10px!important;
+  row-gap:0!important;
+}
+#staffBulkOrders .staff-bulk-table-head{
+  min-height:46px;
+  padding:12px 14px!important;
+  background:#f3f7f0!important;
+  border-bottom:1px solid #dfe7da;
+  color:#53664f;
+  font-size:12px;
+  font-weight:750;
+  letter-spacing:.025em;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+#staffBulkOrders .staff-bulk-table-head>span{
+  display:block!important;
+  min-width:0;
+  text-align:left;
+  white-space:nowrap;
+}
+#staffBulkOrders .staff-bulk-table-head>span:last-child{text-align:center!important}
+#staffBulkOrders .staff-bulk-compact-row{
+  min-height:70px;
+  padding:12px 14px!important;
+  border:0!important;
+  border-bottom:1px solid #e9eee6!important;
+  border-radius:0!important;
+  background:#fff;
+}
+#staffBulkOrders .staff-bulk-compact-row:last-child{border-bottom:0!important}
+#staffBulkOrders .staff-bulk-compact-row>div{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  gap:4px!important;
+  min-width:0!important;
+  max-width:100%;
+}
+#staffBulkOrders .staff-bulk-compact-row>div::before{content:none!important;display:none!important}
+#staffBulkOrders .staff-bulk-compact-row strong,
+#staffBulkOrders .staff-bulk-compact-row span{
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+#staffBulkOrders .staff-bulk-compact-items strong{line-height:1.45}
+#staffBulkOrders .staff-bulk-compact-pickup strong{white-space:nowrap}
+#staffBulkOrders .staff-bulk-compact-row>.staff-bulk-view-button{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  justify-self:center!important;
+  align-self:center!important;
+  width:max-content!important;
+  min-width:108px!important;
+  max-width:100%;
+  min-height:36px;
+  margin:0 auto!important;
+  white-space:nowrap!important;
+}
+#staffBulkOrders .staff-bulk-pagination{
+  display:flex;
+  width:100%;
+  min-width:0;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:12px 14px;
+  border:1px solid #dfe7da;
+  border-top:0;
+  border-radius:0 0 10px 10px;
+  background:#fff;
+}
+@media(max-width:560px){
+  #staffBulkOrders .staff-bulk-pagination{
+    align-items:flex-start;
+    flex-direction:column;
+    gap:10px;
+  }
+  #staffBulkOrders .staff-bulk-pagination .staff-order-pagination-controls{
+    width:100%;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+}
