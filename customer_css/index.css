@@ -1502,10 +1502,11 @@
   }
 
   .hero-buttons {
+    grid-template-columns: minmax(0, 420px);
     justify-content: center;
+    justify-items: stretch;
     width: 100%;
-    flex-direction: column;
-    align-items: center;
+    gap: 1rem;
   }
 
   .hero-btn-primary,
