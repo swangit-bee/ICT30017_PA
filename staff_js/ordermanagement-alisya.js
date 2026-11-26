@@ -277,6 +277,24 @@ function isCompletedOrder(order) {
   return String(order?.status || '').toLowerCase() === 'completed';
 }
 
+function getKuchingDateKey(value = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kuching',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(value);
+}
+
+function formatKuchingDate(value = new Date()) {
+  return new Intl.DateTimeFormat('en-MY', {
+    timeZone: 'Asia/Kuching',
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
+  }).format(value);
+}
+
 function formatScheduledTime(value) {
   if (!value) return '-';
   const date = new Date(value);
@@ -328,11 +346,10 @@ function splitOrdersBySchedule(rows) {
     }
   });
 
-  const kuchingDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuching', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const kuchingDate = getKuchingDateKey(new Date());
   const todaysScheduled = scheduled.filter(order => {
     const pickup = order.pickup_time ? new Date(order.pickup_time) : null;
-    return pickup && !Number.isNaN(pickup.getTime()) &&
-      new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuching', year: 'numeric', month: '2-digit', day: '2-digit' }).format(pickup) === kuchingDate;
+    return pickup && !Number.isNaN(pickup.getTime()) && getKuchingDateKey(pickup) === kuchingDate;
   });
   todaysScheduled.sort((a, b) => new Date(a.pickup_time) - new Date(b.pickup_time));
   active.sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
@@ -402,6 +419,9 @@ function renderScheduledOrders() {
   if (!tbody) return;
 
   tbody.innerHTML = '';
+
+  const scheduledHeading = document.querySelector('#scheduledOrdersHeader h2');
+  if (scheduledHeading) scheduledHeading.textContent = 'Scheduled Orders · ' + formatKuchingDate();
 
   if (scheduledOrders.length === 0) {
     tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:32px;color:#8A8A8A;">No scheduled orders.  </td></tr>';
@@ -1415,14 +1435,21 @@ function renderAll() {
 }
 
 function renderScheduledPreparationWindows() {
+  const now = Date.now();
   document.querySelectorAll('[data-scheduled-window]').forEach(element => {
     const order = scheduledOrders.find(item => String(item.id) === String(element.dataset.scheduledWindow));
     if (!order || !order.pickup_time) return;
     const pickup = new Date(order.pickup_time).getTime();
     const start = pickup - 30 * 60 * 1000;
-    const minutes = Math.ceil((start - Date.now()) / 60000);
-    element.textContent = minutes > 0 ? `Preparation opens in ${minutes} min` : (Date.now() > pickup ? 'Pickup time passed' : 'Preparation window open');
-    element.classList.toggle('is-overdue', Date.now() > pickup);
+    const minutes = Math.ceil((start - now) / 60000);
+    const isOverdue = now > pickup;
+    element.textContent = minutes > 0
+      ? 'Preparation opens in ' + minutes + ' min'
+      : isOverdue
+        ? 'Pickup time passed · check order status'
+        : 'Preparation window open';
+    element.classList.toggle('is-overdue', isOverdue);
+    element.classList.toggle('is-window-open', minutes <= 0 && !isOverdue);
   });
 }
 
@@ -1468,6 +1495,10 @@ async function initializeOrderManagement() {
   await loadOrdersFromSupabase();
   initializeSearch();
   subscribeToRealtime();
+  // Re-evaluate the Asia/Kuching day boundary and refresh today's scheduled list.
+  window.setInterval(() => {
+    loadOrdersFromSupabase().catch(error => showError(`Unable to refresh scheduled orders: ${error.message}`));
+  }, 60000);
   updateClock();
 
   if (modalClose) {
