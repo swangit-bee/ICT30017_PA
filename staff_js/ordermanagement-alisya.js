@@ -333,14 +333,28 @@ function formatItemModifiers(options) {
 function splitOrdersBySchedule(rows) {
   const active = [];
   const scheduled = [];
+
   rows.forEach(order => {
-    if (isCompletedOrder(order)) return;
-    if (isScheduledOrder(order)) scheduled.push(order);
-    else active.push(order);
+    if (isCompletedOrder(order)) {
+      return;
+    }
+
+    if (isScheduledOrder(order)) {
+      scheduled.push(order);
+    } else {
+      active.push(order);
+    }
   });
-  scheduled.sort((a, b) => new Date(a.pickup_time) - new Date(b.pickup_time));
+
+  const kuchingDate = getKuchingDateKey(new Date());
+  const todaysScheduled = scheduled.filter(order => {
+    const pickup = order.pickup_time ? new Date(order.pickup_time) : null;
+    return pickup && !Number.isNaN(pickup.getTime()) && getKuchingDateKey(pickup) === kuchingDate;
+  });
+  todaysScheduled.sort((a, b) => new Date(a.pickup_time) - new Date(b.pickup_time));
   active.sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
-  return { active, scheduled };
+
+  return { active, scheduled: todaysScheduled };
 }
 
 function mergeOrderRows(ordersData, itemsData) {
@@ -400,85 +414,41 @@ async function loadOrdersFromSupabase() {
   return normalized;
 }
 
-function getScheduledFilterValue(id, fallback = '') {
-  return document.getElementById(id)?.value ?? fallback;
-}
-
-function getFilteredScheduledOrders() {
-  const query = getScheduledFilterValue('scheduledOrderSearch').trim().toLowerCase();
-  const status = getScheduledFilterValue('scheduledStatusFilter', 'all');
-  const date = getScheduledFilterValue('scheduledDateFilter', getKuchingDateKey());
-  const sort = getScheduledFilterValue('scheduledSortFilter', 'earliest');
-  const rows = scheduledOrders.filter(order => {
-    const haystack = [order.order_number, order.id, order.customer_name, order.customer_email, order.customer_phone,
-      ...(order.items || []).map(item => item.name)].join(' ').toLowerCase();
-    const orderStatus = String(order.status || '').toLowerCase();
-    const statusMatch = status === 'all' || (status === 'queued' ? ['queued','scheduled'].includes(orderStatus) : orderStatus === status);
-    const pickupDate = order.pickup_time ? getKuchingDateKey(new Date(order.pickup_time)) : '';
-    return (!query || haystack.includes(query)) && statusMatch && (!date || pickupDate === date);
-  });
-  rows.sort((a,b) => sort === 'newest'
-    ? new Date(b.created_at || 0) - new Date(a.created_at || 0)
-    : sort === 'latest'
-      ? new Date(b.pickup_time) - new Date(a.pickup_time)
-      : new Date(a.pickup_time) - new Date(b.pickup_time));
-  return rows;
-}
-
 function renderScheduledOrders() {
   const tbody = document.getElementById('scheduledTableBody');
   if (!tbody) return;
+
   tbody.innerHTML = '';
-  const heading = document.querySelector('#scheduledOrdersHeader h2');
-  if (heading) heading.textContent = 'Scheduled Orders';
-  const rows = getFilteredScheduledOrders();
-  const count = document.getElementById('scheduledOrderCount');
-  if (count) count.textContent = rows.length + ' of ' + scheduledOrders.length + ' scheduled orders';
-  if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="5" class="staff-order-empty">No scheduled orders match these filters.</td></tr>';
+
+  const scheduledHeading = document.querySelector('#scheduledOrdersHeader h2');
+  if (scheduledHeading) scheduledHeading.textContent = 'Scheduled Orders · ' + formatKuchingDate();
+
+  if (scheduledOrders.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:32px;color:#8A8A8A;">No scheduled orders.  </td></tr>';
     return;
   }
-  rows.forEach(order => {
-    const itemsText = (order.items || []).map(item => `${escapeHtml(item.name || 'Item')} ×${escapeHtml(item.quantity ?? 1)}`).join(', ');
-    const status = String(order.status || '').toLowerCase();
-    const label = status === 'queued' ? 'Scheduled' : status === 'ready' ? 'Ready for Pickup' : status.charAt(0).toUpperCase() + status.slice(1);
+
+  scheduledOrders.forEach(order => {
+    const itemsText = (order.items || []).map(item => `${escapeHtml(item.name || 'Item')} x${escapeHtml(item.quantity ?? 1)}`).join(', ');
     const row = document.createElement('tr');
-    row.className = 'staff-order-list-row';
+
     row.innerHTML = `
-      <td><strong>#${escapeHtml(order.order_number || order.id)}</strong><small>${escapeHtml(order.customer_name || 'Customer')}</small></td>
-      <td>${itemsText || '-'}<small>${(order.items || []).reduce((sum,item)=>sum+Number(item.quantity || 1),0)} cups</small></td>
-      <td><strong>${formatScheduledTime(order.pickup_time)}</strong><div class="scheduled-prep-window" data-scheduled-window="${escapeHtml(order.id)}"></div></td>
-      <td><span class="staff-order-status staff-order-status-${escapeHtml(status)}">${escapeHtml(label)}</span></td>
-      <td><button class="view-order-btn" data-id="${escapeHtml(order.id)}">View details</button></td>`;
+      <td style="font-weight:600;">#${escapeHtml(order.order_number || order.id)} </td>
+      <td>${itemsText || '-'}</td>
+      <td>${formatScheduledTime(order.pickup_time)}<div class="scheduled-prep-window" data-scheduled-window="${escapeHtml(order.id)}"></div></td>
+      <td><span class="status-badge-small">${escapeHtml(String(order.status || '').toUpperCase())}</span></td>
+      <td><button class="view-order-btn" data-id="${order.id}">View</button></td>
+    `;
+
     tbody.appendChild(row);
   });
+
   tbody.querySelectorAll('.view-order-btn').forEach(button => {
     button.addEventListener('click', () => {
       const order = scheduledOrders.find(item => String(item.id) === String(button.dataset.id));
       if (order) showOrderDetails(order);
     });
   });
-  renderScheduledPreparationWindows();
-}
-
-function initializeScheduledOrderFilters() {
-  const controls = ['scheduledOrderSearch','scheduledStatusFilter','scheduledDateFilter','scheduledSortFilter'];
-  const rerender = () => renderScheduledOrders();
-  controls.forEach(id => {
-    const element = document.getElementById(id);
-    if (element) element.addEventListener('input', rerender);
-    if (element && element.tagName === 'SELECT') element.addEventListener('change', rerender);
-  });
-  const date = document.getElementById('scheduledDateFilter');
-  if (date) date.value = getKuchingDateKey();
-  document.getElementById('scheduledResetFilters')?.addEventListener('click', () => {
-    document.getElementById('scheduledOrderSearch').value = '';
-    document.getElementById('scheduledStatusFilter').value = 'all';
-    document.getElementById('scheduledDateFilter').value = getKuchingDateKey();
-    document.getElementById('scheduledSortFilter').value = 'earliest';
-    rerender();
-  });
-  document.getElementById('scheduledRefresh')?.addEventListener('click', () => loadOrdersFromSupabase().catch(error => showError(error.message)));
 }
 
 // ========== SEARCH FUNCTIONS ==========
@@ -1484,15 +1454,25 @@ function renderScheduledPreparationWindows() {
 }
 
 function initializeOrderCategoryCards() {
-  // Scheduled and bulk queues are both visible on this page.
-  ['activeOrdersHeader','activeOrdersSearch','ordersGrid'].forEach(id => {
-    const element = document.getElementById(id);
-    if (element) element.style.display = 'none';
-  });
-  ['scheduledOrdersHeader','scheduledOrdersTable','scheduledOrderToolbar','scheduledOrderCount','staffBulkOrders'].forEach(id => {
-    const element = document.getElementById(id);
-    if (element) element.style.display = '';
-  });
+  const buttons = document.querySelectorAll('[data-order-category-button]');
+  const panels = {
+    asap: ['activeOrdersHeader', 'activeOrdersSearch', 'ordersGrid'],
+    scheduled: ['scheduledOrdersHeader', 'scheduledOrdersTable'],
+    bulk: ['staffBulkOrders']
+  };
+  function select(category) {
+    buttons.forEach(button => {
+      const selected = button.dataset.orderCategoryButton === category;
+      button.classList.toggle('is-selected', selected);
+      button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
+    Object.entries(panels).forEach(([key, ids]) => ids.forEach(id => {
+      const element = document.getElementById(id);
+      if (element) element.style.display = key === category ? '' : 'none';
+    }));
+  }
+  buttons.forEach(button => button.addEventListener('click', () => select(button.dataset.orderCategoryButton)));
+  select('asap');
   window.setInterval(renderScheduledPreparationWindows, 60000);
 }
 
@@ -1512,8 +1492,8 @@ async function initializeOrderManagement() {
 
   renderStaffIdentity();
   initializeOrderCategoryCards();
-  initializeScheduledOrderFilters();
   await loadOrdersFromSupabase();
+  initializeSearch();
   subscribeToRealtime();
   // Re-evaluate the Asia/Kuching day boundary and refresh today's scheduled list.
   window.setInterval(() => {
