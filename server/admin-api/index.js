@@ -171,6 +171,23 @@ const twilioConfig = {
   from: process.env.TWILIO_WHATSAPP_FROM,
 };
 
+function formatBulkPickup(dateValue, timeValue) {
+  if (!dateValue) return '';
+  const date = new Date(`${String(dateValue).slice(0, 10)}T12:00:00+08:00`);
+  const dateText = Number.isNaN(date.getTime())
+    ? String(dateValue)
+    : new Intl.DateTimeFormat('en-MY', {
+        timeZone: 'Asia/Kuching',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      }).format(date);
+  if (!timeValue) return dateText;
+  const [hours, minutes] = String(timeValue).slice(0, 5).split(':').map(Number);
+  const timeText = `${hours % 12 || 12}:${String(minutes || 0).padStart(2, '0')} ${hours >= 12 ? 'PM' : 'AM'}`;
+  return `${dateText} at ${timeText}`;
+}
+
 app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
   try {
     const {
@@ -179,7 +196,9 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
       reference,
       customer_name,
       reason,
-      pickup_date
+      pickup_date,
+      pickup_time,
+      queue_number
     } = req.body || {};
 
     const allowedTypes = ['order_placed', 'bulk_approved', 'bulk_rejected'];
@@ -220,15 +239,21 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
     } else if (notification_type === 'bulk_approved') {
       // Plain-text messages are suitable for Sandbox testing only while the
       // customer's WhatsApp 24-hour customer-service window is open.
+      const pickup = formatBulkPickup(pickup_date, pickup_time);
       const body = [
-        `Hi ${customer_name || 'Customer'},`,
+        `Hello ${customer_name || 'Customer'},`,
         '',
-        `Great news! Your Bulk Order ${reference} has been approved by M Coffee.`,
+        'Your M Coffee bulk order request has been approved.',
         '',
-        pickup_date ? `Pickup Date: ${pickup_date}` : null,
-        'You may now proceed with payment to confirm your bulk order.',
+        'ORDER DETAILS',
+        `Order Reference: ${reference}`,
+        `Queue Number: ${queue_number || 'To be confirmed'}`,
+        pickup ? `Scheduled Pickup: ${pickup}` : null,
         '',
-        'Thank you for choosing M Coffee! We look forward to serving you.'
+        'You may now proceed with payment to confirm your booking.',
+        'Your order will only be confirmed once payment is successful.',
+        '',
+        'Thank you for choosing M Coffee.'
       ].filter(Boolean).join('\n');
 
       message = await client.messages.create({
@@ -238,17 +263,23 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
       });
     } else {
       // Plain-text rejection notification for Sandbox testing.
+      const pickup = formatBulkPickup(pickup_date, pickup_time);
       const body = [
-        `Hi ${customer_name || 'Customer'},`,
+        `Hello ${customer_name || 'Customer'},`,
         '',
-        `Unfortunately, your Bulk Order ${reference} has been REJECTED by M Coffee.`,
-        `Reason: ${reason || 'No reason provided'}`,
+        'Thank you for your interest in placing a bulk order with M Coffee.',
+        'Unfortunately, we are unable to approve your bulk order request at this time.',
         '',
-        'We sincerely apologise for the inconvenience and appreciate your understanding.',
-        'We hope to serve you again next time!',
+        'REQUEST DETAILS',
+        `Order Reference: ${reference}`,
+        `Queue Number: ${queue_number || 'Not assigned'}`,
+        pickup ? `Requested Pickup: ${pickup}` : null,
+        `Reason: ${reason || 'Please contact M Coffee for more information.'}`,
         '',
-        'Thank you for considering M Coffee.'
-      ].join('\n');
+        'We apologise for any inconvenience. You may contact our team if you need clarification or would like to discuss another pickup arrangement.',
+        '',
+        'Thank you for your understanding.'
+      ].filter(Boolean).join('\n');
 
       message = await client.messages.create({
         from: twilioConfig.from,
