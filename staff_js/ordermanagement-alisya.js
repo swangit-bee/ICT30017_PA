@@ -457,12 +457,36 @@ function renderScheduledOrders() {
   if (!filtered.length) { const empty = document.createElement('tr'); empty.innerHTML = '<td colspan="6" style="text-align:center;padding:32px;color:#8A8A8A;">' + (query || scheduledStatusFilter || scheduledDateFilter ? 'No scheduled orders match these filters.' : 'No scheduled orders available.') + '</td>'; tbody.appendChild(empty); }
   else pageRows.forEach(order => {
     const itemsText = (order.items || []).map(item => escapeHtml(item.name || 'Item') + ' x' + escapeHtml(item.quantity ?? 1)).join(', ');
-    const row = document.createElement('tr'); const status = String(order.status || '').toLowerCase(); const canStart = status === 'queued';
-    const actionLabel = canStart ? 'Start Preparation' : status === 'preparing' ? 'Preparing' : 'Preparation Started';
-    row.innerHTML = '<td class="staff-bulk-order-cell"><strong>#' + escapeHtml(order.order_number || order.id) + '</strong></td>' + '<td class="staff-bulk-customer-cell"><strong>' + escapeHtml(order.customer_name || '-') + '</strong></td>' + '<td class="staff-bulk-items-cell">' + (itemsText || '-') + '</td>' + '<td class="staff-bulk-pickup-cell"><strong>' + formatScheduledTime(order.pickup_time) + '</strong><div class="scheduled-prep-window" data-scheduled-window="' + escapeHtml(order.id) + '"></div></td>' + '<td class="staff-bulk-status-cell"><span class="staff-bulk-status">' + escapeHtml(String(order.status || '').toUpperCase()) + '</span></td>' + '<td class="staff-bulk-action-cell"><button type="button" class="view-order-btn staff-bulk-action scheduled-start-preparation" data-id="' + escapeHtml(order.id) + '" ' + (canStart ? '' : 'disabled') + '>' + actionLabel + '</button></td>';
+    const row = document.createElement('tr');
+    const status = String(order.status || '').toLowerCase();
+    const nextStatus = status === 'queued' ? 'preparing' : status === 'preparing' ? 'ready' : '';
+    const actionLabel = status === 'queued'
+      ? 'Start Preparation'
+      : status === 'preparing'
+        ? 'Mark Ready'
+        : status === 'ready'
+          ? 'Ready for Pickup'
+          : 'View Details';
+    const actionDisabled = !nextStatus;
+    row.innerHTML = '<td class="staff-bulk-order-cell"><strong>#' + escapeHtml(order.order_number || order.id) + '</strong></td>' +
+      '<td class="staff-bulk-customer-cell"><strong>' + escapeHtml(order.customer_name || '-') + '</strong></td>' +
+      '<td class="staff-bulk-items-cell">' + (itemsText || '-') + '</td>' +
+      '<td class="staff-bulk-pickup-cell"><strong>' + formatScheduledTime(order.pickup_time) + '</strong><div class="scheduled-prep-window" data-scheduled-window="' + escapeHtml(order.id) + '"></div></td>' +
+      '<td class="staff-bulk-status-cell"><span class="staff-bulk-status">' + escapeHtml(String(order.status || '').toUpperCase()) + '</span></td>' +
+      '<td class="staff-bulk-action-cell"><button type="button" class="view-order-btn staff-bulk-action scheduled-order-status-action" data-id="' + escapeHtml(order.id) + '" data-next-status="' + escapeHtml(nextStatus) + '" ' + (actionDisabled ? 'disabled' : '') + '>' + actionLabel + '</button></td>';
     tbody.appendChild(row);
   });
-  tbody.querySelectorAll('.scheduled-start-preparation:not(:disabled)').forEach(button => button.addEventListener('click', async () => { button.disabled = true; button.textContent = 'Starting...'; await updateOrderStatus(button.dataset.id, 'preparing'); if (button.isConnected) { button.disabled = false; button.textContent = 'Start Preparation'; } }));
+  tbody.querySelectorAll('.scheduled-order-status-action:not(:disabled)').forEach(button => button.addEventListener('click', async () => {
+    const next = button.dataset.nextStatus;
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = next === 'ready' ? 'Marking Ready...' : 'Starting...';
+    await updateOrderStatus(button.dataset.id, next);
+    if (button.isConnected) {
+      button.disabled = false;
+      button.textContent = originalLabel;
+    }
+  }));
   const pagination = document.getElementById('scheduledOrderPagination');
   if (pagination) {
     pagination.replaceChildren(); const summary = document.createElement('span'); summary.className = 'staff-order-pagination-summary';
