@@ -1233,7 +1233,7 @@
 #staffBulkOrders .staff-bulk-table {
   display:table!important;
   width:100%!important;
-  min-width:1100px!important;
+  min-width:1020px!important;
   max-width:none!important;
   table-layout:fixed!important;
   border-collapse:separate;
