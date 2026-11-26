@@ -25,6 +25,8 @@ async function loadComponent(id, file) {
 
     element.innerHTML = html;
 
+    updateHeaderCartLink();
+
     setActiveNav();
 
     updateCartBadge();
@@ -109,6 +111,37 @@ function setActiveNav() {
 
     link.classList.toggle('active', isActive);
   });
+}
+
+
+// ================================
+// MODE-AWARE HEADER CART LINK
+// ================================
+
+function updateHeaderCartLink() {
+
+  const cartLink = document.querySelector('.cart-icon');
+  if (!cartLink) return;
+
+  const currentPage =
+    window.location.pathname.split('/').pop();
+
+  const requestedMode =
+    new URLSearchParams(window.location.search).get('mode');
+
+  const isBulkMode =
+    window.MCoffeeOrderMode === 'bulk' ||
+    requestedMode === 'bulk' ||
+    currentPage === 'schedule-bulk-order.html';
+
+  cartLink.href = isBulkMode
+    ? 'schedule-bulk-order.html#bulk-order-summary'
+    : 'cart.html';
+
+  cartLink.setAttribute(
+    'aria-label',
+    isBulkMode ? 'Bulk Order Cart' : 'Shopping Cart'
+  );
 }
 
 // ================================
