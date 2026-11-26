@@ -157,6 +157,84 @@ async function sendNormalOrderPlacedWhatsApp(db: ReturnType<typeof createClient>
   }
 }
 
+
+async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bulkOrderId: string) {
+  const accountSid = Deno.env.get("TWILIO_ACCOUNT_SID");
+  const authToken = Deno.env.get("TWILIO_AUTH_TOKEN");
+  const from = Deno.env.get("TWILIO_WHATSAPP_FROM");
+  const customerBaseUrl = Deno.env.get("CUSTOMER_BASE_URL");
+  if (!accountSid || !authToken || !from || !customerBaseUrl) {
+    console.error("Bulk Payment WhatsApp skipped: Twilio or CUSTOMER_BASE_URL secret is missing.");
+    return;
+  }
+
+  const { data: order, error } = await db.from("bulk_orders")
+    .select("id,request_number,tracking_token,customer_name,customer_phone,pickup_date,pickup_time,payment_status,status")
+    .eq("id", bulkOrderId).maybeSingle();
+  if (error || !order || order.payment_status !== "paid" || order.status !== "approved") {
+    console.error("Bulk Payment WhatsApp skipped: approved paid bulk order lookup failed.");
+    return;
+  }
+
+  let digits = String(order.customer_phone || "").replace(/\\D/g, "");
+  if (digits.startsWith("0")) digits = "60" + digits.slice(1);
+  if (!digits.startsWith("60") || !/^60\\d{9,10}$/.test(digits)) {
+    console.error("Bulk Payment WhatsApp skipped: invalid customer phone.");
+    return;
+  }
+
+  const statusUrl = new URL("bulk-status.html", customerBaseUrl.endsWith("/") ? customerBaseUrl : customerBaseUrl + "/");
+  statusUrl.searchParams.set("ref", String(order.request_number));
+  statusUrl.searchParams.set("token", String(order.tracking_token || ""));
+  const pickup = order.pickup_date
+    ? new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuching", dateStyle: "medium" }).format(new Date(String(order.pickup_date) + "T12:00:00+08:00")) +
+      (order.pickup_time ? " at " + String(order.pickup_time).slice(0,5) : "")
+    : "As confirmed with M Coffee";
+  const body = [
+    `Hi ${order.customer_name || "Customer"}!`,
+    "",
+    "Your M Coffee bulk order payment has been successfully verified.",
+    `Bulk Order Reference: ${order.request_number}`,
+    `Scheduled Pickup: ${pickup}`,
+    "",
+    `Track your bulk order: ${statusUrl.toString()}`,
+    "",
+    "Thank you for choosing M Coffee!"
+  ].join("\\n");
+
+  const { error: logError } = await db.from("bulk_order_whatsapp_notification_logs")
+    .insert({ bulk_order_id: order.id, notification_type: "payment_success", status: "pending" });
+  if (logError) {
+    if (logError.code !== "23505") console.error("Bulk Payment WhatsApp log insert failed:", logError.message);
+    return;
+  }
+
+  try {
+    const response = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`, {
+      method: "POST",
+      headers: {
+        "Authorization": "Basic " + btoa(accountSid + ":" + authToken),
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: new URLSearchParams({ From: from, To: `whatsapp:+${digits}`, Body: body }),
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("Bulk Payment WhatsApp Twilio request failed:", response.status, errorText.slice(0, 500));
+      await db.from("bulk_order_whatsapp_notification_logs").update({ status: "failed" })
+        .eq("bulk_order_id", order.id).eq("notification_type", "payment_success");
+      return;
+    }
+    const result = await response.json();
+    await db.from("bulk_order_whatsapp_notification_logs")
+      .update({ status: "sent", twilio_sid: result.sid || null, sent_at: new Date().toISOString() })
+      .eq("bulk_order_id", order.id).eq("notification_type", "payment_success");
+  } catch (error) {
+    console.error("Bulk Payment WhatsApp request outcome is uncertain:", error);
+  }
+}
+
 function validateHash(secret: string, status: string, reference: string, refno: string, hash: string) {
   if (!/^[a-f0-9]{32}$/i.test(hash)) return false;
   const expected = createHash("md5").update(secret + status + reference + refno + "ok").digest("hex");
@@ -184,16 +262,21 @@ Deno.serve(async (req: Request) => {
           !validateHash(secret, status, reference, refno, hash)) {
         return json({ error: "Invalid callback" }, 401);
       }
-      const table = reference.startsWith("MCN") ? "normal_payment_attempts" : "bulk_payment_attempts";
+      const isNormal = reference.startsWith("MCN");
+      const table = isNormal ? "normal_payment_attempts" : "bulk_payment_attempts";
+      const attemptColumns = isNormal
+        ? "external_reference,bill_code,amount,gateway_environment,status,order_id"
+        : "external_reference,bill_code,amount,gateway_environment,status,bulk_order_id";
       const { data: attempt, error } = await db.from(table)
-        .select("external_reference,bill_code,amount,gateway_environment,status,order_id")
+        .select(attemptColumns)
         .eq("external_reference", reference).maybeSingle();
       if (error) throw new PaymentError(503, "Payment lookup unavailable");
       if (!attempt || attempt.bill_code !== bill || attempt.gateway_environment !== environment) {
         return json({ error: "Unknown payment" }, 404);
       }
       if (attempt.status === "paid") {
-        if (reference.startsWith("MCN")) await sendNormalOrderPlacedWhatsApp(db, Number(attempt.order_id));
+        if (isNormal) await sendNormalOrderPlacedWhatsApp(db, Number(attempt.order_id));
+        else await sendBulkOrderPaidWhatsApp(db, String(attempt.bulk_order_id));
         return json({ ok: true });
       }
       const transactions = await gateway("getBillTransactions", { billCode: bill, userSecretKey: secret });
@@ -217,8 +300,9 @@ Deno.serve(async (req: Request) => {
           amount: String(current.billpaymentAmount), external_reference: reference },
       });
       if (settleError) throw new PaymentError(503, "Payment settlement requires reconciliation");
-      if (next === "paid" && reference.startsWith("MCN")) {
-        await sendNormalOrderPlacedWhatsApp(db, Number(attempt.order_id));
+      if (next === "paid") {
+        if (isNormal) await sendNormalOrderPlacedWhatsApp(db, Number(attempt.order_id));
+        else await sendBulkOrderPaidWhatsApp(db, String(attempt.bulk_order_id));
       }
       return json({ ok: true });
     }
