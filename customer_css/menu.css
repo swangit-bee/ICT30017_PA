@@ -2100,3 +2100,104 @@ body.bulk-order-mode.bulk-order-banner-first-slide .hero-dots:focus-within {
     transform: none !important;
   }
 }
+
+/* =========================================================
+   HERO VISIBILITY GUARD
+   Keep the active slide and its image visible even when
+   older or shared stylesheet rules have higher specificity.
+   This restores the protection used by the previous
+   final hero override while retaining the consolidated rules.
+========================================================= */
+
+.hero-slide {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+}
+
+.hero-slide.active {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  z-index: 1 !important;
+}
+
+.hero-slide-image {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+.hero-slide.active .hero-slide-image {
+  display: block !important;
+  visibility: visible !important;
+  transform: scale(1) !important;
+}
+
+/* Normal Menu image selection. */
+body:not(.bulk-order-mode) .hero-image-normal {
+  display: block !important;
+}
+
+body:not(.bulk-order-mode) .hero-image-bulk-desktop,
+body:not(.bulk-order-mode) .hero-image-bulk-mobile {
+  display: none !important;
+}
+
+/* Bulk desktop image selection. */
+body.bulk-order-mode .hero-slide-cafe .hero-image-normal {
+  display: none !important;
+}
+
+body.bulk-order-mode .hero-slide-cafe .hero-image-bulk-desktop {
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  filter: none !important;
+}
+
+body.bulk-order-mode .hero-slide-cafe .hero-image-bulk-mobile {
+  display: none !important;
+}
+
+/* Drink promotion desktop/mobile image selection. */
+.hero-image-desktop {
+  display: block !important;
+}
+
+.hero-image-mobile {
+  display: none !important;
+}
+
+@media (max-width: 768px) {
+  .hero-image-desktop {
+    display: none !important;
+  }
+
+  .hero-image-mobile {
+    display: block !important;
+  }
+
+  body.bulk-order-mode .hero-slide-cafe .hero-image-bulk-desktop {
+    display: none !important;
+  }
+
+  body.bulk-order-mode .hero-slide-cafe .hero-image-bulk-mobile {
+    display: block !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    filter: none !important;
+  }
+}
