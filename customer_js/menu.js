@@ -689,6 +689,8 @@ subscribeToMenuChanges();
 function applyMenuHeroOrderMode() {
   if (MENU_ORDER_MODE !== 'bulk') return;
 
+  document.body.classList.add('bulk-order-mode');
+
   const tag = document.getElementById('menu-hero-tag');
   const title = document.getElementById('menu-hero-title');
   const description = document.getElementById('menu-hero-description');
@@ -716,8 +718,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initializeMenuPage();
 
 
-  /* HERO CAROUSEL */
-
+  /* Keep all five existing carousel slides active in both order modes. */
   initializeHeroCarousel();
 
 });
@@ -2247,6 +2248,12 @@ function initializeHeroCarousel() {
     currentSlide =
       (index + slides.length) % slides.length;
 
+    if (MENU_ORDER_MODE === 'bulk') {
+      document.body.classList.toggle(
+        'bulk-order-banner-first-slide',
+        currentSlide === 0
+      );
+    }
 
     slides.forEach((slide, i) => {
 

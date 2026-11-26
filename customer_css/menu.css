@@ -2631,3 +2631,103 @@
   .hero-prev { left: 0.4rem; }
   .hero-next { right: 0.4rem; }
 }
+
+
+/* =========================================================
+   BULK ORDERS HERO — mode-specific banner
+   Desktop uses the supplied complete banner artwork.
+   Mobile uses a portrait product photo with live HTML copy.
+========================================================= */
+
+body.bulk-order-mode .hero-carousel {
+  aspect-ratio: 1969 / 799 !important;
+  min-height: 0 !important;
+  background: #29241e;
+}
+
+body:not(.bulk-order-mode) .hero-image-bulk-desktop,
+body:not(.bulk-order-mode) .hero-image-bulk-mobile,
+body.bulk-order-mode .hero-image-normal {
+  display: none !important;
+}
+
+body.bulk-order-mode .hero-slide-cafe .hero-image-bulk-desktop {
+  display: block !important;
+  object-fit: cover !important;
+  object-position: center center !important;
+  opacity: 1 !important;
+  filter: none !important;
+  transform: none !important;
+}
+
+body.bulk-order-mode .hero-slide-cafe .hero-image-bulk-mobile {
+  display: none !important;
+}
+
+body.bulk-order-mode .hero-slide-cafe .menu-header-content,
+body.bulk-order-mode .hero-slide-cafe::before,
+body.bulk-order-mode .hero-slide-cafe::after {
+  display: none !important;
+}
+
+/* Keep slides 2–5 and the carousel controls unchanged in Bulk Orders.
+   Desktop slide 1 already includes visual arrow/dot artwork, so transparent
+   live controls remain clickable in the same positions. */
+body.bulk-order-mode.bulk-order-banner-first-slide .hero-arrow,
+body.bulk-order-mode.bulk-order-banner-first-slide .hero-dots {
+  opacity: 0;
+  pointer-events: auto;
+}
+
+@media (max-width: 768px) {
+  body.bulk-order-mode .hero-carousel {
+    aspect-ratio: 4 / 5 !important;
+    min-height: 0 !important;
+  }
+
+  body.bulk-order-mode .hero-slide-cafe .hero-image-bulk-desktop {
+    display: none !important;
+  }
+
+  body.bulk-order-mode .hero-slide-cafe .hero-image-bulk-mobile {
+    display: block !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+
+  /* Mobile version uses accessible live text over the portrait image. */
+  body.bulk-order-mode .hero-slide-cafe .menu-header-content {
+    display: block !important;
+    width: 88%;
+  }
+
+  body.bulk-order-mode .hero-slide-cafe::before {
+    display: block !important;
+    background: rgba(26, 31, 23, 0.2) !important;
+    mix-blend-mode: normal !important;
+  }
+
+  body.bulk-order-mode .hero-slide-cafe::after {
+    display: block !important;
+    background: linear-gradient(
+      to top,
+      rgba(28, 31, 24, 0.42),
+      rgba(28, 31, 24, 0.08) 72%
+    ) !important;
+  }
+
+  body.bulk-order-mode .menu-tag,
+  body.bulk-order-mode .menu-header-content h1,
+  body.bulk-order-mode .menu-header-subtitle {
+    color: #FFFFFF !important;
+  }
+
+  /* Mobile banner is photo-only, so keep the live arrows and dots visible. */
+  body.bulk-order-mode.bulk-order-banner-first-slide .hero-arrow,
+  body.bulk-order-mode.bulk-order-banner-first-slide .hero-dots {
+    opacity: 1;
+  }
+}
