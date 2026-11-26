@@ -12,23 +12,50 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    .kpi-grid { margin-bottom: 24px; }
-    .bottom-grid { display: grid; grid-template-columns: 1fr 1.6fr; gap: 16px; }
-    .order-type-wrap { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 16px; }
-    .legend-row { display: flex; gap: 20px; }
-    .legend-item { display: flex; align-items: center; gap: 7px; font-size: 0.8rem; color: var(--text-secondary); }
-    .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-    .recent-order-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
-    .recent-order-row:last-child { border-bottom: none; }
-    .order-icon { width: 34px; height: 34px; border-radius: var(--radius-sm); background: var(--green-pale); display: flex; align-items: center; justify-content: center; font-size: 0.85rem; color: var(--green-accent); flex-shrink: 0; }
-    .order-meta { flex: 1; min-width: 0; }
-    .order-name { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
-    .order-items-text { font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .order-amount { font-size: 0.88rem; font-weight: 700; color: var(--green-accent); white-space: nowrap; }
-    .chart-toggle { display: flex; gap: 4px; }
-    .chart-toggle-btn { padding: 4px 12px; border-radius: var(--radius-sm); font-size: 0.75rem; font-weight: 600; color: var(--text-muted); transition: var(--transition); border: 1px solid var(--border); background: var(--surface-2); }
-    .chart-toggle-btn.active { background: var(--green-accent); color: #fff; border-color: var(--green-accent); }
-    .quick-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
+    .dashboard-controls { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:24px; }
+    #dashboard-period.tab-nav { flex-shrink:0; }
+    #dashboard-period .tab-btn { min-width:112px; padding:12px 22px; border:0; cursor:pointer; background:transparent; }
+    #dashboard-period .tab-btn.active { background:linear-gradient(135deg,var(--green-primary),var(--green-accent)); color:#fff; }
+    #dashboard-period .tab-btn:focus-visible { outline:3px solid var(--border-focus); outline-offset:2px; }
+    @media(max-width:560px){.dashboard-controls{align-items:stretch}#dashboard-period.tab-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}#dashboard-period .tab-btn{min-width:0;padding:11px 8px}.dashboard-controls #dashboard-refresh{align-self:flex-end}}
+    .kpi-grid { grid-template-columns:repeat(5, minmax(0, 1fr)); margin-bottom:24px; }
+    .quick-actions { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin-bottom:24px; }
+    .quick-actions .btn { justify-content:center; }
+    .analytics-grid { display:grid; grid-template-columns:1.35fr 1fr; gap:16px; margin-bottom:24px; }
+    .analytics-grid .card { min-width:0; }
+    .chart-container { height:280px; position:relative; }
+    .chart-container > .empty-state { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:24px; text-align:center; }
+    .chart-container > .empty-state[hidden] { display:none; }
+    .recent-order-row { display:flex; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--border); }
+    .recent-order-row:last-child { border-bottom:none; }
+    .bulk-approval-queue-list { display:flex; flex-direction:column; }
+    .bulk-approval-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); }
+    .bulk-approval-row:last-child { border-bottom:0; }
+    .bulk-approval-meta { min-width:0; display:flex; flex-direction:column; gap:3px; }
+    .bulk-approval-ref { font-size:.84rem; font-weight:700; color:var(--text-primary); }
+    .bulk-approval-customer,.bulk-approval-pickup { font-size:.75rem; color:var(--text-muted); }
+    .bulk-approval-total { white-space:nowrap; text-align:right; font-size:.86rem; font-weight:700; color:var(--green-accent); }
+    .bulk-approval-total small { display:block; font-size:.72rem; color:var(--text-muted); font-weight:500; }
+    .bulk-approval-empty { padding:28px 12px; text-align:center; color:var(--text-muted); font-size:.85rem; }
+    .order-icon { width:34px; height:34px; border-radius:var(--radius-sm); background:var(--green-pale); display:flex; align-items:center; justify-content:center; font-size:.85rem; color:var(--green-accent); flex-shrink:0; }
+    .order-meta { flex:1; min-width:0; }
+    .order-name { font-size:.85rem; font-weight:600; color:var(--text-primary); }
+    .order-items-text { font-size:.75rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .order-amount { font-size:.88rem; font-weight:700; color:var(--green-accent); white-space:nowrap; }
+    .chart-toggle { display:flex; gap:4px; }
+    .chart-toggle-btn { padding:4px 12px; border-radius:var(--radius-sm); font-size:.75rem; font-weight:600; color:var(--text-muted); transition:var(--transition); border:1px solid var(--border); background:var(--surface-2); }
+    .chart-toggle-btn.active { background:var(--green-accent); color:#fff; border-color:var(--green-accent); }
+    .dashboard-operational-only #kpi-card-revenue, .dashboard-operational-only #kpi-card-orders, .dashboard-operational-only #kpi-card-customers, .dashboard-operational-only #kpi-card-aov, .dashboard-operational-only #goal-tracker-card, .dashboard-operational-only #recent-orders-card, .dashboard-operational-only .analytics-grid:not(:has(#open-order-queue-card)) { display:none !important; }
+    .dashboard-operational-only .quick-actions { display:none !important; }
+    .dashboard-operational-only .kpi-grid { grid-template-columns:minmax(0,1fr); }
+    .dashboard-operational-only .analytics-grid:has(#bulk-approval-queue-card) { grid-template-columns:minmax(0,1fr); }
+    @media (max-width:1200px) { .kpi-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+    @media (max-width:900px) { .analytics-grid { grid-template-columns:1fr; } .kpi-grid, .quick-actions { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+    @media (max-width:560px) { .kpi-grid, .quick-actions { grid-template-columns:1fr; } .chart-container { height:240px; } }
+  </style>
+  <style>
+/* Page-specific responsive refinements */
+@media(max-width:768px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-grid{grid-template-columns:minmax(0,1fr)}#dashboard-bulk-sales .kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}.dashboard-controls{width:100%;min-width:0}#goal-tracker-card .card-header{align-items:flex-start;flex-wrap:wrap}}@media(max-width:480px){.quick-actions{grid-template-columns:minmax(0,1fr)}#dashboard-bulk-sales .kpi-grid{grid-template-columns:1fr!important}.chart-container{height:230px}}
   </style>
 </head>
 <body>
@@ -37,154 +64,86 @@
   <main class="main-content">
     <header class="page-header">
       <div class="page-header-left">
-        <h2>Analytics Dashboard</h2>
-        <span class="page-subtitle">M Coffee — Performance Overview</span>
+        <h2>Admin Dashboard</h2>
+        <span class="page-subtitle">M Coffee Business Overview</span>
       </div>
       <div class="page-header-right">
         <span class="header-date" id="header-date"></span>
-        <div class="header-user">
-          <div class="header-avatar">AD</div>
-          Admin
-        </div>
+        <div class="header-user"><div class="header-avatar">AD</div>Admin</div>
       </div>
     </header>
     <div class="page-body">
+      <div class="dashboard-controls fade-in-1">
+        <span class="dashboard-control-label" style="font-size:.8rem;color:var(--text-muted);">Reporting period</span>
+        <div class="tab-nav" id="dashboard-period" role="group" aria-label="Reporting period">
+          <button type="button" class="tab-btn active" data-period="daily" aria-pressed="true">Daily</button>
+          <button type="button" class="tab-btn" data-period="weekly" aria-pressed="false">Weekly</button>
+          <button type="button" class="tab-btn" data-period="monthly" aria-pressed="false">Monthly</button>
+        </div>
+        <button id="dashboard-refresh" class="btn btn-ghost btn-sm" type="button"><i class="fas fa-refresh"></i> Refresh</button>
+      </div>
 
-      <!-- KPI Cards -->
       <div class="kpi-grid fade-in-1">
-        <div class="kpi-card green">
-          <div class="kpi-icon"><i class="fas fa-wallet"></i></div>
-          <div class="kpi-value" id="kpi-revenue">RM 800.50</div>
-          <div class="kpi-label">Revenue Today</div>
-          <div class="kpi-change up"><i class="fas fa-arrow-up"></i> 12.4% vs yesterday</div>
-        </div>
-        <div class="kpi-card gold">
-          <div class="kpi-icon"><i class="fas fa-receipt"></i></div>
-          <div class="kpi-value" id="kpi-orders">47</div>
-          <div class="kpi-label">Orders Today</div>
-          <div class="kpi-change up"><i class="fas fa-arrow-up"></i> 8.2% vs yesterday</div>
-        </div>
-        <div class="kpi-card blue">
-          <div class="kpi-icon"><i class="fas fa-clock"></i></div>
-          <div class="kpi-value" id="kpi-wait">12 min</div>
-          <div class="kpi-label">Avg. Wait Time</div>
-          <div class="kpi-change down"><i class="fas fa-arrow-down"></i> 2 min faster</div>
-        </div>
-        <div class="kpi-card red">
-          <div class="kpi-icon"><i class="fas fa-hourglass-half"></i></div>
-          <div class="kpi-value" id="kpi-pending">4</div>
-          <div class="kpi-label">Pending Approvals</div>
-          <div class="kpi-change down"><i class="fas fa-circle-exclamation"></i> Needs attention</div>
-        </div>
+        <div class="kpi-card green" id="kpi-card-revenue"><div class="kpi-icon"><i class="fas fa-wallet"></i></div><div class="kpi-value" id="kpi-revenue">—</div><div class="kpi-label" id="kpi-revenue-label">Completed Sales Today</div><div class="kpi-change" id="kpi-revenue-change">—</div></div>
+        <div class="kpi-card gold" id="kpi-card-orders"><div class="kpi-icon"><i class="fas fa-receipt"></i></div><div class="kpi-value" id="kpi-orders">—</div><div class="kpi-label" id="kpi-orders-label">Total Orders Today</div><div class="kpi-change" id="kpi-orders-change">All order statuses</div></div>
+        <div class="kpi-card green" id="kpi-card-customers"><div class="kpi-icon"><i class="fas fa-users"></i></div><div class="kpi-value" id="kpi-customers">—</div><div class="kpi-label" id="kpi-customers-label">Customers Today</div><div class="kpi-change">Distinct identities</div></div>
+        <div class="kpi-card gold" id="kpi-card-aov"><div class="kpi-icon"><i class="fas fa-calculator"></i></div><div class="kpi-value" id="kpi-aov">—</div><div class="kpi-label">Average Order Value</div><div class="kpi-change">Completed orders</div></div>
+        <div class="kpi-card red" id="kpi-card-open-orders"><div class="kpi-icon"><i class="fas fa-hourglass-half"></i></div><div class="kpi-value" id="kpi-pending">—</div><div class="kpi-label">Open Orders</div><div class="kpi-change">Queued, preparing and ready</div></div>
       </div>
 
-      <!-- Revenue Goal Tracker -->
+      <section class="card fade-in-1" id="dashboard-bulk-sales" style="margin-bottom:24px;">
+        <div class="card-header"><div><div class="card-title"><i class="fas fa-boxes-stacked" style="color:var(--green-accent);margin-right:7px;"></i>Bulk Sales</div><div class="card-subtitle">Verified bulk payments in the selected reporting period · shown separately from ASAP and Scheduled sales</div></div></div>
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0;">
+          <div><div class="kpi-value" id="dashboard-bulk-revenue">—</div><div class="kpi-label">Bulk Sales (RM)</div></div>
+          <div><div class="kpi-value" id="dashboard-bulk-orders">—</div><div class="kpi-label">Paid Bulk Orders</div></div>
+          <div><div class="kpi-value" id="dashboard-bulk-cups">—</div><div class="kpi-label">Cups Sold</div></div>
+        </div>
+        <div class="card-subtitle" id="dashboard-bulk-note" style="margin-top:10px;">Bulk Sales are reported separately and do not change the normal-order KPIs.</div>
+      </section>
+
+      <div class="quick-actions fade-in-1" aria-label="Quick actions">
+        <a class="btn btn-secondary" href="admin-orders.html"><i class="fas fa-clipboard-check"></i> Manage Orders</a>
+        <a class="btn btn-secondary" href="admin-menu.html?filter=sold-out"><i class="fas fa-utensils"></i> Manage Menu</a>
+        <a class="btn btn-secondary" href="admin-customers.html"><i class="fas fa-users"></i> Manage Customers</a>
+        <a class="btn btn-secondary" href="admin-reports.html"><i class="fas fa-chart-bar"></i> View Reports</a>
+      </div>
+
       <div class="card fade-in-2" style="margin-bottom:24px;" id="goal-tracker-card">
-        <div class="card-header">
-          <div>
-            <div class="card-title"><i class="fas fa-bullseye" style="color:var(--green-accent);margin-right:7px;"></i>Daily Revenue Goal</div>
-            <div class="card-subtitle" id="goal-subtitle">Tracking today's performance</div>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span style="font-size:0.78rem;color:var(--text-muted);">Goal:</span>
-            <div style="position:relative;display:flex;align-items:center;">
-              <span style="position:absolute;left:10px;font-size:0.8rem;color:var(--text-muted);">RM</span>
-              <input type="number" id="goal-input" value="1500" min="100" step="100"
-                style="background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px 6px 34px;color:var(--text-primary);font-size:0.85rem;font-weight:700;width:110px;outline:none;"
-                onchange="updateGoal(this.value)" />
-            </div>
-          </div>
-        </div>
-        <div style="padding:0 0 4px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <span style="font-size:0.82rem;color:var(--text-muted);">Current: <strong style="color:var(--text-primary);" id="goal-current">RM 800.50</strong></span>
-            <span style="font-size:0.82rem;font-weight:700;" id="goal-pct-label">53.4%</span>
-          </div>
-          <div style="height:10px;background:var(--surface-3);border-radius:var(--radius-full);overflow:hidden;">
-            <div id="goal-bar" style="height:100%;border-radius:var(--radius-full);transition:width 0.8s cubic-bezier(0.4,0,0.2,1);background:linear-gradient(90deg,var(--green-primary),var(--green-accent));width:53.4%;"></div>
-          </div>
-          <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:0.72rem;color:var(--text-muted);">
-            <span>RM 0</span>
-            <span id="goal-remaining"></span>
-            <span id="goal-target-label">Goal: RM 1,500</span>
-          </div>
-        </div>
+        <div class="card-header"><div><div class="card-title"><i class="fas fa-bullseye" style="color:var(--green-accent);margin-right:7px;"></i>Daily Normal-Order Sales Goal</div><div class="card-subtitle" id="goal-subtitle">Tracking today's performance</div></div><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:.78rem;color:var(--text-muted);">Goal:</span><div style="position:relative;display:flex;align-items:center;"><span style="position:absolute;left:10px;font-size:.8rem;color:var(--text-muted);">RM</span><input type="number" id="goal-input" value="1500" min="100" step="100" style="background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px 6px 34px;color:var(--text-primary);font-size:.85rem;font-weight:700;width:110px;outline:none;" onchange="updateGoal(this.value)" /><span id="goal-save-status" class="kpi-change" aria-live="polite"></span></div></div></div>
+        <div style="padding:0 0 4px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:.82rem;color:var(--text-muted);">Current: <strong style="color:var(--text-primary);" id="goal-current">—</strong></span><span style="font-size:.82rem;font-weight:700;" id="goal-pct-label">—</span></div><div style="height:10px;background:var(--surface-3);border-radius:var(--radius-full);overflow:hidden;"><div id="goal-bar" style="height:100%;border-radius:var(--radius-full);transition:width .8s cubic-bezier(.4,0,.2,1);background:linear-gradient(90deg,var(--green-primary),var(--green-accent));width:0%;"></div></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-size:.72rem;color:var(--text-muted);"><span>RM 0</span><span id="goal-remaining"></span><span id="goal-target-label">Goal: RM 1,500</span></div></div>
       </div>
 
-      <!-- Revenue + Popular Items -->
-      <div class="charts-grid fade-in-2">
-        <div class="card">
+      <div class="analytics-grid fade-in-3">
+        <div class="card" id="bulk-approval-queue-card">
           <div class="card-header">
-            <div>
-              <div class="card-title">Revenue Overview</div>
-              <div class="card-subtitle">Total earnings over time</div>
-            </div>
-            <div class="chart-toggle">
-              <button class="chart-toggle-btn active" id="btn-daily" onclick="switchRevChart('daily')">Daily</button>
-              <button class="chart-toggle-btn" id="btn-hourly" onclick="switchRevChart('hourly')">By Hour</button>
-            </div>
+            <div><div class="card-title"><i class="fas fa-clipboard-list" style="color:var(--green-accent);margin-right:7px;"></i>Bulk Orders Awaiting Approval</div><div class="card-subtitle"><strong id="bulk-approval-pending-count">Loading pending requests…</strong></div></div>
+            <a href="admin-bulk-approval.html" class="btn btn-ghost btn-sm">Review Bulk Orders <i class="fas fa-arrow-right"></i></a>
           </div>
-          <div class="chart-container">
-            <canvas id="revenueChart"></canvas>
-          </div>
+          <div id="bulk-approval-queue-list" class="bulk-approval-queue-list"><div class="empty-state">Loading pending bulk requests…</div></div>
         </div>
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Popular Items</div>
-              <div class="card-subtitle">Top 5 most ordered</div>
-            </div>
-          </div>
-          <div class="chart-container">
-            <canvas id="popularChart"></canvas>
-          </div>
-        </div>
+        <div class="card" id="recent-orders-card"><div class="card-header"><div><div class="card-title">Recent Orders</div><div class="card-subtitle">Latest 5 orders</div></div><a href="admin-orders.html" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-right"></i> View All</a></div><div id="recent-orders-list"></div></div>
       </div>
 
-      <!-- Order Types + Recent Orders -->
-      <div class="bottom-grid fade-in-3">
+      <div class="analytics-grid fade-in-3">
         <div class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Order Types</div>
-              <div class="card-subtitle">Scheduled vs. ASAP</div>
-            </div>
-          </div>
-          <div class="order-type-wrap">
-            <div class="chart-container" style="height:180px; width:180px;">
-              <canvas id="orderTypeChart"></canvas>
-            </div>
-            <div class="legend-row">
-              <div class="legend-item">
-                <div class="legend-dot" style="background:#52B788"></div> Scheduled (38%)
-              </div>
-              <div class="legend-item">
-                <div class="legend-dot" style="background:#F4A261"></div> ASAP (62%)
-              </div>
-            </div>
-          </div>
+          <div class="card-header"><div><div class="card-title">Completed Sales Overview</div><div class="card-subtitle" id="revenue-chart-subtitle">Paid & completed order subtotal before tax</div></div><div class="chart-toggle"><button class="chart-toggle-btn active" id="btn-daily" onclick="switchRevChart('daily')">Daily</button><button class="chart-toggle-btn" id="btn-hourly" onclick="switchRevChart('hourly')">By Hour</button></div></div>
+          <div class="chart-container"><canvas id="revenueChart"></canvas><div id="hourly-empty" class="empty-state" hidden>Hourly revenue data is unavailable. Reporting data needs to be updated.</div></div>
         </div>
         <div class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Recent Orders</div>
-              <div class="card-subtitle">Latest 5 orders</div>
-            </div>
-            <a href="admin-orders.html" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-right"></i> View All</a>
-          </div>
-          <div id="recent-orders-list"></div>
+          <div class="card-header"><div><div class="card-title">Popular Items</div><div class="card-subtitle">Top 5 completed-sales products</div></div><a id="sold-out-alert" class="btn btn-ghost btn-sm" href="admin-menu.html" hidden><i class="fas fa-triangle-exclamation"></i> <span id="sold-out-alert-count">0 Items Sold Out</span></a></div>
+          <div class="chart-container"><canvas id="popularChart"></canvas><div id="popular-empty" class="empty-state" hidden>No completed sales yet.</div></div>
         </div>
       </div>
 
     </div>
   </main>
 </div>
-<script src="admin-js/mock-data.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="admin-js/supabase-config.js"></script>
 <script src="admin-js/supabase-client.js"></script>
 <script src="admin-js/supabase-loader.js"></script>
-<script src="admin-js/sidebar.js"></script>
-<script src="admin-js/dashboard-admin.js"></script>
+<script src="admin-js/admin-access.js?v=20261123a"></script>
+<script src="admin-js/sidebar.js?v=20261123a"></script>
+<script src="admin-js/dashboard-admin.js?v=20261127c"></script>
 </body>
 </html>

@@ -39,9 +39,16 @@
     .setting-info { flex: 1; }
     .setting-label { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
     .setting-desc { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; }
+    .settings-notice { padding:10px 14px; border-radius:var(--radius-sm); background:var(--green-pale); color:var(--text-secondary); font-size:.8rem; margin-bottom:16px; }
+    .settings-saved { color:var(--text-muted); font-size:.74rem; margin-right:auto; align-self:center; }
+    .timezone-note { padding:10px 12px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface-2); font-size:.78rem; color:var(--text-secondary); }
     .save-bar { display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px; }
     .color-preview { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border-bright); cursor: pointer; }
     @media (max-width: 768px) { .settings-layout { grid-template-columns: 1fr; } .settings-nav { position: static; display: flex; overflow-x: auto; } .form-row-3 { grid-template-columns: 1fr; } }
+  </style>
+  <style>
+/* Page-specific responsive refinements */
+@media(max-width:900px){.settings-layout{grid-template-columns:minmax(0,1fr);gap:14px}.settings-nav{position:static;display:flex;overflow-x:auto;max-width:100%;white-space:nowrap}.settings-nav-item{flex:0 0 auto;border-left:0;border-bottom:3px solid transparent}.settings-nav-item.active{border-bottom-color:var(--green-accent)}.form-row-3{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.form-row-3{grid-template-columns:minmax(0,1fr)}.settings-card-body{padding:14px}.hours-row{align-items:flex-start;flex-wrap:wrap}.hours-time{min-width:0;flex-wrap:wrap}.setting-row{align-items:flex-start;gap:12px}.save-bar{gap:10px;flex-wrap:wrap}}
   </style>
 </head>
 <body>
@@ -59,6 +66,7 @@
       </div>
     </header>
     <div class="page-body">
+      <div class="settings-notice" id="settings-unsaved" hidden role="status"><i class="fas fa-circle-exclamation"></i> You have unsaved changes. Save this section before leaving the page.</div>
       <div class="settings-layout fade-in-1">
 
         <!-- Settings Nav -->
@@ -82,7 +90,7 @@
 
           <!-- Cafe Info Panel -->
           <div class="settings-panel active" id="panel-cafe">
-            <div class="settings-card">
+            <div class="settings-card" id="card-cafe">
               <div class="settings-card-header">
                 <i class="fas fa-store"></i>
                 <div class="settings-card-title">Cafe Information</div>
@@ -117,6 +125,7 @@
                   <textarea class="form-textarea" id="cafe-desc">M Coffee serves premium coffee and pastries to Swinburne students and staff. Order online, pick up fresh.</textarea>
                 </div>
                 <div class="save-bar">
+                  <span class="settings-saved" id="saved-cafe">Last saved: Not saved yet</span>
                   <button class="btn btn-secondary" onclick="resetCafeInfo()">Reset</button>
                   <button class="btn btn-primary" onclick="saveCafeInfo()"><i class="fas fa-save"></i> Save Changes</button>
                 </div>
@@ -126,14 +135,16 @@
 
           <!-- Hours Panel -->
           <div class="settings-panel" id="panel-hours">
-            <div class="settings-card">
+            <div class="settings-card" id="card-hours">
               <div class="settings-card-header">
                 <i class="fas fa-clock"></i>
                 <div class="settings-card-title">Operating Hours</div>
               </div>
               <div class="settings-card-body">
+                <div class="timezone-note"><i class="fas fa-globe-asia"></i> Timezone: <strong>Asia/Kuching (UTC+8)</strong>. Weekly opening hours and pickup cut-offs are evaluated using Kuching local time.</div>
                 <div class="hours-grid" id="hours-grid"></div>
                 <div class="save-bar">
+                  <span class="settings-saved" id="saved-hours">Last saved: Not saved yet</span>
                   <button class="btn btn-primary" onclick="saveHours()"><i class="fas fa-save"></i> Save Hours</button>
                 </div>
               </div>
@@ -142,7 +153,32 @@
 
           <!-- Orders Panel -->
           <div class="settings-panel" id="panel-orders">
-            <div class="settings-card">
+            <div class="settings-card" id="card-storefront">
+              <div class="settings-card-header"><i class="fas fa-store-slash"></i><div class="settings-card-title">Storefront Order Status</div></div>
+              <div class="settings-card-body">
+                <div class="setting-row">
+                  <div class="setting-info"><div class="setting-label">Accepting Online Orders</div><div class="setting-desc">Pause customer checkout temporarily without changing your weekly operating hours.</div></div>
+                  <label class="toggle"><input type="checkbox" id="toggle-store-open" checked /><span class="toggle-slider"></span></label>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="pause-message">Customer-facing pause message (optional)</label>
+                  <textarea class="form-textarea" id="pause-message" rows="2" maxlength="240" placeholder="Temporarily paused due to high volume — back in 20 mins"></textarea>
+                </div>
+                <div class="save-bar"><span class="settings-saved" id="saved-storefront">Last saved: Not saved yet</span><button class="btn btn-primary" onclick="saveStorefrontSettings()"><i class="fas fa-save"></i> Save Storefront Status</button></div>
+              </div>
+            </div>
+            <div class="settings-card" id="card-goal">
+              <div class="settings-card-header"><i class="fas fa-bullseye"></i><div class="settings-card-title">Daily Sales Target</div></div>
+              <div class="settings-card-body">
+                <div class="form-group" style="max-width:260px">
+                  <label class="form-label" for="daily-sales-goal">Daily Sales Target (RM)</label>
+                  <input type="number" class="form-input" id="daily-sales-goal" min="100" max="1000000" step="0.01" value="1500" />
+                  <span class="setting-desc">This is the same target used by Dashboard (Page 01).</span>
+                </div>
+                <div class="save-bar"><span class="settings-saved" id="saved-goal">Last saved: Not saved yet</span><button class="btn btn-primary" onclick="saveDailySalesGoal()"><i class="fas fa-save"></i> Save Daily Target</button></div>
+              </div>
+            </div>
+            <div class="settings-card" id="card-orders">
               <div class="settings-card-header">
                 <i class="fas fa-receipt"></i>
                 <div class="settings-card-title">Order Settings</div>
@@ -164,8 +200,8 @@
                 </div>
                 <div class="setting-row">
                   <div class="setting-info">
-                    <div class="setting-label">Require Admin Approval for Scheduled Orders</div>
-                    <div class="setting-desc">Scheduled orders will stay pending until an admin approves them.</div>
+                    <div class="setting-label">Require Admin Approval for Incoming Orders</div>
+                    <div class="setting-desc">When enabled, new orders—including successful ToyyibPay paid orders—enter Queued for staff/admin review in Order Management (Page 02). They remain visible in the queue, not hidden or lost. Turn off to auto-start new orders in Preparing.</div>
                   </div>
                   <label class="toggle"><input type="checkbox" id="toggle-approval" checked /><span class="toggle-slider"></span></label>
                 </div>
@@ -186,6 +222,7 @@
                   <input type="number" class="form-input" id="max-slot" value="10" min="1" style="max-width:200px;" />
                 </div>
                 <div class="save-bar">
+                  <span class="settings-saved" id="saved-orders">Last saved: Not saved yet</span>
                   <button class="btn btn-primary" onclick="saveOrderSettings()"><i class="fas fa-save"></i> Save Settings</button>
                 </div>
               </div>
@@ -194,7 +231,7 @@
 
           <!-- Admin Profile Panel -->
           <div class="settings-panel" id="panel-profile">
-            <div class="settings-card">
+            <div class="settings-card" id="card-profile">
               <div class="settings-card-header">
                 <i class="fas fa-user-shield"></i>
                 <div class="settings-card-title">Admin Profile</div>
@@ -235,6 +272,7 @@
                   </div>
                 </div>
                 <div class="save-bar">
+                  <span class="settings-saved" id="saved-profile">Last saved: Not saved yet</span>
                   <button class="btn btn-primary" onclick="saveProfile()"><i class="fas fa-save"></i> Save Profile</button>
                 </div>
               </div>
@@ -246,8 +284,11 @@
     </div>
   </main>
 </div>
-<script src="admin-js/mock-data.js"></script>
-<script src="admin-js/firebase-shim.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="admin-js/supabase-config.js"></script>
+<script src="admin-js/supabase-client.js"></script>
+<script src="admin-js/supabase-loader.js"></script>
+<script src="admin-js/admin-access.js"></script>
 <script src="admin-js/sidebar.js"></script>
 <script src="admin-js/settings.js"></script>
 </body>

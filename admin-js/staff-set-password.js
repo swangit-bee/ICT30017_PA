@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const invitedStaff=['staff','admin'].includes(String(employee.role||'').toLowerCase())&&status==='invited';
   const activeAccount=['active','approved'].includes(status);
   if(!invitedStaff&&!activeAccount){message.textContent='This account is not active. Contact the administrator.';return;}
-  destination=['owner','admin'].includes(String(employee.role||'').toLowerCase())?'admin-dashboard.html':'admin-orders.html';
+  destination=['owner','admin'].includes(String(employee.role||'').toLowerCase())?'admin-dashboard.html':'staff-ordermanagement.html';
   if(activeAccount&&!employee.password_setup_required)message.textContent='Set a new password for your account.';
   else message.textContent='Create your permanent staff password.';
   button.addEventListener('click',async()=>{
@@ -34,7 +34,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
      if(completeError)throw completeError;
     }
     message.style.color='green';message.textContent='Password updated successfully. Redirecting…';
-    setTimeout(()=>window.location.replace(destination),800);
+    setTimeout(()=>window.location.href=destination,800);
    }catch(error){message.textContent=error.message||'Unable to update password.';button.disabled=false;}
   });
   cancel.addEventListener('click',async event=>{event.preventDefault();await client.auth.signOut();window.location.href='Login.html';});

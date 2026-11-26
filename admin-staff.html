@@ -5,18 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Staff Management — M Coffee Admin</title>
   <meta name="description" content="Manage M Coffee staff accounts — add, suspend, reactivate, and delete staff." />
-  <!-- Set window.ADMIN_API_BASE_URL in deployment config when the API is hosted separately. -->
   <link rel="icon" type="image/png" href="assets/images/Mcafe_logo.png?v=20260524" />
   <link rel="stylesheet" href="admin-css/global-admin.css" />
   <link rel="stylesheet" href="admin-css/sidebar-admin.css" />
   <link rel="stylesheet" href="admin-css/component-admin.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <style>
-    .staff-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 24px; }
+    .staff-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-bottom:24px; }
+.staff-table-wrap{overflow-x:auto}.staff-table{min-width:1120px}.staff-table th,.staff-table td{vertical-align:middle}
+.staff-role-badge{display:inline-flex;padding:5px 9px;border-radius:999px;font-size:.7rem;font-weight:800;text-transform:capitalize;background:var(--surface-2);color:var(--text-secondary)}
+.staff-role-badge.owner{background:rgba(212,175,55,.16);color:#98721a}.staff-role-badge.admin{background:rgba(82,183,136,.16);color:var(--green-primary)}.staff-role-badge.staff{background:rgba(76,201,240,.13);color:#247b91}
+.staff-access-toggle{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--text-secondary);cursor:pointer;padding:4px 0;font:inherit}.staff-access-toggle:disabled{opacity:.48;cursor:not-allowed}
+.staff-switch{position:relative;width:36px;height:20px;border-radius:999px;background:var(--surface-3);border:1px solid var(--border);transition:.2s;flex-shrink:0}.staff-switch:after{content:'';position:absolute;width:14px;height:14px;left:2px;top:2px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:.2s}
+.staff-access-toggle[aria-checked="true"] .staff-switch{background:var(--green-accent);border-color:var(--green-accent)}.staff-access-toggle[aria-checked="true"] .staff-switch:after{transform:translateX(16px)}
+.staff-access-label{font-size:.74rem;font-weight:700;white-space:nowrap}.staff-invite-time{min-width:150px;color:var(--text-muted);font-size:.74rem;line-height:1.4}.staff-action-group{display:flex;gap:6px;flex-wrap:wrap;min-width:145px}
+.staff-modal-note{padding:10px 12px;border-radius:var(--radius-sm);background:var(--info-pale);color:var(--info);font-size:.78rem;line-height:1.5}
+.staff-form-toggle{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--border);border-radius:var(--radius-sm)}.staff-form-toggle input{width:17px;height:17px;accent-color:var(--green-accent)}.staff-form-toggle span{display:flex;flex-direction:column;gap:2px}.staff-form-toggle small{color:var(--text-muted);font-size:.72rem}
+.staff-modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:1050px){.staff-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.staff-stats{grid-template-columns:1fr 1fr}.staff-modal-grid,.form-row{grid-template-columns:1fr}}@media(max-width:1050px){.staff-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.staff-stats{grid-template-columns:1fr 1fr}.staff-modal-grid,.form-row{grid-template-columns:1fr}}
     .staff-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--green-primary), var(--green-accent)); display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; color: #fff; flex-shrink: 0; }
     .action-group { display: flex; gap: 6px; }
     .suspended-highlight { background: rgba(231,76,60,0.05) !important; }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  </style>
+  <style>
+/* Page-specific responsive refinements */
+@media(max-width:768px){.staff-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.staff-table-wrap{width:100%;max-width:100%;overflow-x:auto}.staff-modal-grid,.form-row{grid-template-columns:minmax(0,1fr)}}@media(max-width:480px){.staff-stats{grid-template-columns:minmax(0,1fr)}.staff-action-group{min-width:0}}
   </style>
 </head>
 <body>
@@ -45,23 +60,25 @@
         <div class="kpi-card red" style="padding:16px;">
           <div class="kpi-icon"><i class="fas fa-user-slash"></i></div>
           <div class="kpi-value" id="kpi-suspended">0</div>
-          <div class="kpi-label">Suspended</div>
+          <div class="kpi-label">Suspended Staff</div>
         </div>
         <div class="kpi-card gold" style="padding:16px;">
           <div class="kpi-icon"><i class="fas fa-user-plus"></i></div>
           <div class="kpi-value" id="kpi-invited">0</div>
-          <div class="kpi-label">Setup Pending</div>
+          <div class="kpi-label">Invited Staff</div>
         </div>
+        <div class="kpi-card blue" style="padding:16px;"><div class="kpi-icon"><i class="fas fa-gauge-high"></i></div><div class="kpi-value" id="kpi-dashboard-enabled">0/0</div><div class="kpi-label" id="kpi-dashboard-label">Dashboard Access</div></div>
       </div>
 
       <!-- Toolbar -->
       <div class="filter-row fade-in-2" style="justify-content:space-between;flex-wrap:wrap;gap:12px;">
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
           <div class="tab-nav" id="staff-tabs">
-            <button class="tab-btn active" onclick="setTab('all')">All Staff</button>
-            <button class="tab-btn" onclick="setTab('active')">Active</button>
-            <button class="tab-btn" onclick="setTab('invited')">Invited</button>
-            <button class="tab-btn" onclick="setTab('suspended')">Suspended</button>
+            <button class="tab-btn active" data-tab="all" onclick="setTab('all')">All Staff</button>
+            <button class="tab-btn" data-tab="active" onclick="setTab('active')">Active</button>
+            <button class="tab-btn" data-tab="invited" onclick="setTab('invited')">Invited</button>
+            <button class="tab-btn" data-tab="suspended" onclick="setTab('suspended')">Suspended</button>
+            <button class="tab-btn" data-tab="archived" onclick="setTab('archived')">Archived</button>
           </div>
           <div class="search-wrap">
             <i class="fas fa-search"></i>
@@ -75,14 +92,17 @@
 
       <!-- Table -->
       <div class="card fade-in-3" style="padding:0;overflow:hidden;">
-        <div class="table-wrapper" style="border:none;">
-          <table class="data-table">
+        <div class="table-wrapper staff-table-wrap" style="border:none;">
+          <table class="data-table staff-table">
             <thead>
               <tr>
                 <th>Name</th>
                 <th>Email</th>
                 <th>Phone</th>
+                <th>Role</th>
                 <th>Status</th>
+                <th>Dashboard Access</th>
+                <th>Last Setup Email (Kuching)</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -99,7 +119,7 @@
 <div class="modal-overlay" id="add-staff-modal">
   <div class="modal">
     <div class="modal-header">
-      <div class="modal-title">Add New Staff</div>
+      <div class="modal-title">Add Team Member</div>
       <button class="modal-close" onclick="closeModal('add-staff-modal')"><i class="fas fa-times"></i></button>
     </div>
     <form class="modal-body" id="add-staff-form">
@@ -117,10 +137,12 @@
         <label class="form-label">Email Address *</label>
         <input type="email" class="form-input" id="sf-email" placeholder="e.g. name@mcoffee.com" />
       </div>
-      <div style="background:var(--info-pale);border:1px solid rgba(76,201,240,0.2);border-radius:var(--radius-sm);padding:10px 12px;font-size:0.78rem;color:var(--info);">
-        <i class="fas fa-info-circle" style="margin-right:6px;"></i>
-        Staff role is fixed to <strong>staff</strong>. The system will create an invited account and send a secure password setup invitation email.
+      <div class="staff-modal-grid">
+        <div class="form-group" id="sf-role-wrap"><label class="form-label" for="sf-role">Role</label><select class="form-input" id="sf-role"><option value="staff">Staff</option><option value="admin">Admin</option></select></div>
+        <label class="staff-form-toggle" for="sf-dashboard-access"><input type="checkbox" id="sf-dashboard-access" /><span><strong>Dashboard Access</strong><small>Allow operational dashboard access after password setup</small></span></label>
       </div>
+      <div class="staff-modal-note"><i class="fas fa-info-circle" style="margin-right:6px;"></i>New accounts start as <strong>Invited</strong>. Dashboard access remains blocked until password setup is complete.</div>
+
     </form>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('add-staff-modal')">Cancel</button>
@@ -141,27 +163,17 @@
     <div class="modal-body" id="view-staff-body"></div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('view-staff-modal')">Close</button>
+      <button type="button" class="btn btn-primary" id="save-view-staff-btn" onclick="saveViewedStaff()">Save Changes</button>
     </div>
   </div>
 </div>
 
-<script src="admin-js/mock-data.js?v=20260524c"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="admin-js/supabase-config.js?v=20260524c"></script>
-<script src="admin-js/supabase-client.js?v=20260524c"></script>
-<script src="admin-js/supabase-loader.js?v=20260524c"></script>
-<script src="admin-js/sidebar.js?v=20260524c"></script>
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-<script>
-  // EmailJS initialization — public key (client-safe)
-  emailjs.init({
-    publicKey: "qOw2Q5zNs7jS0zCmQ"
-  });
-  // Expose service/template IDs for admin-js/staff.js
-  window.EMAILJS_PUBLIC_KEY = "qOw2Q5zNs7jS0zCmQ";
-  window.EMAILJS_SERVICE_ID = "service_rj2lief";
-  window.EMAILJS_TEMPLATE_ID = "template_5fuzx45";
-</script>
-<script src="admin-js/staff.js?v=20260524c"></script>
+<script src="admin-js/supabase-config.js?v=20261122a"></script>
+<script src="admin-js/supabase-client.js?v=20261123a"></script>
+<script src="admin-js/supabase-loader.js?v=20261122a"></script>
+<script src="admin-js/admin-access.js?v=20261123a"></script>
+<script src="admin-js/sidebar.js?v=20261123a"></script>
+<script src="admin-js/staff.js?v=20261123b"></script>
 </body>
 </html>

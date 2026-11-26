@@ -1,407 +1,168 @@
-// ── M Coffee Admin — Staff Management JS ──
+// M Coffee Admin — Staff Management (Owner/Admin controls via secured Edge Function)
+const STAFF_TABLE='employees';
+const STAFF_TIMEZONE='Asia/Kuching';
+let staffList=[];
+let activeTab='all';
+let staffChannel=null;
+let currentActor=null;
+let viewedStaffId=null;
 
-const STAFF_TABLE = 'employees';
-window.DATA = window.DATA || {};
-let staffList = [];
-let activeTab = 'all';
-let inviteAuthClient = null;
+function staffClient(){return window.supabaseClient||window.supabase;}
+function escapeHtml(value){return String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function normalizeStatus(value){const s=String(value||'active').toLowerCase();if(s==='approved')return 'active';if(s==='pending')return 'invited';if(s==='deleted')return 'archived';return ['active','invited','suspended','archived'].includes(s)?s:'unknown';}
+function normalizePhone(value){return String(value||'').trim().replace(/[^\d+]/g,'').replace(/(?!^)\+/g,'');}
+function normalizeStaff(row){return {...row,id:String(row.id),name:String(row.name||'').trim(),email:String(row.email||'').trim().toLowerCase(),phone_number:String(row.phone_number||''),status:normalizeStatus(row.status),role:String(row.role||'staff').toLowerCase(),dashboard_access:row.dashboard_access===true,last_setup_email_sent_at:row.last_setup_email_sent_at||null};}
+function staffMessage(message,type='success'){showToast(message,type);}
+function isOwner(){return String(currentActor?.role||'').toLowerCase()==='owner';}
+function formatKuchingDateTime(value){if(!value)return 'Not sent yet';const d=new Date(value);if(Number.isNaN(d.getTime()))return '—';return new Intl.DateTimeFormat('en-MY',{timeZone:STAFF_TIMEZONE,day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(d);}
+function statusLabel(status){return ({active:'Active',invited:'Invited',suspended:'Suspended',archived:'Archived'})[status]||'Unknown';}
+function roleBadge(role){const r=String(role||'staff').toLowerCase();return '<span class="staff-role-badge '+escapeHtml(r)+'">'+escapeHtml(r)+'</span>';}
 
-function getAdminApiBaseUrl() {
-  if (window.ADMIN_API_BASE_URL) {
-    return String(window.ADMIN_API_BASE_URL).replace(/\/$/, '');
-  }
-
-  const configuredBase = document.querySelector('meta[name="admin-api-base-url"]')?.content?.trim();
-  if (configuredBase) {
-    return configuredBase.replace(/\/$/, '');
-  }
-
-  if (window.location && ['localhost', '127.0.0.1'].includes(window.location.hostname)) {
-    return 'http://127.0.0.1:8787';
-  }
-
-  if (window.location && window.location.origin && !window.location.origin.startsWith('file:') && window.location.origin !== 'null') {
-    // Same-origin deployment: reverse-proxy /admin-api to the Node service.
-    return window.location.origin.replace(/\/$/, '');
-  }
-
-  throw new Error('Admin API URL is not configured. Set window.ADMIN_API_BASE_URL to the deployed API origin.');
+async function requireAdminAccess(){
+ await window.supabaseAuthReady;
+ const employee=await requireActiveAdmin();
+ if(!employee)return null;
+ currentActor={...employee,role:String(employee.role||'').toLowerCase()};
+ window.currentUser={...(window.currentUser||{}),role:currentActor.role,employeeId:employee.id,name:employee.name};
+ const header=document.querySelector('.header-user');if(header)header.lastChild.textContent=employee.name||currentActor.role;
+ return employee;
 }
-
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+async function loadStaff(){
+ const {data,error}=await staffClient().from(STAFF_TABLE)
+  .select('id,auth_id,name,email,phone_number,role,status,date_added,date_suspended,date_reactivated,password_setup_required,created_at,updated_at,dashboard_access,last_setup_email_sent_at')
+  .order('date_added',{ascending:false});
+ if(error)throw error;
+ staffList=(data||[]).map(normalizeStaff);renderKPIs();renderStaff();
 }
-
-function normalizeStatus(status) {
-  const value = String(status || 'active').toLowerCase();
-  if (value === 'approved') return 'active';
-  if (value === 'pending') return 'invited';
-  if (['active', 'invited', 'suspended', 'deleted'].includes(value)) return value;
-  return 'active';
+function renderKPIs(){
+ const active=staffList.filter(x=>x.role==='staff'&&x.status==='active');
+ const suspended=staffList.filter(x=>x.role==='staff'&&x.status==='suspended');
+ const invited=staffList.filter(x=>x.role==='staff'&&x.status==='invited');
+ const enabled=active.filter(x=>x.dashboard_access).length;
+ document.getElementById('kpi-approved').textContent=active.length;
+ document.getElementById('kpi-suspended').textContent=suspended.length;
+ document.getElementById('kpi-invited').textContent=invited.length;
+ document.getElementById('kpi-dashboard-enabled').textContent=enabled+'/'+active.length;
+ document.getElementById('kpi-dashboard-label').textContent=enabled+' of '+active.length+' Active Staff Enabled';
 }
-
-function normalizeStaffRecord(record) {
-  const joinDate = record.joinDate || record.createdAt || record.created_at || new Date().toISOString().slice(0, 10);
-  return {
-    ...record,
-    id: String(record.id || ''),
-    fullName: String(record.fullName || record.name || '').trim(),
-    email: String(record.email || '').trim().toLowerCase(),
-    phone: String(record.phone || record.phone_number || '').trim(),
-    role: String(record.role || 'staff').trim().toLowerCase(),
-    status: normalizeStatus(record.status),
-    joinDate: String(joinDate).slice(0, 10)
-  };
+function setTab(tab){activeTab=tab;document.querySelectorAll('#staff-tabs .tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));renderStaff();}
+function getVisibleStaff(){
+ const q=String(document.getElementById('staff-search')?.value||'').trim().toLowerCase();
+ return staffList.filter(x=>(activeTab==='all'?x.status!=='archived':x.status===activeTab)&&[x.name,x.email,x.phone_number,x.id,x.role,x.status].join(' ').toLowerCase().includes(q));
 }
-
-function normalizeStaffList(data) {
-  const source = Array.isArray(data) ? data : Object.values(data || {});
-  return source.map(normalizeStaffRecord).filter(item => item.id && item.fullName && item.email);
+function accessToggleMarkup(person){
+ const canToggle=person.role==='staff'&&['active','invited'].includes(person.status),enabled=person.dashboard_access===true;
+ return '<button type="button" class="staff-access-toggle" data-staff-action="dashboard_access" aria-checked="'+(enabled?'true':'false')+'" aria-label="'+(enabled?'Disable':'Enable')+' dashboard access for '+escapeHtml(person.name)+'" '+(canToggle?'':'disabled')+'><span class="staff-switch" aria-hidden="true"></span><span class="staff-access-label">'+(enabled?'Enabled':'Disabled')+'</span></button>';
 }
-
-function toStaffDatabaseRecord(record) {
-  return {
-    id: record.id || makeUuid(),
-    name: record.fullName || record.name || '',
-    email: record.email || '',
-    role: record.role || 'staff',
-    status: record.status || 'invited',
-    phone_number: record.phone || record.phone_number || null,
-    password_setup_required: record.password_setup_required !== undefined ? record.password_setup_required : true,
-    date_added: record.date_added || new Date().toISOString(),
-    updated_at: new Date().toISOString()
-  };
+function renderStaff(){
+ const body=document.getElementById('staff-tbody');if(!body)return;
+ const rows=getVisibleStaff();
+ if(!rows.length){body.innerHTML='<tr><td colspan="8"><div class="empty-state"><div class="empty-title">No staff found</div><div class="empty-desc">No records match this filter.</div></div></td></tr>';return;}
+ body.innerHTML=rows.map(x=>{
+  const initials=x.name.split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase()||'NA';
+  const statusClass=x.status==='active'?'badge-success':x.status==='invited'?'badge-warning':x.status==='suspended'?'badge-danger':'badge-muted';
+  const canManageTarget=isOwner()||x.role==='staff';
+  const action=!canManageTarget?'':x.status==='active'?'<button class="btn btn-danger btn-sm" data-staff-action="suspend">Suspend</button>'
+   :x.status==='suspended'?'<button class="btn btn-success btn-sm" data-staff-action="reactivate">Reactivate</button><button class="btn btn-danger btn-sm" data-staff-action="archive">Archive</button>'
+   :x.status==='invited'?'<button class="btn btn-primary btn-sm" data-staff-action="invite">Send Setup Email</button><button class="btn btn-danger btn-sm" data-staff-action="archive">Cancel Invite</button>'
+   :'<button class="btn btn-success btn-sm" data-staff-action="restore">Restore</button>';
+  return '<tr data-staff-id="'+escapeHtml(x.id)+'">'+
+   '<td><div style="display:flex;align-items:center;gap:10px"><div class="staff-avatar">'+escapeHtml(initials)+'</div><div><div style="font-weight:700">'+escapeHtml(x.name)+'</div><div style="font-size:.72rem;color:var(--text-muted)">'+escapeHtml(x.id)+'</div></div></div></td>'+
+   '<td>'+escapeHtml(x.email)+'</td><td>'+escapeHtml(x.phone_number||'—')+'</td><td>'+roleBadge(x.role)+'</td>'+
+   '<td><span class="badge '+statusClass+'">'+statusLabel(x.status)+'</span><div style="font-size:.7rem;color:var(--text-muted);margin-top:4px">'+(x.status==='invited'?'Password setup pending':x.status==='active'?'Login enabled':x.status==='suspended'?'Login blocked':'Archived for audit')+'</div></td>'+
+   '<td>'+accessToggleMarkup(x)+'</td><td><div class="staff-invite-time">'+(x.status==='invited'?escapeHtml(formatKuchingDateTime(x.last_setup_email_sent_at)):'—')+'</div></td>'+
+   '<td><div class="staff-action-group"><button class="btn btn-secondary btn-sm" data-staff-action="view">View</button>'+action+'</div></td></tr>';
+ }).join('');
+ body.querySelectorAll('[data-staff-action]').forEach(button=>button.addEventListener('click',()=>{
+  const row=button.closest('[data-staff-id]'),person=staffList.find(x=>x.id===row?.dataset.staffId);if(!person)return;
+  const action=button.dataset.staffAction;
+  if(action==='view')openViewStaff(person.id);
+  else if(action==='dashboard_access')manageStaff(person.id,action,{dashboard_access:!person.dashboard_access});
+  else manageStaff(person.id,action);
+ }));
 }
-
-function getStatusUi(status) {
-  const normalized = normalizeStatus(status);
-  if (normalized === 'active') return { cls: 'badge-success', label: 'Active', details: 'Login Enabled' };
-  if (normalized === 'invited') return { cls: 'badge-warning', label: 'Invited', details: 'Password Setup Pending' };
-  if (normalized === 'suspended') return { cls: 'badge-danger', label: 'Suspended', details: 'Login Disabled' };
-  return { cls: 'badge-muted', label: normalized || 'Unknown', details: '' };
+function openAddStaff(){
+ ['sf-name','sf-phone','sf-email'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+ const role=document.getElementById('sf-role'),wrap=document.getElementById('sf-role-wrap');
+ if(role){role.value='staff';role.disabled=!isOwner();role.onchange=()=>{const access=document.getElementById('sf-dashboard-access');if(access){access.disabled=role.value!=='staff';if(role.value!=='staff')access.checked=false;}};}if(wrap)wrap.hidden=!isOwner();
+ const access=document.getElementById('sf-dashboard-access');if(access){access.checked=false;access.disabled=false;}
+ openModal('add-staff-modal');
 }
-
-function showStaffMessage(message, type = 'success') {
-  if (typeof showToast === 'function') {
-    showToast(message, type);
-    return;
-  }
-  console[type === 'error' ? 'error' : 'log'](message);
+async function invokeStaffAction(body){
+ const {data,error}=await staffClient().functions.invoke('admin-staff',{body});
+ if(error){
+  let payload=data;
+  try{if(!payload&&error.context&&typeof error.context.json==='function')payload=await error.context.json();}catch(_){}
+  const e=new Error(payload?.error||error.message||'Staff service request failed');
+  e.code=payload?.code;e.employee=payload?.employee;e.allowed_action=payload?.allowed_action;
+  throw e;
+ }
+ if(data?.error){const e=new Error(data.error);e.code=data.code;e.employee=data.employee;e.allowed_action=data.allowed_action;throw e;}
+ return data;
 }
-
-
-function makeUuid() {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  // Fallback UUID v4 implementation
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
-    const r = Math.random() * 16 | 0;
-    const v = c === 'x' ? r : (r & 0x3 | 0x8);
-    return v.toString(16);
-  });
+async function resolveDuplicate(email){
+ const existing=staffList.find(x=>x.email===email);if(!existing)return false;
+ if(existing.status==='invited'){if(confirm(existing.name+' already has an invitation. Resend the setup email to '+email+'?'))await manageStaff(existing.id,'invite');return true;}
+ if(existing.status==='suspended'){if(confirm(existing.name+' already has a suspended account. Reactivate this existing record instead of creating a duplicate?'))await manageStaff(existing.id,'reactivate');return true;}
+ if(existing.status==='archived'){if(confirm(existing.name+' is archived. Restore the existing record?'))await manageStaff(existing.id,'restore');return true;}
+ staffMessage('An active employee already uses this email. Open the existing record instead.','error');return true;
 }
-
-// inviteAuthClient factory
-function getInviteAuthClient() {
-  if (inviteAuthClient) return inviteAuthClient;
-  if (!window.supabaseLib || !window.supabaseLib.createClient) {
-    inviteAuthClient = null;
-    return null;
-  }
-  inviteAuthClient = window.supabaseLib.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-      storageKey: 'mcoffee-staff-invite-auth'
-    }
-  });
-  return inviteAuthClient;
+async function saveStaff(){
+ const name=document.getElementById('sf-name').value.trim(),phone=normalizePhone(document.getElementById('sf-phone').value),email=document.getElementById('sf-email').value.trim().toLowerCase();
+ const role=isOwner()?document.getElementById('sf-role').value:'staff',dashboardAccess=role==='staff'&&document.getElementById('sf-dashboard-access').checked;
+ if(!name||!email){staffMessage('Name and email are required.','error');return;}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){staffMessage('Enter a valid email address.','error');return;}
+ if(await resolveDuplicate(email))return;
+ const button=document.getElementById('save-add-staff-btn');if(button)button.disabled=true;
+ try{const result=await invokeStaffAction({action:'create',name,email,phone,role,dashboard_access:dashboardAccess});closeModal('add-staff-modal');staffMessage(result.message||'Invitation email sent.','success');await loadStaff();}
+ catch(e){staffMessage(e.message,'error');if(e.code==='EMPLOYEE_EXISTS')await loadStaff();}
+ finally{if(button)button.disabled=false;}
 }
-
-
-function isAwaitingSetup(status) {
-  return normalizeStatus(status) === 'invited';
+function openViewStaff(id){
+ const p=staffList.find(x=>x.id===id);if(!p)return;viewedStaffId=id;
+ const roleField=isOwner()&&p.role!=='owner'?'<select class="form-input" id="vf-role"><option value="staff" '+(p.role==='staff'?'selected':'')+'>Staff</option><option value="admin" '+(p.role==='admin'?'selected':'')+'>Admin</option></select>':'<div style="padding:10px 0">'+roleBadge(p.role)+'</div>';
+ const accessAllowed=p.role==='staff'&&['active','invited'].includes(p.status);
+ document.getElementById('view-staff-body').innerHTML=
+ '<form id="view-staff-form" onsubmit="event.preventDefault();saveViewedStaff();"><div class="form-row">'+
+ '<div class="form-group"><label class="form-label" for="vf-name">Full Name</label><input class="form-input" id="vf-name" value="'+escapeHtml(p.name)+'" required></div>'+
+ '<div class="form-group"><label class="form-label" for="vf-phone">Phone Number</label><input class="form-input" id="vf-phone" value="'+escapeHtml(p.phone_number)+'"></div></div>'+
+ '<div class="form-group"><label class="form-label">Email Address</label><input class="form-input" value="'+escapeHtml(p.email)+'" disabled></div>'+
+ '<div class="form-row"><div class="form-group"><label class="form-label">Role</label>'+roleField+'</div><div class="form-group"><label class="form-label">Account Status</label><div style="padding:10px 0"><span class="badge">'+statusLabel(p.status)+'</span></div></div></div>'+
+ '<label class="staff-form-toggle" for="vf-dashboard-access"><input type="checkbox" id="vf-dashboard-access" '+(p.dashboard_access?'checked':'')+' '+(accessAllowed?'':'disabled')+'><span><strong>Dashboard Access</strong><small>'+(accessAllowed?'Allows staff to use Dashboard, Orders and Menu availability tools.':'Available only for active or invited Staff accounts.')+'</small></span></label>'+
+ '<div class="staff-modal-note" style="margin-top:14px">Last setup email: <strong>'+escapeHtml(formatKuchingDateTime(p.last_setup_email_sent_at))+'</strong> (Asia/Kuching)</div></form>';
+ const save=document.getElementById('save-view-staff-btn');
+ if(save)save.hidden=p.role==='owner'||(currentActor?.role==='admin'&&p.role!=='staff')||p.auth_id===currentActor?.auth_id;
+ openModal('view-staff-modal');
 }
-
-function isSuspended(status) {
-  return normalizeStatus(status) === 'suspended';
+async function saveViewedStaff(){
+ const p=staffList.find(x=>x.id===viewedStaffId);if(!p)return;
+ const name=document.getElementById('vf-name')?.value.trim()||'',phone=normalizePhone(document.getElementById('vf-phone')?.value||''),role=document.getElementById('vf-role')?.value||p.role;
+ const dashboardAccess=p.role==='staff'&&document.getElementById('vf-dashboard-access')?.checked===true;
+ if(!name){staffMessage('Full name is required.','error');return;}
+ const save=document.getElementById('save-view-staff-btn');if(save)save.disabled=true;
+ try{await invokeStaffAction({action:'update',employee_id:p.id,name,phone,role,dashboard_access:dashboardAccess});closeModal('view-staff-modal');staffMessage('Staff details updated.','success');await loadStaff();}
+ catch(e){staffMessage(e.message,'error');}finally{if(save)save.disabled=false;}
 }
-
-function isActive(status) {
-  return normalizeStatus(status) === 'active';
+async function manageStaff(id,action,extra={}){
+ const p=staffList.find(x=>x.id===id);if(!p)return;
+ const prompts={
+  suspend:'Suspend '+p.name+'? Dashboard access will be revoked and active sessions blocked.',
+  reactivate:'Reactivate '+p.name+'? Dashboard access will remain disabled until enabled again.',
+  archive:'Archive '+p.name+'? Active accounts must be suspended first. Historical order records are retained.',
+  restore:'Restore '+p.name+' as Suspended? You can reactivate separately.'
+ };
+ if(action!=='invite'&&action!=='dashboard_access'&&!confirm(prompts[action]||'Continue?'))return;
+ try{
+  const payload=action==='dashboard_access'?{action,employee_id:id,dashboard_access:extra.dashboard_access}:{action,employee_id:id};
+  const result=await invokeStaffAction(payload);staffMessage(result.message||p.name+' updated.','success');await loadStaff();
+  if(action==='dashboard_access'&&viewedStaffId===id)openViewStaff(id);
+ }catch(e){staffMessage(e.message,'error');}
 }
-
-function isDeleted(status) {
-  return normalizeStatus(status) === 'deleted';
-}
-
-async function requireAdminAccess() {
-  const { data, error } = await supabase.auth.getSession();
-  const session = data?.session;
-  if (error || !session?.user?.id) {
-    window.location.replace('Login.html');
-    return null;
-  }
-
-  const { data: employee, error: employeeError } = await supabase
-    .from(STAFF_TABLE)
-    .select('auth_id, role, status')
-    .eq('auth_id', session.user.id)
-    .maybeSingle();
-
-  if (employeeError || String(employee?.role || '').toLowerCase() !== 'admin' ||
-      String(employee?.status || '').toLowerCase() !== 'active') {
-    await supabase.auth.signOut();
-    window.location.replace('Login.html');
-    return null;
-  }
-
-  window.currentUser = session.user;
-  return session.user;
-}
-
-async function staffApiRequest(path, options = {}) {
-  const { data, error } = await supabase.auth.getSession();
-  const token = data?.session?.access_token;
-  if (error || !token) {
-    window.location.replace('Login.html');
-    throw new Error('Your session has expired. Please sign in again.');
-  }
-
-  const response = await fetch(`${getAdminApiBaseUrl()}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
-      ...(options.headers || {})
-    }
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || 'Staff management request failed.');
-  return result;
-}
-
-async function refreshStaffList() {
-  const { data, error } = await supabase
-    .from(STAFF_TABLE)
-    .select('*');
-  if (error) throw error;
-  staffList = normalizeStaffList(data || []);
-  window.DATA[STAFF_TABLE] = staffList;
-  renderKPIs();
-  renderStaff();
-}
-
-document.addEventListener('DOMContentLoaded', async () => {
-  createSidebar('staff');
-  setHeaderDate();
-
-  const openAddStaffButton = document.getElementById('open-add-staff-btn');
-  if (openAddStaffButton) {
-    openAddStaffButton.addEventListener('click', openAddStaff);
-  }
-
-  const addStaffForm = document.getElementById('add-staff-form');
-  if (addStaffForm) {
-    addStaffForm.addEventListener('submit', event => {
-      event.preventDefault();
-      saveStaff();
-    });
-  }
-
-  const user = await requireAdminAccess();
-  if (!user) return;
-
-  loadData(STAFF_TABLE, [], (data) => {
-    staffList = normalizeStaffList(data || []);
-    window.DATA[STAFF_TABLE] = staffList;
-    renderKPIs();
-    renderStaff();
-
-    watchData(STAFF_TABLE, data => {
-      staffList = normalizeStaffList(data || []);
-      window.DATA[STAFF_TABLE] = staffList;
-      renderKPIs();
-      renderStaff();
-    });
-  });
+document.addEventListener('DOMContentLoaded',async()=>{
+ createSidebar('staff');setHeaderDate();
+ document.getElementById('open-add-staff-btn')?.addEventListener('click',openAddStaff);
+ document.getElementById('add-staff-form')?.addEventListener('submit',e=>{e.preventDefault();saveStaff();});
+ document.getElementById('staff-search')?.addEventListener('input',renderStaff);
+ try{const admin=await requireAdminAccess();if(!admin)return;await loadStaff();staffChannel=staffClient().channel('admin-staff-live').on('postgres_changes',{event:'*',schema:'public',table:'employees'},()=>loadStaff().catch(e=>staffMessage(e.message,'error'))).subscribe();}
+ catch(e){console.error('[Admin Staff]',e);staffMessage('Unable to load staff: '+e.message,'error');}
 });
-
-function renderKPIs() {
-  document.getElementById('kpi-approved').textContent = staffList.filter(item => isActive(item.status)).length;
-  document.getElementById('kpi-invited').textContent = staffList.filter(item => isAwaitingSetup(item.status)).length;
-  document.getElementById('kpi-suspended').textContent = staffList.filter(item => isSuspended(item.status)).length;
-}
-
-function setTab(tab) {
-  activeTab = tab;
-  document.querySelectorAll('#staff-tabs .tab-btn').forEach((button, index) => {
-    const tabOrder = ['all', 'active', 'invited', 'suspended'];
-    button.classList.toggle('active', tabOrder[index] === tab);
-  });
-  renderStaff();
-}
-
-function getRecordMatchesTab(record) {
-  if (activeTab === 'all') return true;
-  if (activeTab === 'active') return isActive(record.status);
-  if (activeTab === 'invited') return isAwaitingSetup(record.status);
-  if (activeTab === 'suspended') return isSuspended(record.status);
-  return true;
-}
-
-function renderStaff() {
-  const search = String(document.getElementById('staff-search')?.value || '').toLowerCase();
-  const filtered = staffList.filter(record => {
-    const searchable = [record.fullName, record.email, record.phone, record.role, record.id].join(' ').toLowerCase();
-    return getRecordMatchesTab(record) && searchable.includes(search);
-  });
-
-  const tbody = document.getElementById('staff-tbody');
-  if (!tbody) return;
-
-  if (filtered.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state"><div class="empty-icon">👤</div><div class="empty-title">No staff found</div></div></td></tr>';
-    return;
-  }
-
-  tbody.innerHTML = filtered.map(record => {
-    const statusUi = getStatusUi(record.status);
-    const initials = (record.fullName || 'NA')
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map(word => word[0])
-      .join('')
-      .toUpperCase() || 'NA';
-
-    const safeName = escapeHtml(record.fullName);
-    const safeEmail = escapeHtml(record.email);
-    const safePhone = escapeHtml(record.phone || '—');
-    const safeStatusDetails = escapeHtml(statusUi.details);
-    const safeStatusLabel = escapeHtml(statusUi.label);
-
-    const authId = escapeHtml(record.auth_id || '');
-    const actions = !authId || isDeleted(record.status) || isAwaitingSetup(record.status)
-      ? '<span class="text-muted">—</span>'
-      : isSuspended(record.status)
-        ? `
-          <div class="action-group">
-            <button class="btn btn-success btn-sm" onclick="reactivateStaff('${authId}')"><i class="fas fa-redo"></i> Reactivate</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteStaff('${authId}')"><i class="fas fa-trash"></i> Delete</button>
-          </div>`
-        : `
-          <div class="action-group">
-            <button class="btn btn-danger btn-sm" onclick="suspendStaff('${authId}')"><i class="fas fa-ban"></i> Suspend</button>
-          </div>`;
-
-    return `
-      <tr class="${isSuspended(record.status) ? 'suspended-highlight' : ''}">
-        <td>
-          <div style="display:flex;align-items:center;gap:10px;">
-            <div class="staff-avatar">${escapeHtml(initials)}</div>
-            <div>
-              <div style="font-weight:700;color:var(--text-primary);">${safeName}</div>
-              <div style="font-size:0.72rem;color:var(--text-muted);">${escapeHtml(record.id)}</div>
-            </div>
-          </div>
-        </td>
-        <td style="font-size:0.82rem;">${safeEmail}</td>
-        <td style="font-size:0.82rem;">${safePhone}</td>
-        <td>
-          <span class="badge ${statusUi.cls}">${safeStatusLabel}</span>
-          ${safeStatusDetails ? `<div style="font-size:0.7rem;color:var(--text-muted);margin-top:4px;">${safeStatusDetails}</div>` : ''}
-        </td>
-        <td>${actions}</td>
-      </tr>`;
-  }).join('');
-}
-
-function openAddStaff() {
-  ['sf-name', 'sf-phone', 'sf-email'].forEach(id => {
-    const element = document.getElementById(id);
-    if (element) element.value = '';
-  });
-  openModal('add-staff-modal');
-}
-
-async function saveStaff() {
-  const fullName = document.getElementById('sf-name')?.value.trim() || '';
-  const phone = document.getElementById('sf-phone')?.value.trim() || '';
-  const email = document.getElementById('sf-email')?.value.trim().toLowerCase() || '';
-
-  if (!fullName || !email) {
-    showStaffMessage('Please fill in all required fields.', 'error');
-    return;
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    showStaffMessage('Please enter a valid email address.', 'error');
-    return;
-  }
-  if (staffList.some(record => String(record.email || '').toLowerCase() === email)) {
-    showStaffMessage('This email is already used by another staff account.', 'error');
-    return;
-  }
-
-  try {
-    await staffApiRequest('/admin-api/staff', {
-      method: 'POST',
-      body: JSON.stringify({ name: fullName, email, phone })
-    });
-    closeModal('add-staff-modal');
-    showStaffMessage(`Invitation email sent to ${email}. No temporary password was generated.`, 'success');
-    await refreshStaffList();
-  } catch (error) {
-    console.error('Staff invitation failed:', error);
-    showStaffMessage(error.message || 'Failed to create staff invitation.', 'error');
-  }
-}
-
-async function suspendStaff(authId) {
-  const record = staffList.find(item => item.auth_id === authId);
-  if (!record || !authId) return;
-  if (!confirm(`Suspend ${record.fullName}? They will lose login access.`)) return;
-  try {
-    await staffApiRequest(`/admin-api/staff/${encodeURIComponent(authId)}/status`, {
-      method: 'PATCH', body: JSON.stringify({ status: 'suspended' })
-    });
-    await refreshStaffList();
-    showStaffMessage(`${record.fullName} has been suspended.`, 'success');
-  } catch (error) {
-    showStaffMessage(error.message || 'Failed to suspend staff.', 'error');
-  }
-}
-
-async function reactivateStaff(authId) {
-  const record = staffList.find(item => item.auth_id === authId);
-  if (!record || !authId) return;
-  try {
-    await staffApiRequest(`/admin-api/staff/${encodeURIComponent(authId)}/status`, {
-      method: 'PATCH', body: JSON.stringify({ status: 'active' })
-    });
-    await refreshStaffList();
-    showStaffMessage(`${record.fullName} reactivated successfully.`, 'success');
-  } catch (error) {
-    showStaffMessage(error.message || 'Failed to reactivate staff.', 'error');
-  }
-}
-
-async function deleteStaff(authId) {
-  const record = staffList.find(item => item.auth_id === authId);
-  if (!record || !authId) return;
-  if (!confirm(`Remove ${record.fullName} from staff management? Their login will be disabled.`)) return;
-  try {
-    await staffApiRequest(`/admin-api/staff/${encodeURIComponent(authId)}`, { method: 'DELETE' });
-    await refreshStaffList();
-    showStaffMessage(`${record.fullName} has been removed.`, 'success');
-  } catch (error) {
-    showStaffMessage(error.message || 'Failed to remove staff.', 'error');
-  }
-}

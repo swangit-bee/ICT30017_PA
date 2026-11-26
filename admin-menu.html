@@ -11,6 +11,19 @@
   <link rel="stylesheet" href="admin-css/component-admin.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <style>
+    .menu-status-pills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0 0 20px}
+    .menu-status-card{width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit}
+    .menu-status-card .kpi-label{display:block}
+    .menu-status-card.active{border-color:var(--green-accent);box-shadow:0 0 0 2px rgba(45,106,79,.12),var(--shadow-green)}
+    .menu-status-card:focus-visible{outline:3px solid var(--border-focus);outline-offset:3px}
+    .menu-status-card .kpi-value{margin-bottom:5px}
+    @media(max-width:1000px){.menu-status-pills{grid-template-columns:repeat(2,minmax(0,1fr));}}
+    @media(max-width:520px){.menu-status-pills{grid-template-columns:1fr;}}
+    .menu-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);margin-bottom:12px}
+    .menu-toolbar .search-wrap{flex:1 1 280px;min-width:220px}
+    .menu-toolbar .search-input{width:100%}
+    .menu-category-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+    .menu-category-row .category-filter{width:100%;}.variant-stock-row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2)}.variant-stock{display:inline-flex;align-items:center;gap:4px;font-size:.7rem;color:var(--text-secondary)}.variant-stock input{accent-color:var(--green-accent)}.image-upload-status{font-size:.75rem;color:var(--text-muted);margin-top:5px}#image-upload-progress{width:100%;height:7px;margin-top:7px;accent-color:var(--green-accent)}.menu-card .menu-price-stack{display:flex;flex-wrap:wrap;gap:6px}.menu-card .menu-price-line{font-size:.75rem;border:1px solid var(--border);border-radius:999px;padding:4px 8px;background:var(--surface-2)}[hidden]{display:none!important}
     .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; align-items: stretch; }
     .menu-card {
       background: var(--surface);
@@ -88,6 +101,12 @@
     .pagination-btn:hover:not(:disabled) { border-color: var(--border-bright); color: var(--text-secondary); background: var(--surface-2); }
     .pagination-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .pagination-info { font-size: 0.85rem; color: var(--text-secondary); padding: 0 12px; white-space: nowrap; }
+  
+    .category-select-row{display:flex;gap:7px;align-items:center}.category-select-row .form-select{flex:1;min-width:0}.category-manage-inline{min-width:42px;padding-left:10px;padding-right:10px}.category-create-row{display:flex;gap:8px;align-items:center}.category-create-row .form-input{flex:1;min-width:0}.category-manager-message{min-height:20px;margin:8px 0;font-size:.8rem;color:var(--text-secondary)}.category-manager-list{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow-y:auto}.category-manager-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface-2)}.category-manager-name{font-size:.88rem;font-weight:650;color:var(--text-primary);overflow-wrap:anywhere}.category-manager-meta{margin-top:3px;font-size:.72rem;color:var(--text-muted)}.category-manager-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.category-manager-actions button{padding:6px 9px;font-size:.75rem}.category-status{font-size:.7rem;font-weight:650;padding:4px 7px;border-radius:999px;background:var(--green-pale);color:var(--green-accent);white-space:nowrap}.category-status.inactive{background:var(--surface-3);color:var(--text-muted)}.category-status.system{background:var(--surface-3);color:var(--text-secondary)}.category-manager-actions button:disabled{opacity:.55;cursor:not-allowed}
+  </style>
+  <style>
+/* Page-specific responsive refinements */
+@media(max-width:768px){.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.menu-toolbar{align-items:stretch}.menu-toolbar .search-wrap{flex:1 1 100%;min-width:0}.menu-category-row{max-width:100%}.menu-category-row .category-filter{min-width:0}}@media(max-width:520px){.menu-grid{grid-template-columns:minmax(0,1fr)}.menu-status-pills{grid-template-columns:repeat(2,minmax(0,1fr))}.menu-card{min-width:0}.menu-toolbar .btn{max-width:100%}}
   </style>
 </head>
 <body>
@@ -106,17 +125,22 @@
     </header>
     <div class="page-body">
 
-      <!-- Toolbar -->
-      <div class="filter-row fade-in-1">
+      <div class="menu-status-pills fade-in-1" id="menu-status-pills" aria-label="Menu status filters"></div>
+
+      <!-- Search and primary action -->
+      <div class="menu-toolbar fade-in-1">
         <div class="search-wrap">
           <i class="fas fa-search"></i>
-          <input type="text" class="search-input" id="menu-search" placeholder="Search menu..." oninput="filterMenu()" />
+          <input type="text" class="search-input" id="menu-search" placeholder="Search menu items..." oninput="filterMenu()" />
         </div>
-        <div class="category-filter" id="category-filter"></div>
-        <span id="menu-count" style="margin-left:auto;"></span>
-        <button class="btn btn-primary" onclick="openAddModal()">
+        <span id="menu-count" style="white-space:nowrap;"></span>
+        <button class="btn btn-primary" data-admin-only onclick="openAddModal()">
           <i class="fas fa-plus"></i> Add Item
         </button>
+      </div>
+      <!-- Category filters -->
+      <div class="menu-category-row fade-in-1">
+        <div class="category-filter" id="category-filter"></div>
       </div>
 
       <!-- Menu Grid -->
@@ -148,14 +172,14 @@
         </div>
         <div class="form-group">
           <label class="form-label">Category *</label>
-          <select class="form-select" id="f-category" onchange="syncPriceInputs()">
-            <option value="">Select category</option>
-            <option value="Coffee">Coffee</option>
-            <option value="Non-Coffee">Non Coffee</option>
-            <option value="Tea">Tea</option>
-            <option value="Smoothies">Smoothies</option>
-            <option value="Add On">Add On</option>
-          </select>
+          <div class="category-select-row">
+            <select class="form-select" id="f-category" onchange="syncPriceInputs()">
+              <option value="">Select category</option>
+            </select>
+            <button type="button" class="btn btn-secondary category-manage-inline" data-admin-only onclick="openCategoryManager()" title="Manage menu categories" aria-label="Manage menu categories">
+              <i class="fas fa-tags"></i>
+            </button>
+          </div>
         </div>
       </div>
       <div class="form-group" id="single-price-row">
@@ -168,14 +192,17 @@
           <div class="form-group" style="gap:4px;">
             <label class="form-label" for="f-price-hot">Hot</label>
             <input type="number" class="form-input" id="f-price-hot" placeholder="e.g. 8.50" step="0.50" min="0" />
+            <label class="variant-stock"><input type="checkbox" id="f-available-hot" checked /> Enabled</label>
           </div>
           <div class="form-group" style="gap:4px;">
             <label class="form-label" for="f-price-cold">Cold</label>
             <input type="number" class="form-input" id="f-price-cold" placeholder="e.g. 9.50" step="0.50" min="0" />
+            <label class="variant-stock"><input type="checkbox" id="f-available-cold" checked /> Enabled</label>
           </div>
           <div class="form-group" style="gap:4px;">
             <label class="form-label" for="f-price-blended">Blended</label>
             <input type="number" class="form-input" id="f-price-blended" placeholder="e.g. 12.50" step="0.50" min="0" />
+            <label class="variant-stock"><input type="checkbox" id="f-available-blended" checked /> Enabled</label>
           </div>
         </div>
       </div>
@@ -185,8 +212,11 @@
           <div id="image-preview" style="width:40px; height:40px; border-radius:var(--radius-sm); background:var(--surface-2); border:1px dashed var(--border-bright); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0;">
             <i class="fas fa-camera" style="color:var(--text-muted); font-size:0.9rem;"></i>
           </div>
-          <input type="file" class="form-input" id="f-image-upload" accept="image/*" style="padding: 6px; font-size: 0.75rem;" onchange="handleImageUpload(event)" />
+          <input type="file" class="form-input" id="f-image-upload" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="padding: 6px; font-size: 0.75rem;" onchange="handleImageUpload(event)" />
         </div>
+        <progress id="image-upload-progress" max="100" value="0" hidden></progress>
+        <div class="image-upload-status" id="image-upload-status" aria-live="polite"></div>
+        <button type="button" class="btn btn-ghost btn-sm" id="clear-menu-image" onclick="clearMenuImage()" style="margin-top:6px;">Use default image</button>
         <input type="hidden" id="f-image-data" />
       </div>
       <div class="form-group">
@@ -207,37 +237,57 @@
   </div>
 </div>
 
+<!-- Menu Category Manager -->
+<div class="modal-overlay" id="category-modal" data-admin-only>
+  <div class="modal" style="max-width:620px;">
+    <div class="modal-header">
+      <div class="modal-title">Manage Menu Categories</div>
+      <button class="modal-close" type="button" onclick="closeModal('category-modal')" aria-label="Close"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:.8rem;color:var(--text-secondary);margin-bottom:12px;">Create and organise menu categories. Built-in categories are protected because pricing and customisation rules depend on them. Categories with assigned menu items cannot be deactivated.</p>
+      <div class="category-create-row">
+        <input type="text" class="form-input" id="new-category-name" maxlength="60" placeholder="e.g. Seasonal Drinks" aria-label="New category name">
+        <button type="button" class="btn btn-primary" onclick="createMenuCategory()"><i class="fas fa-plus"></i> Add</button>
+      </div>
+      <div id="category-manager-message" class="category-manager-message" aria-live="polite"></div>
+      <div id="category-manager-list" class="category-manager-list"><div class="empty-state">Loading categories…</div></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('category-modal')">Done</button></div>
+  </div>
+</div>
+
 <!-- Delete Confirm Modal -->
 <div class="modal-overlay" id="delete-modal">
   <div class="modal" style="max-width:380px;">
     <div class="modal-header">
-      <div class="modal-title">Delete Item</div>
+      <div class="modal-title">Archive Menu Item</div>
       <button class="modal-close" onclick="closeModal('delete-modal')"><i class="fas fa-times"></i></button>
     </div>
     <div class="modal-body">
-      <p style="color:var(--text-secondary);">Are you sure you want to delete <strong id="delete-item-name" style="color:var(--text-primary);"></strong>? This action cannot be undone.</p>
+      <p style="color:var(--text-secondary);">Archive <strong id="delete-item-name" style="color:var(--text-primary);"></strong>? It will no longer be available to customers, but existing order and financial history will be preserved.</p>
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('delete-modal')">Cancel</button>
-      <button class="btn btn-danger" onclick="confirmDelete()"><i class="fas fa-trash"></i> Delete</button>
+      <button class="btn btn-danger" onclick="confirmDelete()"><i class="fas fa-box-archive"></i> Archive</button>
     </div>
   </div>
 </div>
 
 
 
-<script src="admin-js/mock-data.js"></script>
 <!-- Supabase Library -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <!-- Configuration & Client -->
 <script src="admin-js/supabase-config.js"></script>
 <script src="admin-js/supabase-client.js"></script>
 <script src="admin-js/supabase-loader.js"></script>
+<script src="admin-js/admin-access.js?v=20261123a"></script>
 <!-- Image Upload -->
 <script src="admin-js/cloudinary-uploader.js"></script>
 <!-- App -->
-<script src="admin-js/sidebar.js"></script>
-<script src="admin-js/menu-admin.js"></script>
+<script src="admin-js/sidebar.js?v=20261123a"></script>
+<script src="admin-js/menu-admin.js?v=20261123d"></script>
 
 </body>
 </html>

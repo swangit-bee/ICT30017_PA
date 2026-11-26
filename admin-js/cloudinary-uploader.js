@@ -1,70 +1,50 @@
-// cloudinary-uploader.js
+// Cloudinary menu image uploader with validation and progress reporting.
+const MENU_IMAGE_MAX_BYTES = 3 * 1024 * 1024;
+const MENU_IMAGE_ALLOWED_TYPES = new Set(['image/jpeg','image/png','image/webp']);
 
-/**
- * Uploads an image to Cloudinary and returns the secure URL.
- * Uses an unsigned upload preset for security (no API secret needed).
- * @param {File} file - The image file to upload
- * @returns {Promise<string>} - The Cloudinary image URL
- */
-async function uploadImageToCloudinary(file) {
-  try {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
-    
-    // Optional: Add tags for organization
-    formData.append('tags', 'm-coffee,menu-item');
+async function uploadImageToCloudinary(file,onProgress){
+  if(!(file instanceof File))throw new Error('Choose an image file to upload.');
+  if(!MENU_IMAGE_ALLOWED_TYPES.has(String(file.type||'').toLowerCase()))throw new Error('Only JPG, PNG, and WEBP images are supported.');
+  if(file.size>MENU_IMAGE_MAX_BYTES)throw new Error('Image must be 3 MB or smaller.');
+  if(!file.size)throw new Error('The selected image is empty.');
+  if(typeof CLOUDINARY_CLOUD_NAME==='undefined'||typeof CLOUDINARY_UPLOAD_PRESET==='undefined')throw new Error('Cloudinary upload configuration is missing.');
 
-    const response = await fetch(
-      `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
-      {
-        method: 'POST',
-        body: formData
+  const formData=new FormData();
+  formData.append('file',file);
+  formData.append('upload_preset',CLOUDINARY_UPLOAD_PRESET);
+  formData.append('tags','m-coffee,menu-item');
+
+  return new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open('POST','https://api.cloudinary.com/v1_1/'+CLOUDINARY_CLOUD_NAME+'/image/upload');
+    xhr.timeout=60000;
+    xhr.upload.addEventListener('progress',event=>{
+      if(event.lengthComputable&&typeof onProgress==='function'){
+        onProgress(Math.min(100,Math.round((event.loaded/event.total)*100)));
       }
-    );
-
-    if (!response.ok) {
-      throw new Error(`Upload failed with status ${response.status}`);
-    }
-
-    const result = await response.json();
-    console.info('[Cloudinary] ✓ Image uploaded:', result.secure_url);
-    
-    // Return the secure URL
-    return result.secure_url;
-  } catch (error) {
-    console.error('[Cloudinary] Error uploading image:', error.message);
-    throw error;
-  }
+    });
+    xhr.addEventListener('load',()=>{
+      let result={};
+      try{result=JSON.parse(xhr.responseText||'{}');}catch(_){reject(new Error('Cloudinary returned an invalid response.'));return;}
+      if(xhr.status<200||xhr.status>=300){reject(new Error(result.error?.message||'Cloudinary upload failed (HTTP '+xhr.status+').'));return;}
+      const secureUrl=String(result.secure_url||'');
+      if(!/^https:\/\/res\.cloudinary\.com\//i.test(secureUrl)){reject(new Error('Cloudinary did not return a valid HTTPS image URL.'));return;}
+      if(typeof onProgress==='function')onProgress(100);
+      resolve(secureUrl);
+    });
+    xhr.addEventListener('error',()=>reject(new Error('Network error while uploading image. Please try again.')));
+    xhr.addEventListener('timeout',()=>reject(new Error('Image upload timed out. Please try again.')));
+    xhr.addEventListener('abort',()=>reject(new Error('Image upload was cancelled.')));
+    xhr.send(formData);
+  });
 }
 
-/**
- * Generates a Cloudinary URL with custom transformations.
- * This is useful for resizing, optimizing, and formatting images on-the-fly.
- * @param {string} imageUrl - The original Cloudinary URL
- * @param {object} transformations - Transformation options
- *   - width: number (resize width)
- *   - height: number (resize height)
- *   - quality: 'auto' or number (default: 'auto')
- *   - format: 'auto' or specific format like 'webp' (default: 'auto')
- * @returns {string} - Transformed URL
- */
-function getOptimizedCloudinaryUrl(imageUrl, transformations = {}) {
-  if (!imageUrl || !imageUrl.includes('cloudinary.com')) {
-    return imageUrl; // Return as-is if not a Cloudinary URL
-  }
-
-  const { width = 900, height = 900, quality = 'auto', format = 'auto' } = transformations;
-
-  // Transform the URL by inserting transformations before the filename
-  // Example: https://res.cloudinary.com/cloud/image/upload/v123/filename.jpg
-  //       -> https://res.cloudinary.com/cloud/image/upload/w_900,h_900,q_auto,f_auto/v123/filename.jpg
-
-  const urlParts = imageUrl.split('/upload/');
-  if (urlParts.length !== 2) return imageUrl;
-
-  const transformationString = `w_${width},h_${height},q_${quality},f_${format},c_limit`;
-  return `${urlParts[0]}/upload/${transformationString}/${urlParts[1]}`;
+function getOptimizedCloudinaryUrl(imageUrl,transformations={}){
+  if(!imageUrl||!/^https:\/\/res\.cloudinary\.com\//i.test(imageUrl))return imageUrl||'';
+  const {width=900,height=900,quality='auto',format='auto'}=transformations;
+  const parts=imageUrl.split('/upload/');
+  if(parts.length!==2)return imageUrl;
+  const transform='w_'+width+',h_'+height+',q_'+quality+',f_'+format+',c_limit';
+  return parts[0]+'/upload/'+transform+'/'+parts[1];
 }
-
-console.info('[Cloudinary Uploader] Initialized.');
+console.info('[Cloudinary Uploader] Initialized with JPG/PNG/WEBP validation and 3 MB limit.');

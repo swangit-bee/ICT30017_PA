@@ -97,6 +97,7 @@ p { color: var(--text-secondary); }
 .main-content {
   flex: 1;
   margin-left: 0; /* default when no sidebar */
+  min-width: 0;
   min-height: 100vh;
   background: var(--bg-alt);
   display: flex;
@@ -291,4 +292,66 @@ body.sidebar-mobile-open {
   .header-user { display: none; }
   .page-header-left h2 { font-size: 0.96rem; }
   .page-body { padding: 12px; }
+}
+
+
+/* Shared responsive safeguards for Admin Portal pages */
+.app-layout,
+.main-content,
+.page-body,
+.page-header,
+.page-header-left,
+.page-header-right,
+.card,
+.card-header,
+.table-wrapper {
+  min-width: 0;
+}
+.main-content { width: calc(100% - var(--sidebar-width)); }
+.page-body { overflow-x: clip; }
+.table-wrapper,
+.table-responsive,
+.order-history-table-wrap,
+.order-history-scroll,
+.staff-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.table-wrapper > table,
+.table-responsive > table { max-width: 100%; }
+.chart-container,
+.chart-wrapper,
+.analytics-grid,
+.charts-grid,
+.charts-grid-3,
+.report-charts { min-width: 0; max-width: 100%; }
+.chart-container canvas { max-width: 100%; }
+@media (max-width: 768px) {
+  .main-content { width: 100%; }
+  .page-body { width: 100%; padding: 16px; }
+  .page-header { width: 100%; min-width: 0; }
+  .page-header-left { flex: 1 1 auto; min-width: 0; }
+  .page-header-right { flex: 0 1 auto; min-width: 0; }
+  .card-header { min-width: 0; }
+  .filter-row,
+  .toolbar,
+  .action-row { min-width: 0; max-width: 100%; }
+  .form-group,
+  .form-input,
+  .form-select,
+  .form-textarea,
+  input,
+  select,
+  textarea { max-width: 100%; }
+  .table-wrapper { width: 100%; }
+  .chart-container { width: 100%; }
+}
+@media (max-width: 480px) {
+  .page-body { padding: 12px; }
+  .page-header { padding: 12px; }
+  .card { min-width: 0; }
+  .card-header { overflow-wrap: anywhere; }
+  .pagination-row,
+  .menu-costs-footer { align-items: flex-start; }
 }

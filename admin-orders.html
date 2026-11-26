@@ -3,14 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Order Approval — M Coffee Admin</title>
-  <meta name="description" content="Review and approve, reject, or reschedule M Coffee scheduled orders." />
+  <title>Order Management — M Coffee Admin</title>
+  <meta name="description" content="Manage live kitchen orders, payment checks, scheduled pickups, and order history." />
   <link rel="icon" type="image/png" href="assets/images/Mcafe_logo.png?v=20260524" />
   <link rel="stylesheet" href="admin-css/global-admin.css" />
   <link rel="stylesheet" href="admin-css/sidebar-admin.css" />
   <link rel="stylesheet" href="admin-css/component-admin.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <style>
+
+    .tab-count{display:inline-flex;min-width:20px;height:20px;padding:0 6px;align-items:center;justify-content:center;margin-left:5px;border-radius:999px;background:var(--surface-2);font-size:.7rem;font-weight:800}
+    .tab-btn{display:inline-flex;align-items:center;gap:2px}
+    .order-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%}
+    .order-filter-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:nowrap;width:100%;margin-bottom:20px}
+    .order-filter-toolbar .search-wrap{flex:1 1 auto;min-width:260px;width:auto}
+    .order-filter-toolbar .search-input{width:100%}
+    .order-filter-toolbar #order-date-range-wrap{flex:0 0 180px}
+    .order-date-select{width:100%;min-height:42px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text-primary);padding:0 12px}
+    @media(max-width:640px){.order-filter-toolbar{flex-wrap:wrap}.order-filter-toolbar .search-wrap{flex:1 1 100%;min-width:100%}.order-filter-toolbar #order-date-range-wrap{flex:1 1 100%}}
+
+    .pickup-highlight{display:flex;align-items:center;flex-wrap:wrap;gap:6px;border:1px solid rgba(45,106,79,.25);background:rgba(45,106,79,.09);color:var(--green-accent);border-radius:var(--radius-sm);padding:8px 10px;font-size:.78rem;margin:8px 0}
+    .pickup-highlight small{color:var(--text-muted)}
+    .wait-timer{display:inline-flex;align-items:center;gap:6px;width:max-content;border-radius:var(--radius-sm);padding:6px 9px;margin:6px 0;font-size:.76rem;font-weight:700}
+    .wait-normal{background:var(--surface-2);color:var(--text-secondary)}
+    .wait-warning{background:rgba(245,158,11,.14);color:#b7791f}
+    .wait-danger{background:rgba(220,38,38,.13);color:#dc2626}
+    [hidden]{display:none!important}
+
     .orders-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
     .order-card {
       background: var(--surface);
@@ -44,9 +63,26 @@
     .order-card-footer { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
     .order-card-footer .btn { flex: 1; justify-content: center; }
     .note-box { background: var(--surface-2); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 0.78rem; color: var(--text-muted); font-style: italic; margin-top: 8px; border-left: 3px solid var(--border-bright); }
-    .stats-row { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+    .stats-row { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:12px; margin-bottom:20px; align-items:stretch; width:100%; }
+    .order-status-card { width:100%; min-width:0; min-height:148px; height:100%; box-sizing:border-box; text-align:left; cursor:pointer; color:inherit; font:inherit; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; }
+    .order-status-card .kpi-label { display:block; white-space:nowrap; }
+    .order-status-card.active { border-color:var(--green-accent); box-shadow:0 0 0 2px rgba(45,106,79,.12),var(--shadow-green); }
+    .order-status-card:focus-visible { outline:3px solid var(--border-focus); outline-offset:3px; }
+    .order-status-card .kpi-value { margin-bottom:5px; }
+    @media(max-width:1100px){.stats-row{grid-template-columns:repeat(7,minmax(145px,1fr));overflow-x:auto;padding:2px 2px 10px;}}
+    @media(max-width:640px){.stats-row{grid-template-columns:repeat(7,minmax(140px,1fr));overflow-x:auto;}}
     .stat-pill { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-full); padding: 8px 16px; font-size: 0.8rem; font-weight: 600; display: flex; align-items: center; gap: 7px; }
     .stat-num { font-family: var(--font-heading); font-size: 1rem; font-weight: 800; }
+    .pagination-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; flex-wrap: wrap; }
+    .pagination-summary { color: var(--text-muted); font-size: 0.8rem; }
+    .pagination-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .pagination-btn { min-width: 34px; height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-secondary); cursor: pointer; font-size: 0.78rem; }
+    .pagination-btn:hover:not(:disabled), .pagination-btn.active { border-color: var(--green-accent); background: var(--green-accent); color: #fff; }
+    .pagination-btn:disabled { cursor: not-allowed; opacity: 0.45; }
+  </style>
+  <style>
+/* Page-specific responsive refinements */
+@media(max-width:768px){.orders-grid{grid-template-columns:minmax(0,1fr)}.order-filter-toolbar{align-items:stretch}.order-filter-toolbar .search-wrap,.order-filter-toolbar #order-date-range-wrap{flex:1 1 100%;min-width:0;width:100%}.order-toolbar{align-items:stretch}.order-card,.order-card-body,.order-card-header{min-width:0}.pagination-row{flex-wrap:wrap}}@media(max-width:480px){.order-card-header{gap:8px;flex-wrap:wrap}.order-card-body{overflow-wrap:anywhere}.order-card .btn{max-width:100%;white-space:normal}}
   </style>
 </head>
 <body>
@@ -55,8 +91,8 @@
   <main class="main-content">
     <header class="page-header">
       <div class="page-header-left">
-        <h2>Order Approval</h2>
-        <span class="page-subtitle">Manage scheduled orders — approve, reschedule, or reject</span>
+        <h2>Order Management</h2>
+        <span class="page-subtitle">Manage the live kitchen queue, scheduled pickups, and order history</span>
       </div>
       <div class="page-header-right">
         <span class="header-date" id="header-date"></span>
@@ -68,25 +104,38 @@
       <!-- Stats Pills -->
       <div class="stats-row fade-in-1" id="stats-row"></div>
 
-      <!-- Tabs + Search -->
-      <div class="filter-row fade-in-2" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-        <div class="tab-nav" id="order-tabs">
-          <button class="tab-btn active" onclick="setTab('pending')">Pending</button>
-          <button class="tab-btn" onclick="setTab('approved')">Approved</button>
-          <button class="tab-btn" onclick="setTab('rejected')">Rejected</button>
-          <button class="tab-btn" onclick="setTab('all')">All</button>
-        </div>
+      <!-- Search and date filters -->
+      <div class="filter-row fade-in-2 order-filter-toolbar">
         <div class="search-wrap">
           <i class="fas fa-search"></i>
-          <input type="text" class="search-input" id="order-search" placeholder="Search by name or ID..." oninput="renderOrders()" />
+          <input type="text" class="search-input" id="order-search" placeholder="Search name, order ID, phone or ToyyibPay bill code..." oninput="handleOrderSearch()" />
+        </div>
+        <div id="order-date-range-wrap" data-admin-only hidden>
+          <select id="order-date-range" class="order-date-select" aria-label="Order date range" onchange="setDateRange(this.value)">
+            <option value="today">Today</option><option value="yesterday">Yesterday</option>
+            <option value="last7">Last 7 Days</option><option value="all">All Time</option>
+          </select>
         </div>
       </div>
 
       <!-- Orders Grid -->
       <div class="orders-grid fade-in-3" id="orders-grid"></div>
 
+      <div class="pagination-row" id="orders-pagination" aria-label="Order pages"></div>
+
     </div>
   </main>
+</div>
+
+<!-- Order Details Modal -->
+<div class="modal-overlay" id="order-details-modal">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-header">
+      <div class="modal-title">Order Details</div>
+      <button class="modal-close" onclick="closeModal('order-details-modal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body" id="order-details-body"></div>
+  </div>
 </div>
 
 <!-- Reschedule Modal -->
@@ -122,15 +171,15 @@
       <button class="modal-close" onclick="closeModal('reject-modal')"><i class="fas fa-times"></i></button>
     </div>
     <div class="modal-body">
-      <p style="color:var(--text-secondary);margin-bottom:14px;">Rejecting order <strong id="reject-id" style="color:var(--danger);"></strong>. Please provide a reason.</p>
+      <p style="color:var(--text-secondary);margin-bottom:14px;">Cancelling order <strong id="reject-id" style="color:var(--danger);"></strong>. Please provide a reason.</p>
       <div class="form-group">
-        <label class="form-label">Rejection Reason</label>
+        <label class="form-label">Cancellation Reason *</label>
         <textarea class="form-textarea" id="reject-note" placeholder="e.g. Fully booked, item unavailable..."></textarea>
       </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('reject-modal')">Cancel</button>
-      <button class="btn btn-danger" onclick="confirmReject()"><i class="fas fa-times-circle"></i> Reject Order</button>
+      <button class="btn btn-danger" onclick="confirmReject()"><i class="fas fa-times-circle"></i> Cancel Order</button>
     </div>
   </div>
 </div>
@@ -166,9 +215,12 @@
   </div>
 </div>
 
-<script src="admin-js/mock-data.js"></script>
-<script src="admin-js/firebase-shim.js"></script>
-<script src="admin-js/sidebar.js"></script>
-<script src="admin-js/orders.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="admin-js/supabase-config.js"></script>
+<script src="admin-js/supabase-client.js"></script>
+<script src="admin-js/supabase-loader.js"></script>
+<script src="admin-js/admin-access.js?v=20261123a"></script>
+<script src="admin-js/sidebar.js?v=20261123a"></script>
+<script src="admin-js/orders.js?v=20261123a"></script>
 </body>
 </html>
