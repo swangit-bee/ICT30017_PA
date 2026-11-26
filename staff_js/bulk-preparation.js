@@ -314,6 +314,11 @@
         const view = node('button', 'View Details', 'staff-bulk-view-button');
         view.type = 'button';
         view.addEventListener('click', () => openDetails(order));
+        // Semantic labels let the compact table become readable cards on phones/tablets.
+        [orderCell, customerCell, itemsCell, pickupCell, statusCell].forEach((cell, index) => {
+          cell.setAttribute('data-label', ['Order ID', 'Customer', 'Items', 'Scheduled Time', 'Status'][index]);
+        });
+        view.setAttribute('aria-label', 'View details for bulk order ' + order.request_number);
         row.append(orderCell, customerCell, itemsCell, pickupCell, statusCell, view);
         wrap.append(row);
       }
