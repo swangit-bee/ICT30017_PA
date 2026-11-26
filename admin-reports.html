@@ -116,6 +116,10 @@
       #order-history-table thead th, #order-history-table tbody td { padding:10px; }
     }
   </style>
+  <style>
+/* Page-specific responsive refinements */
+@media(max-width:768px){.report-toolbar-row-primary,.report-toolbar-row-secondary{grid-template-columns:minmax(0,1fr)}.report-date-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.revenue-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}#report-bulk-sales .revenue-summary{grid-template-columns:repeat(3,minmax(0,1fr))!important}.report-actions{width:100%;justify-content:stretch}.report-actions .btn{flex:1 1 0;min-width:0}.report-charts{grid-template-columns:minmax(0,1fr)}.order-history-table-wrap{width:100%;max-width:100%;overflow-x:auto}.order-history-table-wrap table{min-width:1180px}#bulk-sales-orders-table{min-width:1050px}.peak-hour-bars{min-width:0;gap:3px}}@media(max-width:520px){.report-date-fields{grid-template-columns:minmax(0,1fr)}.revenue-summary{grid-template-columns:minmax(0,1fr)!important}#report-bulk-sales .revenue-summary{grid-template-columns:minmax(0,1fr)!important}.report-actions{flex-direction:column}.report-actions .btn{width:100%}.report-period-heading{align-items:stretch}.tab-nav{max-width:100%}}
+  </style>
 </head>
 <body class="reports-auth-pending">
 <div class="app-layout">
