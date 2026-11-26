@@ -63,3 +63,22 @@
 
 /* Summary tiles removed: keep bulk filters as the single control toolbar. */
 .staff-bulk-section .staff-bulk-summary{display:none!important}
+
+
+/* Bulk Orders share the Scheduled Orders six-column table layout. */
+.staff-bulk-section .staff-bulk-list{display:block;border:1px solid #e1e8dd;border-radius:12px;overflow-x:auto;background:#fff}
+.staff-bulk-section .staff-bulk-table{width:100%;min-width:980px;border-collapse:separate;border-spacing:0}
+.staff-bulk-section .staff-bulk-table th{padding:14px 16px;background:#f5f8f2;color:#53664f;font-size:12px;font-weight:700;letter-spacing:.02em;text-align:left;white-space:nowrap}
+.staff-bulk-section .staff-bulk-table td{padding:14px 16px;border-top:1px solid #edf1ea;vertical-align:middle;font-size:13px}
+.staff-bulk-section .staff-bulk-table tbody tr:hover{background:#fbfcfa}
+.staff-bulk-section .staff-bulk-order-cell,.staff-bulk-section .staff-bulk-customer-cell,.staff-bulk-section .staff-bulk-pickup-cell,.staff-bulk-section .staff-bulk-status-cell,.staff-bulk-section .staff-bulk-action-cell{white-space:nowrap}
+.staff-bulk-section .staff-bulk-order-cell strong,.staff-bulk-section .staff-bulk-customer-cell strong{display:block;color:#2f4a32}
+.staff-bulk-section .staff-bulk-order-cell .staff-bulk-paid{display:inline-flex;margin-top:6px}
+.staff-bulk-section .staff-bulk-customer-cell span,.staff-bulk-section .staff-bulk-pickup-cell span{display:block;margin-top:5px;color:#647764;font-size:11px}
+.staff-bulk-section .staff-bulk-items-cell{min-width:250px;max-width:360px}
+.staff-bulk-section .staff-bulk-items-cell .staff-bulk-details{margin-bottom:8px}
+.staff-bulk-section .staff-bulk-items-cell .staff-bulk-progress{min-width:150px}
+.staff-bulk-section .staff-bulk-status{display:inline-flex;padding:6px 10px;border-radius:999px;background:#edf3e9;color:#365b38;font-size:11px;font-weight:700;white-space:nowrap}
+.staff-bulk-section .staff-bulk-action-cell .staff-bulk-action{white-space:nowrap}
+.staff-bulk-section .staff-bulk-table button{font:inherit;font-size:12px;font-weight:700;cursor:pointer;border-radius:8px;padding:9px 12px}
+@media(max-width:760px){.staff-bulk-section{padding:14px}.staff-bulk-section .staff-bulk-table{min-width:900px}}
