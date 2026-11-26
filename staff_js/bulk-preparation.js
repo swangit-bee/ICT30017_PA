@@ -58,7 +58,36 @@
         const details = node('details', null, 'staff-bulk-details');
         details.append(node('summary', 'View drink items and options'));
         const items = node('ul');
-        for (const item of Array.isArray(order.items) ? order.items : []) items.append(node('li', itemText(item)));
+        for (const item of Array.isArray(order.items) ? order.items : []) {
+          const line = node('li', null, 'staff-bulk-checklist-item');
+          const checkbox = node('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = item.checklist_checked === true;
+          checkbox.disabled = completed || busy || !item.id;
+          checkbox.setAttribute('aria-label', 'Mark ' + item.name + ' preparation complete');
+          const label = node('span', itemText(item));
+          checkbox.addEventListener('change', async () => {
+            checkbox.disabled = true;
+            try {
+              const { error } = await db.rpc('set_staff_bulk_item_checked', {
+                p_request_number: order.request_number,
+                p_bulk_order_item_id: item.id,
+                p_is_checked: checkbox.checked
+              });
+              if (error) throw error;
+              item.checklist_checked = checkbox.checked;
+              label.classList.toggle('is-checked', checkbox.checked);
+            } catch (error) {
+              checkbox.checked = !checkbox.checked;
+              message.textContent = 'Unable to save checklist item: ' + (error.message || 'Please refresh and retry.');
+            } finally {
+              checkbox.disabled = completed;
+            }
+          });
+          label.classList.toggle('is-checked', checkbox.checked);
+          line.append(checkbox, label);
+          items.append(line);
+        }
         details.append(items);
         card.append(details);
         const bottom = node('div', null, 'staff-bulk-card-bottom');
@@ -96,7 +125,10 @@
     async function fetchOrders() {
       const { data, error } = await db.rpc('get_staff_bulk_orders_live', { p_completed: completed });
       if (error) throw error;
-      render(Array.isArray(data) ? data : []);
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuching', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      const visible = (Array.isArray(data) ? data : []).filter(order => completed || order.pickup_date === today);
+      visible.sort((a, b) => (String(a.pickup_date) + ' ' + String(a.pickup_time)).localeCompare(String(b.pickup_date) + ' ' + String(b.pickup_time)));
+      render(visible);
     }
     async function refresh() {
       if (busy) return;
