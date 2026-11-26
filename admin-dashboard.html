@@ -48,7 +48,7 @@
     .dashboard-operational-only #kpi-card-revenue, .dashboard-operational-only #kpi-card-orders, .dashboard-operational-only #kpi-card-customers, .dashboard-operational-only #kpi-card-aov, .dashboard-operational-only #goal-tracker-card, .dashboard-operational-only #recent-orders-card, .dashboard-operational-only .analytics-grid:not(:has(#open-order-queue-card)) { display:none !important; }
     .dashboard-operational-only .quick-actions { display:none !important; }
     .dashboard-operational-only .kpi-grid { grid-template-columns:minmax(0,1fr); }
-    .dashboard-operational-only .analytics-grid:has(#open-order-queue-card) { grid-template-columns:minmax(0,1fr); }
+    .dashboard-operational-only .analytics-grid:has(#bulk-approval-queue-card) { grid-template-columns:minmax(0,1fr); }
     @media (max-width:1200px) { .kpi-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
     @media (max-width:900px) { .analytics-grid { grid-template-columns:1fr; } .kpi-grid, .quick-actions { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
     @media (max-width:560px) { .kpi-grid, .quick-actions { grid-template-columns:1fr; } .chart-container { height:240px; } }
@@ -140,6 +140,6 @@
 <script src="admin-js/supabase-loader.js"></script>
 <script src="admin-js/admin-access.js?v=20261123a"></script>
 <script src="admin-js/sidebar.js?v=20261123a"></script>
-<script src="admin-js/dashboard-admin.js?v=20261127b"></script>
+<script src="admin-js/dashboard-admin.js?v=20261127c"></script>
 </body>
 </html>
