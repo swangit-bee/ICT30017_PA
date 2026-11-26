@@ -439,7 +439,7 @@ function renderDashboard() {
   dashboardReport.combinedTopItems = mergeDashboardItems(dashboardReport.top_items, dashboardBulkReport?.top_items);
   dashboardReport.combinedOrders = [
     ...(dashboardReport.orders || []).map(order => ({ ...order, order_type: 'Normal' })),
-    ...((dashboardBulkReport?.orders || []).map(order => ({ id: order.request_number, order_number: order.request_number, customer_name: order.customer_name, total: order.revenue, status: 'completed', order_type: 'Bulk', items: [] })))
+    ...((dashboardBulkReport?.orders || []).map(order => ({ id: order.request_number, order_number: order.request_number, customer_name: order.customer_name, total: order.revenue, paid_at: order.paid_at, status: 'completed', order_type: 'Bulk', items: [] })))
   ].sort((a, b) => new Date(b.created_at || b.paid_at || 0) - new Date(a.created_at || a.paid_at || 0));
   document.getElementById('kpi-revenue').textContent = formatDashboardMoney(combinedRevenue);
   document.getElementById('kpi-orders').textContent = String(Number(summary.total_orders || 0) + dashboardBulkSummary.paid_orders);
