@@ -88,7 +88,8 @@ async function sendNormalOrderPlacedWhatsApp(db: ReturnType<typeof createClient>
   const trackingUrl = new URL("tracking.html", customerBaseUrl.endsWith("/") ? customerBaseUrl : customerBaseUrl + "/");
   trackingUrl.searchParams.set("orderId", String(order.id));
   trackingUrl.searchParams.set("token", String(order.tracking_token || ""));
-  const pickupText = order.pickup_mode === "scheduled" && order.pickup_time
+  const pickupMode = String(order.pickup_mode || "").trim().toLowerCase();
+  const pickupText = ["schedule", "scheduled"].includes(pickupMode) && order.pickup_time
     ? new Date(order.pickup_time).toLocaleString("en-MY", { timeZone: "Asia/Kuching" })
     : "As soon as possible";
   const body = [
