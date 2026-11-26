@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bulk Approvals — M Coffee Admin</title>
+<link rel="icon" type="image/png" href="assets/images/Mcafe_logo.png?v=20260524" />
+  <link rel="stylesheet" href="admin-css/global-admin.css" />
+  <link rel="stylesheet" href="admin-css/sidebar-admin.css" />
+  <link rel="stylesheet" href="admin-css/component-admin.css" />
+  <link rel="stylesheet" href="admin-css/bulk-approval.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebar-container"></div>
+  <main class="main-content">
+    <header class="page-header">
+      <div class="page-header-left">
+        <h2>Bulk Approvals</h2>
+        <span class="page-subtitle">Review bulk order requests — approve or reject before payment</span>
+      </div>
+      <div class="page-header-right">
+        <span class="header-date" id="header-date"></span>
+        <div class="header-user"><div class="header-avatar">AD</div> Admin</div>
+      </div>
+    </header>
+
+    <div class="page-body">
+
+      <!-- STATS -->
+      <div class="bulk-stats fade-in-1" id="bulk-stats">
+        <div class="stat-pill">
+          <span class="stat-num" id="stat-pending">0</span> Pending
+        </div>
+        <div class="stat-pill">
+          <span class="stat-num" id="stat-approved">0</span> Approved
+        </div>
+        <div class="stat-pill">
+          <span class="stat-num" id="stat-rejected">0</span> Rejected
+        </div>
+      </div>
+
+      <!-- TABS -->
+      <div class="filter-row fade-in-2">
+        <div class="tab-nav" id="bulk-tabs">
+          <button class="tab-btn active" data-tab="pending_approval">Pending</button>
+          <button class="tab-btn" data-tab="approved">Approved</button>
+          <button class="tab-btn" data-tab="rejected">Rejected</button>
+          <button class="tab-btn" data-tab="all">All</button>
+        </div>
+      </div>
+
+      <!-- LIST -->
+      <div class="bulk-requests fade-in-3" id="bulk-requests-list"></div>
+
+    </div>
+  </main>
+</div>
+
+<!-- REJECT MODAL -->
+<div class="modal-overlay" id="reject-modal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+      <div class="modal-title">Reject Bulk Order</div>
+      <button class="modal-close" onclick="closeModal('reject-modal')">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-secondary);margin-bottom:14px;">
+        Cancelling request <strong id="reject-ref" style="color:var(--danger);"></strong>.
+        Please provide a reason.
+      </p>
+      <div class="form-group">
+        <label class="form-label">Reason for Rejection</label>
+        <textarea
+          class="form-textarea"
+          id="reject-reason"
+          placeholder="e.g. Kitchen capacity full at requested time."
+        ></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('reject-modal')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmReject()">
+        <i class="fas fa-times-circle"></i> Reject Request
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- APPROVE MODAL -->
+<div class="modal-overlay" id="approve-modal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+      <div class="modal-title">Approve Bulk Order</div>
+      <button class="modal-close" onclick="closeModal('approve-modal')">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-secondary);">
+        Approve request <strong id="approve-ref" style="color:var(--green-accent);"></strong>?
+        The customer will be notified. Payment remains unpaid until a real payment provider confirms it.
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('approve-modal')">Cancel</button>
+      <button class="btn btn-success" onclick="confirmApprove()">
+        <i class="fas fa-check"></i> Approve Request
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- SCRIPTS -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="admin-js/supabase-config.js"></script>
+<script src="admin-js/supabase-client.js"></script>
+<script src="admin-js/sidebar.js"></script>
+<script src="admin-js/bulk-approval.js"></script>
+</body>
+</html>
