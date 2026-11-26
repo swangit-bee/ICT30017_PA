@@ -419,7 +419,16 @@ function initializeScheduledOrderFilters() {
   const status = document.getElementById('scheduledOrderStatus');
   const date = document.getElementById('scheduledOrderDate');
   const clear = document.getElementById('scheduledOrderClear');
+  const refresh = document.getElementById('scheduledOrderRefresh');
   if (!search || !status || !date || !clear) return;
+  if (refresh) refresh.addEventListener('click', async () => {
+    refresh.disabled = true;
+    try { await loadOrdersFromSupabase(); }
+    catch (error) {
+      const message = document.getElementById('scheduledOrderMessage');
+      if (message) message.textContent = error.message || 'Unable to refresh scheduled orders.';
+    } finally { refresh.disabled = false; }
+  });
   search.addEventListener('input', () => { scheduledSearchQuery = search.value || ''; renderScheduledOrders(); });
   status.addEventListener('change', () => { scheduledStatusFilter = status.value; renderScheduledOrders(); });
   date.addEventListener('change', () => { scheduledDateFilter = date.value; renderScheduledOrders(); });
@@ -436,7 +445,7 @@ function renderScheduledOrders() {
 
   tbody.innerHTML = '';
 
-  const scheduledHeading = document.querySelector('#scheduledOrdersHeader h2');
+  const scheduledHeading = document.getElementById('scheduledOrdersHeading');
   if (scheduledHeading) scheduledHeading.textContent = 'Scheduled Orders';
 
   const query = scheduledSearchQuery.trim().toLowerCase();
@@ -451,11 +460,13 @@ function renderScheduledOrders() {
   });
   const count = document.getElementById('scheduledOrderCount');
   if (count) count.textContent = filtered.length + ' of ' + scheduledOrders.length + ' orders';
+  const message = document.getElementById('scheduledOrderMessage');
+  if (message) message.textContent = filtered.length + (filtered.length === 1 ? ' scheduled order' : ' scheduled orders');
 
   if (filtered.length === 0) {
     const hasFilters = query || scheduledStatusFilter || scheduledDateFilter;
     tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:32px;color:#8A8A8A;">' +
-      (hasFilters ? 'No scheduled orders match these filters.' : 'No scheduled orders for today.') + '</td></tr>';
+      (hasFilters ? 'No scheduled orders match these filters.' : 'No scheduled orders available.') + '</td></tr>';
     return;
   }
 
@@ -1489,7 +1500,7 @@ function initializeOrderCategoryCards() {
   const buttons = document.querySelectorAll('[data-order-category-button]');
   const panels = {
     asap: ['activeOrdersHeader', 'activeOrdersSearch', 'ordersGrid'],
-    scheduled: ['scheduledOrdersHeader', 'scheduledOrderTools', 'scheduledOrdersTable'],
+    scheduled: ['scheduledOrdersPanel'],
     bulk: ['staffBulkOrders']
   };
   function select(category) {
