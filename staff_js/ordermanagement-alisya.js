@@ -640,7 +640,7 @@ function renderActiveOrdersWithSearch() {
       <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px;gap:12px;">
         <div>
           <div style="font-weight:600;font-size:16px;">Order #${highlightedOrderId}</div>
-          <div style="font-size:14px;color:#666;">Queue: ${escapeHtml(order.queue_number ?? '-')}</div>
+          <div style="font-size:14px;color:#666;">Queue: #${escapeHtml(order.queue_number == null ? '—' : String(order.queue_number).padStart(3, '0'))}</div>
         </div>
         <div style="background:${getStatusColor(order.status)};color:white;padding:4px 12px;border-radius:4px;font-size:12px;font-weight:600;">
           ${escapeHtml(String(order.status || '').toUpperCase())}
@@ -650,9 +650,12 @@ function renderActiveOrdersWithSearch() {
         <div><strong>Customer:</strong> ${highlightedCustomerName}</div>
         <div><strong>Email:</strong> ${escapeHtml(order.customer_email || '-')}</div>
         <div><strong>Items:</strong> ${itemsList || '-'}</div>
-        ${isScheduledOrder(order) ? `<div><strong>Pickup:</strong> Scheduled — ${escapeHtml(order.pickup_time ? formatScheduledTime(order.pickup_time) : 'Time to be confirmed')}</div>` : ''}
+        ${isScheduledOrder(order) ? `
+          <div><strong>Pickup type:</strong> Scheduled</div>
+          <div><strong>Pickup time:</strong> ${escapeHtml(order.pickup_time ? formatScheduledTime(order.pickup_time) : 'Time to be confirmed')}</div>
+        ` : ''}
       </div>
-      ${String(order.status || '').toLowerCase() === 'preparing' && !isScheduledOrder(order) ? `
+      ${String(order.status || '').toLowerCase() === 'preparing' ? `
         <div class="order-preparation-countdown">
           <strong>Preparation countdown:</strong>
           <span data-countdown-order-id="${escapeHtml(order.id)}">--:--</span>
@@ -699,10 +702,12 @@ syncEstimatedMinutesDisplay(
 );
 
   const statusLabel = String(order.status || 'unknown').replace(/_/g, ' ').toUpperCase();
-  const queueNumber = order.queue_number ?? '—';
+  const queueNumber = order.queue_number == null
+    ? '—'
+    : String(order.queue_number).padStart(3, '0');
   const orderNumber = order.order_number || order.id;
   const pickupLabel = isScheduledOrder(order)
-    ? (order.pickup_time ? new Date(order.pickup_time).toLocaleString() : 'Scheduled pickup')
+    ? (order.pickup_time ? formatScheduledTime(order.pickup_time) : 'Scheduled pickup')
     : 'ASAP';
   const orderDateLabel = order.created_at
     ? new Date(order.created_at).toLocaleString()
@@ -804,12 +809,15 @@ syncEstimatedMinutesDisplay(
   setModalActionSelection(order.status);
 
   const status = String(order.status || '').toLowerCase();
+  const canAdjustPreparationTime = status === 'preparing';
   if (modalQueueTimeSpan) {
-    modalQueueTimeSpan.disabled = isScheduledOrder(order);
-    modalQueueTimeSpan.title = isScheduledOrder(order)
-      ? 'Preparation time editing is unavailable for scheduled pickup orders'
-      : 'Enter preparation time in minutes, then press Enter or click outside to save';
+    modalQueueTimeSpan.disabled = !canAdjustPreparationTime;
+    modalQueueTimeSpan.title = canAdjustPreparationTime
+      ? 'Enter preparation time in minutes, then press Enter or click outside to save'
+      : 'Preparation time can be adjusted while an order is Preparing';
   }
+  if (modalTimeDown) modalTimeDown.disabled = !canAdjustPreparationTime;
+  if (modalTimeUp) modalTimeUp.disabled = !canAdjustPreparationTime;
   if (modalPreparingBtn) modalPreparingBtn.disabled = status !== 'queued';
   if (modalReadyBtn) modalReadyBtn.disabled = status !== 'preparing';
   if (modalCompletedBtn) modalCompletedBtn.disabled = status !== 'ready';
