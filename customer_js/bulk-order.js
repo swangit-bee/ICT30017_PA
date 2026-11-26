@@ -3,6 +3,18 @@ let bulkCart = [];
 const MIN_BULK_QTY = 30;
 const BULK_TOKEN_KEY = 'mcoffee_bulk_cart_token';
 
+// Keep add-on removal pricing consistent with the normal cart.
+const BULK_ADDON_PRICES = {
+  'Choco Chip': 2,
+  'Choco chip': 2,
+  'Coffee Shot': 2.5,
+  'Coffee shot': 2.5,
+  'Sauce/Syrup': 2,
+  'Sauce / syrup': 2,
+  'Whipping Cream': 2.5
+};
+
+
 function getBulkClient() {
   if (!window.bulkSupabaseClient) {
     throw new Error('Supabase is not configured on this page.');
@@ -115,6 +127,25 @@ async function removeBulkItem(index) {
   }
 }
 
+function removeBulkAddon(index, addonName) {
+  const item = bulkCart[index];
+
+  if (!item || !Array.isArray(item.addons) || !item.addons.includes(addonName)) {
+    return;
+  }
+
+  const addonPrice = BULK_ADDON_PRICES[addonName] || 0;
+  const previousBulkCart = bulkCart.map(cartItem => ({
+    ...cartItem,
+    addons: Array.isArray(cartItem.addons) ? [...cartItem.addons] : []
+  }));
+
+  item.addons = item.addons.filter(name => name !== addonName);
+  item.price = Math.max(0, (Number(item.price) || 0) - addonPrice);
+
+  persistAndRender(previousBulkCart);
+}
+
 function renderBulkItems() {
   const container = document.getElementById('bulk-items');
   const emptyBox = document.getElementById('bulk-empty');
@@ -145,9 +176,40 @@ function renderBulkItems() {
     const name = document.createElement('div');
     name.className = 'bulk-item-name';
     name.textContent = item.name || 'Item';
-    const meta = document.createElement('div');
-    meta.className = 'bulk-item-meta';
-    meta.textContent = [item.temperature, item.milk, ...(item.addons || [])].filter(Boolean).join(' • ') || 'No customization';
+    const tags = document.createElement('div');
+    tags.className = 'bulk-item-tags';
+
+    [item.temperature, item.milk].filter(Boolean).forEach(option => {
+      const tag = document.createElement('span');
+      tag.className = 'bulk-item-tag';
+      tag.textContent = option;
+      tags.appendChild(tag);
+    });
+
+    (Array.isArray(item.addons) ? item.addons : []).forEach(addonName => {
+      const tag = document.createElement('span');
+      tag.className = 'bulk-item-tag';
+
+      const label = document.createElement('span');
+      label.textContent = addonName;
+
+      const removeAddonButton = document.createElement('button');
+      removeAddonButton.type = 'button';
+      removeAddonButton.className = 'bulk-item-tag-remove';
+      removeAddonButton.setAttribute('aria-label', `Remove ${addonName} from ${item.name || 'this item'}`);
+      removeAddonButton.innerHTML = '<i class="ph ph-x" aria-hidden="true"></i>';
+      removeAddonButton.addEventListener('click', () => removeBulkAddon(index, addonName));
+
+      tag.append(label, removeAddonButton);
+      tags.appendChild(tag);
+    });
+
+    if (!tags.children.length) {
+      const noOptions = document.createElement('span');
+      noOptions.className = 'bulk-item-meta';
+      noOptions.textContent = 'No customization';
+      tags.appendChild(noOptions);
+    }
 
     const actions = document.createElement('div');
     actions.className = 'bulk-item-actions';
@@ -167,7 +229,7 @@ function renderBulkItems() {
     removeButton.addEventListener('click', () => removeBulkItem(index));
 
     actions.append(editButton, removeButton);
-    info.append(name, meta, actions);
+    info.append(name, tags, actions);
     const controls = document.createElement('div');
     controls.className = 'bulk-item-qty';
     const minus = document.createElement('button');
@@ -198,9 +260,19 @@ function renderBulkItems() {
   updateBulkNavCart();
 }
 
-async function persistAndRender() {
-  try { hideBulkError(); await saveBulkCart(); renderBulkItems(); }
-  catch (error) { console.error(error); showBulkError(error.message || 'Unable to save your bulk cart.'); }
+async function persistAndRender(previousBulkCart = null) {
+  try {
+    hideBulkError();
+    await saveBulkCart();
+    renderBulkItems();
+  } catch (error) {
+    if (Array.isArray(previousBulkCart)) {
+      bulkCart = previousBulkCart;
+      renderBulkItems();
+    }
+    console.error(error);
+    showBulkError(error.message || 'Unable to save your bulk cart.');
+  }
 }
 
 function validateBulkForm(payload) {
