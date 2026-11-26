@@ -464,12 +464,12 @@ function renderScheduledOrders() {
     const row = document.createElement('tr');
 
     row.innerHTML = `
-      <td style="font-weight:600;">#${escapeHtml(order.order_number || order.id)} </td>
-      <td>${escapeHtml(order.customer_name || '-')}</td>
-      <td>${itemsText || '-'}</td>
-      <td>${formatScheduledTime(order.pickup_time)}<div class="scheduled-prep-window" data-scheduled-window="${escapeHtml(order.id)}"></div></td>
-      <td><span class="status-badge-small">${escapeHtml(String(order.status || '').toUpperCase())}</span></td>
-      <td><button class="view-order-btn" data-id="${order.id}">View</button></td>
+      <td class="staff-bulk-order-cell"><strong>#${escapeHtml(order.order_number || order.id)}</strong></td>
+      <td class="staff-bulk-customer-cell"><strong>${escapeHtml(order.customer_name || '-')}</strong></td>
+      <td class="staff-bulk-items-cell">${itemsText || '-'}</td>
+      <td class="staff-bulk-pickup-cell"><strong>${formatScheduledTime(order.pickup_time)}</strong><div class="scheduled-prep-window" data-scheduled-window="${escapeHtml(order.id)}"></div></td>
+      <td class="staff-bulk-status-cell"><span class="staff-bulk-status">${escapeHtml(String(order.status || '').toUpperCase())}</span></td>
+      <td class="staff-bulk-action-cell"><button class="view-order-btn staff-bulk-action" data-id="${order.id}">View</button></td>
     `;
 
     tbody.appendChild(row);
