@@ -455,13 +455,16 @@
 
 
 
-            <div class="staff-order-category-cards staff-two-order-types" aria-label="Order types">
-                <div class="staff-order-type-card is-selected">
-                    <strong>Scheduled Orders</strong><span>Pickup deadline and 30-minute preparation window</span>
-                </div>
-                <div class="staff-order-type-card">
-                    <strong>Bulk Orders</strong><span>Verified bookings and preparation checklist</span>
-                </div>
+            <div class="staff-order-category-cards" role="group" aria-label="Order categories">
+                <button type="button" data-order-category-button="asap" aria-pressed="true" class="is-selected">
+                    <strong>ASAP Orders</strong><span>Prepare in arrival order</span>
+                </button>
+                <button type="button" data-order-category-button="scheduled" aria-pressed="false">
+                    <strong>Scheduled Orders</strong><span>Pickup deadline and 30-minute window</span>
+                </button>
+                <button type="button" data-order-category-button="bulk" aria-pressed="false">
+                    <strong>Bulk Orders</strong><span>Verified bookings and item checklist</span>
+                </button>
             </div>
 
             <!-- =================================================
@@ -477,20 +480,7 @@
             </div>
 
 
-            <div class="staff-order-toolbar" id="scheduledOrderToolbar">
-                <label class="staff-order-search"><i class="material-icons">search</i><input id="scheduledOrderSearch" type="search" placeholder="Search order ID or customer..." autocomplete="off"></label>
-                <select id="scheduledStatusFilter" aria-label="Filter scheduled orders by status">
-                    <option value="all">All statuses</option><option value="queued">Scheduled</option><option value="preparing">Preparing</option><option value="ready">Ready for Pickup</option>
-                </select>
-                <input id="scheduledDateFilter" type="date" aria-label="Filter by pickup date">
-                <select id="scheduledSortFilter" aria-label="Sort scheduled orders">
-                    <option value="earliest">Pickup time: earliest</option><option value="latest">Pickup time: latest</option><option value="newest">Recently booked</option>
-                </select>
-                <button type="button" id="scheduledResetFilters" class="staff-filter-reset">Reset</button>
-                <button type="button" id="scheduledRefresh" class="staff-filter-refresh" aria-label="Refresh scheduled orders"><i class="material-icons">refresh</i></button>
-            </div>
-            <div class="staff-order-result-count" id="scheduledOrderCount" aria-live="polite"></div>
-            <div class="queue-table staff-consistent-order-list" id="scheduledOrdersTable">
+            <div class="queue-table" id="scheduledOrdersTable">
 
                 <table>
 
@@ -543,14 +533,6 @@
                     </div>
                     <button type="button" class="staff-bulk-refresh">Refresh</button>
                 </div>
-                <div class="staff-order-toolbar staff-bulk-toolbar">
-                    <label class="staff-order-search"><i class="material-icons">search</i><input class="staff-bulk-search" type="search" placeholder="Search order ID or customer..." autocomplete="off"></label>
-                    <select class="staff-bulk-status-filter" aria-label="Filter bulk orders by status"><option value="all">All statuses</option><option value="scheduled">Scheduled</option><option value="preparing">Preparing</option><option value="ready">Ready for Pickup</option></select>
-                    <select class="staff-bulk-payment-filter" aria-label="Filter bulk payment status"><option value="verified">Verified paid</option></select>
-                    <select class="staff-bulk-date-filter" aria-label="Filter bulk pickup date"><option value="all">All pickup dates</option></select>
-                    <select class="staff-bulk-sort-filter" aria-label="Sort bulk orders"><option value="earliest">Pickup time: earliest</option><option value="latest">Pickup time: latest</option><option value="newest">Recently booked</option></select>
-                    <button type="button" class="staff-bulk-reset staff-filter-reset">Reset</button>
-                </div>
                 <p class="staff-bulk-message" role="status" aria-live="polite">Loading bulk orders...</p>
                 <div class="staff-bulk-list"></div>
             </section>
@@ -559,7 +541,7 @@
                  ACTIVE ORDERS
                  ================================================= -->
 
-            <div class="section-header" id="activeOrdersHeader" style="display:none">
+            <div class="section-header" id="activeOrdersHeader">
 
                 <h2>
                     Active Orders
@@ -571,7 +553,7 @@
 
             <!-- Search Bar -->
 
-            <div class="search-bar-container" id="activeOrdersSearch" style="display:none">
+            <div class="search-bar-container" id="activeOrdersSearch">
 
                 <div class="search-input-wrapper">
 
@@ -617,7 +599,6 @@
             <div
                 class="orders-grid"
                 id="ordersGrid"
-                style="display:none"
             ></div>
 
         </div>
