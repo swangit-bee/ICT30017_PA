@@ -36,7 +36,6 @@
     .chart-toggle { display:flex; gap:4px; }
     .chart-toggle-btn { padding:4px 12px; border-radius:var(--radius-sm); font-size:.75rem; font-weight:600; color:var(--text-muted); transition:var(--transition); border:1px solid var(--border); background:var(--surface-2); }
     .chart-toggle-btn.active { background:var(--green-accent); color:#fff; border-color:var(--green-accent); }
-    .dashboard-status { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:24px; padding:12px 16px; border:1px solid var(--border); border-radius:var(--radius-md); background:var(--surface); color:var(--text-secondary); }
     .dashboard-operational-only #kpi-card-revenue, .dashboard-operational-only #kpi-card-orders, .dashboard-operational-only #kpi-card-customers, .dashboard-operational-only #kpi-card-aov, .dashboard-operational-only #goal-tracker-card, .dashboard-operational-only #recent-orders-card, .dashboard-operational-only .analytics-grid:not(:has(#open-order-queue-card)) { display:none !important; }
     .dashboard-operational-only .quick-actions { display:none !important; }
     .dashboard-operational-only .kpi-grid { grid-template-columns:minmax(0,1fr); }
@@ -117,7 +116,6 @@
         </div>
       </div>
 
-      <div id="dashboard-status" class="dashboard-status" role="alert" hidden><span id="dashboard-status-message"></span><button id="dashboard-retry" class="btn btn-ghost btn-sm" type="button">Retry</button></div>
     </div>
   </main>
 </div>
