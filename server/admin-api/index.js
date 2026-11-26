@@ -462,7 +462,7 @@ app.post('/admin-api/notifications/bulk-order-ready', async (req, res) => {
     if (!requestNumber) return res.status(400).json({ error: 'A valid bulk order reference is required.' });
 
     const { data: order, error: orderError } = await svc.from('bulk_orders')
-      .select('id,request_number,customer_name,customer_phone,pickup_date,pickup_time,status,payment_status,paid_at,payment_reference,estimated_total,payment_bill_code')
+      .select('id,request_number,queue_number,customer_name,customer_phone,pickup_date,pickup_time,status,payment_status,paid_at,payment_reference,estimated_total,payment_bill_code')
       .eq('request_number', requestNumber).maybeSingle();
     if (orderError || !order) return res.status(404).json({ error: 'Bulk order not found.' });
     if (order.status !== 'approved' || order.payment_status !== 'paid' || !order.paid_at) {
@@ -507,6 +507,7 @@ app.post('/admin-api/notifications/bulk-order-ready', async (req, res) => {
           `Hi ${order.customer_name || 'Customer'}!`, '',
           'Your M Coffee bulk order is now ready for pickup.',
           `Bulk Order Reference: ${order.request_number}`,
+          `Queue Number: ${order.queue_number || 'Not assigned'}`,
           `Scheduled Pickup: ${pickupText}`,
           'Please collect your order at the scheduled time.', '',
           'Thank you for choosing M Coffee!'
