@@ -455,11 +455,23 @@
 
 
 
+            <div class="staff-order-category-cards" role="group" aria-label="Order categories">
+                <button type="button" data-order-category-button="asap" aria-pressed="true" class="is-selected">
+                    <strong>ASAP Orders</strong><span>Prepare in arrival order</span>
+                </button>
+                <button type="button" data-order-category-button="scheduled" aria-pressed="false">
+                    <strong>Scheduled Orders</strong><span>Pickup deadline and 30-minute window</span>
+                </button>
+                <button type="button" data-order-category-button="bulk" aria-pressed="false">
+                    <strong>Bulk Orders</strong><span>Verified bookings and item checklist</span>
+                </button>
+            </div>
+
             <!-- =================================================
                  SCHEDULED ORDERS
                  ================================================= -->
 
-            <div class="section-header">
+            <div class="section-header" id="scheduledOrdersHeader">
 
                 <h2>
                     Scheduled Orders
@@ -468,7 +480,7 @@
             </div>
 
 
-            <div class="queue-table">
+            <div class="queue-table" id="scheduledOrdersTable">
 
                 <table>
 
@@ -513,7 +525,7 @@
 
 
             <!-- Separate bulk-only preparation workflow -->
-            <section class="staff-bulk-section" data-bulk-completed="false" aria-labelledby="staff-bulk-heading">
+            <section class="staff-bulk-section" id="staffBulkOrders" data-bulk-completed="false" aria-labelledby="staff-bulk-heading">
                 <div class="staff-bulk-header">
                     <div>
                         <h2 id="staff-bulk-heading">Bulk Orders</h2>
@@ -529,7 +541,7 @@
                  ACTIVE ORDERS
                  ================================================= -->
 
-            <div class="section-header">
+            <div class="section-header" id="activeOrdersHeader">
 
                 <h2>
                     Active Orders
@@ -541,7 +553,7 @@
 
             <!-- Search Bar -->
 
-            <div class="search-bar-container">
+            <div class="search-bar-container" id="activeOrdersSearch">
 
                 <div class="search-input-wrapper">
 
@@ -586,7 +598,7 @@
 
             <div
                 class="orders-grid"
-                id="ordersGrid"
+                id="activeOrdersGrid"
             ></div>
 
         </div>
