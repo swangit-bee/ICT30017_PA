@@ -30,7 +30,7 @@
         <div class="form-group"><label class="form-label" for="finance-end">End date</label><input class="form-input" type="date" id="finance-end"></div>
         <button class="btn btn-primary" id="finance-refresh"><i class="fas fa-filter"></i> Apply</button>
       </div>
-      <div class="finance-note" id="finance-historical-note"><i class="fas fa-circle-info"></i><span>Normal-order revenue includes only paid + completed ASAP and Scheduled orders. Bulk Sales are displayed separately. Ingredient costs are included in COGS, not operating expenses. Historical orders created before cost snapshots were introduced are not automatically assigned costs; current menu costs never rewrite historical order costs.</span></div>
+      <div class="finance-note" id="finance-historical-note"><i class="fas fa-circle-info"></i><span>Combined revenue includes verified paid Bulk Sales and paid + completed ASAP and Scheduled orders. The Bulk Sales section below is a breakdown of revenue already included above, not additional revenue. Ingredient costs are included in COGS, not operating expenses. Historical orders created before cost snapshots were introduced are not automatically assigned costs; current menu costs never rewrite historical order costs.</span></div>
       <section class="finance-kpis">
         <article class="kpi-card green"><div class="kpi-icon"><i class="fas fa-wallet"></i></div><div class="kpi-value" id="pl-revenue">—</div><div class="kpi-label">Combined Paid Sales (Normal + Bulk)</div></article>
         <article class="kpi-card blue"><div class="kpi-icon"><i class="fas fa-box"></i></div><div class="kpi-value" id="pl-cogs">—</div><div class="kpi-label">Recorded COGS</div></article>
@@ -39,7 +39,7 @@
         <article class="kpi-card green"><div class="kpi-icon"><i class="fas fa-scale-balanced"></i></div><div class="kpi-value" id="pl-net">—</div><div class="kpi-label">Net Profit*</div></article>
       </section>
       <section class="card finance-section" id="pl-bulk-sales">
-        <div class="card-header"><div><div class="card-title"><i class="fas fa-boxes-stacked" style="color:var(--green-accent);margin-right:7px;"></i>Bulk Sales (Separate)</div><div class="card-subtitle">Verified paid bulk orders recognised by payment date</div></div></div>
+        <div class="card-header"><div><div class="card-title"><i class="fas fa-boxes-stacked" style="color:var(--green-accent);margin-right:7px;"></i>Bulk Sales Breakdown (Included Above)</div><div class="card-subtitle">Verified paid bulk orders recognised by payment date; included in Combined Paid Sales above</div></div></div>
         <div class="finance-kpis" style="margin:0;grid-template-columns:repeat(3,minmax(0,1fr));">
           <article class="kpi-card green"><div class="kpi-value" id="pl-bulk-revenue">—</div><div class="kpi-label">Bulk Sales Value (RM)</div></article>
           <article class="kpi-card blue"><div class="kpi-value" id="pl-bulk-orders">—</div><div class="kpi-label">Paid Bulk Orders</div></article>
