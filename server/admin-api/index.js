@@ -387,7 +387,7 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
           'Please collect your order at the scheduled time.',
           '',
           'Thank you for choosing M Coffee!'
-        ].join('\\n')
+        ].join('\n')
       : [
           `Hi ${order.customer_name || 'Customer'}!`,
           '',
@@ -397,7 +397,7 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
           'Please collect your order at M Coffee.',
           '',
           'Thank you for choosing M Coffee!'
-        ].join('\\n');
+        ].join('\n');
 
     try {
       const message = await twilio(twilioConfig.accountSid, twilioConfig.authToken)
