@@ -176,9 +176,9 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
     return;
   }
 
-  let digits = String(order.customer_phone || "").replace(/\\D/g, "");
+  let digits = String(order.customer_phone || "").replace(/\D/g, "");
   if (digits.startsWith("0")) digits = "60" + digits.slice(1);
-  if (!digits.startsWith("60") || !/^60\\d{9,10}$/.test(digits)) {
+  if (!digits.startsWith("60") || !/^60\d{9,10}$/.test(digits)) {
     console.error("Bulk Payment WhatsApp skipped: invalid customer phone.");
     return;
   }
@@ -200,7 +200,7 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
     `Track your bulk order: ${statusUrl.toString()}`,
     "",
     "Thank you for choosing M Coffee!"
-  ].join("\\n");
+  ].join("\n");
 
   const { error: logError } = await db.from("bulk_order_whatsapp_notification_logs")
     .insert({ bulk_order_id: order.id, notification_type: "payment_success", status: "pending" });
