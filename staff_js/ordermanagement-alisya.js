@@ -454,7 +454,7 @@ function renderScheduledOrders() {
 
   if (filtered.length === 0) {
     const hasFilters = query || scheduledStatusFilter || scheduledDateFilter;
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:32px;color:#8A8A8A;">' +
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:32px;color:#8A8A8A;">' +
       (hasFilters ? 'No scheduled orders match these filters.' : 'No scheduled orders for today.') + '</td></tr>';
     return;
   }
@@ -465,6 +465,7 @@ function renderScheduledOrders() {
 
     row.innerHTML = `
       <td style="font-weight:600;">#${escapeHtml(order.order_number || order.id)} </td>
+      <td>${escapeHtml(order.customer_name || '-')}</td>
       <td>${itemsText || '-'}</td>
       <td>${formatScheduledTime(order.pickup_time)}<div class="scheduled-prep-window" data-scheduled-window="${escapeHtml(order.id)}"></div></td>
       <td><span class="status-badge-small">${escapeHtml(String(order.status || '').toUpperCase())}</span></td>
