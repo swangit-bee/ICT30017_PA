@@ -1,6 +1,84 @@
 /* Supabase-backed bulk cart and booking request. Normal checkout cart is never modified. */
 let bulkCart = [];
 const MIN_BULK_QTY = 30;
+
+let activeBulkOrderStep = 'review';
+
+function getBulkCupCount() {
+  return bulkCart.reduce(
+    (sum, item) => sum + Math.max(1, Math.floor(Number(item.quantity) || 1)),
+    0
+  );
+}
+
+function updateBulkMinimumProgress() {
+  const cups = getBulkCupCount();
+  const remaining = Math.max(0, MIN_BULK_QTY - cups);
+  const progress = Math.min(100, (cups / MIN_BULK_QTY) * 100);
+
+  const countEl = document.getElementById('bulk-cup-count');
+  const statusEl = document.getElementById('bulk-minimum-status');
+  const messageEl = document.getElementById('bulk-minimum-message');
+  const fillEl = document.getElementById('bulk-progress-fill');
+  const trackEl = document.getElementById('bulk-progress-track');
+  const continueButton = document.getElementById('bulk-continue-btn');
+
+  if (countEl) countEl.textContent = cups;
+  if (fillEl) fillEl.style.width = `${progress}%`;
+
+  if (trackEl) {
+    trackEl.setAttribute('aria-valuenow', String(Math.min(cups, MIN_BULK_QTY)));
+  }
+
+  if (cups >= MIN_BULK_QTY) {
+    if (statusEl) statusEl.textContent = 'Minimum reached';
+    if (messageEl) messageEl.textContent = 'Your bulk order meets the minimum. You can continue to pickup scheduling.';
+  } else {
+    if (statusEl) statusEl.textContent = `${remaining} more ${remaining === 1 ? 'cup' : 'cups'} needed`;
+    if (messageEl) messageEl.textContent = `Add ${remaining} more ${remaining === 1 ? 'cup' : 'cups'} to continue to pickup scheduling.`;
+  }
+
+  if (continueButton) {
+    continueButton.disabled = cups < MIN_BULK_QTY;
+  }
+
+  // Do not leave the customer on the scheduling step if the cart drops below 30 cups.
+  if (activeBulkOrderStep === 'schedule' && cups < MIN_BULK_QTY) {
+    setBulkOrderStep('review');
+    showBulkError(`Your bulk order needs at least ${MIN_BULK_QTY} cups. Please add ${remaining} more cups before scheduling.`);
+  }
+}
+
+function setBulkOrderStep(step) {
+  const reviewStep = document.getElementById('bulk-review-step');
+  const scheduleStep = document.getElementById('bulk-schedule-step');
+  const submitButton = document.getElementById('bulk-submit-btn');
+
+  if (!reviewStep || !scheduleStep) return false;
+
+  if (step === 'schedule' && getBulkCupCount() < MIN_BULK_QTY) {
+    const remaining = MIN_BULK_QTY - getBulkCupCount();
+    showBulkError(`Bulk orders require at least ${MIN_BULK_QTY} cups. Please add ${remaining} more cups first.`);
+    return false;
+  }
+
+  activeBulkOrderStep = step;
+  const showSchedule = step === 'schedule';
+
+  reviewStep.style.display = showSchedule ? 'none' : 'block';
+  scheduleStep.style.display = showSchedule ? 'block' : 'none';
+
+  if (submitButton) {
+    submitButton.disabled = !showSchedule || getBulkCupCount() < MIN_BULK_QTY;
+  }
+
+  hideBulkError();
+
+  const target = showSchedule ? scheduleStep : reviewStep;
+  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return true;
+}
+
 const BULK_TOKEN_KEY = 'mcoffee_bulk_cart_token';
 
 // Keep add-on removal pricing consistent with the normal cart.
@@ -86,6 +164,8 @@ function updateBulkNavCart() {
   const quantity = items.reduce((sum, item) => sum + Math.max(1, Number(item.quantity) || 1), 0);
   const amount = items.reduce((sum, item) => sum + Math.max(0, Number(item.price) || 0) * Math.max(1, Number(item.quantity) || 1), 0);
   badge.textContent = quantity;
+
+  updateBulkMinimumProgress();
 
   const unitLabel = document.getElementById('bottom-nav-cart-unit');
   if (unitLabel) unitLabel.textContent = quantity === 1 ? 'cup' : 'cups';
@@ -297,6 +377,18 @@ function validateBulkForm(payload) {
 async function submitBulkOrder(event) {
   event.preventDefault();
   hideBulkError();
+
+  if (activeBulkOrderStep !== 'schedule') {
+    showBulkError('Please review your bulk order and continue to pickup scheduling first.');
+    return;
+  }
+
+  const cupCount = getBulkCupCount();
+  if (cupCount < MIN_BULK_QTY) {
+    setBulkOrderStep('review');
+    showBulkError(`Bulk orders require at least ${MIN_BULK_QTY} cups. You currently have ${cupCount} cups.`);
+    return;
+  }
   const btn = document.getElementById('bulk-submit-btn');
   const payload = {
     customer_name: document.getElementById('bulk-name')?.value.trim() || '',
@@ -344,17 +436,24 @@ function setMinPickupDate() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   const form = document.getElementById('bulk-order-form');
+  const continueButton = document.getElementById('bulk-continue-btn');
+  const backButton = document.getElementById('bulk-back-to-review');
   const submitButton = document.getElementById('bulk-submit-btn');
 
   form?.addEventListener('submit', submitBulkOrder);
+  continueButton?.addEventListener('click', () => setBulkOrderStep('schedule'));
+  backButton?.addEventListener('click', () => setBulkOrderStep('review'));
+
   setMinPickupDate();
+  setBulkOrderStep('review');
   updateBulkNavCart();
 
+  if (continueButton) continueButton.disabled = true;
   if (submitButton) submitButton.disabled = true;
 
   try {
     await loadBulkCart();
-    if (submitButton) submitButton.disabled = false;
+    updateBulkMinimumProgress();
   } catch (error) {
     console.error(error);
     showBulkError(error.message || 'Unable to load your bulk cart. Please refresh and try again.');
