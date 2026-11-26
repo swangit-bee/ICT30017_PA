@@ -202,11 +202,26 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
     "Thank you for choosing M Coffee!"
   ].join("\n");
 
-  const { error: logError } = await db.from("bulk_order_whatsapp_notification_logs")
-    .insert({ bulk_order_id: order.id, notification_type: "payment_success", status: "pending" });
-  if (logError) {
-    if (logError.code !== "23505") console.error("Bulk Payment WhatsApp log insert failed:", logError.message);
+  const { data: existingLog, error: lookupError } = await db.from("bulk_order_whatsapp_notification_logs")
+    .select("id,status").eq("bulk_order_id", order.id).eq("notification_type", "payment_success").maybeSingle();
+  if (lookupError || existingLog?.status === "sent" || existingLog?.status === "pending") {
+    if (lookupError) console.error("Bulk Payment WhatsApp log lookup failed:", lookupError.message);
     return;
+  }
+  if (existingLog?.id) {
+    const { error: retryError } = await db.from("bulk_order_whatsapp_notification_logs")
+      .update({ status: "pending", sent_at: null, twilio_sid: null }).eq("id", existingLog.id);
+    if (retryError) {
+      console.error("Bulk Payment WhatsApp retry log update failed:", retryError.message);
+      return;
+    }
+  } else {
+    const { error: logError } = await db.from("bulk_order_whatsapp_notification_logs")
+      .insert({ bulk_order_id: order.id, notification_type: "payment_success", status: "pending" });
+    if (logError) {
+      if (logError.code !== "23505") console.error("Bulk Payment WhatsApp log insert failed:", logError.message);
+      return;
+    }
   }
 
   try {
