@@ -20,6 +20,7 @@ let selectedReportingPeriod = 'daily';
 let dashboardRole = null;
 let dashboardCanViewFinance = false;
 let dashboardOperationalData = null;
+let dashboardPendingBulkRequests = [];
 let dashboardHourlyRevenue = [];
 let dashboardBulkSummary = { revenue: 0, paid_orders: 0, total_cups: 0 };
 let dashboardBulkReport = null;
@@ -372,6 +373,86 @@ async function saveDashboardGoal(value) {
   dashboardSalesGoal = goal;
   if (status) status.textContent = 'Saved to Supabase';
   renderRevenueGoal(dashboardGoalRevenue);
+}
+
+
+function formatBulkApprovalPickup(dateValue, timeValue) {
+  const date = dateValue ? new Date(`${dateValue}T00:00:00`) : null;
+  const dateLabel = date && !Number.isNaN(date.getTime())
+    ? date.toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })
+    : 'Date not set';
+  const time = String(timeValue || '').slice(0, 5);
+  let timeLabel = '';
+  if (time) {
+    const [hours, minutes] = time.split(':').map(Number);
+    const suffix = hours >= 12 ? 'PM' : 'AM';
+    timeLabel = `${String(hours % 12 || 12).padStart(2, '0')}:${String(minutes || 0).padStart(2, '0')} ${suffix}`;
+  }
+  return [dateLabel, timeLabel].filter(Boolean).join(' · ');
+}
+
+function renderBulkApprovalQueue() {
+  const list = document.getElementById('bulk-approval-queue-list');
+  const count = document.getElementById('bulk-approval-pending-count');
+  if (!list || !count) return;
+  const requests = dashboardPendingBulkRequests;
+  count.textContent = `${requests.length} request${requests.length === 1 ? '' : 's'} awaiting review`;
+  list.replaceChildren();
+  if (!requests.length) {
+    const empty = document.createElement('div');
+    empty.className = 'bulk-approval-empty';
+    empty.textContent = 'No bulk orders are waiting for approval.';
+    list.appendChild(empty);
+    return;
+  }
+  requests.slice(0, 3).forEach(request => {
+    const row = document.createElement('div');
+    row.className = 'bulk-approval-row';
+    const meta = document.createElement('div');
+    meta.className = 'bulk-approval-meta';
+    const ref = document.createElement('div');
+    ref.className = 'bulk-approval-ref';
+    ref.textContent = request.request_number || 'Bulk request';
+    const customer = document.createElement('div');
+    customer.className = 'bulk-approval-customer';
+    customer.textContent = request.customer_name || 'Customer not provided';
+    const pickup = document.createElement('div');
+    pickup.className = 'bulk-approval-pickup';
+    pickup.textContent = `Pickup: ${formatBulkApprovalPickup(request.pickup_date, request.pickup_time)}`;
+    meta.append(ref, customer, pickup);
+    const total = document.createElement('div');
+    total.className = 'bulk-approval-total';
+    total.textContent = formatDashboardMoney(request.estimated_total);
+    const cups = document.createElement('small');
+    cups.textContent = `${Number(request.total_cups || 0)} cups`;
+    total.appendChild(cups);
+    row.append(meta, total);
+    list.appendChild(row);
+  });
+}
+
+async function loadDashboardBulkApprovals() {
+  const list = document.getElementById('bulk-approval-queue-list');
+  if (!list) return;
+  try {
+    const client = getDashboardClient();
+    if (!client) throw new Error('Supabase client is unavailable.');
+    const { data, error } = await client.rpc('admin_list_bulk_orders', { p_status: 'pending_approval' });
+    if (error) throw error;
+    dashboardPendingBulkRequests = Array.isArray(data) ? data : [];
+    renderBulkApprovalQueue();
+  } catch (error) {
+    console.error('[Admin Dashboard] Pending bulk approvals:', error);
+    const count = document.getElementById('bulk-approval-pending-count');
+    if (count) count.textContent = 'Unable to load pending requests';
+    if (list) {
+      list.replaceChildren();
+      const message = document.createElement('div');
+      message.className = 'bulk-approval-empty';
+      message.textContent = 'Bulk approval data is unavailable. Use Refresh to try again.';
+      list.appendChild(message);
+    }
+  }
 }
 
 async function loadDashboardOperationalSummary() {
@@ -754,6 +835,7 @@ function scheduleDashboardRefresh() {
   dashboardRefreshTimer = setTimeout(async () => {
     try {
       await loadDashboardOperationalSummary();
+      await loadDashboardBulkApprovals();
       if (dashboardCanViewFinance) {
         await loadDailyGoalRevenue();
         await loadDashboardReport();
@@ -898,7 +980,7 @@ async function subscribeToDashboardChanges() {
     return;
   }
 
-  const tables = ['orders', 'order_items', 'menu'];
+  const tables = ['orders', 'order_items', 'menu', 'bulk_orders'];
   for (const table of tables) {
     const existingChannel = dashboardRealtimeChannels.get(table);
     if (isHealthyRealtimeChannel(existingChannel)) {
@@ -948,13 +1030,14 @@ async function initializeDashboard() {
       Chart.defaults.font.family = "'Inter', sans-serif";
 
       await loadDashboardOperationalSummary();
+      await loadDashboardBulkApprovals();
       if (dashboardCanViewFinance) {
         await loadDashboardGoal();
         await loadDailyGoalRevenue();
         await loadDashboardReport();
       }
       await subscribeToDashboardChanges();
-      dashboardAgeRefreshTimer = setInterval(() => loadDashboardOperationalSummary().catch(error => console.warn('[Admin Dashboard] Queue refresh failed:', error.message)), 60000);
+      dashboardAgeRefreshTimer = setInterval(() => { loadDashboardOperationalSummary().catch(error => console.warn('[Admin Dashboard] Queue refresh failed:', error.message)); loadDashboardBulkApprovals(); }, 60000);
     } catch (error) {
       console.error('[Admin Dashboard]', error);
       setDashboardStatus(
@@ -974,6 +1057,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const refreshAll = async () => {
     try {
       await loadDashboardOperationalSummary();
+      await loadDashboardBulkApprovals();
       if (dashboardCanViewFinance) {
         await loadDashboardGoal(); await loadDailyGoalRevenue(); await loadDashboardReport();
         if (selectedRevenueMode === 'hourly') { await loadDashboardHourlyRevenue(); initRevenueChart('hourly'); }
