@@ -1985,3 +1985,17 @@ mark {
 .staff-order-tools span{font-size:12px;color:#61705e;white-space:nowrap}
 @media(max-width:850px){.staff-order-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.staff-order-tools input[type=search]{grid-column:1/-1}.staff-order-tools span{white-space:normal}}
 @media(max-width:480px){.staff-order-tools{grid-template-columns:1fr}.staff-order-tools input[type=search]{grid-column:auto}}
+
+
+/* Match Scheduled Orders table exactly to the Bulk Orders table presentation. */
+#scheduledOrdersTable{display:block;border:1px solid #e1e8dd;border-radius:12px;overflow-x:auto;background:#fff}
+#scheduledOrdersTable table{width:100%;min-width:980px;border-collapse:separate;border-spacing:0}
+#scheduledOrdersTable thead th{padding:14px 16px;background:#f5f8f2;color:#53664f;font-size:12px;font-weight:700;letter-spacing:.02em;text-align:left;white-space:nowrap}
+#scheduledOrdersTable tbody td{padding:14px 16px;border-top:1px solid #edf1ea;vertical-align:middle;font-size:13px}
+#scheduledOrdersTable tbody tr:hover{background:#fbfcfa}
+#scheduledOrdersTable tbody td:first-child,#scheduledOrdersTable tbody td:nth-child(2),#scheduledOrdersTable tbody td:nth-child(5),#scheduledOrdersTable tbody td:nth-child(6){white-space:nowrap}
+#scheduledOrdersTable .status-badge-small{display:inline-flex;align-items:center;padding:6px 10px;border-radius:999px;background:#edf3e9;color:#365b38;font-size:11px;font-weight:700;white-space:nowrap}
+#scheduledOrdersTable .view-order-btn{font:inherit;font-size:12px;font-weight:700;cursor:pointer;border:0;border-radius:8px;padding:9px 12px;background:#586f53;color:#fff}
+#scheduledOrdersTable .scheduled-prep-window{display:block;width:max-content;max-width:100%;margin-top:6px;padding:4px 8px;border-radius:7px;background:#f1f6ed;color:#61705e;font-size:11px;white-space:normal}
+#scheduledOrdersTable .scheduled-prep-window.is-overdue{background:#fff1ef;color:#a13c31}
+@media(max-width:760px){#scheduledOrdersTable{border-radius:10px}#scheduledOrdersTable table{min-width:900px}}
