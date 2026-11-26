@@ -34,7 +34,7 @@
     return null;
   }
   document.addEventListener('DOMContentLoaded', async () => {
-    const section = document.querySelector('.staff-bulk-section');
+    const section = document.getElementById('staffBulkOrders');
     if (!section) return;
     const completed = section.dataset.bulkCompleted === 'true';
     const list = section.querySelector('.staff-bulk-list');
@@ -43,6 +43,8 @@
     let busy = false;
     let db;
     let allRows = [];
+    let currentPage = 1;
+    const pageSize = 3;
     const searchInput = section.querySelector('.bulk-order-search');
     const statusInput = section.querySelector('.bulk-order-status');
     const dateInput = section.querySelector('.bulk-order-date');
@@ -60,19 +62,23 @@
           (!date || String(order.pickup_date || '').slice(0, 10) === date);
       });
     }
-    function renderFiltered() { render(filterRows(allRows)); }
+    function renderFiltered(resetPage = false) { if (resetPage) currentPage = 1; render(filterRows(allRows)); }
     [searchInput, statusInput, dateInput].forEach(input => {
-      if (input) input.addEventListener(input === searchInput ? 'input' : 'change', renderFiltered);
+      if (input) input.addEventListener(input === searchInput ? 'input' : 'change', () => renderFiltered(true));
     });
     if (clearButton) clearButton.addEventListener('click', () => {
       if (searchInput) searchInput.value = '';
       if (statusInput) statusInput.value = '';
       if (dateInput) dateInput.value = '';
-      renderFiltered();
+      renderFiltered(true);
     });
     function render(rows) {
       list.replaceChildren();
       const total = allRows.length;
+      const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+      currentPage = Math.min(currentPage, pageCount);
+      const startIndex = (currentPage - 1) * pageSize;
+      const pageRows = rows.slice(startIndex, startIndex + pageSize);
       if (countLabel) countLabel.textContent = rows.length + ' of ' + total + ' orders';
       message.textContent = rows.length ? rows.length + (rows.length === 1 ? ' bulk order' : ' bulk orders') :
         (total ? 'No bulk orders match these filters.' : completed ? 'No completed bulk orders yet.' : 'No approved and paid bulk orders yet.');
@@ -81,7 +87,7 @@
       const thead = node('thead'); const headRow = node('tr');
       ['Order ID', 'Customer', 'Items', 'Scheduled Time', 'Status', 'Action'].forEach(label => headRow.append(node('th', label)));
       thead.append(headRow); const tbody = node('tbody');
-      for (const order of rows) {
+      for (const order of pageRows) {
         const row = node('tr');
         const orderCell = node('td', null, 'staff-bulk-order-cell');
         orderCell.append(node('strong', '#' + order.request_number), node('span', 'Verified Paid', 'staff-bulk-paid'));
@@ -138,6 +144,15 @@
         row.append(orderCell, customerCell, itemCell, pickupCell, statusCell, actionCell); tbody.append(row);
       }
       table.append(thead, tbody); wrap.append(table); list.append(wrap);
+      const pagination = node('div', null, 'staff-order-pagination');
+      const summary = node('span', rows.length ? 'Showing ' + (startIndex + 1) + '–' + Math.min(startIndex + pageSize, rows.length) + ' of ' + rows.length + ' orders' : 'Showing 0 orders', 'staff-order-pagination-summary');
+      const controls = node('div', null, 'staff-order-pagination-controls');
+      const previous = node('button', 'Previous'); previous.type = 'button'; previous.disabled = currentPage <= 1;
+      previous.addEventListener('click', () => { currentPage--; render(filterRows(allRows)); });
+      const page = node('span', 'Page ' + currentPage + ' of ' + pageCount);
+      const next = node('button', 'Next'); next.type = 'button'; next.disabled = currentPage >= pageCount;
+      next.addEventListener('click', () => { currentPage++; render(filterRows(allRows)); });
+      controls.append(previous, page, next); pagination.append(summary, controls); list.append(pagination);
     }
     async function fetchOrders() {
       const { data, error } = await db.rpc('get_staff_bulk_orders_live', { p_completed: completed });
