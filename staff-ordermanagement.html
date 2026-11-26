@@ -471,24 +471,31 @@
                  SCHEDULED ORDERS
                  ================================================= -->
 
-            <div class="section-header" id="scheduledOrdersHeader">
-
-                <h2>
-                    Scheduled Orders
-                </h2>
-
-            </div>
-
-
-            <div class="staff-order-tools" id="scheduledOrderTools" data-order-tools="scheduled">
-                <input type="search" id="scheduledOrderSearch" placeholder="Search order, customer or item..." aria-label="Search scheduled orders">
-                <select id="scheduledOrderStatus" aria-label="Filter scheduled orders by status"><option value="">All statuses</option><option value="queued">Queued</option><option value="preparing">Preparing</option><option value="ready">Ready</option></select>
-                <input type="date" id="scheduledOrderDate" aria-label="Filter scheduled orders by pickup date">
-                <button type="button" id="scheduledOrderClear">Clear filters</button>
-                <span id="scheduledOrderCount" aria-live="polite"></span>
-            </div>
-
-            <div class="queue-table" id="scheduledOrdersTable">
+            <section class="staff-bulk-section staff-scheduled-section" id="scheduledOrdersPanel" aria-labelledby="scheduledOrdersHeading">
+                <div class="staff-bulk-header">
+                    <div>
+                        <h2 id="scheduledOrdersHeading">Scheduled Orders</h2>
+                        <p>Scheduled customer orders, sorted by pickup date and time.</p>
+                    </div>
+                    <button type="button" class="staff-bulk-refresh" id="scheduledOrderRefresh">Refresh</button>
+                </div>
+                <div class="staff-order-tools staff-bulk-tools" id="scheduledOrderTools" data-order-tools="scheduled">
+                    <input type="search" id="scheduledOrderSearch" placeholder="Search order, customer or item..." aria-label="Search scheduled orders">
+                    <select id="scheduledOrderStatus" aria-label="Filter scheduled orders by status"><option value="">All statuses</option><option value="queued">Queued</option><option value="preparing">Preparing</option><option value="ready">Ready</option></select>
+                    <input type="date" id="scheduledOrderDate" aria-label="Filter scheduled orders by pickup date">
+                    <button type="button" id="scheduledOrderClear">Clear filters</button>
+                    <span id="scheduledOrderCount" aria-live="polite"></span>
+                </div>
+                <p class="staff-bulk-message staff-scheduled-message" id="scheduledOrderMessage" role="status" aria-live="polite"></p>
+                <div class="staff-bulk-list queue-table" id="scheduledOrdersTable">
+                    <table class="staff-bulk-table">
+                        <thead>
+                            <tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Scheduled Time</th><th>Status</th><th>Action</th></tr>
+                        </thead>
+                        <tbody id="scheduledTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
 
                 <table>
 
