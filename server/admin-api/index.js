@@ -262,24 +262,17 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
         body
       });
     } else {
-      // Plain-text rejection notification for Sandbox testing.
-      const pickup = formatBulkPickup(pickup_date, pickup_time);
+      // Original concise bulk rejection message.
       const body = [
-        `Hello ${customer_name || 'Customer'},`,
+        `Hi ${customer_name || 'Customer'},`,
         '',
-        'Thank you for your interest in placing a bulk order with M Coffee.',
-        'Unfortunately, we are unable to approve your bulk order request at this time.',
-        '',
-        'REQUEST DETAILS',
-        `Order Reference: ${reference}`,
-        `Queue Number: ${queue_number || 'Not assigned'}`,
-        pickup ? `Requested Pickup: ${pickup}` : null,
+        `Unfortunately, your Bulk Order ${reference} has been REJECTED by M Coffee.`,
         `Reason: ${reason || 'Please contact M Coffee for more information.'}`,
         '',
-        'We apologise for any inconvenience. You may contact our team if you need clarification or would like to discuss another pickup arrangement.',
-        '',
-        'Thank you for your understanding.'
-      ].filter(Boolean).join('\n');
+        'We sincerely apologise for the inconvenience and appreciate your understanding.',
+        'We hope to serve you again next time!',
+        'Thank you for considering M Coffee.'
+      ].join('\n');
 
       message = await client.messages.create({
         from: twilioConfig.from,
