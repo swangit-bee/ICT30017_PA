@@ -136,8 +136,42 @@
           const button = node('button', actionLabels[order.preparation_status], 'staff-bulk-action'); button.type = 'button';
           button.addEventListener('click', async () => {
             if (busy) return; busy = true; button.disabled = true; refreshButton.disabled = true;
-            try { const { error } = await db.rpc('set_staff_bulk_order_status', { p_request_number: order.request_number, p_expected_status: order.preparation_status, p_status: next }); if (error) throw error; await fetchOrders(); }
-            catch (error) { list.replaceChildren(); message.textContent = 'Unable to update bulk order: ' + (error.message || 'Please refresh and retry.'); }
+            try {
+              const { error } = await db.rpc('set_staff_bulk_order_status', {
+                p_request_number: order.request_number,
+                p_expected_status: order.preparation_status,
+                p_status: next
+              });
+              if (error) throw error;
+
+              let notificationNotice = '';
+              if (next === 'ready') {
+                try {
+                  const { data: sessionData, error: sessionError } = await db.auth.getSession();
+                  if (sessionError) throw sessionError;
+                  const accessToken = sessionData?.session?.access_token;
+                  if (!accessToken) throw new Error('Staff session expired. Please sign in again.');
+                  const apiMeta = document.querySelector('meta[name="admin-api-url"]');
+                  const apiBaseUrl = (apiMeta?.content || 'http://127.0.0.1:8787').replace(/\\/$/, '');
+                  const response = await fetch(apiBaseUrl + '/admin-api/notifications/bulk-order-ready', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + accessToken },
+                    body: JSON.stringify({ requestNumber: order.request_number })
+                  });
+                  const result = await response.json().catch(() => ({}));
+                  if (!response.ok) throw new Error(result.error || 'WhatsApp notification failed.');
+                  notificationNotice = 'Bulk order marked Ready. WhatsApp notification sent.';
+                } catch (notificationError) {
+                  notificationNotice = 'Bulk order marked Ready, but WhatsApp notification failed: ' +
+                    (notificationError.message || 'Please check the Admin API and Twilio.');
+                }
+              }
+              await fetchOrders();
+              if (notificationNotice) message.textContent = notificationNotice;
+            } catch (error) {
+              list.replaceChildren();
+              message.textContent = 'Unable to update bulk order: ' + (error.message || 'Please refresh and retry.');
+            }
             finally { busy = false; refreshButton.disabled = false; button.disabled = false; }
           }); actionCell.append(button);
         }
