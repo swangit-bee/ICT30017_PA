@@ -1698,6 +1698,11 @@ window.confirmAddToCart = async function() {
       'editingCartItem'
     );
 
+  const bulkEditingData =
+    MENU_ORDER_MODE === 'bulk'
+      ? localStorage.getItem('bulkEditingCartItem')
+      : null;
+
   if (MENU_ORDER_MODE === 'bulk') {
 
     if (editingData) {
@@ -1710,8 +1715,30 @@ window.confirmAddToCart = async function() {
       return;
     }
 
-    const previousBulkCart = menuBulkCart;
-    menuBulkCart = [...menuBulkCart, cartItem];
+    const previousBulkCart = [...menuBulkCart];
+    let isEditingBulkItem = false;
+
+    if (bulkEditingData) {
+      let parsedBulkEdit;
+
+      try {
+        parsedBulkEdit = JSON.parse(bulkEditingData);
+      } catch (error) {
+        console.error('[Bulk Menu] Invalid bulk edit data:', error);
+        showMenuCartToast('Unable to edit this item. Please return to your bulk cart and try again.');
+        return;
+      }
+
+      if (!Number.isInteger(parsedBulkEdit.index) || !menuBulkCart[parsedBulkEdit.index]) {
+        showMenuCartToast('This bulk cart item could not be found. Please return to your bulk cart.');
+        return;
+      }
+
+      menuBulkCart[parsedBulkEdit.index] = cartItem;
+      isEditingBulkItem = true;
+    } else {
+      menuBulkCart.push(cartItem);
+    }
 
     try {
       await saveMenuBulkCart();
@@ -1719,13 +1746,26 @@ window.confirmAddToCart = async function() {
       menuBulkCart = previousBulkCart;
       updateFloatingCart();
       console.error('[Bulk Menu] Failed to save bulk cart:', error);
-      showMenuCartToast('Unable to add this item. Please try again.');
+      showMenuCartToast(isEditingBulkItem
+        ? 'Unable to update this item. Please try again.'
+        : 'Unable to add this item. Please try again.');
       return;
+    }
+
+    if (isEditingBulkItem) {
+      localStorage.removeItem('bulkEditingCartItem');
     }
 
     updateFloatingCart();
     closeDrinkModal();
-    showMenuCartToast('Item added to bulk order!');
+    showMenuCartToast(isEditingBulkItem ? 'Bulk order item updated!' : 'Item added to bulk order!');
+
+    if (isEditingBulkItem) {
+      window.setTimeout(() => {
+        window.location.assign('schedule-bulk-order.html#bulk-order-summary');
+      }, 350);
+    }
+
     return;
   }
 
@@ -1855,10 +1895,12 @@ window.closeImageLightbox = function() {
 
 function loadEditingCartItem() {
 
-  const editingData =
-    localStorage.getItem(
-      'editingCartItem'
-    );
+  const editingKey =
+    MENU_ORDER_MODE === 'bulk'
+      ? 'bulkEditingCartItem'
+      : 'editingCartItem';
+
+  const editingData = localStorage.getItem(editingKey);
 
   if (!editingData) return;
 
@@ -1868,9 +1910,7 @@ function loadEditingCartItem() {
 
 if (!parsed.fromEdit) {
 
-  localStorage.removeItem(
-    'editingCartItem'
-  );
+  localStorage.removeItem(editingKey);
 
   return;
 }
@@ -2104,7 +2144,7 @@ document
     parsed.fromEdit = false;
 
     localStorage.setItem(
-      'editingCartItem',
+      editingKey,
       JSON.stringify(parsed)
     );
 
