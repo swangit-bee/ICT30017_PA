@@ -86,6 +86,10 @@ function updateBulkNavCart() {
   const quantity = items.reduce((sum, item) => sum + Math.max(1, Number(item.quantity) || 1), 0);
   const amount = items.reduce((sum, item) => sum + Math.max(0, Number(item.price) || 0) * Math.max(1, Number(item.quantity) || 1), 0);
   badge.textContent = quantity;
+
+  const unitLabel = document.getElementById('bottom-nav-cart-unit');
+  if (unitLabel) unitLabel.textContent = quantity === 1 ? 'cup' : 'cups';
+
   total.textContent = formatBulkMoney(amount);
 }
 
