@@ -42,9 +42,40 @@
     const refreshButton = section.querySelector('.staff-bulk-refresh');
     let busy = false;
     let db;
+    let allRows = [];
+    const searchInput = section.querySelector('.bulk-order-search');
+    const statusInput = section.querySelector('.bulk-order-status');
+    const dateInput = section.querySelector('.bulk-order-date');
+    const clearButton = section.querySelector('.bulk-order-clear');
+    const countLabel = section.querySelector('.bulk-order-count');
+    function filterRows(rows) {
+      const query = String(searchInput?.value || '').trim().toLowerCase();
+      const status = String(statusInput?.value || '').toLowerCase();
+      const date = String(dateInput?.value || '');
+      return rows.filter(order => {
+        const itemNames = (Array.isArray(order.items) ? order.items : []).map(item => itemText(item)).join(' ');
+        const searchable = [order.request_number, order.customer_name, order.customer_email, order.customer_phone, itemNames].join(' ').toLowerCase();
+        return (!query || searchable.includes(query)) &&
+          (!status || String(order.preparation_status || '').toLowerCase() === status) &&
+          (!date || String(order.pickup_date || '').slice(0, 10) === date);
+      });
+    }
+    function renderFiltered() { render(filterRows(allRows)); }
+    [searchInput, statusInput, dateInput].forEach(input => {
+      if (input) input.addEventListener(input === searchInput ? 'input' : 'change', renderFiltered);
+    });
+    if (clearButton) clearButton.addEventListener('click', () => {
+      if (searchInput) searchInput.value = '';
+      if (statusInput) statusInput.value = '';
+      if (dateInput) dateInput.value = '';
+      renderFiltered();
+    });
     function render(rows) {
       list.replaceChildren();
-      message.textContent = rows.length ? rows.length + (rows.length === 1 ? ' bulk order' : ' bulk orders') : completed ? 'No completed bulk orders yet.' : 'No approved and paid bulk orders yet.';
+      const total = allRows.length;
+      if (countLabel) countLabel.textContent = rows.length + ' of ' + total + ' orders';
+      message.textContent = rows.length ? rows.length + (rows.length === 1 ? ' bulk order' : ' bulk orders') :
+        (total ? 'No bulk orders match these filters.' : completed ? 'No completed bulk orders yet.' : 'No approved and paid bulk orders yet.');
       const summary = section.querySelector('.staff-bulk-summary');
       if (summary) {
         const counts = { scheduled: 0, preparing: 0, ready: 0 };
@@ -152,7 +183,8 @@
       // Keep every eligible pickup date visible so staff can plan bulk production in advance.
       const visible = Array.isArray(data) ? data : [];
       visible.sort((a, b) => (String(a.pickup_date) + ' ' + String(a.pickup_time)).localeCompare(String(b.pickup_date) + ' ' + String(b.pickup_time)));
-      render(visible);
+      allRows = visible;
+      renderFiltered();
     }
     async function refresh() {
       if (busy) return;
