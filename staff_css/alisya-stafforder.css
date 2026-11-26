@@ -2044,3 +2044,21 @@ mark {
 .staff-order-pagination-controls button:disabled{opacity:.45;cursor:not-allowed}
 .staff-order-pagination-controls span{min-width:76px;text-align:center;font-weight:600}
 @media(max-width:560px){.staff-order-pagination{align-items:flex-start;flex-direction:column}.staff-order-pagination-controls{width:100%;justify-content:space-between}}
+
+/* Scheduled Orders: queue number below the order reference and swipeable table on narrow screens. */
+#scheduledOrdersPanel,#scheduledOrdersTable{width:100%;max-width:100%;min-width:0}
+#scheduledOrdersPanel .staff-bulk-list{
+  display:block;width:100%;max-width:100%;min-width:0;
+  overflow-x:auto!important;overflow-y:hidden;
+  overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+}
+#scheduledOrdersTable .staff-bulk-table{width:100%;min-width:1020px;border-collapse:separate;border-spacing:0}
+#scheduledOrdersTable .staff-bulk-order-cell .scheduled-queue-number{
+  display:block;margin-top:5px;color:#5d7956;font-size:11px;font-weight:700;white-space:nowrap;
+}
+#scheduledOrdersTable .staff-bulk-action-cell{min-width:150px}
+#scheduledOrdersTable .scheduled-order-status-action{min-width:132px;white-space:nowrap}
+@media(max-width:760px){
+  #scheduledOrdersPanel .staff-bulk-list{border-radius:10px}
+  #scheduledOrdersTable .staff-bulk-table{min-width:1020px}
+}
