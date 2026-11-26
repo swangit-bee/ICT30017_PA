@@ -206,26 +206,18 @@
        FLOATING BOTTOM NAV (ORDER NOW + CART ONLY)
   ========================================== -->
   <div role="group" aria-label="Cart summary" class="bottom-nav">
-    <!-- ORDER LABEL (DISPLAY ONLY) -->
-    <div class="bottom-nav-title">
-      <i class="ph ph-shopping-bag" aria-hidden="true"></i>
-      <span>Bulk Order /<br>Order Cart</span>
-    </div>
-
-    <div class="bottom-nav-divider" aria-hidden="true"></div>
-
-    <!-- CART QUANTITY (DISPLAY ONLY) -->
     <div class="bottom-nav-cart" id="nav-cart" aria-label="Cart summary">
       <i class="ph ph-shopping-cart" aria-hidden="true"></i>
-      <span class="bottom-nav-cart-quantity">Items: <span id="bottom-nav-cart-count">0</span></span>
+      <span class="bottom-nav-cart-quantity">
+        <span id="bottom-nav-cart-count">0</span>
+        <span id="bottom-nav-cart-unit">items</span>
+      </span>
     </div>
 
-    <!-- CART TOTAL (DISPLAY ONLY) -->
-    <div class="bottom-nav-price">
-      <span class="bottom-nav-price-label">Cart Total</span>
+    <div class="bottom-nav-price" aria-label="Cart total">
+      <span class="bottom-nav-price-label">Cart total</span>
       <span class="bottom-nav-cart-total" id="bottom-nav-cart-total" aria-live="polite">RM 0.00</span>
     </div>
-
   </div>
 
   <!-- SUPABASE CLIENT -->
