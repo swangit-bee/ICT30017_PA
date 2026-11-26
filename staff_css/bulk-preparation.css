@@ -33,3 +33,15 @@
 .staff-bulk-checklist-item input{margin-top:3px;accent-color:#557a50}
 .staff-bulk-checklist-item .is-checked{text-decoration:line-through;color:#778274}
 @media(max-width:760px){.staff-order-category-cards{grid-template-columns:1fr}.staff-order-category-cards button{padding:14px 16px}}
+
+
+/* Bulk-only visual enhancements: status summary and persistent checklist progress. */
+.staff-bulk-section .staff-bulk-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.staff-bulk-section .staff-bulk-summary-tile{display:flex;flex-direction:column;gap:5px;padding:12px 14px;border:1px solid #e1e8dd;border-radius:10px;background:#f7faf5}
+.staff-bulk-section .staff-bulk-summary-tile span{font-size:12px;color:#667563}
+.staff-bulk-section .staff-bulk-summary-tile strong{font-size:22px;color:#2f4a32}
+.staff-bulk-section .staff-bulk-progress{display:grid;gap:7px}
+.staff-bulk-section .staff-bulk-progress-label{font-size:12px;color:#61705e;font-weight:600}
+.staff-bulk-section .staff-bulk-progress-track{height:7px;border-radius:99px;background:#e8eee4;overflow:hidden}
+.staff-bulk-section .staff-bulk-progress-fill{display:block;height:100%;border-radius:99px;background:#668b5d;transition:width .2s ease}
+@media(max-width:480px){.staff-bulk-section .staff-bulk-summary{gap:7px}.staff-bulk-section .staff-bulk-summary-tile{padding:10px}.staff-bulk-section .staff-bulk-summary-tile strong{font-size:19px}}
