@@ -437,6 +437,10 @@ function renderDashboard() {
   const combinedRevenue = Number(summary.total_revenue || 0) + dashboardBulkSummary.revenue;
   dashboardReport.combinedTrend = mergeDashboardSeries(dashboardReport.trend, dashboardBulkReport?.trend);
   dashboardReport.combinedTopItems = mergeDashboardItems(dashboardReport.top_items, dashboardBulkReport?.top_items);
+  dashboardReport.combinedOrders = [
+    ...(dashboardReport.orders || []).map(order => ({ ...order, order_type: 'Normal' })),
+    ...((dashboardBulkReport?.orders || []).map(order => ({ id: order.request_number, order_number: order.request_number, customer_name: order.customer_name, total: order.revenue, status: 'completed', order_type: 'Bulk', items: [] })))
+  ].sort((a, b) => new Date(b.created_at || b.paid_at || 0) - new Date(a.created_at || a.paid_at || 0));
   document.getElementById('kpi-revenue').textContent = formatDashboardMoney(combinedRevenue);
   document.getElementById('kpi-orders').textContent = String(Number(summary.total_orders || 0) + dashboardBulkSummary.paid_orders);
   document.getElementById('kpi-customers').textContent = dashboardReport.customer_count === null ? '—' : String(dashboardReport.customer_count);
@@ -696,12 +700,13 @@ function renderRecentOrders() {
 
   while (container.firstChild) container.removeChild(container.firstChild);
 
-  if (!dashboardReport.orders.length) {
+  const recentOrders = dashboardReport.combinedOrders || dashboardReport.orders || [];
+  if (!recentOrders.length) {
     appendTextElement(container, 'div', 'empty-state', 'No orders found');
     return;
   }
 
-  dashboardReport.orders.slice(0, 5).forEach(order => {
+  recentOrders.slice(0, 5).forEach(order => {
     const row = document.createElement('div');
     row.className = 'recent-order-row';
 
@@ -720,7 +725,7 @@ function renderRecentOrders() {
     badge.className = 'badge badge-muted';
     badge.style.fontSize = '0.65rem';
     badge.style.padding = '2px 7px';
-    badge.textContent = String(order.status || 'unknown');
+    badge.textContent = `${order.order_type || 'Normal'} · ${String(order.status || 'unknown')}`;
     name.appendChild(document.createTextNode(' '));
     name.appendChild(badge);
     meta.appendChild(name);
