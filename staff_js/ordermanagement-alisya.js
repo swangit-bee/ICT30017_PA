@@ -280,7 +280,15 @@ function isCompletedOrder(order) {
 function formatScheduledTime(value) {
   if (!value) return '-';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString('en-MY', {
+    timeZone: 'Asia/Kuching',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
+  });
 }
 
 function formatItemModifiers(options) {
