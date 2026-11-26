@@ -117,12 +117,7 @@
         <h2>Order Summary</h2>
 
         <div class="bulk-summary-card">
-          <button type="button" id="bulk-import-cart" class="bulk-empty-link bulk-summary-import" disabled>
-            Use items from regular cart
-          </button>
-          <p id="bulk-import-note" class="bulk-modal-note" aria-live="polite">Select drinks from the menu, then review their quantities here. Your regular cart stays unchanged.</p>
-
-          <!-- ITEMS (populated from cart) -->
+          <!-- ITEMS (populated from the separate bulk cart) -->
           <div id="bulk-items" class="bulk-items">
             <!-- JS fills this -->
           </div>
@@ -131,7 +126,7 @@
           <div id="bulk-empty" class="bulk-empty" style="display:none;">
             <i class="ph ph-shopping-cart"></i>
             <p>Your bulk cart is empty.</p>
-            <a href="menu.html" class="bulk-empty-link">
+            <a href="menu.html?mode=bulk" class="bulk-empty-link">
               Add items from the menu
             </a>
           </div>
