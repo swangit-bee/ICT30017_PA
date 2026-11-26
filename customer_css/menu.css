@@ -2103,12 +2103,28 @@ body.bulk-order-mode.bulk-order-banner-first-slide .hero-dots:focus-within {
 }
 
 /* =========================================================
-   HERO VISIBILITY GUARD
-   Keep the active slide and its image visible even when
-   older or shared stylesheet rules have higher specificity.
-   This restores the protection used by the previous
-   final hero override while retaining the consolidated rules.
+   FINAL HERO RESPONSIVE + VISIBILITY RULES
+   Match the proven banner behaviour from the alisya branch:
+   - Desktop: 1920 × 700 ratio
+   - Mobile: 4:5 ratio
+   - Preserve the normal Menu and Bulk Orders first-slide images
+   - Keep all carousel slides and controls visible/clickable
 ========================================================= */
+
+.menu-hero,
+.hero-carousel {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.hero-carousel {
+  width: 100%;
+  aspect-ratio: 1920 / 700;
+  min-height: 400px;
+  background: var(--dark-green);
+  isolation: isolate;
+}
 
 .hero-slide {
   position: absolute !important;
@@ -2129,12 +2145,16 @@ body.bulk-order-mode.bulk-order-banner-first-slide .hero-dots:focus-within {
   z-index: 1 !important;
 }
 
+/* Every slide image fills the same banner frame. */
 .hero-slide-image {
   position: absolute !important;
   inset: 0 !important;
   display: block !important;
   width: 100% !important;
   height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
   object-fit: cover !important;
   object-position: center center !important;
   opacity: 1 !important;
@@ -2142,12 +2162,10 @@ body.bulk-order-mode.bulk-order-banner-first-slide .hero-dots:focus-within {
 }
 
 .hero-slide.active .hero-slide-image {
-  display: block !important;
   visibility: visible !important;
-  transform: scale(1) !important;
 }
 
-/* Normal Menu image selection. */
+/* Normal Menu first-slide image. */
 body:not(.bulk-order-mode) .hero-image-normal {
   display: block !important;
 }
@@ -2157,7 +2175,7 @@ body:not(.bulk-order-mode) .hero-image-bulk-mobile {
   display: none !important;
 }
 
-/* Bulk desktop image selection. */
+/* Bulk Orders first-slide image: desktop artwork by default. */
 body.bulk-order-mode .hero-slide-cafe .hero-image-normal {
   display: none !important;
 }
@@ -2167,13 +2185,14 @@ body.bulk-order-mode .hero-slide-cafe .hero-image-bulk-desktop {
   opacity: 1 !important;
   visibility: visible !important;
   filter: none !important;
+  transform: none !important;
 }
 
 body.bulk-order-mode .hero-slide-cafe .hero-image-bulk-mobile {
   display: none !important;
 }
 
-/* Drink promotion desktop/mobile image selection. */
+/* Drink slides: desktop artwork by default. */
 .hero-image-desktop {
   display: block !important;
 }
@@ -2182,7 +2201,83 @@ body.bulk-order-mode .hero-slide-cafe .hero-image-bulk-mobile {
   display: none !important;
 }
 
+/* Keep the original desktop banner's printed controls clickable. */
+body.bulk-order-mode.bulk-order-banner-first-slide .hero-arrow {
+  top: 52.5%;
+  width: clamp(32px, 3.375vw, 68px);
+  height: clamp(32px, 3.375vw, 68px);
+  opacity: 0;
+  pointer-events: auto;
+}
+
+body.bulk-order-mode.bulk-order-banner-first-slide .hero-prev {
+  left: 1.875%;
+}
+
+body.bulk-order-mode.bulk-order-banner-first-slide .hero-next {
+  right: 1.875%;
+}
+
+body.bulk-order-mode.bulk-order-banner-first-slide .hero-dots {
+  bottom: 2.8%;
+  gap: clamp(5px, 0.625vw, 12px);
+  opacity: 0;
+  pointer-events: auto;
+}
+
+body.bulk-order-mode.bulk-order-banner-first-slide .hero-dot {
+  width: clamp(7px, 0.6875vw, 13px);
+  height: clamp(7px, 0.6875vw, 13px);
+  border: 0;
+  background: transparent;
+}
+
+body.bulk-order-mode.bulk-order-banner-first-slide .hero-dot.active {
+  width: clamp(24px, 2.125vw, 42px);
+  background: transparent;
+}
+
+body.bulk-order-mode.bulk-order-banner-first-slide .hero-arrow:focus-visible,
+body.bulk-order-mode.bulk-order-banner-first-slide .hero-dots:focus-within {
+  opacity: 1;
+}
+
+/* Tablet sizing follows the alisya banner breakpoints. */
+@media (max-width: 900px) {
+  .hero-carousel {
+    aspect-ratio: 1920 / 700;
+    min-height: 0;
+  }
+
+  .hero-arrow {
+    width: 44px;
+    height: 44px;
+  }
+
+  .hero-prev { left: 1rem; }
+  .hero-next { right: 1rem; }
+}
+
+/* Mobile: use the same 4:5 frame as the alisya branch. */
 @media (max-width: 768px) {
+  .menu-hero {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+  }
+
+  .hero-carousel {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 4 / 5;
+  }
+
+  .hero-slide {
+    width: 100%;
+    height: 100%;
+  }
+
   .hero-image-desktop {
     display: none !important;
   }
@@ -2191,6 +2286,31 @@ body.bulk-order-mode .hero-slide-cafe .hero-image-bulk-mobile {
     display: block !important;
   }
 
+  /* A single-image slide must remain visible on mobile. */
+  .hero-slide-drink > .hero-slide-image:not(.hero-image-desktop):not(.hero-image-mobile) {
+    display: block !important;
+  }
+
+  .hero-slide-drink .hero-slide-image,
+  .hero-slide-cafe .hero-slide-image {
+    object-fit: cover !important;
+    object-position: center center !important;
+    transform: none !important;
+  }
+
+  .hero-arrow {
+    width: 40px;
+    height: 40px;
+  }
+
+  .hero-prev { left: 0.6rem; }
+  .hero-next { right: 0.6rem; }
+
+  .hero-dots {
+    bottom: 0.7rem;
+  }
+
+  /* Bulk uses its photo-only mobile artwork, not the desktop graphic. */
   body.bulk-order-mode .hero-slide-cafe .hero-image-bulk-desktop {
     display: none !important;
   }
@@ -2200,5 +2320,74 @@ body.bulk-order-mode .hero-slide-cafe .hero-image-bulk-mobile {
     opacity: 1 !important;
     visibility: visible !important;
     filter: none !important;
+    transform: none !important;
+  }
+
+  /* The HTML copy remains available over the mobile photo. */
+  body.bulk-order-mode .hero-slide-cafe .menu-header-content {
+    display: block;
+    width: 88%;
+  }
+
+  body.bulk-order-mode .hero-slide-cafe::before {
+    display: block;
+    background: rgba(26, 31, 23, 0.2);
+    mix-blend-mode: normal;
+  }
+
+  body.bulk-order-mode .hero-slide-cafe::after {
+    display: block;
+    background: linear-gradient(
+      to top,
+      rgba(28, 31, 24, 0.42),
+      rgba(28, 31, 24, 0.08) 72%
+    );
+  }
+
+  body.bulk-order-mode .menu-tag,
+  body.bulk-order-mode .menu-header-content h1,
+  body.bulk-order-mode .menu-header-subtitle {
+    color: #FFFFFF;
+  }
+
+  /* Mobile photograph has no printed controls, so show live controls. */
+  body.bulk-order-mode.bulk-order-banner-first-slide .hero-arrow,
+  body.bulk-order-mode.bulk-order-banner-first-slide .hero-dots {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 420px) {
+  .hero-carousel {
+    aspect-ratio: 4 / 5;
+    min-height: 0;
+  }
+
+  .hero-arrow {
+    width: 34px;
+    height: 34px;
+  }
+
+  .hero-prev { left: 0.4rem; }
+  .hero-next { right: 0.4rem; }
+}
+
+@media (max-width: 360px) {
+  .hero-arrow {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide,
+  .hero-slide-image,
+  .hero-arrow,
+  .hero-dot {
+    transition: none !important;
+  }
+
+  .hero-slide-image {
+    transform: none !important;
   }
 }
