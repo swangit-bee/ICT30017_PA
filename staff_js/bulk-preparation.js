@@ -106,6 +106,7 @@
 
           let notificationNotice = '';
           if (next === 'ready') {
+            message.textContent = 'Order marked Ready. Sending WhatsApp notification to the customer...';
             try {
               const { data: sessionData, error: sessionError } = await db.auth.getSession();
               if (sessionError) throw sessionError;
