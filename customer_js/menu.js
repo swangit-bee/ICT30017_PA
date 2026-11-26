@@ -22,6 +22,16 @@ const MENU_ORDER_MODE =
     : 'normal';
 
 window.MCoffeeOrderMode = MENU_ORDER_MODE;
+
+// Apply Bulk Orders hero state as soon as this bottom-of-page script runs.
+// This prevents the normal menu image/copy flashing before DOMContentLoaded.
+if (MENU_ORDER_MODE === 'bulk') {
+  document.body.classList.add(
+    'bulk-order-mode',
+    'bulk-order-banner-first-slide'
+  );
+}
+
 window.MCoffeeActiveCartCount =
   MENU_ORDER_MODE === 'bulk' ? 0 : null;
 
