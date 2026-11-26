@@ -278,3 +278,106 @@
  .staff-bulk-modal-footer{flex-wrap:wrap}
  .staff-bulk-modal-footer button{flex:1}
 }
+
+
+/* Responsive sizing based on the Bulk Orders panel width, not the browser width.
+   This matters because the staff sidebar reduces the available content width. */
+.staff-bulk-section .staff-bulk-list{
+  width:100%;
+  min-width:0;
+  container-type:inline-size;
+}
+.staff-bulk-section .staff-bulk-compact-list{width:100%;min-width:0}
+.staff-bulk-section .staff-bulk-compact-row{
+  width:100%;
+  min-width:0;
+  grid-template-columns:minmax(0,1.15fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,.7fr) auto;
+  gap:10px;
+  padding:11px 12px;
+}
+.staff-bulk-section .staff-bulk-compact-row>div{min-width:0}
+.staff-bulk-section .staff-bulk-compact-row strong,
+.staff-bulk-section .staff-bulk-compact-row span{
+  overflow-wrap:anywhere;
+  word-break:normal;
+}
+.staff-bulk-section .staff-bulk-view-button{
+  justify-self:end;
+  padding:7px 10px;
+  font-size:11px;
+}
+.staff-bulk-section .staff-order-pagination{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:10px 12px;
+}
+.staff-bulk-section .staff-order-pagination-controls{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+}
+
+/* Tablet / narrow content panel: use a tidy two-column layout. */
+@container (max-width:680px){
+  .staff-bulk-section .staff-bulk-compact-row{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:9px 14px;
+    padding:12px;
+  }
+  .staff-bulk-section .staff-bulk-compact-order{grid-column:1/-1}
+  .staff-bulk-section .staff-bulk-compact-status{align-items:flex-start}
+  .staff-bulk-section .staff-bulk-view-button{
+    justify-self:start;
+    grid-column:1/-1;
+  }
+}
+
+/* Small phone-sized panel: stack fields, retain readable tap targets. */
+@container (max-width:420px){
+  .staff-bulk-section .staff-bulk-compact-row{
+    grid-template-columns:minmax(0,1fr);
+    gap:8px;
+  }
+  .staff-bulk-section .staff-bulk-compact-order,
+  .staff-bulk-section .staff-bulk-view-button{grid-column:auto}
+  .staff-bulk-section .staff-bulk-view-button{width:100%;justify-self:stretch}
+  .staff-bulk-section .staff-order-pagination{align-items:flex-start}
+  .staff-bulk-section .staff-order-pagination-controls{width:100%;justify-content:space-between}
+}
+
+/* Modal: compact, readable and scroll-safe on narrow screens. */
+.staff-bulk-modal-backdrop{box-sizing:border-box}
+.staff-bulk-modal{
+  box-sizing:border-box;
+  width:min(620px,100%);
+  max-height: min(86dvh,760px);
+  padding:20px;
+}
+.staff-bulk-modal-info,
+.staff-bulk-modal-items{min-width:0}
+.staff-bulk-modal-field{overflow-wrap:anywhere}
+.staff-bulk-modal-footer{flex-wrap:wrap}
+.staff-bulk-modal-footer button{min-height:40px;border-radius:7px}
+@media(max-width:600px){
+  .staff-bulk-modal-backdrop{padding:8px;align-items:center}
+  .staff-bulk-modal{
+    width:100%;
+    max-height:94dvh;
+    padding:15px;
+    border-radius:12px;
+  }
+  .staff-bulk-modal-heading h3{font-size:16px}
+  .staff-bulk-modal-badges{gap:6px;margin:11px 0}
+  .staff-bulk-modal-info{grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+  .staff-bulk-modal-items{margin-top:12px;padding:12px}
+  .staff-bulk-modal-footer{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .staff-bulk-modal-footer button{width:100%;min-width:0}
+}
+@media(max-width:380px){
+  .staff-bulk-modal-info{grid-template-columns:1fr}
+  .staff-bulk-modal-footer{grid-template-columns:1fr}
+}
