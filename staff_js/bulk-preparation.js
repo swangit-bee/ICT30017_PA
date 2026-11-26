@@ -84,6 +84,11 @@
         (total ? 'No bulk orders match these filters.' : completed ? 'No completed bulk orders yet.' : 'No approved and paid bulk orders yet.');
 
       const wrap = node('div', null, 'staff-bulk-compact-list');
+      const tableHeader = node('div', null, 'staff-bulk-table-head');
+      ['Order ID', 'Customer', 'Items', 'Scheduled Time', 'Status', 'Action'].forEach(label => {
+        tableHeader.append(node('span', label));
+      });
+      wrap.append(tableHeader);
 
       async function changeStatus(order, next, modal, button) {
         if (busy) return;
@@ -293,6 +298,14 @@
         const customerCell = node('div', null, 'staff-bulk-compact-customer');
         customerCell.append(node('strong', order.customer_name || 'Customer'));
         customerCell.append(node('span', (order.total_cups ?? '-') + ' cups'));
+        const itemsCell = node('div', null, 'staff-bulk-compact-items');
+        const orderItems = Array.isArray(order.items) ? order.items : [];
+        const itemSummary = orderItems.map(item => {
+          const options = item.options || {};
+          const modifiers = [options.temperature, options.milk, ...(Array.isArray(options.addons) ? options.addons : [])].filter(Boolean);
+          return String(item.quantity) + ' × ' + item.name + (modifiers.length ? ' — ' + modifiers.join(', ') : '');
+        }).join('; ');
+        itemsCell.append(node('strong', itemSummary || 'Items not available'));
         const pickupCell = node('div', null, 'staff-bulk-compact-pickup');
         pickupCell.append(node('strong', pickupText(order.pickup_date, order.pickup_time)));
         pickupCell.append(node('span', 'Scheduled pickup'));
@@ -301,7 +314,7 @@
         const view = node('button', 'View Details', 'staff-bulk-view-button');
         view.type = 'button';
         view.addEventListener('click', () => openDetails(order));
-        row.append(orderCell, customerCell, pickupCell, statusCell, view);
+        row.append(orderCell, customerCell, itemsCell, pickupCell, statusCell, view);
         wrap.append(row);
       }
       list.append(wrap);
