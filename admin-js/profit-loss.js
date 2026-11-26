@@ -20,6 +20,24 @@ async function loadFinanceReport(){
       financeRpc('finance_list_expenses',{p_start:start,p_end:end}),
       financeRpc('finance_get_expense_breakdown',{p_start:start,p_end:end})
     ]);
+    const bulkEnd = new Date(end + 'T00:00:00Z');
+    bulkEnd.setUTCDate(bulkEnd.getUTCDate()+1);
+    const bulkStartIso = new Date(start + 'T00:00:00+08:00').toISOString();
+    const bulkEndIso = new Date(bulkEnd.toISOString().slice(0,10) + 'T00:00:00+08:00').toISOString();
+    try {
+      const bulk = await financeRpc('get_admin_bulk_sales_report',{p_start_date:bulkStartIso,p_end_date:bulkEndIso});
+      const bulkSummary = bulk?.summary || {};
+      document.getElementById('pl-bulk-revenue').textContent = rm(bulkSummary.revenue);
+      document.getElementById('pl-bulk-orders').textContent = Number(bulkSummary.paid_orders || 0);
+      document.getElementById('pl-bulk-cups').textContent = Number(bulkSummary.total_cups || 0);
+      document.getElementById('pl-bulk-note').textContent = 'Verified paid bulk sales shown separately. Not included in gross/net profit until bulk item cost snapshots are supported.';
+    } catch (bulkError) {
+      console.warn('[P&L] Separate Bulk Sales unavailable:',bulkError.message);
+      document.getElementById('pl-bulk-revenue').textContent = '—';
+      document.getElementById('pl-bulk-orders').textContent = '—';
+      document.getElementById('pl-bulk-cups').textContent = '—';
+      document.getElementById('pl-bulk-note').textContent = 'Bulk Sales reporting is unavailable. Apply the separate Bulk Sales reporting migration.';
+    }
     document.getElementById('pl-revenue').textContent=rm(report.completed_order_value);
     document.getElementById('pl-cogs').textContent=rm(report.cogs);
     document.getElementById('pl-gross').textContent=report.gross_profit==null?'Incomplete':rm(report.gross_profit);
