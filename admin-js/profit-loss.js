@@ -81,7 +81,6 @@ function renderMenuCosts(){
  const body=document.getElementById('menu-costs-body');
  const count=document.getElementById('menu-costs-count');
  const pagination=document.getElementById('menu-costs-pagination');
- const empty=document.getElementById('menu-costs-empty');
  if(!body||!count||!pagination)return;
  const rows=getFilteredMenuCostRows();
  const total=rows.length;
@@ -97,7 +96,6 @@ function renderMenuCosts(){
  }else{
   body.innerHTML=pageRows.map(row=>'<tr><td>'+esc(row.item_name)+'</td><td>'+esc(row.category)+'</td><td>'+rm(row.selling_price)+'</td><td><input class="form-input finance-cost-input" type="number" min="0" step="0.01" value="'+(row.cost_price==null?'':Number(row.cost_price).toFixed(2))+'" data-cost-input="'+esc(row.menu_item_id)+'" aria-label="Unit cost for '+esc(row.item_name)+'"></td><td><button class="btn btn-secondary btn-sm" data-save-cost="'+esc(row.menu_item_id)+'">Save</button></td></tr>').join('');
  }
- if(empty)empty.hidden=menuCostRows.length>0;
  pagination.innerHTML=pages>1?`<button type="button" class="pagination-btn" data-menu-cost-page="${menuCostPage-1}" ${menuCostPage===1?'disabled':''}>Previous</button><span>Page ${menuCostPage} of ${pages}</span><button type="button" class="pagination-btn" data-menu-cost-page="${menuCostPage+1}" ${menuCostPage===pages?'disabled':''}>Next</button>`:'';
 }
 
@@ -105,7 +103,6 @@ async function loadMenuCosts(){
  const body=document.getElementById('menu-costs-body');
  try{
   menuCostRows=await financeRpc('finance_get_menu_costs')||[];
-  document.getElementById('menu-costs-empty').hidden=menuCostRows.length>0;
   renderMenuCosts();
  }catch(error){body.innerHTML='<tr><td colspan="5">Unable to load menu costs: '+esc(error.message)+'</td></tr>';}
 }
