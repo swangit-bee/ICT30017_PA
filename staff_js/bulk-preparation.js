@@ -171,6 +171,7 @@
         const info = node('div', null, 'staff-bulk-modal-info');
         const fields = [
           ['CUSTOMER', order.customer_name || 'Customer'],
+          ['CUSTOMER PHONE', order.customer_phone || 'Not provided'],
           ['TOTAL QUANTITY', (order.total_cups ?? '-') + ' cups'],
           ['SCHEDULED PICKUP', pickupText(order.pickup_date, order.pickup_time)],
           ['ORDER REFERENCE', order.request_number]
