@@ -220,6 +220,7 @@ function renderReports(range) {
   renderMonthlyComparison(comparison);
   renderSalesByItem(combinedItems.slice(0, 10));
   renderOrderHistory(reportData.orders || []);
+  renderBulkSalesOrders(reportData.bulk_sales?.orders || []);
   renderPagination();
 }
 
@@ -293,6 +294,25 @@ function statusBadge(status) {
   return `<span class="badge ${classes[status] || 'badge-muted'}">${escapeReportHtml(getStatusLabel(status))}</span>`;
 }
 
+
+function renderBulkSalesOrders(orders) {
+  const tbody = document.getElementById('rpt-bulk-orders-tbody');
+  if (!tbody) return;
+  const search = (document.getElementById('report-search')?.value || '').trim().toLowerCase();
+  const rows = (Array.isArray(orders) ? orders : []).filter(order => !search || [
+    order.request_number, order.customer_name, order.preparation_status, order.payment_status
+  ].some(value => String(value || '').toLowerCase().includes(search)));
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-desc">No verified Bulk Sales match this search and period.</div></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(order => {
+    const paidAt = order.paid_at ? formatDateTime(order.paid_at) : '—';
+    const pickup = [order.pickup_date || '', order.pickup_time || ''].filter(Boolean).join(' ') || '—';
+    return `<tr><td>${escapeReportHtml(order.request_number || '—')}</td><td>${escapeReportHtml(order.customer_name || '—')}</td><td>${escapeReportHtml(paidAt)}</td><td>${escapeReportHtml(pickup)}</td><td>${Number(order.total_cups || 0)}</td><td>${formatRM(order.revenue || 0)}</td><td>${escapeReportHtml(getStatusLabel(order.payment_status || 'paid'))}</td><td>${escapeReportHtml(getStatusLabel(order.preparation_status || 'not started'))}</td></tr>`;
+  }).join('');
+}
+
 function renderOrderHistory(orders) {
   const totalRecords = Number(reportData.orders_total_count || 0);
   const page = Number(reportData.orders_page || 1);
@@ -361,6 +381,7 @@ function subscribeToReportChanges() {
   reportsRealtimeChannel = client.channel('admin-reports-live')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => { clearTimeout(reportRefreshTimeout); reportRefreshTimeout = setTimeout(reloadReports, 400); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'order_items' }, () => { clearTimeout(reportRefreshTimeout); reportRefreshTimeout = setTimeout(reloadReports, 400); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bulk_orders' }, () => { clearTimeout(reportRefreshTimeout); reportRefreshTimeout = setTimeout(reloadReports, 400); })
     .subscribe();
 }
 
