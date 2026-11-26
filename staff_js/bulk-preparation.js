@@ -313,7 +313,18 @@
       }
     }
     refreshButton.addEventListener('click', refresh);
-    try { if (window.supabaseAuthReady) await window.supabaseAuthReady; } catch (_) { /* RPC enforces authorization. */ }
+    // Do not let a stalled auth-ready promise leave the panel on "Loading" forever.
+    // The secured RPC remains the authority for staff authorization.
+    try {
+      if (window.supabaseAuthReady) {
+        await Promise.race([
+          window.supabaseAuthReady,
+          new Promise(resolve => window.setTimeout(resolve, 5000))
+        ]);
+      }
+    } catch (authWaitError) {
+      console.warn('[Bulk Orders] Auth readiness wait failed; trying the secured RPC:', authWaitError);
+    }
     await refresh();
     // Poll the private RPC instead of exposing bulk orders/tokens through Realtime.
     window.setInterval(() => { if (!document.hidden) refresh(); }, 15000);
