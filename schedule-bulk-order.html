@@ -26,7 +26,7 @@
   <main class="bulk-order-page">
 
     <!-- BACK -->
-    <a href="menu.html" class="bulk-back-link">
+    <a href="menu.html?mode=bulk" class="bulk-back-link">
       <i class="ph ph-arrow-left"></i>
       Back to Menu
     </a>
@@ -49,72 +49,39 @@
     <!-- FORM -->
     <form id="bulk-order-form" novalidate>
 
-      <!-- CUSTOMER INFORMATION -->
-      <section class="bulk-section">
-        <h2>Customer Information</h2>
-
-        <div class="bulk-field">
-          <input
-            type="text"
-            id="bulk-name"
-            placeholder="Full Name"
-            autocomplete="name"
-            required
-          >
+      <!-- STEP 1: REVIEW BULK ORDER -->
+      <section class="bulk-section" id="bulk-review-step">
+        <div class="bulk-step-heading">
+          <span class="bulk-step-eyebrow">STEP 1 OF 2</span>
+          <h2>Review Your Bulk Order</h2>
+          <p>Check your selected drinks and total cup quantity before scheduling pickup.</p>
         </div>
 
-        <div class="bulk-field">
-          <input
-            type="email"
-            id="bulk-email"
-            placeholder="Email Address"
-            autocomplete="email"
-            required
-          >
-        </div>
-
-        <div class="bulk-field">
-          <input
-            type="tel"
-            id="bulk-phone"
-            placeholder="e.g. 0123456789 (No dashes)"
-            autocomplete="tel"
-            required
-          >
-          <small style="color: #7A8574; font-size: 0.75rem; margin-top: 4px; display: block;">
-            Enter numbers only (e.g. 0123456789)
-          </small>
-        </div>
-      </section>
-
-      <!-- PICKUP DETAILS -->
-      <section class="bulk-section">
-        <h2>Pickup Details</h2>
-
-        <div class="bulk-field-row">
-
-          <div class="bulk-field">
-            <input
-              type="date"
-              id="bulk-date"
-              required
-            >
+        <div class="bulk-minimum-card" aria-live="polite">
+          <div class="bulk-minimum-header">
+            <div>
+              <span class="bulk-minimum-label">BULK ORDER MINIMUM</span>
+              <strong><span id="bulk-cup-count">0</span> / 30 cups</strong>
+            </div>
+            <span class="bulk-minimum-status" id="bulk-minimum-status">30 cups required</span>
           </div>
 
-          <div class="bulk-field">
-            <input
-              type="time"
-              id="bulk-time"
-              required
-            >
+          <div
+            class="bulk-progress-track"
+            id="bulk-progress-track"
+            role="progressbar"
+            aria-label="Bulk order minimum progress"
+            aria-valuemin="0"
+            aria-valuemax="30"
+            aria-valuenow="0"
+          >
+            <div class="bulk-progress-fill" id="bulk-progress-fill"></div>
           </div>
 
+          <p class="bulk-minimum-message" id="bulk-minimum-message">
+            Add at least 30 cups to continue to pickup scheduling.
+          </p>
         </div>
-      </section>
-
-      <!-- ORDER SUMMARY -->
-      <section class="bulk-section" id="bulk-order-summary" style="scroll-margin-top: 100px;">
-        <h2>Order Summary</h2>
 
         <div class="bulk-summary-card">
           <!-- ITEMS (populated from the separate bulk cart) -->
@@ -137,17 +104,103 @@
             <span id="bulk-total-amount">RM 0.00</span>
           </div>
         </div>
+
+        <button
+          type="button"
+          class="bulk-continue-btn"
+          id="bulk-continue-btn"
+          disabled
+        >
+          Continue to Schedule
+          <i class="ph ph-arrow-right" aria-hidden="true"></i>
+        </button>
       </section>
 
-      <!-- SUBMIT -->
-      <button
-        type="submit"
-        class="bulk-submit-btn"
-        id="bulk-submit-btn"
-        disabled
-      >
-        Submit Booking Request
-      </button>
+      <!-- STEP 2: CUSTOMER AND PICKUP DETAILS -->
+      <div id="bulk-schedule-step" class="bulk-schedule-step" style="display:none;">
+        <div class="bulk-step-heading">
+          <span class="bulk-step-eyebrow">STEP 2 OF 2</span>
+          <h2>Pickup and Contact Details</h2>
+          <p>Your order meets the 30-cup minimum. Enter your details and preferred pickup time.</p>
+        </div>
+
+        <!-- CUSTOMER INFORMATION -->
+        <section class="bulk-section">
+          <h2>Customer Information</h2>
+
+          <div class="bulk-field">
+            <input
+              type="text"
+              id="bulk-name"
+              placeholder="Full Name"
+              autocomplete="name"
+              required
+            >
+          </div>
+
+          <div class="bulk-field">
+            <input
+              type="email"
+              id="bulk-email"
+              placeholder="Email Address"
+              autocomplete="email"
+              required
+            >
+          </div>
+
+          <div class="bulk-field">
+            <input
+              type="tel"
+              id="bulk-phone"
+              placeholder="e.g. 0123456789 (No dashes)"
+              autocomplete="tel"
+              required
+            >
+            <small style="color: #7A8574; font-size: 0.75rem; margin-top: 4px; display: block;">
+              Enter numbers only (e.g. 0123456789)
+            </small>
+          </div>
+        </section>
+
+        <!-- PICKUP DETAILS -->
+        <section class="bulk-section">
+          <h2>Pickup Details</h2>
+
+          <div class="bulk-field-row">
+            <div class="bulk-field">
+              <input
+                type="date"
+                id="bulk-date"
+                required
+              >
+            </div>
+
+            <div class="bulk-field">
+              <input
+                type="time"
+                id="bulk-time"
+                required
+              >
+            </div>
+          </div>
+        </section>
+
+        <div class="bulk-schedule-actions">
+          <button type="button" class="bulk-back-step-btn" id="bulk-back-to-review">
+            <i class="ph ph-arrow-left" aria-hidden="true"></i>
+            Back to Review
+          </button>
+
+          <button
+            type="submit"
+            class="bulk-submit-btn"
+            id="bulk-submit-btn"
+            disabled
+          >
+            Submit Booking Request
+          </button>
+        </div>
+      </div>
 
       <!-- INLINE ERROR -->
       <p id="bulk-error" class="bulk-error" style="display:none;"></p>
@@ -199,7 +252,7 @@
           Track Status
         </a>
 
-        <a href="menu.html" class="bulk-modal-btn">
+        <a href="menu.html?mode=bulk" class="bulk-modal-btn">
           Back to Menu
         </a>
 
