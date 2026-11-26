@@ -1571,18 +1571,26 @@ function updateFloatingCart() {
   const isBulkMode = MENU_ORDER_MODE === 'bulk';
   window.MCoffeeActiveCartCount = isBulkMode ? totalItems : null;
 
-  const orderLabel = document.getElementById('bottom-nav-title-text');
-  if (orderLabel) {
-    orderLabel.innerHTML = isBulkMode ? 'Bulk Order<br>Cart' : 'Order<br>Cart';
+  const unitLabel = document.getElementById('bottom-nav-cart-unit');
+  if (unitLabel) {
+    unitLabel.textContent = isBulkMode
+      ? (totalItems === 1 ? 'cup' : 'cups')
+      : (totalItems === 1 ? 'item' : 'items');
+  }
+
+  const cartSummary = document.getElementById('nav-cart');
+  if (cartSummary) {
+    cartSummary.setAttribute('aria-label', isBulkMode ? 'Bulk cart quantity' : 'Cart quantity');
   }
 
   const cartLink = document.querySelector('#bottom-nav .bottom-nav-price-link');
   if (cartLink) {
-    cartLink.href = isBulkMode ? 'schedule-bulk-order.html' : 'cart.html';
+    cartLink.href = isBulkMode ? 'schedule-bulk-order.html#bulk-order-summary' : 'cart.html';
+    cartLink.setAttribute('aria-label', isBulkMode ? 'Review bulk cart' : 'View cart');
 
     const cartLinkLabel = cartLink.querySelector('.bottom-nav-price-label');
     if (cartLinkLabel) {
-      cartLinkLabel.textContent = isBulkMode ? 'Review Bulk Cart' : 'View Cart';
+      cartLinkLabel.textContent = isBulkMode ? 'Review bulk cart' : 'View cart';
     }
   }
 
