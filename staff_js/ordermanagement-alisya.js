@@ -24,6 +24,9 @@ let staffCountdownWarningShown = false;
 
 // ========== SEARCH VARIABLES ==========
 let currentSearchQuery = '';
+let scheduledSearchQuery = '';
+let scheduledStatusFilter = '';
+let scheduledDateFilter = '';
 let searchDebounceTimer = null;
 
 const modal = document.getElementById('orderModal');
@@ -414,6 +417,22 @@ async function loadOrdersFromSupabase() {
   return normalized;
 }
 
+function initializeScheduledOrderFilters() {
+  const search = document.getElementById('scheduledOrderSearch');
+  const status = document.getElementById('scheduledOrderStatus');
+  const date = document.getElementById('scheduledOrderDate');
+  const clear = document.getElementById('scheduledOrderClear');
+  if (!search || !status || !date || !clear) return;
+  search.addEventListener('input', () => { scheduledSearchQuery = search.value || ''; renderScheduledOrders(); });
+  status.addEventListener('change', () => { scheduledStatusFilter = status.value; renderScheduledOrders(); });
+  date.addEventListener('change', () => { scheduledDateFilter = date.value; renderScheduledOrders(); });
+  clear.addEventListener('click', () => {
+    search.value = ''; status.value = ''; date.value = '';
+    scheduledSearchQuery = ''; scheduledStatusFilter = ''; scheduledDateFilter = '';
+    renderScheduledOrders();
+  });
+}
+
 function renderScheduledOrders() {
   const tbody = document.getElementById('scheduledTableBody');
   if (!tbody) return;
@@ -423,12 +442,27 @@ function renderScheduledOrders() {
   const scheduledHeading = document.querySelector('#scheduledOrdersHeader h2');
   if (scheduledHeading) scheduledHeading.textContent = 'Scheduled Orders · ' + formatKuchingDate();
 
-  if (scheduledOrders.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:32px;color:#8A8A8A;">No scheduled orders.  </td></tr>';
+  const query = scheduledSearchQuery.trim().toLowerCase();
+  const filtered = scheduledOrders.filter(order => {
+    const searchable = [order.order_number, order.id, order.customer_name, order.customer_email, order.customer_phone,
+      ...(order.items || []).map(item => item.name)].join(' ').toLowerCase();
+    const status = String(order.status || '').toLowerCase();
+    const date = order.pickup_time ? getKuchingDateKey(new Date(order.pickup_time)) : '';
+    return (!query || searchable.includes(query)) &&
+      (!scheduledStatusFilter || status === scheduledStatusFilter) &&
+      (!scheduledDateFilter || date === scheduledDateFilter);
+  });
+  const count = document.getElementById('scheduledOrderCount');
+  if (count) count.textContent = filtered.length + ' of ' + scheduledOrders.length + ' orders';
+
+  if (filtered.length === 0) {
+    const hasFilters = query || scheduledStatusFilter || scheduledDateFilter;
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:32px;color:#8A8A8A;">' +
+      (hasFilters ? 'No scheduled orders match these filters.' : 'No scheduled orders for today.') + '</td></tr>';
     return;
   }
 
-  scheduledOrders.forEach(order => {
+  filtered.forEach(order => {
     const itemsText = (order.items || []).map(item => `${escapeHtml(item.name || 'Item')} x${escapeHtml(item.quantity ?? 1)}`).join(', ');
     const row = document.createElement('tr');
 
@@ -1492,6 +1526,7 @@ async function initializeOrderManagement() {
 
   renderStaffIdentity();
   initializeOrderCategoryCards();
+  initializeScheduledOrderFilters();
   await loadOrdersFromSupabase();
   initializeSearch();
   subscribeToRealtime();
