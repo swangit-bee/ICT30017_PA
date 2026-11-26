@@ -2266,12 +2266,15 @@ function initializeHeroCarousel() {
 
 
     dots.forEach((dot, i) => {
+      const isActive = i === currentSlide;
 
-      dot.classList.toggle(
-        'active',
-        i === currentSlide
-      );
+      dot.classList.toggle('active', isActive);
 
+      if (isActive) {
+        dot.setAttribute('aria-current', 'true');
+      } else {
+        dot.removeAttribute('aria-current');
+      }
     });
 
   }
