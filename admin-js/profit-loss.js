@@ -16,7 +16,7 @@ async function loadFinanceReport(){
     range=validateFinanceRange();
     const {start,end}=range;
     const [report,expenses,breakdown]=await Promise.all([
-      financeRpc('finance_get_report',{p_start:start,p_end:end}),
+      financeRpc('finance_get_report_with_bulk',{p_start:start,p_end:end}),
       financeRpc('finance_list_expenses',{p_start:start,p_end:end}),
       financeRpc('finance_get_expense_breakdown',{p_start:start,p_end:end})
     ]);
@@ -30,7 +30,7 @@ async function loadFinanceReport(){
       document.getElementById('pl-bulk-revenue').textContent = rm(bulkSummary.revenue);
       document.getElementById('pl-bulk-orders').textContent = Number(bulkSummary.paid_orders || 0);
       document.getElementById('pl-bulk-cups').textContent = Number(bulkSummary.total_cups || 0);
-      document.getElementById('pl-bulk-note').textContent = 'Verified paid bulk sales shown separately. Not included in gross/net profit until bulk item cost snapshots are supported.';
+      document.getElementById('pl-bulk-note').textContent = 'Verified paid bulk sales are included in revenue and cost coverage. Historical items without snapshots remain missing; no current-price backfill is used.';
     } catch (bulkError) {
       console.warn('[P&L] Separate Bulk Sales unavailable:',bulkError.message);
       document.getElementById('pl-bulk-revenue').textContent = '—';
@@ -49,11 +49,11 @@ async function loadFinanceReport(){
     document.getElementById('pl-coverage').textContent=coverage.toFixed(1)+'%';
     document.getElementById('pl-coverage-bar').style.width=Math.max(0,Math.min(100,coverage))+'%';
     document.getElementById('pl-coverage-detail').textContent=
-      report.costed_item_count+' of '+report.item_count+' completed-order items have recorded costs; '+report.missing_cost_count+' are missing.';
+      report.costed_item_count+' of '+report.item_count+' normal and bulk cost components have recorded snapshots; '+report.missing_cost_count+' are missing.';
     const historicalNote=document.getElementById('finance-historical-note');
     if(historicalNote){
       const message=report.missing_cost_count>0
-        ? report.missing_cost_count+' cost component(s) have no historical snapshot. This can include orders created before cost snapshot tracking was introduced. Adding a current menu cost does not backfill those older orders.'
+        ? report.missing_cost_count+' cost component(s) have no historical snapshot. This includes historical bulk orders created before bulk cost capture. Adding a current menu cost does not backfill those older orders.'
         : 'All completed-order cost components in this date range have snapshots. Historical orders are never assigned invented costs.';
       historicalNote.querySelector('span').textContent=message;
     }
