@@ -82,50 +82,130 @@
       if (countLabel) countLabel.textContent = rows.length + ' of ' + total + ' orders';
       message.textContent = rows.length ? rows.length + (rows.length === 1 ? ' bulk order' : ' bulk orders') :
         (total ? 'No bulk orders match these filters.' : completed ? 'No completed bulk orders yet.' : 'No approved and paid bulk orders yet.');
-      const wrap = node('div', null, 'staff-bulk-cards');
-      for (const order of pageRows) {
-        const card = node('article', null, 'staff-bulk-card');
-        const top = node('div', null, 'staff-bulk-card-top');
-        const identity = node('div', null, 'staff-bulk-card-identity');
-        identity.append(node('span', 'BULK ORDER', 'staff-bulk-eyebrow'));
-        identity.append(node('strong', '#' + order.request_number, 'staff-bulk-reference'));
-        const queue = node('div', null, 'staff-bulk-queue');
-        queue.append(node('span', 'QUEUE NUMBER', 'staff-bulk-eyebrow'));
-        queue.append(node('strong', order.queue_number || 'Assigning…'));
-        const paid = node('span', 'Verified Paid', 'staff-bulk-paid');
-        top.append(identity, queue, paid);
-        card.append(top);
 
-        const info = node('div', null, 'staff-bulk-info-grid');
-        const customer = node('div', null, 'staff-bulk-info-block');
-        customer.append(node('span', 'CUSTOMER', 'staff-bulk-eyebrow'));
-        customer.append(node('strong', order.customer_name || 'Customer'));
-        customer.append(node('span', (order.total_cups ?? '-') + ' cups total', 'staff-bulk-muted'));
-        const pickup = node('div', null, 'staff-bulk-info-block');
-        pickup.append(node('span', 'SCHEDULED PICKUP', 'staff-bulk-eyebrow'));
-        pickup.append(node('strong', pickupText(order.pickup_date, order.pickup_time)));
-        const timing = completed ? '' : pickupTiming(order.pickup_date, order.pickup_time);
-        if (timing) pickup.append(node('span', timing, 'staff-bulk-timing' + (timing === 'Past pickup time' ? ' staff-bulk-overdue' : '')));
-        const state = node('div', null, 'staff-bulk-info-block');
-        state.append(node('span', 'PREPARATION STATUS', 'staff-bulk-eyebrow'));
-        state.append(node('span', statusLabels[order.preparation_status] || 'Unknown status', 'staff-bulk-status'));
-        info.append(customer, pickup, state);
-        card.append(info);
+      const wrap = node('div', null, 'staff-bulk-compact-list');
 
-        const itemsBlock = node('div', null, 'staff-bulk-items-block');
-        const itemsHeading = node('div', 'DRINK ITEMS & PREPARATION CHECKLIST', 'staff-bulk-eyebrow');
-        const details = node('details', null, 'staff-bulk-details');
-        details.open = true;
-        details.append(node('summary', 'View drink items and options'));
-        const items = node('ul');
-        for (const item of Array.isArray(order.items) ? order.items : []) {
-          const line = node('li', null, 'staff-bulk-checklist-item');
+      async function changeStatus(order, next, modal, button) {
+        if (busy) return;
+        const promptText = next === 'ready'
+          ? 'Mark this bulk order as Ready? The customer will receive a WhatsApp notification.'
+          : next === 'completed'
+            ? 'Confirm that this bulk order has been collected?'
+            : 'Start preparation for this bulk order?';
+        if (!window.confirm(promptText)) return;
+        busy = true;
+        button.disabled = true;
+        refreshButton.disabled = true;
+        try {
+          const { error } = await db.rpc('set_staff_bulk_order_status', {
+            p_request_number: order.request_number,
+            p_expected_status: order.preparation_status,
+            p_status: next
+          });
+          if (error) throw error;
+
+          let notificationNotice = '';
+          if (next === 'ready') {
+            try {
+              const { data: sessionData, error: sessionError } = await db.auth.getSession();
+              if (sessionError) throw sessionError;
+              const accessToken = sessionData?.session?.access_token;
+              if (!accessToken) throw new Error('Staff session expired. Please sign in again.');
+              const apiMeta = document.querySelector('meta[name="admin-api-url"]');
+              const apiBaseUrl = (apiMeta?.content || 'http://127.0.0.1:8787').replace(/\\/$/, '');
+              const response = await fetch(apiBaseUrl + '/admin-api/notifications/bulk-order-ready', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + accessToken },
+                body: JSON.stringify({ requestNumber: order.request_number })
+              });
+              const result = await response.json().catch(() => ({}));
+              if (!response.ok) throw new Error(result.error || 'WhatsApp notification failed.');
+              notificationNotice = 'Bulk order marked Ready. WhatsApp notification sent.';
+            } catch (notificationError) {
+              notificationNotice = 'Bulk order marked Ready, but WhatsApp notification failed: ' +
+                (notificationError.message || 'Please check the Admin API and Twilio.');
+            }
+          }
+          await fetchOrders();
+          if (notificationNotice) message.textContent = notificationNotice;
+          else if (next === 'preparing') message.textContent = 'Bulk order preparation started.';
+          else if (next === 'completed') message.textContent = 'Bulk order marked as collected.';
+          const updated = allRows.find(row => row.request_number === order.request_number);
+          if (updated && !completed) openDetails(updated);
+          else if (modal && modal.isConnected) modal.remove();
+        } catch (error) {
+          message.textContent = 'Unable to update bulk order: ' + (error.message || 'Please refresh and try again.');
+          button.disabled = false;
+        } finally {
+          busy = false;
+          refreshButton.disabled = false;
+        }
+      }
+
+      function openDetails(order) {
+        const existing = document.querySelector('.staff-bulk-modal-backdrop');
+        if (existing) existing.remove();
+        const backdrop = node('div', null, 'staff-bulk-modal-backdrop');
+        backdrop.setAttribute('role', 'presentation');
+        const modal = node('section', null, 'staff-bulk-modal');
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-label', 'Bulk order details');
+        const header = node('div', null, 'staff-bulk-modal-header');
+        const heading = node('div', null, 'staff-bulk-modal-heading');
+        heading.append(node('span', 'BULK ORDER DETAILS', 'staff-bulk-eyebrow'));
+        heading.append(node('h3', '#' + order.request_number));
+        const close = node('button', '×', 'staff-bulk-modal-close');
+        close.type = 'button';
+        close.setAttribute('aria-label', 'Close order details');
+        close.addEventListener('click', () => backdrop.remove());
+        header.append(heading, close);
+        modal.append(header);
+
+        const badges = node('div', null, 'staff-bulk-modal-badges');
+        badges.append(node('span', 'Queue ' + (order.queue_number || 'Pending'), 'staff-bulk-queue-pill'));
+        badges.append(node('span', 'Verified Paid', 'staff-bulk-paid'));
+        badges.append(node('span', statusLabels[order.preparation_status] || 'Unknown', 'staff-bulk-status'));
+        modal.append(badges);
+
+        const info = node('div', null, 'staff-bulk-modal-info');
+        const fields = [
+          ['CUSTOMER', order.customer_name || 'Customer'],
+          ['TOTAL QUANTITY', (order.total_cups ?? '-') + ' cups'],
+          ['SCHEDULED PICKUP', pickupText(order.pickup_date, order.pickup_time)],
+          ['ORDER REFERENCE', order.request_number]
+        ];
+        fields.forEach(([label, value]) => {
+          const field = node('div', null, 'staff-bulk-modal-field');
+          field.append(node('span', label, 'staff-bulk-eyebrow'));
+          field.append(node('strong', value));
+          info.append(field);
+        });
+        modal.append(info);
+
+        const itemsBlock = node('section', null, 'staff-bulk-modal-items');
+        itemsBlock.append(node('h4', 'Drink Items & Preparation Checklist'));
+        const itemRows = Array.isArray(order.items) ? order.items : [];
+        const progress = node('div', null, 'staff-bulk-progress');
+        const progressLabel = node('div', '', 'staff-bulk-progress-label');
+        const progressTrack = node('div', null, 'staff-bulk-progress-track');
+        const progressFill = node('span', null, 'staff-bulk-progress-fill');
+        progressTrack.append(progressFill);
+        function updateProgress() {
+          const checked = itemRows.filter(item => item.checklist_checked === true).length;
+          progressLabel.textContent = checked + ' of ' + itemRows.length + ' item types checked';
+          progressFill.style.width = (itemRows.length ? Math.round(checked / itemRows.length * 100) : 0) + '%';
+        }
+        updateProgress();
+        const items = node('div', null, 'staff-bulk-modal-item-list');
+        itemRows.forEach(item => {
+          const line = node('label', null, 'staff-bulk-modal-item');
           const checkbox = node('input');
           checkbox.type = 'checkbox';
           checkbox.checked = item.checklist_checked === true;
           checkbox.disabled = completed || busy || order.preparation_status === 'ready' || !item.id;
-          checkbox.setAttribute('aria-label', 'Mark ' + item.name + ' preparation complete');
-          const label = node('span', itemText(item));
+          const description = node('span', itemText(item));
+          if (checkbox.checked) description.classList.add('is-checked');
           checkbox.addEventListener('change', async () => {
             checkbox.disabled = true;
             try {
@@ -136,10 +216,8 @@
               });
               if (error) throw error;
               item.checklist_checked = checkbox.checked;
-              label.classList.toggle('is-checked', checkbox.checked);
-              const checked = (order.items || []).filter(entry => entry.checklist_checked === true).length;
-              progressLabel.textContent = checked + ' of ' + (order.items || []).length + ' item types checked';
-              progressFill.style.width = ((order.items || []).length ? Math.round(checked / order.items.length * 100) : 0) + '%';
+              description.classList.toggle('is-checked', checkbox.checked);
+              updateProgress();
             } catch (error) {
               checkbox.checked = !checkbox.checked;
               message.textContent = 'Unable to save checklist item: ' + (error.message || 'Please refresh and retry.');
@@ -147,83 +225,57 @@
               checkbox.disabled = completed || order.preparation_status === 'ready';
             }
           });
-          label.classList.toggle('is-checked', checkbox.checked);
-          line.append(checkbox, label);
+          line.append(checkbox, description);
           items.append(line);
-        }
-        details.append(items);
-        const itemRows = Array.isArray(order.items) ? order.items : [];
-        const checkedCount = itemRows.filter(item => item.checklist_checked === true).length;
-        const progress = node('div', null, 'staff-bulk-progress');
-        const progressLabel = node('div', checkedCount + ' of ' + itemRows.length + ' item types checked', 'staff-bulk-progress-label');
-        const progressTrack = node('div', null, 'staff-bulk-progress-track');
-        const progressFill = node('span', null, 'staff-bulk-progress-fill');
-        progressFill.style.width = (itemRows.length ? Math.round(checkedCount / itemRows.length * 100) : 0) + '%';
-        progressTrack.append(progressFill);
-        progress.append(progressLabel, progressTrack);
-        itemsBlock.append(itemsHeading, details, progress);
-        card.append(itemsBlock);
+        });
+        if (!itemRows.length) items.append(node('p', 'No drink items found for this order.', 'staff-bulk-empty-items'));
+        itemsBlock.append(items, progress);
+        modal.append(itemsBlock);
 
-        const footer = node('div', null, 'staff-bulk-card-footer');
-        if (completed && order.completed_at) {
-          footer.append(node('span', 'Collected: ' + localDateTime.format(new Date(order.completed_at)), 'staff-bulk-completed-note'));
+        const footer = node('div', null, 'staff-bulk-modal-footer');
+        if (completed) {
+          if (order.completed_at) footer.append(node('span', 'Collected: ' + localDateTime.format(new Date(order.completed_at)), 'staff-bulk-completed-note'));
         } else {
           const next = nextStatus[order.preparation_status];
           if (next) {
             const action = node('button', actionLabels[order.preparation_status], 'staff-bulk-action');
             action.type = 'button';
-            action.addEventListener('click', async () => {
-              if (busy) return;
-              busy = true;
-              action.disabled = true;
-              refreshButton.disabled = true;
-              try {
-                const { error } = await db.rpc('set_staff_bulk_order_status', {
-                  p_request_number: order.request_number,
-                  p_expected_status: order.preparation_status,
-                  p_status: next
-                });
-                if (error) throw error;
-                let notificationNotice = '';
-                if (next === 'ready') {
-                  try {
-                    const { data: sessionData, error: sessionError } = await db.auth.getSession();
-                    if (sessionError) throw sessionError;
-                    const accessToken = sessionData?.session?.access_token;
-                    if (!accessToken) throw new Error('Staff session expired. Please sign in again.');
-                    const apiMeta = document.querySelector('meta[name="admin-api-url"]');
-                    const apiBaseUrl = (apiMeta?.content || 'http://127.0.0.1:8787').replace(/\/$/, '');
-                    const response = await fetch(apiBaseUrl + '/admin-api/notifications/bulk-order-ready', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + accessToken },
-                      body: JSON.stringify({ requestNumber: order.request_number })
-                    });
-                    const result = await response.json().catch(() => ({}));
-                    if (!response.ok) throw new Error(result.error || 'WhatsApp notification failed.');
-                    notificationNotice = 'Bulk order marked Ready. WhatsApp notification sent.';
-                  } catch (notificationError) {
-                    notificationNotice = 'Bulk order marked Ready, but WhatsApp notification failed: ' +
-                      (notificationError.message || 'Please check the Admin API and Twilio.');
-                  }
-                }
-                await fetchOrders();
-                if (notificationNotice) message.textContent = notificationNotice;
-              } catch (error) {
-                list.replaceChildren();
-                message.textContent = 'Unable to update bulk order: ' + (error.message || 'Please refresh and retry.');
-              } finally {
-                busy = false;
-                refreshButton.disabled = false;
-                action.disabled = false;
-              }
-            });
+            action.addEventListener('click', () => changeStatus(order, next, backdrop, action));
             footer.append(action);
           }
         }
-        card.append(footer);
-        wrap.append(card);
+        const cancel = node('button', 'Close', 'staff-bulk-modal-cancel');
+        cancel.type = 'button';
+        cancel.addEventListener('click', () => backdrop.remove());
+        footer.append(cancel);
+        modal.append(footer);
+        backdrop.append(modal);
+        backdrop.addEventListener('click', event => { if (event.target === backdrop) backdrop.remove(); });
+        document.body.append(backdrop);
+        close.focus();
+      }
+
+      for (const order of pageRows) {
+        const row = node('article', null, 'staff-bulk-compact-row');
+        const orderCell = node('div', null, 'staff-bulk-compact-order');
+        orderCell.append(node('strong', '#' + order.request_number));
+        orderCell.append(node('span', order.queue_number || 'Queue pending', 'staff-bulk-compact-queue'));
+        const customerCell = node('div', null, 'staff-bulk-compact-customer');
+        customerCell.append(node('strong', order.customer_name || 'Customer'));
+        customerCell.append(node('span', (order.total_cups ?? '-') + ' cups'));
+        const pickupCell = node('div', null, 'staff-bulk-compact-pickup');
+        pickupCell.append(node('strong', pickupText(order.pickup_date, order.pickup_time)));
+        pickupCell.append(node('span', 'Scheduled pickup'));
+        const statusCell = node('div', null, 'staff-bulk-compact-status');
+        statusCell.append(node('span', statusLabels[order.preparation_status] || 'Unknown', 'staff-bulk-status'));
+        const view = node('button', 'View Details', 'staff-bulk-view-button');
+        view.type = 'button';
+        view.addEventListener('click', () => openDetails(order));
+        row.append(orderCell, customerCell, pickupCell, statusCell, view);
+        wrap.append(row);
       }
       list.append(wrap);
+
       const pagination = node('div', null, 'staff-order-pagination');
       const summary = node('span', rows.length ? 'Showing ' + (startIndex + 1) + '–' + Math.min(startIndex + pageSize, rows.length) + ' of ' + rows.length + ' orders' : 'Showing 0 orders', 'staff-order-pagination-summary');
       const controls = node('div', null, 'staff-order-pagination-controls');
