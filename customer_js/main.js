@@ -96,13 +96,18 @@ function setActiveNav() {
   const navLinks =
     document.querySelectorAll('.nav-link');
 
-  navLinks.forEach(link => {
+  const requestedMode =
+    new URLSearchParams(window.location.search).get('mode') === 'bulk'
+      ? 'bulk'
+      : 'normal';
 
-    if (
-      link.dataset.page === currentPage
-    ) {
-      link.classList.add('active');
-    }
+  navLinks.forEach(link => {
+    const linkMode = link.dataset.orderMode === 'bulk' ? 'bulk' : 'normal';
+    const isActive =
+      link.dataset.page === currentPage &&
+      linkMode === requestedMode;
+
+    link.classList.toggle('active', isActive);
   });
 }
 
@@ -122,11 +127,17 @@ function updateCartBadge() {
     ? cart.filter(i => i && typeof i === 'object')
     : [];
 
-  const totalItems =
+  const regularCartTotal =
     items.reduce((sum, item) => {
       const qty = Number(item && item.quantity) || 0;
       return sum + qty;
     }, 0);
+
+  const totalItems =
+    window.MCoffeeOrderMode === 'bulk' &&
+    Number.isFinite(window.MCoffeeActiveCartCount)
+      ? window.MCoffeeActiveCartCount
+      : regularCartTotal;
 
   const badge =
     document.getElementById(
