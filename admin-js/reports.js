@@ -148,6 +148,32 @@ function getEmptyMessage(colspan) {
   return `<tr><td colspan="${colspan}"><div class="empty-state"><div class="empty-title">No sales data</div><div class="empty-desc">There are no records matching the selected filters.</div></div></td></tr>`;
 }
 
+
+function mergeReportTrend(normal, bulk) {
+  const rows = new Map();
+  [...normal, ...bulk].forEach(point => {
+    const key = point.label;
+    const row = rows.get(key) || { label: key, revenue: 0, orders: 0 };
+    row.revenue += Number(point.revenue || 0);
+    row.orders += Number(point.orders || 0);
+    rows.set(key, row);
+  });
+  return [...rows.values()];
+}
+
+function mergeReportItems(normal, bulk) {
+  const rows = new Map();
+  [...normal, ...bulk].forEach(item => {
+    const name = String(item.name || 'Unnamed item').trim();
+    const key = name.toLocaleLowerCase();
+    const row = rows.get(key) || { name, quantity: 0, revenue: 0 };
+    row.quantity += Number(item.quantity || 0);
+    row.revenue += Number(item.revenue || 0);
+    rows.set(key, row);
+  });
+  return [...rows.values()].sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue || a.name.localeCompare(b.name));
+}
+
 async function loadReports() {
   const client = getReportsSupabaseClient();
   if (!client) throw new Error('Supabase client is unavailable');
@@ -157,35 +183,42 @@ async function loadReports() {
   const params = getRpcParams(range);
   const { data, error } = await client.rpc('get_admin_reports', params);
   if (error) throw error;
-  const bulkResult = await client.rpc('get_admin_bulk_sales_report', {
-    p_start_date: params.p_start_date,
-    p_end_date: params.p_end_date
-  });
+  const [bulkResult, previousBulkResult] = await Promise.all([
+    client.rpc('get_admin_bulk_sales_report', { p_start_date: params.p_start_date, p_end_date: params.p_end_date }),
+    client.rpc('get_admin_bulk_sales_report', { p_start_date: params.p_previous_start_date, p_end_date: params.p_previous_end_date })
+  ]);
   if (bulkResult.error) throw bulkResult.error;
+  if (previousBulkResult.error) throw previousBulkResult.error;
   if (requestId !== reportRequestId) return;
   reportData = data || {};
   reportData.bulk_sales = bulkResult.data || {};
+  reportData.bulk_previous_sales = previousBulkResult.data || {};
   renderReports(range);
 }
 
 function renderReports(range) {
   const summary = reportData.summary || {};
-  document.getElementById('rpt-total-revenue').textContent = formatRM(summary.total_revenue || 0);
-  document.getElementById('rpt-avg-order').textContent = formatRM(summary.average_order_value || 0);
-  document.getElementById('rpt-top-item').textContent = summary.top_item || '—';
-  document.getElementById('rpt-completed-orders').textContent = Number(summary.completed_orders || 0);
-  document.getElementById('rpt-cancelled-orders').textContent = Number(summary.cancelled_orders || 0);
   const bulkSummary = (reportData.bulk_sales && reportData.bulk_sales.summary) || {};
+  const combinedRevenue = Number(summary.total_revenue || 0) + Number(bulkSummary.revenue || 0);
+  const combinedPaidOrders = Number(summary.completed_orders || 0) + Number(bulkSummary.paid_orders || 0);
+  document.getElementById('rpt-total-revenue').textContent = formatRM(combinedRevenue);
+  document.getElementById('rpt-avg-order').textContent = formatRM(combinedPaidOrders ? combinedRevenue / combinedPaidOrders : 0);
+  document.getElementById('rpt-top-item').textContent = summary.top_item || '—';
+  document.getElementById('rpt-completed-orders').textContent = combinedPaidOrders;
+  document.getElementById('rpt-cancelled-orders').textContent = Number(summary.cancelled_orders || 0);
   document.getElementById('rpt-bulk-revenue').textContent = formatRM(bulkSummary.revenue || 0);
   document.getElementById('rpt-bulk-orders').textContent = Number(bulkSummary.paid_orders || 0);
   document.getElementById('rpt-bulk-cups').textContent = Number(bulkSummary.total_cups || 0);
   document.getElementById('rpt-bulk-note').textContent = reportData.bulk_sales.recognised_sales_definition || 'Verified paid Bulk Orders only; reported separately from ASAP and Scheduled orders.';
   document.getElementById('report-period-label').textContent = `${range.start} to ${addDays(range.end, -1)} (${REPORT_TIMEZONE})`;
   document.getElementById('monthly-compare-title').innerHTML = `<i class="fas fa-calendar-alt" style="color:var(--green-accent);margin-right:7px;"></i>${currentPeriod === 'daily' ? 'Daily' : currentPeriod === 'weekly' ? 'Weekly' : currentPeriod === 'monthly' ? 'Monthly' : 'Custom Range'} Comparison`;
-  renderRevenueChart(reportData.trend || []);
+  const combinedTrend = mergeReportTrend(reportData.trend || [], reportData.bulk_sales?.trend || []);
+  const combinedItems = mergeReportItems(reportData.top_items || [], reportData.bulk_sales?.top_items || []);
+  const comparison = (reportData.comparison || []).map(point => ({ ...point, selected_revenue: Number(point.selected_revenue || 0) + Number(bulkSummary.revenue || 0), previous_revenue: Number(point.previous_revenue || 0) + Number(reportData.bulk_previous_sales?.summary?.revenue || 0) }));
+  renderRevenueChart(combinedTrend);
   renderPeakBars(reportData.peak_hours || []);
-  renderMonthlyComparison(reportData.comparison || []);
-  renderSalesByItem((reportData.top_items || []).slice(0, 10));
+  renderMonthlyComparison(comparison);
+  renderSalesByItem(combinedItems.slice(0, 10));
   renderOrderHistory(reportData.orders || []);
   renderPagination();
 }
