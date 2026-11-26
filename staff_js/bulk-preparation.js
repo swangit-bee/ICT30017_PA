@@ -73,6 +73,10 @@
       renderFiltered(true);
     });
     function render(rows) {
+      const previousPagination = list.nextElementSibling;
+      if (previousPagination && previousPagination.classList.contains('staff-bulk-pagination')) {
+        previousPagination.remove();
+      }
       list.replaceChildren();
       const total = allRows.length;
       const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
@@ -314,10 +318,6 @@
         const view = node('button', 'View Details', 'staff-bulk-view-button');
         view.type = 'button';
         view.addEventListener('click', () => openDetails(order));
-        // Semantic labels let the compact table become readable cards on phones/tablets.
-        [orderCell, customerCell, itemsCell, pickupCell, statusCell].forEach((cell, index) => {
-          cell.setAttribute('data-label', ['Order ID', 'Customer', 'Items', 'Scheduled Time', 'Status'][index]);
-        });
         view.setAttribute('aria-label', 'View details for bulk order ' + order.request_number);
         row.append(orderCell, customerCell, itemsCell, pickupCell, statusCell, view);
         wrap.append(row);
@@ -332,7 +332,10 @@
       const page = node('span', 'Page ' + currentPage + ' of ' + pageCount);
       const next = node('button', 'Next'); next.type = 'button'; next.disabled = currentPage >= pageCount;
       next.addEventListener('click', () => { currentPage++; render(filterRows(allRows)); });
-      controls.append(previous, page, next); pagination.append(summary, controls); list.append(pagination);
+      controls.append(previous, page, next);
+      pagination.classList.add('staff-bulk-pagination');
+      pagination.append(summary, controls);
+      list.insertAdjacentElement('afterend', pagination);
     }
     async function fetchOrders() {
       const { data, error } = await db.rpc('get_staff_bulk_orders_live', { p_completed: completed });
