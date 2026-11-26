@@ -1461,8 +1461,9 @@
 }
 
 .hero-carousel {
-  aspect-ratio: 32 / 13;
-  min-height: 0;
+  /* Restore the original Menu banner proportions. */
+  aspect-ratio: 1920 / 700;
+  min-height: 400px;
   background: var(--dark-green);
   isolation: isolate;
 }
