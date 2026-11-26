@@ -401,13 +401,29 @@ function appendWorksheet(workbook, name, rows) {
   window.XLSX.utils.book_append_sheet(workbook, worksheet, name);
 }
 
-async function exportExcel() {
+async async function exportExcel() {
   if (!reportData) return showToast('Report data is still loading.', 'error');
   if (!hasExcelExportSupport()) return showToast('Excel export library is unavailable.', 'error');
   try {
     const orders = await getAllReportOrders();
     const workbook = window.XLSX.utils.book_new();
     appendWorksheet(workbook, 'Report Summary', getReportSummaryRows());
+    const bulkSummary = reportData.bulk_sales?.summary || {};
+    appendWorksheet(workbook, 'Bulk Sales Summary', [
+      ['Metric', 'Value'],
+      ['Verified Bulk Sales (RM)', Number(bulkSummary.revenue || 0)],
+      ['Paid Bulk Orders', Number(bulkSummary.paid_orders || 0)],
+      ['Cups Sold', Number(bulkSummary.total_cups || 0)],
+      ['Recognition Basis', 'Verified payment date (paid_at)']
+    ]);
+    appendWorksheet(workbook, 'Bulk Order Details', [
+      ['Request Number', 'Customer', 'Paid At', 'Pickup Date', 'Pickup Time', 'Cups', 'Bulk Sales (RM)', 'Preparation Status'],
+      ...(reportData.bulk_sales?.orders || []).map(order => [
+        order.request_number, order.customer_name, order.paid_at, order.pickup_date,
+        order.pickup_time, Number(order.total_cups || 0), Number(order.revenue || 0),
+        order.preparation_status || 'Not started'
+      ])
+    ]);
     appendWorksheet(workbook, 'Order Status Summary', [
       ['Status', 'Order Count'],
       ...(reportData.status_breakdown || []).map(item => [getStatusLabel(item.status), Number(item.count || 0)])
@@ -447,11 +463,14 @@ async function exportPDF() {
     doc.text(`Period: ${document.getElementById('report-period-label').textContent}`, 14, 20);
     doc.text(`Generated: ${getReportExportTimestamp()}`, 14, 25);
     doc.text(`Paid & completed order value: RM ${Number(summary.total_revenue || 0).toFixed(2)}`, 14, 31);
-    doc.text(`All orders: ${Number(summary.total_orders || 0)} | Paid & completed: ${Number(summary.completed_orders || 0)} | Cancelled: ${Number(summary.cancelled_orders || 0)} | Avg: RM ${Number(summary.average_order_value || 0).toFixed(2)}`, 14, 36);
+    const bulkSummary = reportData.bulk_sales?.summary || {};
+    doc.text(`Bulk Sales (separate, verified paid): RM ${Number(bulkSummary.revenue || 0).toFixed(2)} | Orders: ${Number(bulkSummary.paid_orders || 0)} | Cups: ${Number(bulkSummary.total_cups || 0)}`, 14, 36);
+    doc.text(`All normal orders: ${Number(summary.total_orders || 0)} | Paid & completed: ${Number(summary.completed_orders || 0)} | Cancelled: ${Number(summary.cancelled_orders || 0)} | Avg: RM ${Number(summary.average_order_value || 0).toFixed(2)}`, 14, 42);
     doc.setFontSize(8);
-    doc.text(`Order-detail filters: ${getExportFilterDescription()}. Revenue includes paid + completed orders only.`, 14, 42);
+    doc.text(`Normal-order revenue includes paid + completed ASAP/Scheduled orders. Bulk Sales are separate.`, 14, 48);
     if (typeof doc.autoTable !== 'function') throw new Error('PDF table library is unavailable');
-    doc.autoTable({ startY: 48, head: [['Status', 'Order Count']], body: (reportData.status_breakdown || []).map(item => [getStatusLabel(item.status), Number(item.count || 0)]), styles: { fontSize: 8 }, theme: 'grid' });
+    doc.autoTable({ startY: 54, head: [['Bulk Request', 'Customer', 'Paid At', 'Pickup', 'Cups', 'Bulk Sales']], body: (reportData.bulk_sales?.orders || []).map(order => [order.request_number, order.customer_name, order.paid_at, order.pickup_date + ' ' + order.pickup_time, Number(order.total_cups || 0), `RM ${Number(order.revenue || 0).toFixed(2)}`]), styles: { fontSize: 8 }, theme: 'grid' });
+    doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Status', 'Order Count']], body: (reportData.status_breakdown || []).map(item => [getStatusLabel(item.status), Number(item.count || 0)]), styles: { fontSize: 8 }, theme: 'grid' });
     doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Item', 'Qty', 'Completed Order Value']], body: (reportData.top_items || []).slice(0, 10).map(item => [item.name, Number(item.quantity || 0), `RM ${Number(item.revenue || 0).toFixed(2)}`]), styles: { fontSize: 8 }, theme: 'grid' });
     doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Order ID', 'Customer', 'Items', 'Type', 'Total', 'Date', 'Order Status', 'Payment Status', 'ToyyibPay Bill', 'Payment Ref']], body: getReportOrderRows(orders).map(row => [row[0], row[1], row[3], row[4], `RM ${Number(row[5] || 0).toFixed(2)}`, row[6], row[7], row[8], row[9], row[10]]), styles: { fontSize: 8 }, theme: 'grid' });
     doc.save(`mcoffee_report_${currentPeriod}_${getKuchingDateParts().year}-${getKuchingDateParts().month}-${getKuchingDateParts().day}.pdf`);
