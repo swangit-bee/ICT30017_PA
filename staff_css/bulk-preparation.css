@@ -60,3 +60,6 @@
 .staff-bulk-section .staff-bulk-customer{overflow-wrap:anywhere}
 @media(max-width:1000px){.staff-bulk-section .staff-bulk-card{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.staff-bulk-section{padding:14px}.staff-bulk-section .staff-bulk-card{grid-template-columns:1fr;gap:10px}}
+
+/* Summary tiles removed: keep bulk filters as the single control toolbar. */
+.staff-bulk-section .staff-bulk-summary{display:none!important}
