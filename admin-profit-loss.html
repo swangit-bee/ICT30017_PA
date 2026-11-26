@@ -54,8 +54,14 @@
         <div class="expense-category-grid" id="expense-category-grid"><div class="card-subtitle">Loading category totals…</div></div>
       </section>
       <section class="card finance-section">
-        <div class="card-header"><div><div class="card-title">Menu item costs</div><div class="card-subtitle">Maintain current unit cost for each menu item. Historical snapshots are not overwritten.</div></div><label class="finance-filter-label" for="menu-cost-filter">Show <select class="form-input" id="menu-cost-filter"><option value="all">All Items</option><option value="missing">Missing Cost</option></select></label></div>
+        <div class="card-header menu-costs-header"><div><div class="card-title">Menu item costs</div><div class="card-subtitle">Maintain current unit cost for each menu item. Historical snapshots are not overwritten.</div></div>
+          <div class="menu-costs-controls">
+            <label class="menu-cost-search" for="menu-cost-search"><span>Search menu</span><input class="form-input" type="search" id="menu-cost-search" placeholder="Search item name…" autocomplete="off"></label>
+            <label class="finance-filter-label" for="menu-cost-filter">Show <select class="form-input" id="menu-cost-filter"><option value="all">All Items</option><option value="missing">Missing Cost</option></select></label>
+          </div>
+        </div>
         <div class="table-wrapper"><table class="data-table"><thead><tr><th>Item</th><th>Category</th><th>Selling price</th><th>Unit cost (RM)</th><th>Action</th></tr></thead><tbody id="menu-costs-body"><tr><td colspan="5">Loading menu costs…</td></tr></tbody></table></div>
+        <div class="menu-costs-footer"><p id="menu-costs-count" class="card-subtitle" aria-live="polite">Loading menu items…</p><nav id="menu-costs-pagination" class="menu-costs-pagination" aria-label="Menu item cost pages"></nav></div>
         <p id="menu-costs-empty" class="empty-state" hidden>No menu items are available in the database yet.</p>
       </section>
       <section class="card finance-section">
