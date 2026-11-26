@@ -40,19 +40,13 @@
     const list = section.querySelector('.staff-bulk-list');
     const message = section.querySelector('.staff-bulk-message');
     const refreshButton = section.querySelector('.staff-bulk-refresh');
-    const searchInput = section.querySelector('.staff-bulk-search');
-    const statusFilter = section.querySelector('.staff-bulk-status-filter');
-    const dateFilter = section.querySelector('.staff-bulk-date-filter');
-    const sortFilter = section.querySelector('.staff-bulk-sort-filter');
-    const resetButton = section.querySelector('.staff-bulk-reset');
-    let allRows = [];
     let busy = false;
     let db;
     function render(rows) {
       list.replaceChildren();
-      message.textContent = rows.length ? rows.length + (rows.length === 1 ? ' bulk order' : ' bulk orders') + ' · sorted by pickup date and time' : completed ? 'No completed bulk orders yet.' : 'No bulk orders match these filters.';
+      message.textContent = rows.length ? rows.length + (rows.length === 1 ? ' bulk order' : ' bulk orders') : completed ? 'No completed bulk orders yet.' : 'No approved and paid bulk orders yet.';
       for (const order of rows) {
-        const card = node('article', null, 'staff-bulk-card staff-order-list-row');
+        const card = node('article', null, 'staff-bulk-card');
         const top = node('div', null, 'staff-bulk-card-top');
         top.append(node('strong', order.request_number), node('span', 'Verified Paid', 'staff-bulk-paid'));
         card.append(top, node('p', order.customer_name + ' · ' + order.total_cups + ' cups', 'staff-bulk-customer'));
@@ -83,15 +77,6 @@
               if (error) throw error;
               item.checklist_checked = checkbox.checked;
               label.classList.toggle('is-checked', checkbox.checked);
-              const currentItems = Array.isArray(order.items) ? order.items : [];
-              const complete = currentItems.length > 0 && currentItems.every(entry => entry.checklist_checked === true);
-              const readyButton = card.querySelector('.staff-bulk-action');
-              if (readyButton && order.preparation_status === 'preparing') readyButton.disabled = !complete;
-              const done = currentItems.filter(entry => entry.checklist_checked === true).length;
-              const progressLabel = card.querySelector('.staff-bulk-progress > span');
-              const progressFill = card.querySelector('.staff-bulk-progress-fill');
-              if (progressLabel) progressLabel.textContent = currentItems.length ? done + ' / ' + currentItems.length + ' items prepared' : 'No items found';
-              if (progressFill) progressFill.style.width = (currentItems.length ? Math.round(done / currentItems.length * 100) : 0) + '%';
             } catch (error) {
               checkbox.checked = !checkbox.checked;
               message.textContent = 'Unable to save checklist item: ' + (error.message || 'Please refresh and retry.');
@@ -108,19 +93,10 @@
         const bottom = node('div', null, 'staff-bulk-card-bottom');
         bottom.append(node('strong', statusLabels[order.preparation_status] || 'Unknown status'));
         if (completed && order.completed_at) bottom.append(node('span', 'Collected: ' + localDateTime.format(new Date(order.completed_at))));
-        const itemRows = Array.isArray(order.items) ? order.items : [];
-        const checkedCount = itemRows.filter(item => item.checklist_checked === true).length;
-        const progress = itemRows.length ? Math.round(checkedCount / itemRows.length * 100) : 0;
-        const progressWrap = node('div', null, 'staff-bulk-progress');
-        progressWrap.append(node('span', itemRows.length ? checkedCount + ' / ' + itemRows.length + ' items prepared' : 'No items found'));
-        const track = node('div', null, 'staff-bulk-progress-track');
-        const fill = node('span', null, 'staff-bulk-progress-fill'); fill.style.width = progress + '%'; track.append(fill); progressWrap.append(track);
-        card.append(progressWrap);
         const next = nextStatus[order.preparation_status];
         if (!completed && next) {
           const button = node('button', actionLabels[order.preparation_status], 'staff-bulk-action');
           button.type = 'button';
-          if (next === 'ready') button.disabled = !itemRows.length || checkedCount !== itemRows.length;
           button.addEventListener('click', async () => {
             if (busy) return;
             busy = true;
@@ -146,37 +122,14 @@
         list.append(card);
       }
     }
-    function applyFilters() {
-      const query = (searchInput?.value || '').trim().toLowerCase();
-      const status = statusFilter?.value || 'all';
-      const date = dateFilter?.value || 'all';
-      const sort = sortFilter?.value || 'earliest';
-      const visible = allRows.filter(order => {
-        const haystack = [order.request_number, order.customer_name].join(' ').toLowerCase();
-        return (!query || haystack.includes(query))
-          && (status === 'all' || order.preparation_status === status)
-          && (date === 'all' || order.pickup_date === date);
-      });
-      visible.sort((a,b) => sort === 'newest'
-        ? new Date(b.created_at || 0) - new Date(a.created_at || 0)
-        : sort === 'latest'
-          ? (String(b.pickup_date)+' '+String(b.pickup_time)).localeCompare(String(a.pickup_date)+' '+String(a.pickup_time))
-          : (String(a.pickup_date)+' '+String(a.pickup_time)).localeCompare(String(b.pickup_date)+' '+String(b.pickup_time)));
-      render(visible);
-    }
     async function fetchOrders() {
       const { data, error } = await db.rpc('get_staff_bulk_orders_live', { p_completed: completed });
       if (error) throw error;
-      allRows = Array.isArray(data) ? data : [];
-      allRows.sort((a, b) => (String(a.pickup_date) + ' ' + String(a.pickup_time)).localeCompare(String(b.pickup_date) + ' ' + String(b.pickup_time)));
-      if (dateFilter) {
-        const selected = dateFilter.value || 'all';
-        const dates = [...new Set(allRows.map(row => row.pickup_date).filter(Boolean))].sort();
-        dateFilter.replaceChildren(new Option('All pickup dates','all'));
-        dates.forEach(date => dateFilter.add(new Option(date,date)));
-        dateFilter.value = dates.includes(selected) ? selected : 'all';
-      }
-      applyFilters();
+      // The secured RPC already returns only approved orders with verified successful payment.
+      // Keep every eligible pickup date visible so staff can plan bulk production in advance.
+      const visible = Array.isArray(data) ? data : [];
+      visible.sort((a, b) => (String(a.pickup_date) + ' ' + String(a.pickup_time)).localeCompare(String(b.pickup_date) + ' ' + String(b.pickup_time)));
+      render(visible);
     }
     async function refresh() {
       if (busy) return;
@@ -195,17 +148,6 @@
       }
     }
     refreshButton.addEventListener('click', refresh);
-    [searchInput,statusFilter,dateFilter,sortFilter].forEach(control => {
-      control?.addEventListener('input', applyFilters);
-      control?.addEventListener('change', applyFilters);
-    });
-    resetButton?.addEventListener('click', () => {
-      if (searchInput) searchInput.value = '';
-      if (statusFilter) statusFilter.value = 'all';
-      if (dateFilter) dateFilter.value = 'all';
-      if (sortFilter) sortFilter.value = 'earliest';
-      applyFilters();
-    });
     try { if (window.supabaseAuthReady) await window.supabaseAuthReady; } catch (_) { /* RPC enforces authorization. */ }
     await refresh();
     // Poll the private RPC instead of exposing bulk orders/tokens through Realtime.
