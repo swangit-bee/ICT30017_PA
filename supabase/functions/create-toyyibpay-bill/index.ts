@@ -168,7 +168,7 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
   }
 
   const { data: order, error } = await db.from("bulk_orders")
-    .select("id,request_number,tracking_token,customer_name,customer_phone,pickup_date,pickup_time,payment_status,status")
+    .select("id,request_number,queue_number,tracking_token,customer_name,customer_phone,pickup_date,pickup_time,payment_status,status")
     .eq("id", bulkOrderId).maybeSingle();
   if (error || !order || order.payment_status !== "paid" || order.status !== "approved") {
     console.error("Bulk Payment WhatsApp skipped: approved paid bulk order lookup failed.");
@@ -191,6 +191,7 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
     "",
     "Your M Coffee bulk order payment has been successfully verified.",
     `Bulk Order Reference: ${order.request_number}`,
+    `Queue Number: ${order.queue_number || "Not assigned"}`,
     `Scheduled Pickup: ${pickup}`,
     "",
     "Thank you for choosing M Coffee!"
