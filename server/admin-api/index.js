@@ -553,7 +553,7 @@ app.post('/admin-api/notifications/bulk-order-ready', async (req, res) => {
           '',
           'When you arrive, please let our staff know your queue number.',
           '',
-          'Thank you for choosing M Coffee! We look forward to serving you.'
+          'Thank you for choosing M Coffee!'
         ].join('\n')
       });
       const { error: logUpdateError } = await svc.from('bulk_order_whatsapp_notification_logs')
