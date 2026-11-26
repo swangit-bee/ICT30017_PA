@@ -12,6 +12,95 @@ let cart = Array.isArray(cartRaw)
 // Persist sanitized cart back to localStorage (fixes older malformed data)
 localStorage.setItem('cart', JSON.stringify(cart));
 
+/* =========================================================
+   ORDER MODE + SEPARATE BULK CART
+========================================================= */
+
+const MENU_ORDER_MODE =
+  new URLSearchParams(window.location.search).get('mode') === 'bulk'
+    ? 'bulk'
+    : 'normal';
+
+window.MCoffeeOrderMode = MENU_ORDER_MODE;
+window.MCoffeeActiveCartCount =
+  MENU_ORDER_MODE === 'bulk' ? 0 : null;
+
+let menuBulkCart = [];
+let menuBulkCartReady = MENU_ORDER_MODE !== 'bulk';
+
+const MENU_BULK_CART_TOKEN_KEY = 'mcoffee_bulk_cart_token';
+
+function getMenuBulkCartClient() {
+  if (!window.bulkSupabaseClient) {
+    throw new Error('Bulk ordering is temporarily unavailable. Please refresh and try again.');
+  }
+  return window.bulkSupabaseClient;
+}
+
+function getMenuBulkCartToken() {
+  let token = localStorage.getItem(MENU_BULK_CART_TOKEN_KEY);
+
+  if (!token) {
+    const bytes = new Uint8Array(32);
+    window.crypto.getRandomValues(bytes);
+    token = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(MENU_BULK_CART_TOKEN_KEY, token);
+  }
+
+  return token;
+}
+
+async function loadMenuBulkCart() {
+  const { data, error } = await getMenuBulkCartClient().rpc('get_bulk_cart', {
+    p_cart_token: getMenuBulkCartToken()
+  });
+
+  if (error) throw error;
+
+  menuBulkCart = Array.isArray(data) ? data : [];
+  menuBulkCartReady = true;
+  updateFloatingCart();
+}
+
+async function saveMenuBulkCart() {
+  const { data, error } = await getMenuBulkCartClient().rpc('save_bulk_cart', {
+    p_cart_token: getMenuBulkCartToken(),
+    p_items: menuBulkCart.map(item => ({
+      name: String(item.name || ''),
+      price: Number(item.price) || 0,
+      quantity: Math.max(1, Math.floor(Number(item.quantity) || 1)),
+      temperature: item.temperature || '',
+      milk: item.milk || '',
+      addons: Array.isArray(item.addons) ? item.addons : [],
+      notes: item.notes || '',
+      image: item.image || ''
+    }))
+  });
+
+  if (error) throw error;
+
+  if (Array.isArray(data?.items)) {
+    menuBulkCart = data.items;
+  }
+
+  updateFloatingCart();
+}
+
+function showMenuCartToast(message) {
+  const toast = document.getElementById('cart-toast');
+  if (!toast) return;
+
+  const messageElement = toast.querySelector('span');
+  if (messageElement) messageElement.textContent = message;
+
+  toast.classList.add('show');
+
+  window.setTimeout(() => {
+    toast.classList.remove('show');
+    if (messageElement) messageElement.textContent = 'Item added to cart!';
+  }, 2500);
+}
+
 
 /* =========================================================
    MODAL STATE
@@ -559,6 +648,16 @@ function subscribeToMenuChanges() {
 async function initializeMenuPage() {
 
   initializeSupabaseClient();
+
+  if (MENU_ORDER_MODE === 'bulk') {
+    try {
+      await loadMenuBulkCart();
+    } catch (error) {
+      menuBulkCartReady = false;
+      console.error('[Bulk Menu] Failed to load the existing bulk cart:', error);
+      showMenuCartToast('Bulk cart is unavailable. Please refresh and try again.');
+    }
+  }
 
   if (!supabaseClient) {
     console.warn('[Menu] Supabase client is unavailable. Falling back to static menu HTML.');
@@ -1446,45 +1545,57 @@ function updateModalPrice() {
 
 function updateFloatingCart() {
 
-  const badgeCount =
-    document.getElementById(
-      'bottom-nav-cart-count'
-    );
-
-  const totalText =
-    document.getElementById(
-      'bottom-nav-cart-total'
-    );
+  const badgeCount = document.getElementById('bottom-nav-cart-count');
+  const totalText = document.getElementById('bottom-nav-cart-total');
 
   if (!badgeCount || !totalText) return;
 
-  // Ignore null or invalid entries
-  const items = Array.isArray(cart)
-    ? cart.filter(i => i && typeof i === 'object')
+  const sourceItems = MENU_ORDER_MODE === 'bulk' ? menuBulkCart : cart;
+  const items = Array.isArray(sourceItems)
+    ? sourceItems.filter(item => item && typeof item === 'object')
     : [];
 
   let totalItems = 0;
   let totalPrice = 0;
 
   items.forEach(item => {
-
-    const qty = Number(item.quantity) || 0;
+    const quantity = Number(item.quantity) || 0;
     const price = Number(item.price) || 0;
-
-    totalItems += qty;
-    totalPrice += price * qty;
+    totalItems += quantity;
+    totalPrice += price * quantity;
   });
 
   badgeCount.innerText = totalItems;
-  totalText.innerText =
-    `RM ${totalPrice.toFixed(2)}`;
+  totalText.innerText = `RM ${totalPrice.toFixed(2)}`;
+
+  const isBulkMode = MENU_ORDER_MODE === 'bulk';
+  window.MCoffeeActiveCartCount = isBulkMode ? totalItems : null;
+
+  const orderLabel = document.getElementById('bottom-nav-title-text');
+  if (orderLabel) {
+    orderLabel.innerHTML = isBulkMode ? 'Bulk Order<br>Cart' : 'Order<br>Cart';
+  }
+
+  const cartLink = document.querySelector('#bottom-nav .bottom-nav-price-link');
+  if (cartLink) {
+    cartLink.href = isBulkMode ? 'schedule-bulk-order.html' : 'cart.html';
+
+    const cartLinkLabel = cartLink.querySelector('.bottom-nav-price-label');
+    if (cartLinkLabel) {
+      cartLinkLabel.textContent = isBulkMode ? 'Review Bulk Cart' : 'View Cart';
+    }
+  }
+
+  if (typeof window.updateCartBadge === 'function') {
+    window.updateCartBadge();
+  }
 }
 
 /* =========================================================
    ADD TO CART
 ========================================================= */
 
-window.confirmAddToCart = function() {
+window.confirmAddToCart = async function() {
 
   const drinkName =
     document.getElementById(
@@ -1586,6 +1697,37 @@ window.confirmAddToCart = function() {
     localStorage.getItem(
       'editingCartItem'
     );
+
+  if (MENU_ORDER_MODE === 'bulk') {
+
+    if (editingData) {
+      showMenuCartToast('Please finish editing your regular cart in Order Now mode.');
+      return;
+    }
+
+    if (!menuBulkCartReady) {
+      showMenuCartToast('Bulk cart is not ready yet. Please refresh and try again.');
+      return;
+    }
+
+    const previousBulkCart = menuBulkCart;
+    menuBulkCart = [...menuBulkCart, cartItem];
+
+    try {
+      await saveMenuBulkCart();
+    } catch (error) {
+      menuBulkCart = previousBulkCart;
+      updateFloatingCart();
+      console.error('[Bulk Menu] Failed to save bulk cart:', error);
+      showMenuCartToast('Unable to add this item. Please try again.');
+      return;
+    }
+
+    updateFloatingCart();
+    closeDrinkModal();
+    showMenuCartToast('Item added to bulk order!');
+    return;
+  }
 
   if (editingData) {
 
