@@ -22,6 +22,10 @@ let dashboardCanViewFinance = false;
 let dashboardOperationalData = null;
 let dashboardHourlyRevenue = [];
 let dashboardBulkSummary = { revenue: 0, paid_orders: 0, total_cups: 0 };
+    dashboardBulkReport = null;
+    dashboardBulkPreviousRevenue = 0;
+let dashboardBulkReport = null;
+let dashboardBulkPreviousRevenue = 0;
 let dashboardSalesGoal = DEFAULT_REVENUE_GOAL;
 let dashboardAgeRefreshTimer = null;
 
@@ -235,6 +239,32 @@ function getDashboardRpcParams(range) {
   };
 }
 
+
+function mergeDashboardSeries(normalSeries, bulkSeries) {
+  const merged = new Map();
+  (Array.isArray(normalSeries) ? normalSeries : []).forEach(point => merged.set(point.label, { label: point.label, revenue: Number(point.revenue || 0), orders: Number(point.orders || 0) }));
+  (Array.isArray(bulkSeries) ? bulkSeries : []).forEach(point => {
+    const row = merged.get(point.label) || { label: point.label, revenue: 0, orders: 0 };
+    row.revenue += Number(point.revenue || 0);
+    row.orders += Number(point.orders || 0);
+    merged.set(point.label, row);
+  });
+  return [...merged.values()];
+}
+
+function mergeDashboardItems(normalItems, bulkItems) {
+  const merged = new Map();
+  [...(Array.isArray(normalItems) ? normalItems : []), ...(Array.isArray(bulkItems) ? bulkItems : [])].forEach(item => {
+    const name = String(item.name || 'Unnamed item').trim();
+    const key = name.toLocaleLowerCase();
+    const row = merged.get(key) || { name, quantity: 0, revenue: 0 };
+    row.quantity += Number(item.quantity || 0);
+    row.revenue += Number(item.revenue || 0);
+    merged.set(key, row);
+  });
+  return [...merged.values()].sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue || a.name.localeCompare(b.name));
+}
+
 async function loadDashboardBulkSales() {
   const panel = document.getElementById('dashboard-bulk-sales');
   if (!panel || !dashboardCanViewFinance) return;
@@ -247,6 +277,10 @@ async function loadDashboardBulkSales() {
     if (error) throw error;
     const summary = data?.summary || {};
     dashboardBulkSummary = { revenue: Number(summary.revenue || 0), paid_orders: Number(summary.paid_orders || 0), total_cups: Number(summary.total_cups || 0) };
+    dashboardBulkReport = data || null;
+    const previous = await getDashboardClient().rpc('get_admin_bulk_sales_report', { p_start_date: kuchingDateToUtcIso(range.previousStart), p_end_date: kuchingDateToUtcIso(range.previousEnd) });
+    if (previous.error) throw previous.error;
+    dashboardBulkPreviousRevenue = Number(previous.data?.summary?.revenue || 0);
     document.getElementById('dashboard-bulk-revenue').textContent = formatDashboardMoney(summary.revenue);
     document.getElementById('dashboard-bulk-orders').textContent = String(Number(summary.paid_orders || 0));
     document.getElementById('dashboard-bulk-cups').textContent = String(Number(summary.total_cups || 0));
@@ -401,6 +435,8 @@ function renderDashboard() {
   updateKpiLabels();
   const completedOrders = Number(summary.completed_orders || 0) + dashboardBulkSummary.paid_orders;
   const combinedRevenue = Number(summary.total_revenue || 0) + dashboardBulkSummary.revenue;
+  dashboardReport.combinedTrend = mergeDashboardSeries(dashboardReport.trend, dashboardBulkReport?.trend);
+  dashboardReport.combinedTopItems = mergeDashboardItems(dashboardReport.top_items, dashboardBulkReport?.top_items);
   document.getElementById('kpi-revenue').textContent = formatDashboardMoney(combinedRevenue);
   document.getElementById('kpi-orders').textContent = String(Number(summary.total_orders || 0) + dashboardBulkSummary.paid_orders);
   document.getElementById('kpi-customers').textContent = dashboardReport.customer_count === null ? '—' : String(dashboardReport.customer_count);
@@ -413,8 +449,8 @@ function renderDashboard() {
 }
 
 function renderComparison(comparison) {
-  const current = asFiniteNumber(comparison?.selected_revenue);
-  const previous = asFiniteNumber(comparison?.previous_revenue);
+  const current = asFiniteNumber(comparison?.selected_revenue) + dashboardBulkSummary.revenue;
+  const previous = asFiniteNumber(comparison?.previous_revenue) + dashboardBulkPreviousRevenue;
   const revenueChange = document.getElementById('kpi-revenue-change');
   const ordersChange = document.getElementById('kpi-orders-change');
   const comparisonLabel = selectedReportingPeriod === 'today'
@@ -502,7 +538,7 @@ function initRevenueChart(mode = 'daily') {
   if (typeof Chart === 'undefined') return;
 
   const points = selectedRevenueMode === 'daily'
-    ? dashboardReport.trend
+    ? (dashboardReport.combinedTrend || dashboardReport.trend)
     : dashboardHourlyRevenue;
   const subtitle = document.getElementById('revenue-chart-subtitle');
 
@@ -592,7 +628,7 @@ function initPopularChart() {
   const empty = document.getElementById('popular-empty');
   if (!canvas || !dashboardReport) return;
 
-  const items = dashboardReport.top_items.slice(0, 5);
+  const items = (dashboardReport.combinedTopItems || dashboardReport.top_items).slice(0, 5);
   if (dashboardPopularChart) {
     dashboardPopularChart.destroy();
     dashboardPopularChart = null;
