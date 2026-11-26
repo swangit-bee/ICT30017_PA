@@ -320,10 +320,16 @@ function splitOrdersBySchedule(rows) {
     }
   });
 
-  scheduled.sort((a, b) => new Date(a.pickup_time || a.created_at) - new Date(b.pickup_time || b.created_at));
-  active.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+  const kuchingDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuching', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const todaysScheduled = scheduled.filter(order => {
+    const pickup = order.pickup_time ? new Date(order.pickup_time) : null;
+    return pickup && !Number.isNaN(pickup.getTime()) &&
+      new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuching', year: 'numeric', month: '2-digit', day: '2-digit' }).format(pickup) === kuchingDate;
+  });
+  todaysScheduled.sort((a, b) => new Date(a.pickup_time) - new Date(b.pickup_time));
+  active.sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
 
-  return { active, scheduled };
+  return { active, scheduled: todaysScheduled };
 }
 
 function mergeOrderRows(ordersData, itemsData) {
@@ -401,7 +407,7 @@ function renderScheduledOrders() {
     row.innerHTML = `
       <td style="font-weight:600;">#${escapeHtml(order.order_number || order.id)} </td>
       <td>${itemsText || '-'}</td>
-      <td>${formatScheduledTime(order.pickup_time)}</td>
+      <td>${formatScheduledTime(order.pickup_time)}<div class="scheduled-prep-window" data-scheduled-window="${escapeHtml(order.id)}"></div></td>
       <td><span class="status-badge-small">${escapeHtml(String(order.status || '').toUpperCase())}</span></td>
       <td><button class="view-order-btn" data-id="${order.id}">View</button></td>
     `;
@@ -1293,12 +1299,30 @@ async function updateOrderStatus(orderId, newStatus) {
     }
 
     // 1. Update order status using the four-parameter, status-checked RPC.
-    const { error } = await client.rpc('set_order_status', {
+    const scheduledStart = isScheduledOrder(order) &&
+      expectedCurrentStatus === 'queued' && String(newStatus).toLowerCase() === 'preparing';
+    let rpcName = 'set_order_status';
+    let rpcArgs = {
       p_order_id: orderId,
       p_status: newStatus,
       p_note: `Updated by staff to ${newStatus}`,
       p_expected_current_status: expectedCurrentStatus
-    });
+    };
+    if (scheduledStart) {
+      const pickupMs = new Date(order.pickup_time).getTime();
+      const isEarly = Number.isFinite(pickupMs) && Date.now() < pickupMs - (30 * 60 * 1000);
+      const allowEarly = isEarly
+        ? window.confirm('This scheduled order is outside its 30-minute preparation window. Start preparation early? This override will be recorded.')
+        : false;
+      if (isEarly && !allowEarly) return;
+      rpcName = 'set_scheduled_order_preparing';
+      rpcArgs = {
+        p_order_id: orderId,
+        p_expected_current_status: expectedCurrentStatus,
+        p_allow_early_override: allowEarly
+      };
+    }
+    const { error } = await client.rpc(rpcName, rpcArgs);
 
     if (error) {
       throw error;
@@ -1379,6 +1403,41 @@ function renderStaffIdentity() {
 function renderAll() {
   renderScheduledOrders();
   renderActiveOrdersWithSearch();
+  renderScheduledPreparationWindows();
+}
+
+function renderScheduledPreparationWindows() {
+  document.querySelectorAll('[data-scheduled-window]').forEach(element => {
+    const order = scheduledOrders.find(item => String(item.id) === String(element.dataset.scheduledWindow));
+    if (!order || !order.pickup_time) return;
+    const pickup = new Date(order.pickup_time).getTime();
+    const start = pickup - 30 * 60 * 1000;
+    const minutes = Math.ceil((start - Date.now()) / 60000);
+    element.textContent = minutes > 0 ? `Preparation opens in ${minutes} min` : (Date.now() > pickup ? 'Pickup time passed' : 'Preparation window open');
+    element.classList.toggle('is-overdue', Date.now() > pickup);
+  });
+}
+
+function initializeOrderCategoryCards() {
+  const buttons = document.querySelectorAll('[data-order-category-button]');
+  const panels = {
+    asap: ['activeOrdersHeader', 'activeOrdersSearch', 'activeOrdersGrid'],
+    scheduled: ['scheduledOrdersHeader', 'scheduledOrdersTable'],
+    bulk: ['staffBulkOrders']
+  };
+  function select(category) {
+    buttons.forEach(button => {
+      const selected = button.dataset.orderCategoryButton === category;
+      button.classList.toggle('is-selected', selected);
+      button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
+    Object.entries(panels).forEach(([key, ids]) => ids.forEach(id => {
+      const element = document.getElementById(id);
+      if (element) element.style.display = key === category ? '' : 'none';
+    }));
+  }
+  buttons.forEach(button => button.addEventListener('click', () => select(button.dataset.orderCategoryButton)));
+  select('asap');
 }
 
 async function initializeOrderManagement() {
@@ -1396,6 +1455,7 @@ async function initializeOrderManagement() {
   }
 
   renderStaffIdentity();
+  initializeOrderCategoryCards();
   await loadOrdersFromSupabase();
   initializeSearch();
   subscribeToRealtime();
