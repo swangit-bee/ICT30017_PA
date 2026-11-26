@@ -49,7 +49,7 @@ function updateBulkMinimumProgress() {
   }
 }
 
-function setBulkOrderStep(step) {
+function setBulkOrderStep(step, { scroll = true } = {}) {
   const reviewStep = document.getElementById('bulk-review-step');
   const scheduleStep = document.getElementById('bulk-schedule-step');
   const submitButton = document.getElementById('bulk-submit-btn');
@@ -74,8 +74,10 @@ function setBulkOrderStep(step) {
 
   hideBulkError();
 
-  const target = showSchedule ? scheduleStep : reviewStep;
-  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (scroll) {
+    const target = showSchedule ? scheduleStep : reviewStep;
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
   return true;
 }
 
@@ -416,6 +418,14 @@ async function submitBulkOrder(event) {
     if (refEl) refEl.textContent = result.request_number;
     const trackBtn = document.getElementById('bulk-track-btn');
     if (trackBtn) trackBtn.href = `bulk-status.html?ref=${encodeURIComponent(result.request_number)}&token=${encodeURIComponent(result.tracking_token)}`;
+    // The booking was accepted; reset the page state without treating the
+    // now-cleared cart as a failed 30-cup minimum check.
+    activeBulkOrderStep = 'review';
+    const reviewStep = document.getElementById('bulk-review-step');
+    const scheduleStep = document.getElementById('bulk-schedule-step');
+    if (reviewStep) reviewStep.style.display = 'block';
+    if (scheduleStep) scheduleStep.style.display = 'none';
+
     bulkCart = [];
     renderBulkItems();
     document.getElementById('bulk-success-modal')?.classList.add('open');
@@ -445,7 +455,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   backButton?.addEventListener('click', () => setBulkOrderStep('review'));
 
   setMinPickupDate();
-  setBulkOrderStep('review');
+  setBulkOrderStep('review', { scroll: false });
   updateBulkNavCart();
 
   if (continueButton) continueButton.disabled = true;
