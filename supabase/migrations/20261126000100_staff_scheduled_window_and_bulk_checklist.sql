@@ -58,6 +58,8 @@ begin
     v_early_minutes := 0;
   end if;
 
+  perform set_config('app.staff_scheduled_override', case when v_early_minutes > 0 then 'on' else 'off' end, true);
+
   return query
     select * from public.set_order_status(
       p_order_id, 'preparing',
@@ -136,3 +138,35 @@ begin
   execute replace(v_def,v_anchor,v_replacement);
 end
 $migration$;
+
+
+-- Enforce the scheduled preparation window even if a client calls set_order_status directly.
+-- The dedicated wrapper sets this transaction-local flag only after staff confirmation.
+do $guard$
+declare v_def text;
+    v_anchor constant text := $anchor$  -- Start the normal-order preparation countdown in the same transaction$anchor$;
+    v_guard constant text := $replacement$  if v_previous = 'queued' and p_status = 'preparing'
+     and (lower(coalesce((select o.pickup_mode from public.orders o where o.id=p_order_id),''))='schedule'
+          or (select o.pickup_time from public.orders o where o.id=p_order_id) is not null) then
+    if now() < (select o.pickup_time from public.orders o where o.id=p_order_id) - interval '30 minutes'
+       and coalesce(current_setting('app.staff_scheduled_override',true),'off') <> 'on' then
+      raise exception 'Scheduled preparation opens 30 minutes before pickup' using errcode='22023';
+    end if;
+  end if;
+
+  -- Start the normal-order preparation countdown in the same transaction$replacement$;
+begin
+  select pg_get_functiondef('public.set_order_status(bigint,public.order_status,text,public.order_status)'::regprocedure) into v_def;
+  if position(v_anchor in v_def)=0 then
+    raise exception 'Unexpected set_order_status definition; review scheduled guard patch';
+  end if;
+  v_def := replace(v_def,v_anchor,v_guard);
+  v_def := replace(v_def,
+    $case$when v_previous = 'queued' and p_status = 'preparing'
+          then now() + make_interval(mins => coalesce(o.estimated_minutes, 5))$case$,
+    $newcase$when v_previous = 'queued' and p_status = 'preparing'
+          and not (lower(coalesce(o.pickup_mode,''))='schedule' or o.pickup_time is not null)
+          then now() + make_interval(mins => coalesce(o.estimated_minutes, 5))$newcase$);
+  execute v_def;
+end
+$guard$;
