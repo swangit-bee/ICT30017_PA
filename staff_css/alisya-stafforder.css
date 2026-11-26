@@ -1965,3 +1965,14 @@ mark {
         max-height: 92dvh;
     }
 }
+
+
+/* Scheduled-order presentation only. */
+#scheduledOrdersTable{border:1px solid #e1e8dd;border-radius:12px;overflow-x:auto;background:#fff}
+#scheduledOrdersTable table{width:100%;border-collapse:separate;border-spacing:0;min-width:680px}
+#scheduledOrdersTable thead th{background:#f5f8f2;color:#53664f;font-size:12px;font-weight:700;letter-spacing:.02em;padding:14px 16px;white-space:nowrap}
+#scheduledOrdersTable tbody td{padding:15px 16px;border-top:1px solid #edf1ea;vertical-align:middle;font-size:13px}
+#scheduledOrdersTable tbody tr:hover{background:#fbfcfa}
+#scheduledOrdersTable .scheduled-prep-window{margin-top:6px;padding:5px 8px;border-radius:7px;background:#f1f6ed;display:inline-block;font-size:11px}
+#scheduledOrdersTable .scheduled-prep-window.is-overdue{background:#fff1ef}
+@media(max-width:760px){#scheduledOrdersTable{border-radius:10px}}
