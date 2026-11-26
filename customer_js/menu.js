@@ -718,11 +718,8 @@ document.addEventListener('DOMContentLoaded', () => {
   initializeMenuPage();
 
 
-  /* Keep the regular menu carousel interactive.
-     Bulk mode uses its own static desktop/mobile hero artwork. */
-  if (MENU_ORDER_MODE !== 'bulk') {
-    initializeHeroCarousel();
-  }
+  /* Keep all five existing carousel slides active in both order modes. */
+  initializeHeroCarousel();
 
 });
 
@@ -2251,6 +2248,12 @@ function initializeHeroCarousel() {
     currentSlide =
       (index + slides.length) % slides.length;
 
+    if (MENU_ORDER_MODE === 'bulk') {
+      document.body.classList.toggle(
+        'bulk-order-banner-first-slide',
+        currentSlide === 0
+      );
+    }
 
     slides.forEach((slide, i) => {
 
