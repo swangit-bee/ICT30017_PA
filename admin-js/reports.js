@@ -154,10 +154,17 @@ async function loadReports() {
   const range = getReportRange();
   if (range.error) throw new Error(range.error);
   const requestId = ++reportRequestId;
-  const { data, error } = await client.rpc('get_admin_reports', getRpcParams(range));
+  const params = getRpcParams(range);
+  const { data, error } = await client.rpc('get_admin_reports', params);
   if (error) throw error;
+  const bulkResult = await client.rpc('get_admin_bulk_sales_report', {
+    p_start_date: params.p_start_date,
+    p_end_date: params.p_end_date
+  });
+  if (bulkResult.error) throw bulkResult.error;
   if (requestId !== reportRequestId) return;
   reportData = data || {};
+  reportData.bulk_sales = bulkResult.data || {};
   renderReports(range);
 }
 
@@ -168,6 +175,11 @@ function renderReports(range) {
   document.getElementById('rpt-top-item').textContent = summary.top_item || '—';
   document.getElementById('rpt-completed-orders').textContent = Number(summary.completed_orders || 0);
   document.getElementById('rpt-cancelled-orders').textContent = Number(summary.cancelled_orders || 0);
+  const bulkSummary = (reportData.bulk_sales && reportData.bulk_sales.summary) || {};
+  document.getElementById('rpt-bulk-revenue').textContent = formatRM(bulkSummary.revenue || 0);
+  document.getElementById('rpt-bulk-orders').textContent = Number(bulkSummary.paid_orders || 0);
+  document.getElementById('rpt-bulk-cups').textContent = Number(bulkSummary.total_cups || 0);
+  document.getElementById('rpt-bulk-note').textContent = reportData.bulk_sales.recognised_sales_definition || 'Verified paid Bulk Orders only; reported separately from ASAP and Scheduled orders.';
   document.getElementById('report-period-label').textContent = `${range.start} to ${addDays(range.end, -1)} (${REPORT_TIMEZONE})`;
   document.getElementById('monthly-compare-title').innerHTML = `<i class="fas fa-calendar-alt" style="color:var(--green-accent);margin-right:7px;"></i>${currentPeriod === 'daily' ? 'Daily' : currentPeriod === 'weekly' ? 'Weekly' : currentPeriod === 'monthly' ? 'Monthly' : 'Custom Range'} Comparison`;
   renderRevenueChart(reportData.trend || []);
