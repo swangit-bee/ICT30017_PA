@@ -27,6 +27,8 @@ let currentSearchQuery = '';
 let scheduledSearchQuery = '';
 let scheduledStatusFilter = '';
 let scheduledDateFilter = '';
+let scheduledCurrentPage = 1;
+const SCHEDULED_PAGE_SIZE = 3;
 let searchDebounceTimer = null;
 
 const modal = document.getElementById('orderModal');
@@ -429,71 +431,49 @@ function initializeScheduledOrderFilters() {
       if (message) message.textContent = error.message || 'Unable to refresh scheduled orders.';
     } finally { refresh.disabled = false; }
   });
-  search.addEventListener('input', () => { scheduledSearchQuery = search.value || ''; renderScheduledOrders(); });
-  status.addEventListener('change', () => { scheduledStatusFilter = status.value; renderScheduledOrders(); });
-  date.addEventListener('change', () => { scheduledDateFilter = date.value; renderScheduledOrders(); });
+  search.addEventListener('input', () => { scheduledSearchQuery = search.value || ''; scheduledCurrentPage = 1; renderScheduledOrders(); });
+  status.addEventListener('change', () => { scheduledStatusFilter = status.value; scheduledCurrentPage = 1; renderScheduledOrders(); });
+  date.addEventListener('change', () => { scheduledDateFilter = date.value; scheduledCurrentPage = 1; renderScheduledOrders(); });
   clear.addEventListener('click', () => {
     search.value = ''; status.value = ''; date.value = '';
-    scheduledSearchQuery = ''; scheduledStatusFilter = ''; scheduledDateFilter = '';
+    scheduledSearchQuery = ''; scheduledStatusFilter = ''; scheduledDateFilter = ''; scheduledCurrentPage = 1;
     renderScheduledOrders();
   });
 }
 
 function renderScheduledOrders() {
-  const tbody = document.getElementById('scheduledTableBody');
-  if (!tbody) return;
-
-  tbody.innerHTML = '';
-
-  const scheduledHeading = document.getElementById('scheduledOrdersHeading');
-  if (scheduledHeading) scheduledHeading.textContent = 'Scheduled Orders';
-
+  const tbody = document.getElementById('scheduledTableBody'); if (!tbody) return; tbody.replaceChildren();
   const query = scheduledSearchQuery.trim().toLowerCase();
   const filtered = scheduledOrders.filter(order => {
-    const searchable = [order.order_number, order.id, order.customer_name, order.customer_email, order.customer_phone,
-      ...(order.items || []).map(item => item.name)].join(' ').toLowerCase();
+    const searchable = [order.order_number, order.id, order.customer_name, order.customer_email, order.customer_phone, ...(order.items || []).map(item => item.name)].join(' ').toLowerCase();
     const status = String(order.status || '').toLowerCase();
     const date = order.pickup_time ? getKuchingDateKey(new Date(order.pickup_time)) : '';
-    return (!query || searchable.includes(query)) &&
-      (!scheduledStatusFilter || status === scheduledStatusFilter) &&
-      (!scheduledDateFilter || date === scheduledDateFilter);
+    return (!query || searchable.includes(query)) && (!scheduledStatusFilter || status === scheduledStatusFilter) && (!scheduledDateFilter || date === scheduledDateFilter);
   });
-  const count = document.getElementById('scheduledOrderCount');
-  if (count) count.textContent = filtered.length + ' of ' + scheduledOrders.length + ' orders';
-  const message = document.getElementById('scheduledOrderMessage');
-  if (message) message.textContent = filtered.length + (filtered.length === 1 ? ' scheduled order' : ' scheduled orders');
-
-  if (filtered.length === 0) {
-    const hasFilters = query || scheduledStatusFilter || scheduledDateFilter;
-    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:32px;color:#8A8A8A;">' +
-      (hasFilters ? 'No scheduled orders match these filters.' : 'No scheduled orders available.') + '</td></tr>';
-    return;
-  }
-
-  filtered.forEach(order => {
-    const itemsText = (order.items || []).map(item => `${escapeHtml(item.name || 'Item')} x${escapeHtml(item.quantity ?? 1)}`).join(', ');
-    const row = document.createElement('tr');
-
-    row.innerHTML = `
-      <td class="staff-bulk-order-cell"><strong>#${escapeHtml(order.order_number || order.id)}</strong></td>
-      <td class="staff-bulk-customer-cell"><strong>${escapeHtml(order.customer_name || '-')}</strong></td>
-      <td class="staff-bulk-items-cell">${itemsText || '-'}</td>
-      <td class="staff-bulk-pickup-cell"><strong>${formatScheduledTime(order.pickup_time)}</strong><div class="scheduled-prep-window" data-scheduled-window="${escapeHtml(order.id)}"></div></td>
-      <td class="staff-bulk-status-cell"><span class="staff-bulk-status">${escapeHtml(String(order.status || '').toUpperCase())}</span></td>
-      <td class="staff-bulk-action-cell"><button class="view-order-btn staff-bulk-action" data-id="${order.id}">View</button></td>
-    `;
-
+  const count = document.getElementById('scheduledOrderCount'); if (count) count.textContent = filtered.length + ' of ' + scheduledOrders.length + ' orders';
+  const message = document.getElementById('scheduledOrderMessage'); if (message) message.textContent = filtered.length + (filtered.length === 1 ? ' scheduled order' : ' scheduled orders');
+  const pageCount = Math.max(1, Math.ceil(filtered.length / SCHEDULED_PAGE_SIZE)); scheduledCurrentPage = Math.min(scheduledCurrentPage, pageCount);
+  const startIndex = (scheduledCurrentPage - 1) * SCHEDULED_PAGE_SIZE; const pageRows = filtered.slice(startIndex, startIndex + SCHEDULED_PAGE_SIZE);
+  if (!filtered.length) { const empty = document.createElement('tr'); empty.innerHTML = '<td colspan="6" style="text-align:center;padding:32px;color:#8A8A8A;">' + (query || scheduledStatusFilter || scheduledDateFilter ? 'No scheduled orders match these filters.' : 'No scheduled orders available.') + '</td>'; tbody.appendChild(empty); }
+  else pageRows.forEach(order => {
+    const itemsText = (order.items || []).map(item => escapeHtml(item.name || 'Item') + ' x' + escapeHtml(item.quantity ?? 1)).join(', ');
+    const row = document.createElement('tr'); const status = String(order.status || '').toLowerCase(); const canStart = status === 'queued';
+    const actionLabel = canStart ? 'Start Preparation' : status === 'preparing' ? 'Preparing' : 'Preparation Started';
+    row.innerHTML = '<td class="staff-bulk-order-cell"><strong>#' + escapeHtml(order.order_number || order.id) + '</strong></td>' + '<td class="staff-bulk-customer-cell"><strong>' + escapeHtml(order.customer_name || '-') + '</strong></td>' + '<td class="staff-bulk-items-cell">' + (itemsText || '-') + '</td>' + '<td class="staff-bulk-pickup-cell"><strong>' + formatScheduledTime(order.pickup_time) + '</strong><div class="scheduled-prep-window" data-scheduled-window="' + escapeHtml(order.id) + '"></div></td>' + '<td class="staff-bulk-status-cell"><span class="staff-bulk-status">' + escapeHtml(String(order.status || '').toUpperCase()) + '</span></td>' + '<td class="staff-bulk-action-cell"><button type="button" class="view-order-btn staff-bulk-action scheduled-start-preparation" data-id="' + escapeHtml(order.id) + '" ' + (canStart ? '' : 'disabled') + '>' + actionLabel + '</button></td>';
     tbody.appendChild(row);
   });
-
-  tbody.querySelectorAll('.view-order-btn').forEach(button => {
-    button.addEventListener('click', () => {
-      const order = scheduledOrders.find(item => String(item.id) === String(button.dataset.id));
-      if (order) showOrderDetails(order);
-    });
-  });
+  tbody.querySelectorAll('.scheduled-start-preparation:not(:disabled)').forEach(button => button.addEventListener('click', async () => { button.disabled = true; button.textContent = 'Starting...'; await updateOrderStatus(button.dataset.id, 'preparing'); if (button.isConnected) { button.disabled = false; button.textContent = 'Start Preparation'; } }));
+  const pagination = document.getElementById('scheduledOrderPagination');
+  if (pagination) {
+    pagination.replaceChildren(); const summary = document.createElement('span'); summary.className = 'staff-order-pagination-summary';
+    summary.textContent = filtered.length ? 'Showing ' + (startIndex + 1) + '–' + Math.min(startIndex + SCHEDULED_PAGE_SIZE, filtered.length) + ' of ' + filtered.length + ' orders' : 'Showing 0 orders';
+    const controls = document.createElement('div'); controls.className = 'staff-order-pagination-controls';
+    const previous = document.createElement('button'); previous.type = 'button'; previous.textContent = 'Previous'; previous.disabled = scheduledCurrentPage <= 1; previous.addEventListener('click', () => { scheduledCurrentPage--; renderScheduledOrders(); });
+    const page = document.createElement('span'); page.textContent = 'Page ' + scheduledCurrentPage + ' of ' + pageCount;
+    const next = document.createElement('button'); next.type = 'button'; next.textContent = 'Next'; next.disabled = scheduledCurrentPage >= pageCount; next.addEventListener('click', () => { scheduledCurrentPage++; renderScheduledOrders(); });
+    controls.append(previous, page, next); pagination.append(summary, controls);
+  }
 }
-
 // ========== SEARCH FUNCTIONS ==========
 function escapeHtml(value) {
   if (value === null || value === undefined) return '';
