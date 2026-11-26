@@ -1438,9 +1438,13 @@ async function updateOrderStatus(orderId, newStatus) {
           : `Order updated to ${newStatus}`
     );
 
-    // Close modal and refresh staff orders
+    // Close modal and refresh staff orders. When a scheduled order starts,
+    // switch to Active Orders so staff immediately sees it in the active queue.
     closeModal();
     await loadOrdersFromSupabase();
+    if (scheduledStart) {
+      document.querySelector('[data-order-category-button="asap"]')?.click();
+    }
 
   } catch (error) {
     console.error('[Staff Orders] Error updating order:', error);
