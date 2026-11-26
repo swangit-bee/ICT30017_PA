@@ -234,6 +234,30 @@ function getDashboardRpcParams(range) {
   };
 }
 
+async function loadDashboardBulkSales() {
+  const panel = document.getElementById('dashboard-bulk-sales');
+  if (!panel || !dashboardCanViewFinance) return;
+  const range = getDashboardRange();
+  try {
+    const { data, error } = await getDashboardClient().rpc('get_admin_bulk_sales_report', {
+      p_start_date: kuchingDateToUtcIso(range.start),
+      p_end_date: kuchingDateToUtcIso(range.end)
+    });
+    if (error) throw error;
+    const summary = data?.summary || {};
+    document.getElementById('dashboard-bulk-revenue').textContent = formatDashboardMoney(summary.revenue);
+    document.getElementById('dashboard-bulk-orders').textContent = String(Number(summary.paid_orders || 0));
+    document.getElementById('dashboard-bulk-cups').textContent = String(Number(summary.total_cups || 0));
+    document.getElementById('dashboard-bulk-note').textContent = 'Verified payments only · recognised by payment date · reported separately from normal orders.';
+  } catch (error) {
+    console.error('[Admin Dashboard] Bulk Sales report:', error);
+    document.getElementById('dashboard-bulk-revenue').textContent = '—';
+    document.getElementById('dashboard-bulk-orders').textContent = '—';
+    document.getElementById('dashboard-bulk-cups').textContent = '—';
+    document.getElementById('dashboard-bulk-note').textContent = 'Bulk Sales data is unavailable. Check that the Bulk Sales reporting migration has been applied.';
+  }
+}
+
 async function loadDashboardReport() {
   if (!dashboardCanViewFinance) return null;
   if (dashboardRequest) return dashboardRequest;
@@ -248,6 +272,7 @@ async function loadDashboardReport() {
       const report = validateDashboardResponse(result.data);
       if (requestVersion !== dashboardRequestVersion) return dashboardReport;
       dashboardReport = report;
+      await loadDashboardBulkSales();
       renderDashboard();
       setDashboardStatus('', false, false);
       return dashboardReport;
