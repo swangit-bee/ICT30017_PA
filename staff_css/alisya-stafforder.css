@@ -1999,3 +1999,18 @@ mark {
 #scheduledOrdersTable .scheduled-prep-window{display:block;width:max-content;max-width:100%;margin-top:6px;padding:4px 8px;border-radius:7px;background:#f1f6ed;color:#61705e;font-size:11px;white-space:normal}
 #scheduledOrdersTable .scheduled-prep-window.is-overdue{background:#fff1ef;color:#a13c31}
 @media(max-width:760px){#scheduledOrdersTable{border-radius:10px}#scheduledOrdersTable table{min-width:900px}}
+
+
+/* Scheduled Orders deliberately reuses the Bulk Orders table tokens and cell geometry. */
+#scheduledOrdersTable table{width:100%;min-width:980px;border-collapse:separate;border-spacing:0}
+#scheduledOrdersTable thead th{padding:14px 16px;background:#f5f8f2;color:#53664f;font-size:12px;font-weight:700;letter-spacing:.02em;text-align:left;white-space:nowrap}
+#scheduledOrdersTable tbody td{padding:14px 16px;border-top:1px solid #edf1ea;vertical-align:middle;font-size:13px}
+#scheduledOrdersTable tbody tr:hover{background:#fbfcfa}
+#scheduledOrdersTable .staff-bulk-order-cell strong,#scheduledOrdersTable .staff-bulk-customer-cell strong{display:block;color:#2f4a32}
+#scheduledOrdersTable .staff-bulk-items-cell{min-width:250px;max-width:360px}
+#scheduledOrdersTable .staff-bulk-pickup-cell,#scheduledOrdersTable .staff-bulk-status-cell,#scheduledOrdersTable .staff-bulk-action-cell{white-space:nowrap}
+#scheduledOrdersTable .staff-bulk-status{display:inline-flex;padding:6px 10px;border-radius:999px;background:#edf3e9;color:#365b38;font-size:11px;font-weight:700;white-space:nowrap}
+#scheduledOrdersTable .view-order-btn.staff-bulk-action{font:inherit;font-size:12px;font-weight:700;cursor:pointer;border-radius:8px;padding:9px 12px;border:0;background:#586f53;color:#fff;white-space:nowrap}
+#scheduledOrdersTable .scheduled-prep-window{display:block;width:max-content;max-width:100%;margin-top:6px;padding:4px 8px;border-radius:7px;background:#f1f6ed;color:#61705e;font-size:11px;white-space:normal}
+#scheduledOrdersTable .scheduled-prep-window.is-overdue{background:#fff1ef;color:#a13c31}
+@media(max-width:760px){#scheduledOrdersTable table{min-width:900px}}
