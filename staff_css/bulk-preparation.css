@@ -1208,3 +1208,24 @@
     text-align:center;
   }
 }
+
+/* Bulk Orders: keep the desktop table geometry and allow horizontal scrolling inside its panel
+   when the viewport is reduced, matching Scheduled Orders. */
+#staffBulkOrders .staff-bulk-list{
+  display:block!important;width:100%;max-width:100%;min-width:0;
+  overflow-x:auto!important;overflow-y:hidden;
+  overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+}
+#staffBulkOrders .staff-bulk-compact-list{
+  display:block!important;width:100%;min-width:1020px!important;overflow:visible;
+}
+#staffBulkOrders .staff-bulk-table-head,
+#staffBulkOrders .staff-bulk-compact-row{
+  display:grid!important;
+  grid-template-columns:170px 145px minmax(230px,1.5fr) 180px 140px 130px!important;
+  align-items:center;gap:14px;width:100%;
+}
+#staffBulkOrders .staff-bulk-view-button{justify-self:center!important;align-self:center;margin:0 auto}
+@media(max-width:760px){
+  #staffBulkOrders .staff-bulk-compact-list{min-width:1020px!important}
+}
