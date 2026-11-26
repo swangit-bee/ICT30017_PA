@@ -182,10 +182,13 @@
         customer.append(node('h4', 'Customer information', 'staff-bulk-asap-section-title'));
         customer.append(node('div', order.customer_name || 'Customer name unavailable', 'staff-detail-customer-name'));
         const contactGrid = node('div', null, 'staff-detail-contact-grid');
+        const email = node('div', null, 'staff-detail-info-cell');
+        email.append(node('span', 'Email'));
+        email.append(node('strong', order.customer_email || 'Not provided'));
         const phone = node('div', null, 'staff-detail-info-cell');
-        phone.append(node('span', 'Phone number'));
+        phone.append(node('span', 'Phone'));
         phone.append(node('strong', order.customer_phone || 'Not provided'));
-        contactGrid.append(phone);
+        contactGrid.append(email, phone);
         customer.append(contactGrid);
         details.append(customer);
 
