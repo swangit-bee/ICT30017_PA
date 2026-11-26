@@ -20,7 +20,8 @@ let selectedReportingPeriod = 'daily';
 let dashboardRole = null;
 let dashboardCanViewFinance = false;
 let dashboardOperationalData = null;
-let dashboardHourlyRevenue = [];\nlet dashboardBulkSummary = { revenue: 0, paid_orders: 0, total_cups: 0 };
+let dashboardHourlyRevenue = [];
+let dashboardBulkSummary = { revenue: 0, paid_orders: 0, total_cups: 0 };
 let dashboardSalesGoal = DEFAULT_REVENUE_GOAL;
 let dashboardAgeRefreshTimer = null;
 
@@ -245,12 +246,14 @@ async function loadDashboardBulkSales() {
     });
     if (error) throw error;
     const summary = data?.summary || {};
+    dashboardBulkSummary = { revenue: Number(summary.revenue || 0), paid_orders: Number(summary.paid_orders || 0), total_cups: Number(summary.total_cups || 0) };
     document.getElementById('dashboard-bulk-revenue').textContent = formatDashboardMoney(summary.revenue);
     document.getElementById('dashboard-bulk-orders').textContent = String(Number(summary.paid_orders || 0));
     document.getElementById('dashboard-bulk-cups').textContent = String(Number(summary.total_cups || 0));
     document.getElementById('dashboard-bulk-note').textContent = 'Verified payments only · recognised by payment date · reported separately from normal orders.';
   } catch (error) {
     console.error('[Admin Dashboard] Bulk Sales report:', error);
+    dashboardBulkSummary = { revenue: 0, paid_orders: 0, total_cups: 0 };
     document.getElementById('dashboard-bulk-revenue').textContent = '—';
     document.getElementById('dashboard-bulk-orders').textContent = '—';
     document.getElementById('dashboard-bulk-cups').textContent = '—';
@@ -295,7 +298,10 @@ async function loadDailyGoalRevenue() {
     if (result.error) throw result.error;
     const revenue = asFiniteNumber(result.data && result.data.summary && result.data.summary.total_revenue);
     if (revenue === null) throw new Error('Today completed sales are unavailable.');
-    const todayRange = getTodayRange();\n    const bulkResult = await getDashboardClient().rpc('get_admin_bulk_sales_report', { p_start_date: kuchingDateToUtcIso(todayRange.start), p_end_date: kuchingDateToUtcIso(todayRange.end) });\n    if (bulkResult.error) throw bulkResult.error;\n    dashboardGoalRevenue = revenue + Number(bulkResult.data?.summary?.revenue || 0);
+    const todayRange = getTodayRange();
+    const bulkResult = await getDashboardClient().rpc('get_admin_bulk_sales_report', { p_start_date: kuchingDateToUtcIso(todayRange.start), p_end_date: kuchingDateToUtcIso(todayRange.end) });
+    if (bulkResult.error) throw bulkResult.error;
+    dashboardGoalRevenue = revenue + Number(bulkResult.data?.summary?.revenue || 0);
   } catch (error) {
     dashboardGoalRevenue = null;
     console.warn('[Admin Dashboard] Today goal revenue unavailable:', error.message);
@@ -393,9 +399,10 @@ function renderDashboard() {
   const summary = dashboardReport.summary;
   const comparison = dashboardReport.comparison && dashboardReport.comparison[0];
   updateKpiLabels();
-  document.getElementById('kpi-revenue').textContent = formatDashboardMoney(summary.total_revenue);
-  const completedOrders = Number(summary.completed_orders || 0);
-  document.getElementById('kpi-orders').textContent = String(Number(summary.total_orders || 0));
+  const completedOrders = Number(summary.completed_orders || 0) + dashboardBulkSummary.paid_orders;
+  const combinedRevenue = Number(summary.total_revenue || 0) + dashboardBulkSummary.revenue;
+  document.getElementById('kpi-revenue').textContent = formatDashboardMoney(combinedRevenue);
+  document.getElementById('kpi-orders').textContent = String(Number(summary.total_orders || 0) + dashboardBulkSummary.paid_orders);
   document.getElementById('kpi-customers').textContent = dashboardReport.customer_count === null ? '—' : String(dashboardReport.customer_count);
   document.getElementById('kpi-aov').textContent = formatDashboardMoney(completedOrders > 0 ? combinedRevenue / completedOrders : 0);
   renderComparison(comparison);
