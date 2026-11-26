@@ -53,6 +53,10 @@
     @media (max-width:900px) { .analytics-grid { grid-template-columns:1fr; } .kpi-grid, .quick-actions { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
     @media (max-width:560px) { .kpi-grid, .quick-actions { grid-template-columns:1fr; } .chart-container { height:240px; } }
   </style>
+  <style>
+/* Page-specific responsive refinements */
+@media(max-width:768px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-grid{grid-template-columns:minmax(0,1fr)}#dashboard-bulk-sales .kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}.dashboard-controls{width:100%;min-width:0}#goal-tracker-card .card-header{align-items:flex-start;flex-wrap:wrap}}@media(max-width:480px){.quick-actions{grid-template-columns:minmax(0,1fr)}#dashboard-bulk-sales .kpi-grid{grid-template-columns:1fr!important}.chart-container{height:230px}}
+  </style>
 </head>
 <body>
 <div class="app-layout">
