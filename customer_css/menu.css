@@ -2670,11 +2670,13 @@ body.bulk-order-mode .hero-slide-cafe::after {
   display: none !important;
 }
 
-/* Bulk ordering is a dedicated banner, not the regular menu carousel. */
-body.bulk-order-mode .hero-slide:not(.hero-slide-cafe),
-body.bulk-order-mode .hero-arrow,
-body.bulk-order-mode .hero-dots {
-  display: none !important;
+/* Keep slides 2–5 and the carousel controls unchanged in Bulk Orders.
+   Desktop slide 1 already includes visual arrow/dot artwork, so transparent
+   live controls remain clickable in the same positions. */
+body.bulk-order-mode.bulk-order-banner-first-slide .hero-arrow,
+body.bulk-order-mode.bulk-order-banner-first-slide .hero-dots {
+  opacity: 0;
+  pointer-events: auto;
 }
 
 @media (max-width: 768px) {
@@ -2721,5 +2723,11 @@ body.bulk-order-mode .hero-dots {
   body.bulk-order-mode .menu-header-content h1,
   body.bulk-order-mode .menu-header-subtitle {
     color: #FFFFFF !important;
+  }
+
+  /* Mobile banner is photo-only, so keep the live arrows and dots visible. */
+  body.bulk-order-mode.bulk-order-banner-first-slide .hero-arrow,
+  body.bulk-order-mode.bulk-order-banner-first-slide .hero-dots {
+    opacity: 1;
   }
 }
