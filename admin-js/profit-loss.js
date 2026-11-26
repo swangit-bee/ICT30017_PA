@@ -1,6 +1,9 @@
 const FINANCE_CATEGORIES=['Utilities','Rent','Staff Wages','Packaging','Marketing','Maintenance','Other'];
 let menuCostRows=[];
 let menuCostFilter='all';
+let menuCostSearch='';
+let menuCostPage=1;
+const MENU_COST_PAGE_SIZE=5;
 const financeClient=()=>window.supabaseClient||window.supabase;
 const rm=value=>'RM '+Number(value||0).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -66,15 +69,38 @@ function renderExpenses(rows){
  if(!rows.length){body.innerHTML='<tr><td colspan="5">No operating expenses for this period.</td></tr>';return;}
  body.innerHTML=rows.map(row=>'<tr><td>'+esc(row.expense_date)+'</td><td>'+esc(row.category)+'</td><td>'+esc(row.description)+'</td><td>'+rm(row.amount)+'</td><td><button class="btn btn-secondary btn-sm" data-edit-expense="'+Number(row.id)+'">Edit</button> <button class="finance-delete" data-delete-expense="'+Number(row.id)+'" aria-label="Delete expense"><i class="fas fa-trash"></i></button></td></tr>').join('');
 }
+function getFilteredMenuCostRows(){
+ const query=menuCostSearch.trim().toLocaleLowerCase();
+ return menuCostRows.filter(row=>{
+  const matchesFilter=menuCostFilter!=='missing'||row.cost_price==null;
+  const matchesSearch=!query||String(row.item_name||'').toLocaleLowerCase().includes(query);
+  return matchesFilter&&matchesSearch;
+ });
+}
 function renderMenuCosts(){
  const body=document.getElementById('menu-costs-body');
- const rows=menuCostFilter==='missing'?menuCostRows.filter(row=>row.cost_price==null):menuCostRows;
- if(!rows.length){
-  body.innerHTML='<tr><td colspan="5">'+(menuCostFilter==='missing'?'All menu items have a recorded current cost.':'No menu items are available.')+'</td></tr>';
-  return;
+ const count=document.getElementById('menu-costs-count');
+ const pagination=document.getElementById('menu-costs-pagination');
+ const empty=document.getElementById('menu-costs-empty');
+ if(!body||!count||!pagination)return;
+ const rows=getFilteredMenuCostRows();
+ const total=rows.length;
+ const pages=Math.ceil(total/MENU_COST_PAGE_SIZE);
+ menuCostPage=Math.min(Math.max(1,menuCostPage),Math.max(1,pages));
+ const first=total?(menuCostPage-1)*MENU_COST_PAGE_SIZE+1:0;
+ const last=Math.min(menuCostPage*MENU_COST_PAGE_SIZE,total);
+ count.textContent=total?`Showing ${first}–${last} of ${total} menu items`:'0 menu items found';
+ const pageRows=rows.slice((menuCostPage-1)*MENU_COST_PAGE_SIZE,menuCostPage*MENU_COST_PAGE_SIZE);
+ if(!pageRows.length){
+  const message=menuCostRows.length===0?'No menu items are available.':menuCostFilter==='missing'&&!menuCostSearch?'All menu items have a recorded current cost.':'No menu items match your search.';
+  body.innerHTML='<tr><td colspan="5">'+esc(message)+'</td></tr>';
+ }else{
+  body.innerHTML=pageRows.map(row=>'<tr><td>'+esc(row.item_name)+'</td><td>'+esc(row.category)+'</td><td>'+rm(row.selling_price)+'</td><td><input class="form-input finance-cost-input" type="number" min="0" step="0.01" value="'+(row.cost_price==null?'':Number(row.cost_price).toFixed(2))+'" data-cost-input="'+esc(row.menu_item_id)+'" aria-label="Unit cost for '+esc(row.item_name)+'"></td><td><button class="btn btn-secondary btn-sm" data-save-cost="'+esc(row.menu_item_id)+'">Save</button></td></tr>').join('');
  }
- body.innerHTML=rows.map(row=>'<tr><td>'+esc(row.item_name)+'</td><td>'+esc(row.category)+'</td><td>'+rm(row.selling_price)+'</td><td><input class="form-input finance-cost-input" type="number" min="0" step="0.01" value="'+(row.cost_price==null?'':Number(row.cost_price).toFixed(2))+'" data-cost-input="'+esc(row.menu_item_id)+'" aria-label="Unit cost for '+esc(row.item_name)+'"></td><td><button class="btn btn-secondary btn-sm" data-save-cost="'+esc(row.menu_item_id)+'">Save</button></td></tr>').join('');
+ if(empty)empty.hidden=menuCostRows.length>0;
+ pagination.innerHTML=pages>1?`<button type="button" class="pagination-btn" data-menu-cost-page="${menuCostPage-1}" ${menuCostPage===1?'disabled':''}>Previous</button><span>Page ${menuCostPage} of ${pages}</span><button type="button" class="pagination-btn" data-menu-cost-page="${menuCostPage+1}" ${menuCostPage===pages?'disabled':''}>Next</button>`:'';
 }
+
 async function loadMenuCosts(){
  const body=document.getElementById('menu-costs-body');
  try{
@@ -98,7 +124,11 @@ document.addEventListener('DOMContentLoaded',async()=>{
  if(!await requireActiveAdmin())return;
  document.getElementById('finance-refresh').addEventListener('click',loadFinanceReport);
  const costFilter=document.getElementById('menu-cost-filter');
- if(costFilter)costFilter.addEventListener('change',()=>{menuCostFilter=costFilter.value==='missing'?'missing':'all';renderMenuCosts();});
+ if(costFilter)costFilter.addEventListener('change',()=>{menuCostFilter=costFilter.value==='missing'?'missing':'all';menuCostPage=1;renderMenuCosts();});
+ const costSearch=document.getElementById('menu-cost-search');
+ if(costSearch)costSearch.addEventListener('input',()=>{menuCostSearch=costSearch.value||'';menuCostPage=1;renderMenuCosts();});
+ const costPagination=document.getElementById('menu-costs-pagination');
+ if(costPagination)costPagination.addEventListener('click',event=>{const button=event.target.closest('[data-menu-cost-page]');if(!button||button.disabled)return;menuCostPage=Number(button.dataset.menuCostPage)||1;renderMenuCosts();});
  document.getElementById('add-expense').addEventListener('click',()=>{document.getElementById('expense-form').reset();document.getElementById('expense-id').value='';document.getElementById('expense-modal-title').textContent='Add operating expense';document.getElementById('expense-date').value=financeRange().end;openExpenseModal(true);});
  ['close-expense','cancel-expense'].forEach(id=>document.getElementById(id).addEventListener('click',()=>openExpenseModal(false)));
  document.getElementById('expense-form').addEventListener('submit',async event=>{
