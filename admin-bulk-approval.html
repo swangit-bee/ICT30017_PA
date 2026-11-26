@@ -10,6 +10,10 @@
   <link rel="stylesheet" href="admin-css/component-admin.css" />
   <link rel="stylesheet" href="admin-css/bulk-approval.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+/* Page-specific responsive refinements */
+@media(max-width:768px){.bulk-requests{grid-template-columns:repeat(2,minmax(0,1fr))}.bulk-stats{gap:8px}.stat-pill{padding:8px 12px}#bulk-tabs{max-width:100%;overflow-x:auto}}@media(max-width:520px){.bulk-requests{grid-template-columns:minmax(0,1fr)}.bulk-card{padding:14px;min-width:0}.bulk-card-header{flex-wrap:wrap}.bulk-card-header-right{text-align:left}.bulk-item-line,.bulk-card-total{gap:10px;overflow-wrap:anywhere}.bulk-card-actions{flex-wrap:wrap}.bulk-card-actions .btn{flex:1 1 100%}.bulk-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.stat-pill{justify-content:center;padding:8px 6px;font-size:.72rem}}
+  </style>
 </head>
 <body>
 <div class="app-layout">
