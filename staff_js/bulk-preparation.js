@@ -125,8 +125,9 @@
     async function fetchOrders() {
       const { data, error } = await db.rpc('get_staff_bulk_orders_live', { p_completed: completed });
       if (error) throw error;
-      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuching', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-      const visible = (Array.isArray(data) ? data : []).filter(order => completed || order.pickup_date === today);
+      // The secured RPC already returns only approved orders with verified successful payment.
+      // Keep every eligible pickup date visible so staff can plan bulk production in advance.
+      const visible = Array.isArray(data) ? data : [];
       visible.sort((a, b) => (String(a.pickup_date) + ' ' + String(a.pickup_time)).localeCompare(String(b.pickup_date) + ' ' + String(b.pickup_time)));
       render(visible);
     }
