@@ -537,7 +537,10 @@ function initRevenueChart(mode = 'daily') {
         pointRadius: 4,
         pointHoverRadius: 6,
         tension: 0.4
-      }]
+      }, ...(selectedRevenueMode === 'hourly' ? [{
+        label: 'Verified Bulk Sales (RM)', data: points.map(point => Number(point.bulk_revenue || 0)),
+        fill: false, borderColor: '#D4A017', backgroundColor: '#D4A017', borderWidth: 2, pointRadius: 3, tension: 0.35
+      }] : [])]
     },
     options: {
       responsive: true,
