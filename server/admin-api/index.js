@@ -431,7 +431,6 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
           `Queue Number: ${queueNumber}`,
           `Scheduled Pickup: ${scheduledPickupText}`,
           'Please collect your order at the scheduled time.',
-          ...(trackingUrl ? ['', 'TRACK YOUR ORDER', trackingUrl, 'Tap the link above to view your order status.'] : []),
           '',
           'Thank you for choosing M Coffee!'
         ].join('\n')
@@ -442,7 +441,6 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
           `Order: ${orderReference}`,
           `Queue Number: ${queueNumber}`,
           'Please collect your order at M Coffee.',
-          ...(trackingUrl ? ['', 'TRACK YOUR ORDER', trackingUrl, 'Tap the link above to view your order status.'] : []),
           '',
           'Thank you for choosing M Coffee!'
         ].join('\n');
