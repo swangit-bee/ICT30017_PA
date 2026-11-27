@@ -154,10 +154,6 @@ function renderCart() {
 
         <h3 class="ck-item-name">${item.name || 'Item'}</h3>
 
-        <div class="ck-item-price-label">
-          RM ${unit.toFixed(2)}
-        </div>
-
         ${tagsHTML ? `<div class="ck-item-tags">${tagsHTML}</div>` : ''}
 
       </div>
