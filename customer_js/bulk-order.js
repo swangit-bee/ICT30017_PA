@@ -263,12 +263,6 @@ function renderBulkItems() {
     name.className = 'bulk-item-name';
     name.textContent = item.name || 'Item';
 
-    // item.price is the canonical per-cup price returned by save_bulk_cart.
-    // Show it beneath the drink name, matching the regular cart item layout.
-    const priceLabel = document.createElement('div');
-    priceLabel.className = 'bulk-item-price';
-    priceLabel.textContent = formatBulkMoney(price);
-
     const tags = document.createElement('div');
     tags.className = 'bulk-item-tags';
 
@@ -322,7 +316,7 @@ function renderBulkItems() {
     removeButton.addEventListener('click', () => removeBulkItem(index));
 
     actions.append(editButton, removeButton);
-    info.append(name, priceLabel, tags);
+    info.append(name, tags);
     const controls = document.createElement('div');
     controls.className = 'bulk-item-qty';
     const minus = document.createElement('button');
