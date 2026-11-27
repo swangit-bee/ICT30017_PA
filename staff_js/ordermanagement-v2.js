@@ -200,7 +200,11 @@ function splitOrdersBySchedule(rows) {
       return;
     }
 
-    if (isScheduledOrder(order)) {
+    const status = String(order?.status || '').toLowerCase();
+
+    // Scheduled Orders only contains orders that are still queued.
+    // Once staff starts preparation, the scheduled order moves to Active Orders.
+    if (isScheduledOrder(order) && status === 'queued') {
       scheduled.push(order);
     } else {
       active.push(order);
