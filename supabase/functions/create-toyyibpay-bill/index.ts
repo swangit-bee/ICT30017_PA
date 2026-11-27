@@ -123,9 +123,24 @@ async function sendNormalOrderPlacedWhatsApp(db: ReturnType<typeof createClient>
     return;
   }
 
-  const trackingUrl = new URL("tracking.html", customerBaseUrl.endsWith("/") ? customerBaseUrl : customerBaseUrl + "/");
-  trackingUrl.searchParams.set("orderId", String(order.id));
-  trackingUrl.searchParams.set("token", String(order.tracking_token || ""));
+  const trackingToken = String(order.tracking_token || "").trim();
+  if (!trackingToken) {
+    console.error("Order Placed WhatsApp skipped: tracking token is missing.");
+    return;
+  }
+  let trackingUrl: URL;
+  try {
+    const baseUrl = new URL(customerBaseUrl.endsWith("/") ? customerBaseUrl : customerBaseUrl + "/");
+    if (baseUrl.protocol !== "https:" || baseUrl.username || baseUrl.password) {
+      throw new Error("Customer base URL must be a public HTTPS origin.");
+    }
+    trackingUrl = new URL("tracking.html", baseUrl);
+    trackingUrl.searchParams.set("orderId", String(order.id));
+    trackingUrl.searchParams.set("token", trackingToken);
+  } catch (error) {
+    console.error("Order Placed WhatsApp skipped: CUSTOMER_BASE_URL is invalid.", error);
+    return;
+  }
   const pickupMode = String(order.pickup_mode || "").trim().toLowerCase();
   const pickupText = ["schedule", "scheduled"].includes(pickupMode) && order.pickup_time
     ? new Date(order.pickup_time).toLocaleString("en-MY", { timeZone: "Asia/Kuching" })
@@ -133,12 +148,17 @@ async function sendNormalOrderPlacedWhatsApp(db: ReturnType<typeof createClient>
   const body = [
     `Hi ${order.customer_name || "Customer"}!`,
     "",
-    "Your M Coffee order has been successfully placed and payment is confirmed.",
+    "✅ Your M Coffee order is confirmed and payment has been received.",
+    "",
+    "ORDER DETAILS",
     `Order Reference: ${order.order_number || order.id}`,
     order.queue_number ? `Queue Number: #${order.queue_number}` : null,
     `Pickup: ${pickupText}`,
+    "Payment Status: PAID",
     "",
-    `Track your order: ${trackingUrl.toString()}`,
+    "TRACK YOUR ORDER",
+    trackingUrl.toString(),
+    "Tap the link above to view your order status and preparation progress.",
     "",
     "Thank you for choosing M Coffee!"
   ].filter(Boolean).join("\n");
@@ -230,10 +250,12 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
     try {
       const baseUrl = new URL(customerBaseUrl.endsWith("/") ? customerBaseUrl : customerBaseUrl + "/");
       if (baseUrl.protocol === "https:" && !baseUrl.username && !baseUrl.password) {
+        const trackingToken = String(order.tracking_token || "").trim();
+        if (!trackingToken) throw new Error("Bulk order tracking token is missing.");
         const trackingUrl = new URL("bulk-status.html", baseUrl);
         trackingUrl.searchParams.set("ref", String(order.request_number));
-        trackingUrl.searchParams.set("token", String(order.tracking_token || ""));
-        trackingLine = `Track your bulk order: ${trackingUrl.toString()}`;
+        trackingUrl.searchParams.set("token", trackingToken);
+        trackingLine = trackingUrl.toString();
       }
     } catch {
       console.error("Bulk Payment WhatsApp tracking URL skipped: CUSTOMER_BASE_URL is invalid.");
@@ -243,12 +265,14 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
   const body = [
     `Hi ${order.customer_name || "Customer"}!`,
     "",
-    "Great news! Your M Coffee bulk order is confirmed, and your payment has been received.",
+    "✅ Your M Coffee bulk order is confirmed and payment has been received.",
     "",
+    "ORDER DETAILS",
     `Bulk Order Reference: ${order.request_number}`,
     `Queue Number: ${order.queue_number || "Not assigned"}`,
     `Scheduled Pickup: ${pickup}`,
-    ...(trackingLine ? ["", trackingLine] : []),
+    "Payment Status: PAID",
+    ...(trackingLine ? ["", "TRACK YOUR BULK ORDER", trackingLine, "Tap the link above to view your order status and preparation progress."] : []),
     "",
     "Thank you for choosing M Coffee. We look forward to serving you!"
   ].join("\n");
