@@ -1,3 +1,8 @@
+/* Hide the shared cart action on the home page only. */
+.home-page .navbar-mobile-actions .cart-icon {
+  display: none;
+}
+
 /* ================================
    HERO SECTION
 ================================ */
