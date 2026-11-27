@@ -32,15 +32,53 @@ function cents(value: unknown): number {
   const n = Math.round(Number(s) * 100);
   return Number.isSafeInteger(n) ? n : -1;
 }
+function getAllowedCustomerOrigins(req: Request): Set<string> {
+  const expectedBase = Deno.env.get("CUSTOMER_BASE_URL")?.trim();
+  const configuredOrigins = (Deno.env.get("CUSTOMER_ALLOWED_ORIGINS") || "")
+    .split(",")
+    .map(origin => origin.trim())
+    .filter(Boolean);
+
+  const candidates = [
+    ...(expectedBase ? [expectedBase] : []),
+    ...configuredOrigins
+  ];
+
+  // Preserve the existing local-development fallback when no explicit
+  // customer URL or allow-list has been configured.
+  if (candidates.length === 0) {
+    const requestOrigin = req.headers.get("origin");
+    if (requestOrigin) candidates.push(requestOrigin);
+  }
+
+  const allowed = new Set<string>();
+  for (const candidate of candidates) {
+    let parsed: URL;
+    try {
+      parsed = new URL(candidate);
+    } catch {
+      throw new PaymentError(503, "Customer URL configuration is invalid");
+    }
+
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
+    if ((parsed.protocol !== "https:" && !(local && parsed.protocol === "http:")) ||
+        parsed.username || parsed.password) {
+      throw new PaymentError(503, "Customer URL origins must use HTTPS, except for localhost development");
+    }
+    allowed.add(parsed.origin);
+  }
+
+  return allowed;
+}
+
 function returnUrl(req: Request, value: unknown, kind: string, key: string, token: string) {
   let url: URL;
   try { url = new URL(String(value)); } catch { throw new PaymentError(400, "Invalid return page"); }
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-  const expected = Deno.env.get("CUSTOMER_BASE_URL");
-  const allowedOrigin = expected ? new URL(expected).origin : req.headers.get("origin");
+  const allowedOrigins = getAllowedCustomerOrigins(req);
   const page = kind === "normal" ? "tracking.html" : "bulk-status.html";
   if ((url.protocol !== "https:" && !(local && url.protocol === "http:")) ||
-      url.origin !== allowedOrigin || url.username || url.password || !url.pathname.endsWith("/" + page)) {
+      !allowedOrigins.has(url.origin) || url.username || url.password || !url.pathname.endsWith("/" + page)) {
     throw new PaymentError(400, "Invalid return page");
   }
   url.search = "";
@@ -182,23 +220,26 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
     return;
   }
 
-  const pickupDate = order.pickup_date
-    ? new Intl.DateTimeFormat("en-MY", {
-        timeZone: "Asia/Kuching",
-        day: "numeric",
-        month: "long",
-        year: "numeric"
-      }).format(new Date(String(order.pickup_date) + "T12:00:00+08:00"))
-    : "As confirmed with M Coffee";
-  const rawPickupTime = String(order.pickup_time || "").slice(0, 5);
-  let pickupTime = "";
-  if (rawPickupTime) {
-    const [hours, minutes] = rawPickupTime.split(":").map(Number);
-    pickupTime = `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${hours >= 12 ? "PM" : "AM"}`;
-  }
   const pickup = order.pickup_date
-    ? pickupDate + (pickupTime ? " at " + pickupTime : "")
-    : pickupDate;
+    ? new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuching", dateStyle: "medium" }).format(new Date(String(order.pickup_date) + "T12:00:00+08:00")) +
+      (order.pickup_time ? " at " + String(order.pickup_time).slice(0,5) : "")
+    : "As confirmed with M Coffee";
+  let trackingLine: string | null = null;
+  const customerBaseUrl = Deno.env.get("CUSTOMER_BASE_URL")?.trim();
+  if (customerBaseUrl) {
+    try {
+      const baseUrl = new URL(customerBaseUrl.endsWith("/") ? customerBaseUrl : customerBaseUrl + "/");
+      if (baseUrl.protocol === "https:" && !baseUrl.username && !baseUrl.password) {
+        const trackingUrl = new URL("bulk-status.html", baseUrl);
+        trackingUrl.searchParams.set("ref", String(order.request_number));
+        trackingUrl.searchParams.set("token", String(order.tracking_token || ""));
+        trackingLine = `Track your bulk order: ${trackingUrl.toString()}`;
+      }
+    } catch {
+      console.error("Bulk Payment WhatsApp tracking URL skipped: CUSTOMER_BASE_URL is invalid.");
+    }
+  }
+
   const body = [
     `Hi ${order.customer_name || "Customer"}!`,
     "",
@@ -207,6 +248,7 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
     `Bulk Order Reference: ${order.request_number}`,
     `Queue Number: ${order.queue_number || "Not assigned"}`,
     `Scheduled Pickup: ${pickup}`,
+    ...(trackingLine ? ["", trackingLine] : []),
     "",
     "Thank you for choosing M Coffee. We look forward to serving you!"
   ].join("\n");
