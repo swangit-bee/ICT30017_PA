@@ -322,7 +322,7 @@ function renderBulkItems() {
     removeButton.addEventListener('click', () => removeBulkItem(index));
 
     actions.append(editButton, removeButton);
-    info.append(name, priceLabel, tags, actions);
+    info.append(name, priceLabel, tags);
     const controls = document.createElement('div');
     controls.className = 'bulk-item-qty';
     const minus = document.createElement('button');
@@ -333,10 +333,20 @@ function renderBulkItems() {
       await persistAndRender();
     });
     const input = document.createElement('input');
-    input.type = 'number'; input.min = '1'; input.value = String(qty);
+    input.type = 'number';
+    input.min = '1';
+    input.step = '1';
+    input.inputMode = 'numeric';
+    input.value = String(qty);
     input.className = 'bulk-qty-input';
+    input.setAttribute('aria-label', `Quantity for ${item.name || 'bulk order item'}`);
     input.addEventListener('change', async () => {
-      bulkCart[index].quantity = Math.max(1, Math.floor(Number(input.value) || 1));
+      const nextQuantity = Number(input.value);
+      if (!Number.isSafeInteger(nextQuantity) || nextQuantity < 1) {
+        input.value = String(qty);
+        return;
+      }
+      bulkCart[index].quantity = nextQuantity;
       await persistAndRender();
     });
     const plus = document.createElement('button');
@@ -346,7 +356,16 @@ function renderBulkItems() {
       await persistAndRender();
     });
     controls.append(minus, input, plus);
-    card.append(img, info, controls);
+
+    const itemTotal = document.createElement('div');
+    itemTotal.className = 'bulk-item-total';
+    itemTotal.textContent = formatBulkMoney(qty * price);
+
+    const right = document.createElement('div');
+    right.className = 'bulk-item-right';
+    right.append(controls, itemTotal, actions);
+
+    card.append(img, info, right);
     container.appendChild(card);
   });
   totalEl.textContent = formatBulkMoney(total);
