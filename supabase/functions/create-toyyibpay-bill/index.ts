@@ -102,13 +102,14 @@ async function sendNormalOrderPlacedWhatsApp(db: ReturnType<typeof createClient>
   const accountSid = Deno.env.get("TWILIO_ACCOUNT_SID");
   const authToken = Deno.env.get("TWILIO_AUTH_TOKEN");
   const from = Deno.env.get("TWILIO_WHATSAPP_FROM");
-  if (!accountSid || !authToken || !from) {
-    console.error("Order Placed WhatsApp skipped: Twilio secrets are missing.");
+  const customerBaseUrl = Deno.env.get("CUSTOMER_BASE_URL");
+  if (!accountSid || !authToken || !from || !customerBaseUrl) {
+    console.error("Order Placed WhatsApp skipped: Twilio or CUSTOMER_BASE_URL secret is missing.");
     return;
   }
 
   const { data: order, error: orderError } = await db.from("orders")
-    .select("id,order_number,queue_number,customer_name,customer_phone,pickup_mode,pickup_time,payment_status")
+    .select("id,order_number,queue_number,customer_name,customer_phone,pickup_mode,pickup_time,tracking_token,payment_status")
     .eq("id", orderId).maybeSingle();
   if (orderError || !order || order.payment_status !== "paid") {
     console.error("Order Placed WhatsApp skipped: paid order lookup failed.");
@@ -119,6 +120,25 @@ async function sendNormalOrderPlacedWhatsApp(db: ReturnType<typeof createClient>
   if (digits.startsWith("0")) digits = "60" + digits.slice(1);
   if (!digits.startsWith("60") || !/^60\d{9,10}$/.test(digits)) {
     console.error("Order Placed WhatsApp skipped: invalid customer phone.");
+    return;
+  }
+
+  const trackingToken = String(order.tracking_token || "").trim();
+  if (!trackingToken) {
+    console.error("Order Placed WhatsApp skipped: tracking token is missing.");
+    return;
+  }
+  let trackingUrl: URL;
+  try {
+    const baseUrl = new URL(customerBaseUrl.endsWith("/") ? customerBaseUrl : customerBaseUrl + "/");
+    if (baseUrl.protocol !== "https:" || baseUrl.username || baseUrl.password) {
+      throw new Error("Customer base URL must be a public HTTPS origin.");
+    }
+    trackingUrl = new URL("tracking.html", baseUrl);
+    trackingUrl.searchParams.set("orderId", String(order.id));
+    trackingUrl.searchParams.set("token", trackingToken);
+  } catch (error) {
+    console.error("Order Placed WhatsApp skipped: CUSTOMER_BASE_URL is invalid.", error);
     return;
   }
 
@@ -136,6 +156,10 @@ async function sendNormalOrderPlacedWhatsApp(db: ReturnType<typeof createClient>
     order.queue_number ? `Queue Number: #${order.queue_number}` : null,
     `Pickup: ${pickupText}`,
     "Payment Status: PAID",
+    "",
+    "TRACK YOUR ORDER",
+    trackingUrl.toString(),
+    "Tap the link above to view your order status and preparation progress.",
     "",
     "Thank you for choosing M Coffee!"
   ].filter(Boolean).join("\n");
@@ -221,24 +245,6 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
     ? new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuching", dateStyle: "medium" }).format(new Date(String(order.pickup_date) + "T12:00:00+08:00")) +
       (order.pickup_time ? " at " + String(order.pickup_time).slice(0,5) : "")
     : "As confirmed with M Coffee";
-  let trackingLine: string | null = null;
-  const customerBaseUrl = Deno.env.get("CUSTOMER_BASE_URL")?.trim();
-  if (customerBaseUrl) {
-    try {
-      const baseUrl = new URL(customerBaseUrl.endsWith("/") ? customerBaseUrl : customerBaseUrl + "/");
-      if (baseUrl.protocol === "https:" && !baseUrl.username && !baseUrl.password) {
-        const trackingToken = String(order.tracking_token || "").trim();
-        if (!trackingToken) throw new Error("Bulk order tracking token is missing.");
-        const trackingUrl = new URL("bulk-status.html", baseUrl);
-        trackingUrl.searchParams.set("ref", String(order.request_number));
-        trackingUrl.searchParams.set("token", trackingToken);
-        trackingLine = trackingUrl.toString();
-      }
-    } catch {
-      console.error("Bulk Payment WhatsApp tracking URL skipped: CUSTOMER_BASE_URL is invalid.");
-    }
-  }
-
   const body = [
     `Hi ${order.customer_name || "Customer"}!`,
     "",
@@ -249,7 +255,6 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
     `Queue Number: ${order.queue_number || "Not assigned"}`,
     `Scheduled Pickup: ${pickup}`,
     "Payment Status: PAID",
-    ...(trackingLine ? ["", "TRACK YOUR BULK ORDER", trackingLine, "Tap the link above to view your order status and preparation progress."] : []),
     "",
     "Thank you for choosing M Coffee. We look forward to serving you!"
   ].join("\n");
