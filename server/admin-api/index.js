@@ -171,6 +171,23 @@ const twilioConfig = {
   from: process.env.TWILIO_WHATSAPP_FROM,
 };
 
+function buildCustomerTrackingUrl(page, parameters) {
+  const configuredBaseUrl = String(process.env.CUSTOMER_BASE_URL || '').trim();
+  if (!configuredBaseUrl) return null;
+  try {
+    const baseUrl = new URL(configuredBaseUrl.endsWith('/') ? configuredBaseUrl : configuredBaseUrl + '/');
+    if (baseUrl.protocol !== 'https:' || baseUrl.username || baseUrl.password) return null;
+    const trackingUrl = new URL(page, baseUrl);
+    for (const [key, value] of Object.entries(parameters)) {
+      if (value === undefined || value === null || String(value).trim() === '') return null;
+      trackingUrl.searchParams.set(key, String(value));
+    }
+    return trackingUrl.toString();
+  } catch {
+    return null;
+  }
+}
+
 function formatBulkPickup(dateValue, timeValue) {
   if (!dateValue) return '';
   const date = new Date(`${String(dateValue).slice(0, 10)}T12:00:00+08:00`);
@@ -338,7 +355,7 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
 
     const { data: order, error: orderError } = await svc
       .from('orders')
-      .select('id, order_number, queue_number, customer_name, customer_phone, pickup_mode, pickup_time, status, payment_status')
+      .select('id, order_number, queue_number, customer_name, customer_phone, pickup_mode, pickup_time, tracking_token, status, payment_status')
       .eq('id', orderId)
       .maybeSingle();
 
@@ -363,6 +380,11 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
     }
 
     const to = formatWhatsAppNumber(order.customer_phone);
+    const trackingUrl = buildCustomerTrackingUrl('tracking.html', {
+      orderId: order.id,
+      token: order.tracking_token
+    });
+    if (!trackingUrl) console.warn('Order Ready WhatsApp will be sent without a tracking link: CUSTOMER_BASE_URL or tracking token is missing/invalid.');
 
     const pickupMode = String(order.pickup_mode || '').trim().toLowerCase();
     const isScheduledOrder = ['schedule', 'scheduled'].includes(pickupMode) || Boolean(order.pickup_time);
@@ -409,6 +431,7 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
           `Queue Number: ${queueNumber}`,
           `Scheduled Pickup: ${scheduledPickupText}`,
           'Please collect your order at the scheduled time.',
+          ...(trackingUrl ? ['', 'TRACK YOUR ORDER', trackingUrl, 'Tap the link above to view your order status.'] : []),
           '',
           'Thank you for choosing M Coffee!'
         ].join('\n')
@@ -419,6 +442,7 @@ app.post('/admin-api/notifications/order-ready', async (req, res) => {
           `Order: ${orderReference}`,
           `Queue Number: ${queueNumber}`,
           'Please collect your order at M Coffee.',
+          ...(trackingUrl ? ['', 'TRACK YOUR ORDER', trackingUrl, 'Tap the link above to view your order status.'] : []),
           '',
           'Thank you for choosing M Coffee!'
         ].join('\n');
@@ -486,7 +510,7 @@ app.post('/admin-api/notifications/bulk-order-ready', async (req, res) => {
     if (!requestNumber) return res.status(400).json({ error: 'A valid bulk order reference is required.' });
 
     const { data: order, error: orderError } = await svc.from('bulk_orders')
-      .select('id,request_number,queue_number,customer_name,customer_phone,pickup_date,pickup_time,status,payment_status,paid_at,payment_reference,estimated_total,payment_bill_code')
+      .select('id,request_number,queue_number,customer_name,customer_phone,pickup_date,pickup_time,tracking_token,status,payment_status,paid_at,payment_reference,estimated_total,payment_bill_code')
       .eq('request_number', requestNumber).maybeSingle();
     if (orderError || !order) return res.status(404).json({ error: 'Bulk order not found.' });
     if (order.status !== 'approved' || order.payment_status !== 'paid' || !order.paid_at) {
@@ -512,6 +536,12 @@ app.post('/admin-api/notifications/bulk-order-ready', async (req, res) => {
     }
 
     const to = formatWhatsAppNumber(order.customer_phone);
+    const trackingUrl = buildCustomerTrackingUrl('bulk-status.html', {
+      ref: order.request_number,
+      token: order.tracking_token
+    });
+    if (!trackingUrl) console.warn('Bulk Order Ready WhatsApp will be sent without a tracking link: CUSTOMER_BASE_URL or tracking token is missing/invalid.');
+
     const pickupDateText = order.pickup_date
       ? new Intl.DateTimeFormat('en-MY', {
           timeZone: 'Asia/Kuching',
@@ -551,7 +581,8 @@ app.post('/admin-api/notifications/bulk-order-ready', async (req, res) => {
           `Queue Number: ${order.queue_number || 'Not assigned'}`,
           `Scheduled Pickup: ${pickupText}`,
           '',
-          'When you arrive, please let our staff know your queue number.',
+          ...(trackingUrl ? ['', 'TRACK YOUR BULK ORDER', trackingUrl, 'Tap the link above to view your bulk order status.'] : []),
+           'When you arrive, please let our staff know your queue number.',
           '',
           'Thank you for choosing M Coffee!'
         ].join('\n')
