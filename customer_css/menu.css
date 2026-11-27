@@ -2404,3 +2404,63 @@ body.bulk-order-mode.bulk-order-banner-first-slide .hero-dots:focus-within {
 .menu-header-subtitle {
   color: #FFFFFF !important;
 }
+
+
+/* =========================================================
+   BULK ORDERS DESKTOP BANNER — LIVE TEXT OVER PHOTO
+   Uses mcoffee-bulk-hero-desktop.png as a clean background.
+   Keep the wording editable/accessibly rendered in the HTML.
+========================================================= */
+@media (min-width: 769px) {
+  body.bulk-order-mode .hero-slide-cafe .menu-header-content {
+    display: block !important;
+    width: min(90%, 1100px);
+    z-index: 3;
+  }
+
+  body.bulk-order-mode .hero-slide-cafe::before {
+    display: block !important;
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: rgba(31, 28, 20, 0.18);
+    mix-blend-mode: multiply;
+    pointer-events: none;
+  }
+
+  body.bulk-order-mode .hero-slide-cafe::after {
+    display: block !important;
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(
+      180deg,
+      rgba(26, 23, 17, 0.10) 0%,
+      rgba(26, 23, 17, 0.20) 55%,
+      rgba(26, 23, 17, 0.30) 100%
+    );
+    pointer-events: none;
+  }
+
+  /* The new background has no printed arrows or pagination dots. */
+  body.bulk-order-mode.bulk-order-banner-first-slide .hero-arrow {
+    opacity: 1 !important;
+  }
+
+  body.bulk-order-mode.bulk-order-banner-first-slide .hero-dots {
+    opacity: 1 !important;
+    gap: clamp(5px, 0.625vw, 12px);
+  }
+
+  body.bulk-order-mode.bulk-order-banner-first-slide .hero-dot {
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    background: rgba(255, 255, 255, 0.5);
+  }
+
+  body.bulk-order-mode.bulk-order-banner-first-slide .hero-dot.active {
+    border-color: #FFFFFF;
+    background: #FFFFFF;
+  }
+}
