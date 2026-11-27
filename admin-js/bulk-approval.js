@@ -143,6 +143,7 @@ function renderRequests() {
             <span class="bulk-card-label">Customer</span>
             <span class="bulk-card-name">${escapeHtml(req.customer_name || '—')}</span>
             <span class="bulk-card-ref">${escapeHtml(req.request_number || '—')}</span>
+            <span class="bulk-card-queue">${req.queue_number ? `Queue Number: ${escapeHtml(req.queue_number)}` : 'Queue Number: Assigned after successful payment'}</span>
             <span class="bulk-card-label">${escapeHtml(req.customer_email || '')} · ${escapeHtml(req.customer_phone || '')}</span>
           </div>
           <div class="bulk-card-header-right">
