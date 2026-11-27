@@ -149,7 +149,7 @@ async function sendNormalOrderPlacedWhatsApp(db: ReturnType<typeof createClient>
   const body = [
     `Hi ${order.customer_name || "Customer"}!`,
     "",
-    "✅ Your M Coffee order is confirmed and payment has been received.",
+    "Your M Coffee order is confirmed and payment has been received.",
     "",
     "ORDER DETAILS",
     `Order Reference: ${order.order_number || order.id}`,
@@ -248,7 +248,7 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
   const body = [
     `Hi ${order.customer_name || "Customer"}!`,
     "",
-    "✅ Your M Coffee bulk order is confirmed and payment has been received.",
+    "Your M Coffee bulk order is confirmed and payment has been received.",
     "",
     "ORDER DETAILS",
     `Bulk Order Reference: ${order.request_number}`,
