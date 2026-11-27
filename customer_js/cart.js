@@ -172,7 +172,16 @@ function renderCart() {
             aria-label="Decrease quantity"
           >−</button>
 
-          <span class="ck-qty-value">${qty}</span>
+          <input
+            type="number"
+            class="ck-qty-value"
+            value="${qty}"
+            min="1"
+            step="1"
+            inputmode="numeric"
+            aria-label="Quantity for ${item.name || 'Item'}"
+            onchange="setCartQty(${index}, this.value)"
+          >
 
           <button
             type="button"
@@ -233,6 +242,25 @@ function changeCartQty(index, delta) {
     cart[index].quantity = next;
   }
 
+  saveCart();
+  renderCart();
+  updateNavCart();
+}
+
+/* =========================================================
+   SET QUANTITY BY TYPING
+========================================================= */
+
+function setCartQty(index, value) {
+  if (!cart[index]) return;
+
+  const quantity = Number(value);
+  if (!Number.isSafeInteger(quantity) || quantity < 1) {
+    renderCart();
+    return;
+  }
+
+  cart[index].quantity = quantity;
   saveCart();
   renderCart();
   updateNavCart();
