@@ -102,14 +102,13 @@ async function sendNormalOrderPlacedWhatsApp(db: ReturnType<typeof createClient>
   const accountSid = Deno.env.get("TWILIO_ACCOUNT_SID");
   const authToken = Deno.env.get("TWILIO_AUTH_TOKEN");
   const from = Deno.env.get("TWILIO_WHATSAPP_FROM");
-  const customerBaseUrl = Deno.env.get("CUSTOMER_BASE_URL");
-  if (!accountSid || !authToken || !from || !customerBaseUrl) {
-    console.error("Order Placed WhatsApp skipped: Twilio or CUSTOMER_BASE_URL secret is missing.");
+  if (!accountSid || !authToken || !from) {
+    console.error("Order Placed WhatsApp skipped: Twilio secrets are missing.");
     return;
   }
 
   const { data: order, error: orderError } = await db.from("orders")
-    .select("id,order_number,queue_number,customer_name,customer_phone,pickup_mode,pickup_time,tracking_token,payment_status")
+    .select("id,order_number,queue_number,customer_name,customer_phone,pickup_mode,pickup_time,payment_status")
     .eq("id", orderId).maybeSingle();
   if (orderError || !order || order.payment_status !== "paid") {
     console.error("Order Placed WhatsApp skipped: paid order lookup failed.");
@@ -123,24 +122,6 @@ async function sendNormalOrderPlacedWhatsApp(db: ReturnType<typeof createClient>
     return;
   }
 
-  const trackingToken = String(order.tracking_token || "").trim();
-  if (!trackingToken) {
-    console.error("Order Placed WhatsApp skipped: tracking token is missing.");
-    return;
-  }
-  let trackingUrl: URL;
-  try {
-    const baseUrl = new URL(customerBaseUrl.endsWith("/") ? customerBaseUrl : customerBaseUrl + "/");
-    if (baseUrl.protocol !== "https:" || baseUrl.username || baseUrl.password) {
-      throw new Error("Customer base URL must be a public HTTPS origin.");
-    }
-    trackingUrl = new URL("tracking.html", baseUrl);
-    trackingUrl.searchParams.set("orderId", String(order.id));
-    trackingUrl.searchParams.set("token", trackingToken);
-  } catch (error) {
-    console.error("Order Placed WhatsApp skipped: CUSTOMER_BASE_URL is invalid.", error);
-    return;
-  }
   const pickupMode = String(order.pickup_mode || "").trim().toLowerCase();
   const pickupText = ["schedule", "scheduled"].includes(pickupMode) && order.pickup_time
     ? new Date(order.pickup_time).toLocaleString("en-MY", { timeZone: "Asia/Kuching" })
@@ -155,10 +136,6 @@ async function sendNormalOrderPlacedWhatsApp(db: ReturnType<typeof createClient>
     order.queue_number ? `Queue Number: #${order.queue_number}` : null,
     `Pickup: ${pickupText}`,
     "Payment Status: PAID",
-    "",
-    "TRACK YOUR ORDER",
-    trackingUrl.toString(),
-    "Tap the link above to view your order status and preparation progress.",
     "",
     "Thank you for choosing M Coffee!"
   ].filter(Boolean).join("\n");
