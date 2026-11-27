@@ -252,3 +252,18 @@
     flex-direction: column;
   }
 }
+
+/* QUEUE NUMBER */
+.bulk-card-queue {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 4px 9px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--green-accent);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
