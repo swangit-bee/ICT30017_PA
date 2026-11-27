@@ -932,6 +932,64 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
     }
 }
 
+async function addOneMinuteToOrder(orderId) {
+    const client = getSupabaseClient();
+
+    if (!client) {
+        showError('Supabase client is unavailable');
+        return false;
+    }
+
+    if (!orderId) return false;
+
+    try {
+        // Add exactly 60 seconds to the existing deadline in the database.
+        // The RPC also validates staff permissions, payment and Preparing status.
+        const { error } = await client.rpc('extend_order_preparation_time', {
+            p_order_id: Number(orderId)
+        });
+
+        if (error) throw error;
+
+        await loadOrdersFromSupabase();
+        const refreshedOrder = getAllIndividualOrders().find(
+            order => String(order.id) === String(orderId)
+        );
+
+        if (!refreshedOrder) {
+            throw new Error('The updated order could not be found after extending its preparation time.');
+        }
+
+        // Clear the previous warning state so the extended deadline is evaluated afresh.
+        for (const key of preparationWarningOrders) {
+            if (key.startsWith(`${orderId}-`)) preparationWarningOrders.delete(key);
+        }
+        for (const key of preparationTimeUpOrders) {
+            if (key.startsWith(`${orderId}-`)) preparationTimeUpOrders.delete(key);
+        }
+        for (const key of dismissedPreparationWarningOrders) {
+            if (key.startsWith(`${orderId}-`)) dismissedPreparationWarningOrders.delete(key);
+        }
+
+        currentStaffAlertOrderKey = null;
+        currentStaffAlertOrderId = null;
+
+        if (String(currentOrderId) === String(orderId)) {
+            currentEstimatedMinutes = Number(refreshedOrder.estimated_minutes);
+            currentEstimatedReadyAt = refreshedOrder.estimated_ready_at;
+            syncEstimatedMinutesDisplay(currentEstimatedMinutes);
+        }
+
+        checkPreparationTimeWarnings();
+        showToast('Added 1 minute to the preparation time.');
+        return true;
+    } catch (error) {
+        console.error('[Staff Orders] Error adding preparation time:', error);
+        showError(`Unable to add preparation time: ${error.message}`);
+        return false;
+    }
+}
+
 async function increaseEstimatedMinutes() {
     if (!currentOrderId) return;
 
@@ -1759,7 +1817,7 @@ if (staffAlertAddTimeBtn) {
                     getEstimatedMinutesFromOrder(order);
             }
 
-            await increaseEstimatedMinutes();
+            await addOneMinuteToOrder(currentStaffAlertOrderId);
         }
     );
 }
@@ -2341,8 +2399,8 @@ if (staffNotificationList) {
                     );
 
 
-                // Add 1 minute
-                await increaseEstimatedMinutes();
+                // Add exactly one minute to this order's existing deadline.
+                await addOneMinuteToOrder(order.id);
 
 
                 // Refresh notification list
