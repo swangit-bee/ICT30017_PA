@@ -25,7 +25,6 @@ let staffCountdownWarningShown = false;
 // ========== SEARCH VARIABLES ==========
 let currentSearchQuery = '';
 let scheduledSearchQuery = '';
-let scheduledStatusFilter = '';
 let scheduledDateFilter = '';
 let scheduledCurrentPage = 1;
 const SCHEDULED_PAGE_SIZE = 3;
@@ -420,11 +419,10 @@ async function loadOrdersFromSupabase() {
 
 function initializeScheduledOrderFilters() {
   const search = document.getElementById('scheduledOrderSearch');
-  const status = document.getElementById('scheduledOrderStatus');
   const date = document.getElementById('scheduledOrderDate');
   const clear = document.getElementById('scheduledOrderClear');
   const refresh = document.getElementById('scheduledOrderRefresh');
-  if (!search || !status || !date || !clear) return;
+  if (!search || !date || !clear) return;
   if (refresh) refresh.addEventListener('click', async () => {
     refresh.disabled = true;
     try { await loadOrdersFromSupabase(); }
@@ -434,11 +432,10 @@ function initializeScheduledOrderFilters() {
     } finally { refresh.disabled = false; }
   });
   search.addEventListener('input', () => { scheduledSearchQuery = search.value || ''; scheduledCurrentPage = 1; renderScheduledOrders(); });
-  status.addEventListener('change', () => { scheduledStatusFilter = status.value; scheduledCurrentPage = 1; renderScheduledOrders(); });
   date.addEventListener('change', () => { scheduledDateFilter = date.value; scheduledCurrentPage = 1; renderScheduledOrders(); });
   clear.addEventListener('click', () => {
-    search.value = ''; status.value = ''; date.value = '';
-    scheduledSearchQuery = ''; scheduledStatusFilter = ''; scheduledDateFilter = ''; scheduledCurrentPage = 1;
+    search.value = ''; date.value = '';
+    scheduledSearchQuery = ''; scheduledDateFilter = ''; scheduledCurrentPage = 1;
     renderScheduledOrders();
   });
 }
@@ -448,15 +445,14 @@ function renderScheduledOrders() {
   const query = scheduledSearchQuery.trim().toLowerCase();
   const filtered = scheduledOrders.filter(order => {
     const searchable = [order.order_number, order.id, order.customer_name, order.customer_email, order.customer_phone, ...(order.items || []).map(item => item.name)].join(' ').toLowerCase();
-    const status = String(order.status || '').toLowerCase();
     const date = order.pickup_time ? getKuchingDateKey(new Date(order.pickup_time)) : '';
-    return (!query || searchable.includes(query)) && (!scheduledStatusFilter || status === scheduledStatusFilter) && (!scheduledDateFilter || date === scheduledDateFilter);
+    return (!query || searchable.includes(query)) && (!scheduledDateFilter || date === scheduledDateFilter);
   });
   const count = document.getElementById('scheduledOrderCount'); if (count) count.textContent = filtered.length + ' of ' + scheduledOrders.length + ' orders';
   const message = document.getElementById('scheduledOrderMessage'); if (message) message.textContent = filtered.length + (filtered.length === 1 ? ' scheduled order' : ' scheduled orders');
   const pageCount = Math.max(1, Math.ceil(filtered.length / SCHEDULED_PAGE_SIZE)); scheduledCurrentPage = Math.min(scheduledCurrentPage, pageCount);
   const startIndex = (scheduledCurrentPage - 1) * SCHEDULED_PAGE_SIZE; const pageRows = filtered.slice(startIndex, startIndex + SCHEDULED_PAGE_SIZE);
-  if (!filtered.length) { const empty = document.createElement('tr'); empty.innerHTML = '<td colspan="6" style="text-align:center;padding:32px;color:#8A8A8A;">' + (query || scheduledStatusFilter || scheduledDateFilter ? 'No scheduled orders match these filters.' : 'No scheduled orders available.') + '</td>'; tbody.appendChild(empty); }
+  if (!filtered.length) { const empty = document.createElement('tr'); empty.innerHTML = '<td colspan="6" style="text-align:center;padding:32px;color:#8A8A8A;">' + (query || scheduledDateFilter ? 'No scheduled orders match these filters.' : 'No scheduled orders available.') + '</td>'; tbody.appendChild(empty); }
   else pageRows.forEach(order => {
     const itemsText = (order.items || []).map(item => escapeHtml(item.name || 'Item') + ' x' + escapeHtml(item.quantity ?? 1)).join(', ');
     const row = document.createElement('tr');
