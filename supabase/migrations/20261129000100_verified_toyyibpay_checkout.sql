@@ -506,6 +506,7 @@ begin
  return new;
 end; $$;
 revoke all on function public.require_verified_toyyibpay_payment() from public,anon,authenticated;
+revoke all on function public.require_verified_toyyibpay_payment() from public, anon, authenticated;
 grant execute on function public.require_verified_toyyibpay_payment() to service_role;
 drop trigger if exists orders_require_verified_payment on public.orders;
 create trigger orders_require_verified_payment before insert or update of payment_status on public.orders
