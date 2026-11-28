@@ -3,6 +3,33 @@
 -- menu availability checks and server-side price calculation.
 -- Orders stay queued until ToyyibPay settlement verifies payment.
 
+-- Ensure normal orders have the payment fields used by the trusted ledger.
+-- Preserve historical completed/cancelled orders as paid; new orders remain pending.
+alter table public.orders
+  add column if not exists payment_status text,
+  add column if not exists toyyibpay_bill_code text,
+  add column if not exists payment_reference text,
+  add column if not exists paid_at timestamptz;
+
+update public.orders
+set payment_status = case
+  when status in ('completed','cancelled') then 'paid'
+  else 'pending'
+end
+where payment_status is null;
+
+alter table public.orders
+  alter column payment_status set default 'pending',
+  alter column payment_status set not null;
+alter table public.orders drop constraint if exists orders_payment_status_check;
+alter table public.orders add constraint orders_payment_status_check
+  check (payment_status in ('pending','paid','failed','expired','refunded'));
+
+create index if not exists idx_orders_status_payment_created
+  on public.orders(status,payment_status,created_at desc);
+create index if not exists idx_orders_payment_bill_code
+  on public.orders(toyyibpay_bill_code) where toyyibpay_bill_code is not null;
+
 -- Payment stage: service-only ToyyibPay ledger and settlement.
 -- One bill per order; a failed payment can retry on the same bill.
 -- Ambiguous bill creation is deliberately not retried automatically.
@@ -30,7 +57,7 @@ grant select,insert,update on public.normal_payment_attempts to service_role;
 alter table public.bulk_payment_attempts alter column bill_code drop not null;
 alter table public.bulk_payment_attempts add column if not exists gateway_environment text
  check(gateway_environment in ('sandbox','production'));
-alter table public.bulk_payment_attempts drop constraint bulk_payment_attempts_status_check;
+alter table public.bulk_payment_attempts drop constraint if exists bulk_payment_attempts_status_check;
 alter table public.bulk_payment_attempts add constraint bulk_payment_attempts_status_check
  check(status in ('creating','pending','failed','paid'));
 create unique index if not exists bulk_payment_attempts_one_bill_per_order on public.bulk_payment_attempts(bulk_order_id);
