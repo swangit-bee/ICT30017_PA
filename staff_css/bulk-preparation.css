@@ -1,0 +1,1410 @@
+/* Scope all styles to the separate bulk-order section. */
+.staff-bulk-section { margin: 24px 0; padding: 20px; border: 1px solid #d7dfd2; border-radius: 12px; background: #fff; color: #2f4a32; }
+.staff-bulk-section .staff-bulk-header, .staff-bulk-section .staff-bulk-card-top, .staff-bulk-section .staff-bulk-pickup, .staff-bulk-section .staff-bulk-card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.staff-bulk-section h2 { font-size: 1.25rem; margin: 0 0 6px; }
+.staff-bulk-section p { margin: 0; font-size: .875rem; line-height: 1.5; }
+.staff-bulk-section .staff-bulk-header p, .staff-bulk-section .staff-bulk-message { color: #52634f; }
+.staff-bulk-section .staff-bulk-message { margin: 14px 0; }
+.staff-bulk-section .staff-bulk-list { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr)); }
+.staff-bulk-section .staff-bulk-card { min-width: 0; border: 1px solid #d7dfd2; border-radius: 10px; background: #fafbf8; padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere; }
+.staff-bulk-section .staff-bulk-paid { border-radius: 99px; background: #e4efdf; color: #315a37; font-size: .75rem; font-weight: 700; padding: 5px 9px; }
+.staff-bulk-section .staff-bulk-pickup { font-size: .85rem; }
+.staff-bulk-section .staff-bulk-timing { color: #556b4f; font-size: .75rem; font-weight: 600; }
+.staff-bulk-section .staff-bulk-overdue { color: #a13c31; }
+.staff-bulk-section .staff-bulk-details { font-size: .85rem; line-height: 1.5; }
+.staff-bulk-section .staff-bulk-details summary { cursor: pointer; font-weight: 600; }
+.staff-bulk-section .staff-bulk-details ul { margin: 8px 0 0; padding-left: 20px; }
+.staff-bulk-section .staff-bulk-card-bottom { border-top: 1px solid #d7dfd2; padding-top: 12px; margin-top: auto; font-size: .85rem; }
+.staff-bulk-section button { font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; border-radius: 8px; padding: 9px 13px; }
+.staff-bulk-section .staff-bulk-refresh { background: #fff; border: 1px solid #b3c4ac; color: #2f4a32; }
+.staff-bulk-section .staff-bulk-action { border: 1px solid #556b4f; color: #fff; background: #556b4f; }
+.staff-bulk-section button:disabled { opacity: .55; cursor: not-allowed; }
+.staff-bulk-section button:focus-visible { outline: 2px solid #2f4a32; outline-offset: 3px; }
+
+.staff-order-category-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 24px}
+.staff-order-category-cards button{display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:left;padding:18px 20px;border:1px solid #d7dfd2;border-radius:12px;background:#fff;color:#2f4a32;cursor:pointer;font:inherit;transition:border-color .15s,background .15s,box-shadow .15s}
+.staff-order-category-cards button strong{font-size:16px}
+.staff-order-category-cards button span{font-size:12px;color:#667563}
+.staff-order-category-cards button.is-selected{border:2px solid #557a50;background:#f2f7ef;box-shadow:0 3px 12px rgba(47,74,50,.08)}
+.staff-order-category-cards button:focus-visible{outline:2px solid #2f4a32;outline-offset:3px}
+.scheduled-prep-window{margin-top:5px;font-size:11px;color:#56734f;font-weight:600}
+.scheduled-prep-window.is-overdue{color:#a13c31}
+.staff-bulk-checklist-item{display:flex;align-items:flex-start;gap:9px;margin:7px 0;list-style:none}
+.staff-bulk-checklist-item input{margin-top:3px;accent-color:#557a50}
+.staff-bulk-checklist-item .is-checked{text-decoration:line-through;color:#778274}
+@media(max-width:760px){.staff-order-category-cards{grid-template-columns:1fr}.staff-order-category-cards button{padding:14px 16px}}
+
+
+/* Bulk-only visual enhancements: status summary and persistent checklist progress. */
+.staff-bulk-section .staff-bulk-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.staff-bulk-section .staff-bulk-summary-tile{display:flex;flex-direction:column;gap:5px;padding:12px 14px;border:1px solid #e1e8dd;border-radius:10px;background:#f7faf5}
+.staff-bulk-section .staff-bulk-summary-tile span{font-size:12px;color:#667563}
+.staff-bulk-section .staff-bulk-summary-tile strong{font-size:22px;color:#2f4a32}
+.staff-bulk-section .staff-bulk-progress{display:grid;gap:7px}
+.staff-bulk-section .staff-bulk-progress-label{font-size:12px;color:#61705e;font-weight:600}
+.staff-bulk-section .staff-bulk-progress-track{height:7px;border-radius:99px;background:#e8eee4;overflow:hidden}
+.staff-bulk-section .staff-bulk-progress-fill{display:block;height:100%;border-radius:99px;background:#668b5d;transition:width .2s ease}
+@media(max-width:480px){.staff-bulk-section .staff-bulk-summary{gap:7px}.staff-bulk-section .staff-bulk-summary-tile{padding:10px}.staff-bulk-section .staff-bulk-summary-tile strong{font-size:19px}}
+
+
+/* Bulk toolbar and row presentation aligned with the scheduled-order table. */
+.staff-bulk-section .staff-bulk-tools{margin:14px 0}
+.staff-bulk-section .staff-bulk-list{display:grid;grid-template-columns:1fr;gap:0;border:1px solid #e1e8dd;border-radius:12px;overflow:hidden;background:#fff}
+.staff-bulk-section .staff-bulk-card{display:grid;grid-template-columns:minmax(150px,1fr) minmax(130px,1fr) minmax(180px,1.5fr) minmax(180px,1.5fr) minmax(150px,auto);align-items:center;gap:14px;padding:14px 16px;border:0;border-bottom:1px solid #edf1ea;border-radius:0;background:#fff}
+.staff-bulk-section .staff-bulk-card:last-child{border-bottom:0}
+.staff-bulk-section .staff-bulk-card-top,.staff-bulk-section .staff-bulk-pickup,.staff-bulk-section .staff-bulk-card-bottom{justify-content:flex-start}
+.staff-bulk-section .staff-bulk-card-top{flex-direction:column;align-items:flex-start;gap:6px}
+.staff-bulk-section .staff-bulk-card-bottom{border:0;padding:0;margin:0;flex-direction:column;align-items:flex-start}
+.staff-bulk-section .staff-bulk-details{min-width:0}
+.staff-bulk-section .staff-bulk-progress{min-width:0}
+.staff-bulk-section .staff-bulk-customer{overflow-wrap:anywhere}
+@media(max-width:1000px){.staff-bulk-section .staff-bulk-card{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.staff-bulk-section{padding:14px}.staff-bulk-section .staff-bulk-card{grid-template-columns:1fr;gap:10px}}
+
+/* Summary tiles removed: keep bulk filters as the single control toolbar. */
+.staff-bulk-section .staff-bulk-summary{display:none!important}
+
+
+/* Bulk Orders share the Scheduled Orders six-column table layout. */
+.staff-bulk-section .staff-bulk-list{display:block;border:1px solid #e1e8dd;border-radius:12px;overflow-x:auto;background:#fff}
+.staff-bulk-section .staff-bulk-table{width:100%;min-width:980px;border-collapse:separate;border-spacing:0}
+.staff-bulk-section .staff-bulk-table th{padding:14px 16px;background:#f5f8f2;color:#53664f;font-size:12px;font-weight:700;letter-spacing:.02em;text-align:left;white-space:nowrap}
+.staff-bulk-section .staff-bulk-table td{padding:14px 16px;border-top:1px solid #edf1ea;vertical-align:middle;font-size:13px}
+.staff-bulk-section .staff-bulk-table tbody tr:hover{background:#fbfcfa}
+.staff-bulk-section .staff-bulk-order-cell,.staff-bulk-section .staff-bulk-customer-cell,.staff-bulk-section .staff-bulk-pickup-cell,.staff-bulk-section .staff-bulk-status-cell,.staff-bulk-section .staff-bulk-action-cell{white-space:nowrap}
+.staff-bulk-section .staff-bulk-order-cell strong,.staff-bulk-section .staff-bulk-customer-cell strong{display:block;color:#2f4a32}
+.staff-bulk-section .staff-bulk-order-cell .staff-bulk-paid{display:inline-flex;margin-top:6px}
+.staff-bulk-section .staff-bulk-customer-cell span,.staff-bulk-section .staff-bulk-pickup-cell span{display:block;margin-top:5px;color:#647764;font-size:11px}
+.staff-bulk-section .staff-bulk-items-cell{min-width:250px;max-width:360px}
+.staff-bulk-section .staff-bulk-items-cell .staff-bulk-details{margin-bottom:8px}
+.staff-bulk-section .staff-bulk-items-cell .staff-bulk-progress{min-width:150px}
+.staff-bulk-section .staff-bulk-status{display:inline-flex;padding:6px 10px;border-radius:999px;background:#edf3e9;color:#365b38;font-size:11px;font-weight:700;white-space:nowrap}
+.staff-bulk-section .staff-bulk-action-cell .staff-bulk-action{white-space:nowrap}
+.staff-bulk-section .staff-bulk-table button{font:inherit;font-size:12px;font-weight:700;cursor:pointer;border-radius:8px;padding:9px 12px}
+@media(max-width:760px){.staff-bulk-section{padding:14px}.staff-bulk-section .staff-bulk-table{min-width:900px}}
+
+
+/* Bulk Orders table heading and six-column row alignment. */
+.staff-bulk-section .staff-bulk-compact-list{display:block;width:100%;overflow-x:auto;border:1px solid #dfe7da;border-radius:12px;background:#fff}
+.staff-bulk-section .staff-bulk-compact-list>div{min-width:900px}
+.staff-bulk-section .staff-bulk-table-head,
+.staff-bulk-section .staff-bulk-compact-row{display:grid;grid-template-columns:minmax(175px,1.15fr) minmax(125px,.8fr) minmax(210px,1.5fr) minmax(175px,1.15fr) minmax(125px,.8fr) minmax(115px,.75fr);align-items:center;gap:14px}
+.staff-bulk-section .staff-bulk-table-head{padding:14px 16px;background:#f3f7f0;border-bottom:1px solid #dfe7da;color:#53664f;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.staff-bulk-section .staff-bulk-compact-row{padding:14px 16px;border-bottom:1px solid #edf1ea;background:#fff}
+.staff-bulk-section .staff-bulk-compact-row:last-of-type{border-bottom:0}
+.staff-bulk-section .staff-bulk-compact-items{min-width:0}
+.staff-bulk-section .staff-bulk-compact-items strong{display:block;color:#40533d;font-size:12px;font-weight:600;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+.staff-bulk-section .staff-bulk-compact-row:hover{background:#fbfcfa}
+@media(max-width:760px){.staff-bulk-section .staff-bulk-compact-list>div{min-width:900px}.staff-bulk-section .staff-bulk-table-head{position:sticky;top:0;z-index:1}}
+ 
+/* Shared three-row pagination for Scheduled and Bulk order tables. */
+.staff-order-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;color:#61705e;font-size:12px}
+.staff-order-pagination-controls{display:flex;align-items:center;gap:10px}
+.staff-order-pagination-controls button{min-height:34px;padding:7px 12px;border:1px solid #b3c4ac;border-radius:8px;background:#fff;color:#2f4a32;font:inherit;font-weight:700;cursor:pointer}
+.staff-order-pagination-controls button:disabled{opacity:.45;cursor:not-allowed}
+.staff-order-pagination-controls span{min-width:76px;text-align:center;font-weight:600}
+@media(max-width:560px){.staff-order-pagination{align-items:flex-start;flex-direction:column}.staff-order-pagination-controls{width:100%;justify-content:space-between}}
+
+
+/* Readable bulk-order cards: clear hierarchy, queue prominence and staff actions. */
+.staff-bulk-section .staff-bulk-list{display:block;overflow:visible;border:0;background:transparent}
+.staff-bulk-section .staff-bulk-cards{display:grid;grid-template-columns:1fr;gap:16px}
+.staff-bulk-section .staff-bulk-card{display:grid;grid-template-columns:1fr;gap:16px;padding:20px 22px;border:1px solid #dce6d7;border-radius:14px;background:#fff;box-shadow:0 2px 10px rgba(38,65,39,.05);overflow:visible}
+.staff-bulk-section .staff-bulk-card-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:16px;padding-bottom:14px;border-bottom:1px solid #edf1ea}
+.staff-bulk-section .staff-bulk-card-identity,.staff-bulk-section .staff-bulk-queue{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.staff-bulk-section .staff-bulk-eyebrow{display:block;color:#71806c;font-size:10px;font-weight:800;letter-spacing:.09em}
+.staff-bulk-section .staff-bulk-reference{color:#263f2b;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.staff-bulk-section .staff-bulk-queue{padding:9px 14px;border:1px solid #d6e4d0;border-radius:10px;background:#f2f7ef;min-width:112px}
+.staff-bulk-section .staff-bulk-queue strong{font-size:20px;letter-spacing:.02em;color:#315b35}
+.staff-bulk-section .staff-bulk-info-grid{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:14px}
+.staff-bulk-section .staff-bulk-info-block{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.staff-bulk-section .staff-bulk-info-block>strong{font-size:14px;line-height:1.45;color:#293f2b;overflow-wrap:anywhere}
+.staff-bulk-section .staff-bulk-muted{font-size:12px;color:#687766}
+.staff-bulk-section .staff-bulk-status{margin-top:1px}
+.staff-bulk-section .staff-bulk-items-block{padding:14px 16px;border:1px solid #e7ede3;border-radius:10px;background:#fafcf9}
+.staff-bulk-section .staff-bulk-items-block .staff-bulk-details{margin:9px 0}
+.staff-bulk-section .staff-bulk-items-block .staff-bulk-details summary{color:#344d35;font-size:13px}
+.staff-bulk-section .staff-bulk-checklist-item{display:flex;align-items:flex-start;gap:10px;margin:10px 0;list-style:none;font-size:13px;line-height:1.5}
+.staff-bulk-section .staff-bulk-checklist-item input{width:16px;height:16px;flex:0 0 16px;margin-top:2px}
+.staff-bulk-section .staff-bulk-progress{margin-top:12px}
+.staff-bulk-section .staff-bulk-progress-label{font-size:12px}
+.staff-bulk-section .staff-bulk-card-footer{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding-top:14px;border-top:1px solid #edf1ea}
+.staff-bulk-section .staff-bulk-card-footer .staff-bulk-action{min-height:42px;padding:10px 20px;font-size:13px}
+.staff-bulk-section .staff-bulk-completed-note{color:#63745f;font-size:12px;font-weight:600}
+@media(max-width:700px){
+ .staff-bulk-section .staff-bulk-card{padding:16px}
+ .staff-bulk-section .staff-bulk-card-top{grid-template-columns:1fr auto;gap:10px}
+ .staff-bulk-section .staff-bulk-card-top>.staff-bulk-paid{grid-column:1/-1;justify-self:start}
+ .staff-bulk-section .staff-bulk-info-grid{grid-template-columns:1fr 1fr}
+ .staff-bulk-section .staff-bulk-info-block:last-child{grid-column:1/-1}
+}
+@media(max-width:420px){
+ .staff-bulk-section .staff-bulk-card-top{grid-template-columns:1fr}
+ .staff-bulk-section .staff-bulk-info-grid{grid-template-columns:1fr}
+ .staff-bulk-section .staff-bulk-info-block:last-child{grid-column:auto}
+ .staff-bulk-section .staff-bulk-card-footer{justify-content:stretch}
+ .staff-bulk-section .staff-bulk-card-footer .staff-bulk-action{width:100%}
+}
+
+
+/* Compact pastel bulk cards — retain the clearer card hierarchy without oversized spacing. */
+.staff-bulk-section .staff-bulk-cards{gap:10px}
+.staff-bulk-section .staff-bulk-card{
+  gap:10px;
+  padding:13px 16px;
+  border-color:#dce7d8;
+  border-radius:11px;
+  background:#f5f8f2;
+  box-shadow:0 1px 4px rgba(47,74,50,.035);
+}
+.staff-bulk-section .staff-bulk-card-top{
+  gap:12px;
+  padding-bottom:9px;
+  border-bottom-color:#e4ebdf;
+}
+.staff-bulk-section .staff-bulk-eyebrow{font-size:9px;letter-spacing:.075em}
+.staff-bulk-section .staff-bulk-reference{font-size:15px}
+.staff-bulk-section .staff-bulk-queue{
+  min-width:98px;
+  padding:6px 10px;
+  border-color:#dce8d7;
+  background:#eaf2e6;
+}
+.staff-bulk-section .staff-bulk-queue strong{font-size:17px}
+.staff-bulk-section .staff-bulk-paid{font-size:11px;padding:4px 8px}
+.staff-bulk-section .staff-bulk-info-grid{gap:10px}
+.staff-bulk-section .staff-bulk-info-block{gap:4px}
+.staff-bulk-section .staff-bulk-info-block>strong{font-size:13px}
+.staff-bulk-section .staff-bulk-muted{font-size:11px}
+.staff-bulk-section .staff-bulk-status{font-size:10px;padding:4px 8px}
+.staff-bulk-section .staff-bulk-items-block{
+  padding:10px 12px;
+  border-color:#e3ebdf;
+  border-radius:9px;
+  background:#eef4ea;
+}
+.staff-bulk-section .staff-bulk-items-block .staff-bulk-details{margin:6px 0}
+.staff-bulk-section .staff-bulk-items-block .staff-bulk-details summary{font-size:12px}
+.staff-bulk-section .staff-bulk-checklist-item{gap:8px;margin:7px 0;font-size:12px;line-height:1.4}
+.staff-bulk-section .staff-bulk-checklist-item input{width:14px;height:14px;flex-basis:14px}
+.staff-bulk-section .staff-bulk-progress{margin-top:8px;gap:5px}
+.staff-bulk-section .staff-bulk-progress-label{font-size:11px}
+.staff-bulk-section .staff-bulk-progress-track{height:6px}
+.staff-bulk-section .staff-bulk-card-footer{
+  padding-top:9px;
+  border-top-color:#e4ebdf;
+}
+.staff-bulk-section .staff-bulk-card-footer .staff-bulk-action{
+  min-height:36px;
+  padding:8px 15px;
+  font-size:12px;
+}
+@media(max-width:700px){
+ .staff-bulk-section .staff-bulk-card{padding:12px}
+ .staff-bulk-section .staff-bulk-card-top{grid-template-columns:1fr auto;gap:8px}
+ .staff-bulk-section .staff-bulk-card-top>.staff-bulk-paid{grid-column:auto;justify-self:end}
+ .staff-bulk-section .staff-bulk-info-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:420px){
+ .staff-bulk-section .staff-bulk-card-top{grid-template-columns:1fr auto}
+ .staff-bulk-section .staff-bulk-info-grid{grid-template-columns:1fr 1fr}
+ .staff-bulk-section .staff-bulk-info-block:last-child{grid-column:1/-1}
+}
+
+
+/* Compact Bulk Orders overview with an on-demand details modal. */
+.staff-bulk-section .staff-bulk-list{
+  display:block;
+  overflow:visible;
+  border:1px solid #e0e8dc;
+  border-radius:10px;
+  background:#fff;
+}
+.staff-bulk-section .staff-bulk-compact-list{display:grid;grid-template-columns:1fr}
+.staff-bulk-section .staff-bulk-compact-row{
+  display:grid;
+  grid-template-columns:minmax(210px,1.5fr) minmax(120px,1fr) minmax(170px,1.2fr) minmax(110px,.8fr) auto;
+  align-items:center;
+  gap:14px;
+  padding:12px 15px;
+  border-bottom:1px solid #edf1e9;
+  background:#f8faf6;
+}
+.staff-bulk-section .staff-bulk-compact-row:last-child{border-bottom:0}
+.staff-bulk-section .staff-bulk-compact-row>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.staff-bulk-section .staff-bulk-compact-row strong{font-size:13px;color:#304b32;overflow-wrap:anywhere}
+.staff-bulk-section .staff-bulk-compact-row span{font-size:11px;color:#6b7967}
+.staff-bulk-section .staff-bulk-compact-queue{font-weight:700;color:#52734b!important}
+.staff-bulk-section .staff-bulk-compact-status .staff-bulk-status{align-self:flex-start}
+.staff-bulk-section .staff-bulk-view-button{
+  white-space:nowrap;
+  padding:8px 12px;
+  border:1px solid #b8cbb0;
+  border-radius:7px;
+  background:#edf4e9;
+  color:#35583a;
+  font-size:12px;
+  font-weight:700;
+}
+.staff-bulk-section .staff-bulk-view-button:hover{background:#e3eedf}
+.staff-bulk-modal-backdrop{
+  position:fixed;inset:0;z-index:9999;
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;background:rgba(25,38,27,.42);
+}
+.staff-bulk-modal{
+  width:min(650px,100%);max-height:min(88vh,850px);overflow:auto;
+  padding:22px;border:1px solid #dce7d8;border-radius:14px;
+  background:#fbfcf9;color:#2f4a32;
+  box-shadow:0 18px 60px rgba(20,35,22,.22);
+}
+.staff-bulk-modal-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-bottom:14px;border-bottom:1px solid #e5ebe1}
+.staff-bulk-modal-heading h3{margin:5px 0 0;font-size:19px;color:#263f2b;overflow-wrap:anywhere}
+.staff-bulk-modal-close{width:34px;height:34px;padding:0!important;border:0;background:#edf3e9;color:#35583a;font-size:23px!important;line-height:1}
+.staff-bulk-modal-badges{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}
+.staff-bulk-queue-pill{display:inline-flex;padding:6px 10px;border-radius:99px;background:#e6f0e2;color:#315b35;font-size:12px;font-weight:800}
+.staff-bulk-modal-info{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px;border:1px solid #e4ebe0;border-radius:10px;background:#f1f5ed}
+.staff-bulk-modal-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.staff-bulk-modal-field strong{font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.staff-bulk-modal-items{margin-top:16px;padding:15px;border:1px solid #e1e9dc;border-radius:10px;background:#f5f8f2}
+.staff-bulk-modal-items h4{margin:0 0 12px;font-size:14px;color:#304b32}
+.staff-bulk-modal-item-list{display:grid;gap:9px}
+.staff-bulk-modal-item{display:flex;align-items:flex-start;gap:10px;padding:10px;border-radius:8px;background:#fff;font-size:13px;line-height:1.45}
+.staff-bulk-modal-item input{width:16px;height:16px;flex:0 0 16px;margin:1px 0 0;accent-color:#557a50}
+.staff-bulk-modal-item .is-checked{text-decoration:line-through;color:#788474}
+.staff-bulk-modal-items .staff-bulk-progress{margin-top:12px;display:grid;gap:6px}
+.staff-bulk-empty-items{margin:0;color:#687766;font-size:12px}
+.staff-bulk-modal-footer{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid #e5ebe1}
+.staff-bulk-modal-footer button{min-height:38px;padding:9px 15px;font-size:12px}
+.staff-bulk-modal-cancel{border:1px solid #cbd7c5;background:#fff;color:#40583e}
+.staff-bulk-modal-footer .staff-bulk-action{border:1px solid #556b4f;background:#556b4f;color:#fff}
+@media(max-width:760px){
+ .staff-bulk-section .staff-bulk-compact-row{grid-template-columns:1fr 1fr;gap:9px 14px;padding:12px}
+ .staff-bulk-section .staff-bulk-view-button{justify-self:start}
+ .staff-bulk-modal-backdrop{padding:10px}
+ .staff-bulk-modal{padding:16px;max-height:94vh}
+}
+@media(max-width:420px){
+ .staff-bulk-section .staff-bulk-compact-row{grid-template-columns:1fr 1fr}
+ .staff-bulk-section .staff-bulk-compact-order{grid-column:1/-1}
+ .staff-bulk-modal-info{grid-template-columns:1fr}
+ .staff-bulk-modal-footer{flex-wrap:wrap}
+ .staff-bulk-modal-footer button{flex:1}
+}
+
+
+/* Responsive sizing based on the Bulk Orders panel width, not the browser width.
+   This matters because the staff sidebar reduces the available content width. */
+.staff-bulk-section .staff-bulk-list{
+  width:100%;
+  min-width:0;
+  container-type:inline-size;
+}
+.staff-bulk-section .staff-bulk-compact-list{width:100%;min-width:0}
+.staff-bulk-section .staff-bulk-compact-row{
+  width:100%;
+  min-width:0;
+  grid-template-columns:minmax(0,1.15fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,.7fr) auto;
+  gap:10px;
+  padding:11px 12px;
+}
+.staff-bulk-section .staff-bulk-compact-row>div{min-width:0}
+.staff-bulk-section .staff-bulk-compact-row strong,
+.staff-bulk-section .staff-bulk-compact-row span{
+  overflow-wrap:anywhere;
+  word-break:normal;
+}
+.staff-bulk-section .staff-bulk-view-button{
+  justify-self:end;
+  padding:7px 10px;
+  font-size:11px;
+}
+.staff-bulk-section .staff-order-pagination{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:10px 12px;
+}
+.staff-bulk-section .staff-order-pagination-controls{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+}
+
+/* Tablet / narrow content panel: use a tidy two-column layout. */
+@container (max-width:680px){
+  .staff-bulk-section .staff-bulk-compact-row{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:9px 14px;
+    padding:12px;
+  }
+  .staff-bulk-section .staff-bulk-compact-order{grid-column:1/-1}
+  .staff-bulk-section .staff-bulk-compact-status{align-items:flex-start}
+  .staff-bulk-section .staff-bulk-view-button{
+    justify-self:start;
+    grid-column:1/-1;
+  }
+}
+
+/* Small phone-sized panel: stack fields, retain readable tap targets. */
+@container (max-width:420px){
+  .staff-bulk-section .staff-bulk-compact-row{
+    grid-template-columns:minmax(0,1fr);
+    gap:8px;
+  }
+  .staff-bulk-section .staff-bulk-compact-order,
+  .staff-bulk-section .staff-bulk-view-button{grid-column:auto}
+  .staff-bulk-section .staff-bulk-view-button{width:100%;justify-self:stretch}
+  .staff-bulk-section .staff-order-pagination{align-items:flex-start}
+  .staff-bulk-section .staff-order-pagination-controls{width:100%;justify-content:space-between}
+}
+
+/* Modal: compact, readable and scroll-safe on narrow screens. */
+.staff-bulk-modal-backdrop{box-sizing:border-box}
+.staff-bulk-modal{
+  box-sizing:border-box;
+  width:min(620px,100%);
+  max-height: min(86dvh,760px);
+  padding:20px;
+}
+.staff-bulk-modal-info,
+.staff-bulk-modal-items{min-width:0}
+.staff-bulk-modal-field{overflow-wrap:anywhere}
+.staff-bulk-modal-footer{flex-wrap:wrap}
+.staff-bulk-modal-footer button{min-height:40px;border-radius:7px}
+@media(max-width:600px){
+  .staff-bulk-modal-backdrop{padding:8px;align-items:center}
+  .staff-bulk-modal{
+    width:100%;
+    max-height:94dvh;
+    padding:15px;
+    border-radius:12px;
+  }
+  .staff-bulk-modal-heading h3{font-size:16px}
+  .staff-bulk-modal-badges{gap:6px;margin:11px 0}
+  .staff-bulk-modal-info{grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+  .staff-bulk-modal-items{margin-top:12px;padding:12px}
+  .staff-bulk-modal-footer{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .staff-bulk-modal-footer button{width:100%;min-width:0}
+}
+@media(max-width:380px){
+  .staff-bulk-modal-info{grid-template-columns:1fr}
+  .staff-bulk-modal-footer{grid-template-columns:1fr}
+}
+
+
+/* Bulk Order Details modal — visual language follows the ASAP Order Details card.
+   Bulk-specific fields and checklist remain; no preparation countdown is added. */
+.staff-bulk-modal.staff-bulk-asap-style{
+  width:min(850px,calc(100vw - 32px));
+  max-height: min(92vh,900px);
+  padding:0;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  border:1px solid #dce7d8;
+  border-radius:18px;
+  background:#fff;
+  color:#243b27;
+}
+.staff-bulk-asap-header{
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  padding:17px 24px;
+  background:#193d1b;
+  color:#fff;
+}
+.staff-bulk-asap-header h3{
+  margin:0;
+  color:#fff;
+  font-size:20px;
+  font-weight:750;
+}
+.staff-bulk-asap-close{
+  width:34px;
+  height:34px;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:#fff;
+  font-size:27px;
+  line-height:1;
+  cursor:pointer;
+}
+.staff-bulk-asap-close:hover{background:rgba(255,255,255,.12)}
+.staff-bulk-asap-content{
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  background:#fff;
+}
+.staff-bulk-asap-content .staff-detail-hero{
+  padding:17px 22px 15px;
+  border:0;
+  border-radius:0;
+  background:#f0f5ed;
+}
+.staff-bulk-asap-content .staff-detail-order-number{
+  font-size:clamp(17px,2.5vw,22px);
+}
+.staff-bulk-asap-content .staff-detail-queue{
+  margin:12px 0 9px;
+  padding:10px 13px;
+}
+.staff-bulk-asap-content .staff-detail-queue strong{
+  color:#205a2b;
+  font-size:26px;
+}
+.staff-bulk-asap-content .staff-detail-hero-bottom{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  color:#758075;
+  font-size:11px;
+}
+.staff-bulk-asap-content .staff-detail-section{
+  padding:15px 22px;
+  border:0;
+  border-bottom:1px solid #e9ede7;
+  border-radius:0;
+  background:#fff;
+}
+.staff-bulk-asap-content .staff-bulk-asap-section-title{
+  margin:0 0 10px;
+  color:#29452e;
+  font-size:14px;
+  font-weight:800;
+}
+.staff-bulk-asap-content .staff-detail-customer-name{
+  margin:0 0 9px;
+  color:#202820;
+  font-size:15px;
+  font-weight:750;
+}
+.staff-bulk-asap-content .staff-detail-info-cell{
+  padding:9px 11px;
+  border-radius:10px;
+  background:#f6f8f5;
+}
+.staff-bulk-asap-content .staff-detail-pickup-row{
+  padding:8px 0;
+}
+.staff-bulk-asap-content .staff-detail-pickup-row strong{
+  max-width:65%;
+  overflow-wrap:anywhere;
+}
+.staff-bulk-asap-content .staff-detail-items-section{
+  padding-bottom:17px;
+}
+.staff-bulk-asap-content .staff-detail-section-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:11px;
+}
+.staff-bulk-asap-content .staff-detail-section-heading h4{
+  margin:0;
+  color:#29452e;
+  font-size:14px;
+  font-weight:800;
+}
+.staff-bulk-asap-content .staff-detail-items-list{
+  display:grid;
+  gap:8px;
+}
+.staff-bulk-asap-content .staff-bulk-asap-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px 12px;
+  border:1px solid #edf0ea;
+  border-radius:10px;
+  background:#fafbf9;
+  cursor:pointer;
+}
+.staff-bulk-asap-content .staff-detail-item-main{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  min-width:0;
+}
+.staff-bulk-asap-content .staff-detail-item-main input{
+  width:17px;
+  height:17px;
+  flex:0 0 17px;
+  margin:2px 0 0;
+  accent-color:#557a50;
+}
+.staff-bulk-asap-content .staff-detail-item-copy{min-width:0}
+.staff-bulk-asap-content .staff-detail-item-name{
+  color:#29372b;
+  font-size:13px;
+  font-weight:750;
+  overflow-wrap:anywhere;
+}
+.staff-bulk-asap-content .staff-detail-item-modifiers{
+  margin-top:3px;
+  color:#778078;
+  font-size:11px;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+.staff-bulk-asap-content .staff-detail-item-qty{
+  flex:0 0 auto;
+  padding:5px 9px;
+  border-radius:8px;
+  background:#e7f0e4;
+  color:#37633d;
+  font-size:12px;
+  font-weight:800;
+}
+.staff-bulk-asap-content .staff-bulk-progress{
+  display:grid;
+  gap:6px;
+  margin-top:12px;
+}
+.staff-bulk-asap-content .staff-bulk-progress-label{
+  color:#61705e;
+  font-size:11px;
+  font-weight:650;
+}
+.staff-bulk-asap-content .staff-bulk-progress-track{
+  height:7px;
+  overflow:hidden;
+  border-radius:99px;
+  background:#e8eee4;
+}
+.staff-bulk-asap-content .staff-bulk-progress-fill{
+  display:block;
+  height:100%;
+  border-radius:99px;
+  background:#668b5d;
+  transition:width .2s ease;
+}
+.staff-bulk-modal.staff-bulk-asap-style .staff-bulk-asap-footer{
+  flex:0 0 auto;
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  gap:10px;
+  margin:0;
+  padding:14px 22px 18px;
+  border-top:1px solid #e5ebe1;
+  background:#fff;
+}
+.staff-bulk-asap-footer button{
+  min-height:42px;
+  padding:9px 18px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:750;
+}
+.staff-bulk-asap-footer .staff-bulk-action{
+  min-width:150px;
+  border:1px solid #193d1b;
+  background:#193d1b;
+  color:#fff;
+}
+.staff-bulk-asap-footer .staff-bulk-action:hover{background:#28552d}
+.staff-bulk-asap-footer .staff-bulk-modal-cancel{
+  min-width:95px;
+  border:1px solid #cbd7c5;
+  background:#fff;
+  color:#40583e;
+}
+@media(max-width:600px){
+  .staff-bulk-modal.staff-bulk-asap-style{
+    width:calc(100vw - 16px);
+    max-height:94vh;
+    border-radius:14px;
+  }
+  .staff-bulk-asap-header{padding:14px 16px}
+  .staff-bulk-asap-header h3{font-size:17px}
+  .staff-bulk-asap-content .staff-detail-hero{padding:14px 15px}
+  .staff-bulk-asap-content .staff-detail-section{padding:13px 15px}
+  .staff-bulk-asap-content .staff-detail-contact-grid{grid-template-columns:1fr}
+  .staff-bulk-asap-content .staff-detail-hero-top{align-items:flex-start}
+  .staff-bulk-modal.staff-bulk-asap-style .staff-bulk-asap-footer{
+    padding:12px 15px 15px;
+  }
+  .staff-bulk-asap-footer .staff-bulk-action{min-width:0;flex:1}
+}
+@media(max-width:380px){
+  .staff-bulk-asap-footer button{padding:9px 12px}
+  .staff-bulk-asap-content .staff-detail-queue strong{font-size:22px}
+}
+
+
+/* Final responsive overrides for the current compact-row renderer and details modal.
+   These breakpoints apply when the browser window/tab is narrowed as well as on phones. */
+#staffBulkOrders,
+#staffBulkOrders *{box-sizing:border-box}
+#staffBulkOrders{width:100%;max-width:100%;min-width:0}
+#staffBulkOrders .staff-bulk-list,
+#staffBulkOrders .staff-bulk-compact-list{width:100%;max-width:100%;min-width:0}
+#staffBulkOrders .staff-bulk-list{overflow:visible}
+#staffBulkOrders .staff-bulk-compact-list{display:grid;gap:8px}
+#staffBulkOrders .staff-bulk-compact-row{
+  display:grid;
+  width:100%;
+  min-width:0;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,.85fr) minmax(0,1fr) minmax(82px,.65fr) auto;
+  align-items:center;
+  gap:10px;
+  padding:11px 12px;
+  border:1px solid #e1e9dc;
+  border-radius:10px;
+  background:#f7faf5;
+}
+#staffBulkOrders .staff-bulk-compact-row>div{min-width:0}
+#staffBulkOrders .staff-bulk-compact-row strong,
+#staffBulkOrders .staff-bulk-compact-row span{
+  display:block;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  white-space:normal;
+  line-height:1.4;
+}
+#staffBulkOrders .staff-bulk-compact-order strong{font-size:12px;color:#29452e}
+#staffBulkOrders .staff-bulk-compact-queue{font-size:11px;color:#66805f}
+#staffBulkOrders .staff-bulk-compact-customer strong{font-size:12px}
+#staffBulkOrders .staff-bulk-compact-customer span,
+#staffBulkOrders .staff-bulk-compact-pickup span{font-size:10px;color:#71806c}
+#staffBulkOrders .staff-bulk-compact-pickup strong{font-size:11px}
+#staffBulkOrders .staff-bulk-compact-status{min-width:0}
+#staffBulkOrders .staff-bulk-view-button{
+  justify-self:end;
+  min-width:78px;
+  padding:7px 10px;
+  font-size:11px;
+  white-space:nowrap;
+}
+#staffBulkOrders .staff-order-pagination{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  min-width:0;
+}
+#staffBulkOrders .staff-order-pagination-controls{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+}
+
+/* Window narrowed / tablet layout: replace the wide row with compact stacked fields. */
+@media(max-width:1100px){
+  #staffBulkOrders .staff-bulk-compact-row{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:9px 14px;
+  }
+  #staffBulkOrders .staff-bulk-compact-order{grid-column:1/-1}
+  #staffBulkOrders .staff-bulk-view-button{
+    grid-column:1/-1;
+    justify-self:start;
+  }
+}
+@media(max-width:700px){
+  .staff-bulk-section{padding:13px;margin:16px 0}
+  .staff-bulk-section .staff-bulk-header{
+    align-items:flex-start;
+    flex-direction:column;
+  }
+  .staff-bulk-section .staff-bulk-tools{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:8px;
+  }
+  .staff-bulk-section .staff-bulk-tools input,
+  .staff-bulk-section .staff-bulk-tools select,
+  .staff-bulk-section .staff-bulk-tools button{width:100%;min-width:0}
+  #staffBulkOrders .staff-bulk-compact-row{padding:11px}
+  #staffBulkOrders .staff-order-pagination{align-items:flex-start;flex-direction:column}
+  #staffBulkOrders .staff-order-pagination-controls{width:100%;justify-content:space-between}
+}
+@media(max-width:420px){
+  #staffBulkOrders .staff-bulk-compact-row{grid-template-columns:minmax(0,1fr);gap:7px}
+  #staffBulkOrders .staff-bulk-compact-order,
+  #staffBulkOrders .staff-bulk-view-button{grid-column:auto}
+  #staffBulkOrders .staff-bulk-view-button{width:100%;justify-self:stretch}
+}
+
+/* Details dialog adapts to the available browser window; header/actions stay visible,
+   while the middle content scrolls independently on short or narrow windows. */
+.staff-bulk-modal-backdrop{
+  position:fixed;
+  inset:0;
+  z-index:10000;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  height:100%;
+  height:100dvh;
+  padding:clamp(6px,2vw,20px);
+  overflow:hidden;
+}
+.staff-bulk-modal.staff-bulk-asap-style{
+  width:min(820px,100%);
+  max-width:100%;
+  max-height:100%;
+  max-height:calc(100dvh - 2 * clamp(6px,2vw,20px));
+  min-width:0;
+  min-height:0;
+  border-radius:16px;
+}
+.staff-bulk-asap-header{min-width:0}
+.staff-bulk-asap-content{min-width:0;overscroll-behavior:contain}
+.staff-bulk-asap-content .staff-detail-hero,
+.staff-bulk-asap-content .staff-detail-section{min-width:0}
+.staff-bulk-asap-content .staff-detail-contact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.staff-bulk-asap-content .staff-detail-pickup-row{flex-wrap:wrap}
+.staff-bulk-asap-content .staff-detail-pickup-row strong{min-width:0}
+.staff-bulk-asap-footer{flex-wrap:wrap}
+@media(max-width:700px){
+  .staff-bulk-modal.staff-bulk-asap-style{
+    width:100%;
+    max-height:calc(100dvh - 16px);
+    border-radius:13px;
+  }
+  .staff-bulk-asap-header{padding:13px 15px}
+  .staff-bulk-asap-content .staff-detail-hero{padding:13px 15px}
+  .staff-bulk-asap-content .staff-detail-section{padding:12px 15px}
+  .staff-bulk-asap-content .staff-detail-contact-grid{grid-template-columns:minmax(0,1fr)}
+  .staff-bulk-modal.staff-bulk-asap-style .staff-bulk-asap-footer{padding:11px 15px 13px}
+}
+@media(max-width:420px){
+  .staff-bulk-modal-backdrop{padding:5px}
+  .staff-bulk-modal.staff-bulk-asap-style{max-height:calc(100dvh - 10px);border-radius:11px}
+  .staff-bulk-asap-header h3{font-size:16px}
+  .staff-bulk-asap-content .staff-detail-queue strong{font-size:21px}
+  .staff-bulk-asap-content .staff-detail-pickup-row{align-items:flex-start;flex-direction:column;gap:3px}
+  .staff-bulk-asap-content .staff-detail-pickup-row strong{max-width:100%;text-align:left}
+  .staff-bulk-modal.staff-bulk-asap-style .staff-bulk-asap-footer{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:7px;
+  }
+  .staff-bulk-asap-footer button{width:100%;min-width:0;padding:9px 8px}
+}
+@media(max-height:560px){
+  .staff-bulk-modal-backdrop{align-items:flex-start}
+  .staff-bulk-modal.staff-bulk-asap-style{max-height:calc(100dvh - 12px)}
+  .staff-bulk-asap-header{padding:9px 14px}
+  .staff-bulk-asap-content .staff-detail-hero,
+  .staff-bulk-asap-content .staff-detail-section{padding:9px 14px}
+  .staff-bulk-modal.staff-bulk-asap-style .staff-bulk-asap-footer{padding:8px 14px}
+}
+
+
+/* Refine the bulk details dialog to match the narrower ASAP details card.
+   Use explicit sizing so inherited modal rules cannot stretch it across the viewport. */
+.staff-bulk-modal-backdrop{
+  box-sizing:border-box;
+  padding:18px !important;
+}
+.staff-bulk-modal.staff-bulk-asap-style{
+  box-sizing:border-box !important;
+  display:flex !important;
+  flex:0 1 820px !important;
+  width:820px !important;
+  max-width:calc(100vw - 36px) !important;
+  min-width:0 !important;
+  max-height:calc(100dvh - 36px) !important;
+  padding:0 !important;
+  margin:auto !important;
+  overflow:hidden !important;
+  border-radius:18px !important;
+}
+.staff-bulk-asap-content .staff-detail-contact-grid{
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:10px !important;
+  width:100%;
+}
+.staff-bulk-asap-content .staff-detail-info-cell{
+  min-width:0;
+  padding:10px 13px;
+  border-radius:11px;
+  background:#f5f7f4;
+}
+.staff-bulk-asap-content .staff-detail-info-cell span{
+  display:block;
+  margin-bottom:4px;
+  color:#718071;
+  font-size:12px;
+}
+.staff-bulk-asap-content .staff-detail-info-cell strong{
+  display:block;
+  min-width:0;
+  color:#243b27;
+  font-size:13px;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+.staff-bulk-asap-content .staff-detail-customer-name{
+  margin-bottom:10px;
+}
+@media(max-width:600px){
+  .staff-bulk-modal-backdrop{padding:8px !important}
+  .staff-bulk-modal.staff-bulk-asap-style{
+    width:100% !important;
+    max-width:100% !important;
+    max-height:calc(100dvh - 16px) !important;
+    border-radius:14px !important;
+  }
+  .staff-bulk-asap-content .staff-detail-contact-grid{
+    grid-template-columns:minmax(0,1fr) !important;
+  }
+}
+@media(max-height:620px){
+  .staff-bulk-modal-backdrop{align-items:center}
+  .staff-bulk-modal.staff-bulk-asap-style{
+    max-height:calc(100dvh - 20px) !important;
+  }
+}
+
+
+/* FINAL FIX — Bulk Orders must keep the same six-column alignment as Scheduled Orders.
+   The previous five-column responsive rule pushed View Details onto a second row. */
+#staffBulkOrders .staff-bulk-list{
+  display:block !important;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  overflow-x:auto !important;
+  overflow-y:hidden;
+  border:1px solid #e1e8dd;
+  border-radius:10px;
+  background:#fff;
+}
+#staffBulkOrders .staff-bulk-compact-list{
+  display:block !important;
+  width:100%;
+  min-width:980px;
+  border:0;
+  border-radius:0;
+  overflow:visible;
+  background:#fff;
+}
+#staffBulkOrders .staff-bulk-table-head,
+#staffBulkOrders .staff-bulk-compact-row{
+  display:grid !important;
+  grid-template-columns:minmax(170px,1.2fr) minmax(115px,.85fr) minmax(220px,1.65fr) minmax(165px,1.2fr) minmax(125px,.9fr) minmax(110px,.8fr) !important;
+  align-items:center;
+  column-gap:14px;
+  width:100%;
+}
+#staffBulkOrders .staff-bulk-table-head{
+  min-height:46px;
+  padding:12px 16px;
+  background:#f3f7f0;
+  border-bottom:1px solid #dfe7da;
+  color:#53664f;
+  font-size:12px;
+  font-weight:750;
+  letter-spacing:.025em;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+#staffBulkOrders .staff-bulk-compact-row{
+  min-height:74px;
+  padding:12px 16px;
+  border:0;
+  border-bottom:1px solid #e9eee6;
+  border-radius:0;
+  background:#fff;
+}
+#staffBulkOrders .staff-bulk-compact-row:last-of-type{border-bottom:0}
+#staffBulkOrders .staff-bulk-compact-row:hover{background:#fbfcfa}
+#staffBulkOrders .staff-bulk-compact-row>div{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:4px;
+  min-width:0;
+  max-width:100%;
+}
+#staffBulkOrders .staff-bulk-compact-row strong{
+  display:block;
+  max-width:100%;
+  color:#344b35;
+  font-size:13px;
+  line-height:1.4;
+  font-weight:650;
+  overflow-wrap:anywhere;
+  white-space:normal;
+}
+#staffBulkOrders .staff-bulk-compact-row span{
+  display:block;
+  color:#71806c;
+  font-size:11px;
+  line-height:1.35;
+}
+#staffBulkOrders .staff-bulk-compact-order strong{font-weight:750}
+#staffBulkOrders .staff-bulk-compact-queue{color:#5d7956 !important;font-weight:700}
+#staffBulkOrders .staff-bulk-compact-items strong{font-size:12px;font-weight:550}
+#staffBulkOrders .staff-bulk-compact-pickup strong{white-space:nowrap}
+#staffBulkOrders .staff-bulk-compact-status .staff-bulk-status{
+  display:inline-flex;
+  align-self:flex-start;
+  width:max-content;
+  max-width:100%;
+  padding:6px 10px;
+  border-radius:999px;
+  background:#edf3e9;
+  color:#476345;
+  font-size:11px;
+  font-weight:700;
+  white-space:nowrap;
+}
+#staffBulkOrders .staff-bulk-view-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  justify-self:end;
+  width:max-content;
+  min-width:96px;
+  min-height:36px;
+  padding:8px 12px;
+  border:1px solid #b9cbb2;
+  border-radius:7px;
+  background:#f1f6ee;
+  color:#3e5d3d;
+  font-size:12px;
+  font-weight:700;
+  white-space:nowrap;
+}
+#staffBulkOrders .staff-bulk-view-button:hover{background:#e8f0e3}
+#staffBulkOrders .staff-order-pagination{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:12px 14px;
+  border-top:1px solid #edf1ea;
+  background:#fff;
+}
+@media(max-width:760px){
+  #staffBulkOrders .staff-bulk-compact-list{min-width:940px}
+  #staffBulkOrders .staff-bulk-table-head,
+  #staffBulkOrders .staff-bulk-compact-row{
+    grid-template-columns:150px 115px 220px 160px 120px 105px !important;
+    column-gap:12px;
+  }
+}
+
+
+/* Responsive Bulk Orders table — desktop columns align; smaller screens become labelled cards.
+   This replaces the previous fixed 980px layout that caused page-level horizontal overflow. */
+#staffBulkOrders .staff-bulk-list{
+  display:block !important;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  overflow:visible !important;
+  border:1px solid #e1e8dd;
+  border-radius:10px;
+  background:#fff;
+}
+#staffBulkOrders .staff-bulk-compact-list{
+  display:block !important;
+  width:100%;
+  min-width:0 !important;
+  overflow:visible;
+}
+#staffBulkOrders .staff-bulk-table-head,
+#staffBulkOrders .staff-bulk-compact-row{
+  display:grid !important;
+  grid-template-columns:minmax(155px,1.15fr) minmax(115px,.85fr) minmax(190px,1.5fr) minmax(160px,1.15fr) minmax(125px,.9fr) minmax(115px,.8fr) !important;
+  align-items:center;
+  column-gap:12px;
+  width:100%;
+}
+#staffBulkOrders .staff-bulk-table-head{
+  min-height:46px;
+  padding:12px 14px;
+  background:#f3f7f0;
+  border-bottom:1px solid #dfe7da;
+  color:#53664f;
+  font-size:12px;
+  font-weight:750;
+  letter-spacing:.025em;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+#staffBulkOrders .staff-bulk-compact-row{
+  min-height:70px;
+  padding:12px 14px;
+  border:0;
+  border-bottom:1px solid #e9eee6;
+  border-radius:0;
+  background:#fff;
+}
+#staffBulkOrders .staff-bulk-compact-row:last-child{border-bottom:0}
+#staffBulkOrders .staff-bulk-compact-row:hover{background:#fbfcfa}
+#staffBulkOrders .staff-bulk-compact-row>div{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:4px;
+  min-width:0;
+  max-width:100%;
+}
+#staffBulkOrders .staff-bulk-compact-row strong{
+  display:block;
+  max-width:100%;
+  color:#344b35;
+  font-size:13px;
+  line-height:1.4;
+  font-weight:650;
+  overflow-wrap:anywhere;
+  white-space:normal;
+}
+#staffBulkOrders .staff-bulk-compact-row span{
+  display:block;
+  color:#71806c;
+  font-size:11px;
+  line-height:1.35;
+}
+#staffBulkOrders .staff-bulk-compact-order strong{font-weight:750}
+#staffBulkOrders .staff-bulk-compact-queue{color:#5d7956 !important;font-weight:700}
+#staffBulkOrders .staff-bulk-compact-items strong{font-size:12px;font-weight:550}
+#staffBulkOrders .staff-bulk-compact-pickup strong{white-space:normal}
+#staffBulkOrders .staff-bulk-compact-status .staff-bulk-status{
+  display:inline-flex;
+  align-self:flex-start;
+  width:max-content;
+  max-width:100%;
+  padding:6px 10px;
+  border-radius:999px;
+  background:#edf3e9;
+  color:#476345;
+  font-size:11px;
+  font-weight:700;
+  white-space:nowrap;
+}
+#staffBulkOrders .staff-bulk-view-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  justify-self:end;
+  width:max-content;
+  min-width:104px;
+  min-height:36px;
+  padding:8px 12px;
+  border:1px solid #b9cbb2;
+  border-radius:7px;
+  background:#f1f6ee;
+  color:#3e5d3d;
+  font-size:12px;
+  font-weight:700;
+  white-space:nowrap;
+}
+#staffBulkOrders .staff-bulk-view-button:hover{background:#e8f0e3}
+#staffBulkOrders .staff-order-pagination{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:12px 14px;
+  border-top:1px solid #edf1ea;
+  background:#fff;
+}
+
+/* Tablet: use tidy labelled two-column rows instead of forcing a wide desktop table. */
+@media(max-width:1050px){
+  #staffBulkOrders .staff-bulk-table-head{display:none !important}
+  #staffBulkOrders .staff-bulk-compact-row{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+    gap:12px 18px;
+    padding:14px;
+  }
+  #staffBulkOrders .staff-bulk-compact-row>div::before{
+    content:attr(data-label);
+    display:block;
+    margin-bottom:2px;
+    color:#778573;
+    font-size:10px;
+    line-height:1.2;
+    font-weight:800;
+    letter-spacing:.055em;
+    text-transform:uppercase;
+  }
+  #staffBulkOrders .staff-bulk-view-button{
+    justify-self:end;
+    grid-column:2;
+    grid-row:auto;
+    min-width:120px;
+  }
+}
+
+/* Phones: one compact order card at a time; no page-wide horizontal scrolling. */
+@media(max-width:600px){
+  #staffBulkOrders .staff-bulk-compact-row{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+    gap:12px 10px;
+    padding:13px;
+    background:#fff;
+  }
+  #staffBulkOrders .staff-bulk-compact-row>div{overflow-wrap:anywhere}
+  #staffBulkOrders .staff-bulk-compact-items,
+  #staffBulkOrders .staff-bulk-compact-pickup{grid-column:1/-1}
+  #staffBulkOrders .staff-bulk-view-button{
+    grid-column:1/-1;
+    justify-self:stretch;
+    width:100%;
+    min-height:40px;
+  }
+  #staffBulkOrders .staff-order-pagination{
+    align-items:flex-start;
+    flex-direction:column;
+    padding:12px;
+  }
+  #staffBulkOrders .staff-order-pagination-controls{
+    display:flex;
+    width:100%;
+    justify-content:space-between;
+    align-items:center;
+  }
+}
+
+
+/* Keep the Action heading and each View Details button on the same centre line,
+   matching the Scheduled Orders Action column. */
+#staffBulkOrders .staff-bulk-table-head > span:last-child{
+  text-align:center;
+  justify-self:stretch;
+}
+#staffBulkOrders .staff-bulk-compact-row > .staff-bulk-view-button{
+  justify-self:center !important;
+  align-self:center;
+  margin-inline:auto;
+}
+@media(max-width:1050px){
+  #staffBulkOrders .staff-bulk-compact-row > .staff-bulk-view-button{
+    justify-self:end !important;
+    margin-left:auto;
+    margin-right:0;
+  }
+}
+@media(max-width:600px){
+  #staffBulkOrders .staff-bulk-compact-row > .staff-bulk-view-button{
+    justify-self:stretch !important;
+    margin:0;
+    text-align:center;
+  }
+}
+
+/* Bulk Orders table — use the same native table and internal scrolling behaviour
+   as Scheduled Orders. A real table keeps headings and data cells aligned. */
+#staffBulkOrders {
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  box-sizing:border-box;
+}
+#staffBulkOrders .staff-bulk-list {
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  border:1px solid #dfe7da;
+  border-radius:10px;
+  background:#fff;
+}
+#staffBulkOrders .staff-bulk-table {
+  display:table!important;
+  width:100%!important;
+  min-width:1020px!important;
+  max-width:none!important;
+  table-layout:fixed!important;
+  border-collapse:separate;
+  border-spacing:0;
+}
+#staffBulkOrders .staff-bulk-table thead {
+  display:table-header-group!important;
+}
+#staffBulkOrders .staff-bulk-table tbody {
+  display:table-row-group!important;
+}
+#staffBulkOrders .staff-bulk-table tr {
+  display:table-row!important;
+}
+#staffBulkOrders .staff-bulk-table th,
+#staffBulkOrders .staff-bulk-table td {
+  display:table-cell!important;
+  box-sizing:border-box;
+  vertical-align:middle;
+}
+#staffBulkOrders .staff-bulk-table th {
+  padding:14px 14px;
+  background:#f3f7f0;
+  border-bottom:1px solid #dfe7da;
+  color:#53664f;
+  font-size:12px;
+  font-weight:750;
+  letter-spacing:.025em;
+  text-align:left;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+#staffBulkOrders .staff-bulk-table td {
+  padding:14px 14px;
+  border-top:1px solid #edf1ea;
+  color:#344b35;
+  font-size:13px;
+  line-height:1.45;
+  background:#fff;
+}
+#staffBulkOrders .staff-bulk-table tbody tr:hover td {
+  background:#fbfcfa;
+}
+
+/* Fixed proportions are shared by the header and every body row by the table layout. */
+#staffBulkOrders .staff-bulk-table th:nth-child(1),
+#staffBulkOrders .staff-bulk-table td:nth-child(1) { width:16%; }
+#staffBulkOrders .staff-bulk-table th:nth-child(2),
+#staffBulkOrders .staff-bulk-table td:nth-child(2) { width:14%; }
+#staffBulkOrders .staff-bulk-table th:nth-child(3),
+#staffBulkOrders .staff-bulk-table td:nth-child(3) { width:26%; }
+#staffBulkOrders .staff-bulk-table th:nth-child(4),
+#staffBulkOrders .staff-bulk-table td:nth-child(4) { width:20%; }
+#staffBulkOrders .staff-bulk-table th:nth-child(5),
+#staffBulkOrders .staff-bulk-table td:nth-child(5) { width:12%; }
+#staffBulkOrders .staff-bulk-table th:nth-child(6),
+#staffBulkOrders .staff-bulk-table td:nth-child(6) { width:12%; }
+
+#staffBulkOrders .staff-bulk-order-cell strong,
+#staffBulkOrders .staff-bulk-customer-cell strong {
+  display:block;
+  color:#2f4a32;
+  font-weight:700;
+  overflow-wrap:anywhere;
+}
+#staffBulkOrders .staff-bulk-queue-number,
+#staffBulkOrders .staff-bulk-muted {
+  display:block;
+  margin-top:5px;
+  color:#647764;
+  font-size:11px;
+  line-height:1.35;
+}
+#staffBulkOrders .staff-bulk-queue-number {
+  color:#5d7956;
+  font-weight:700;
+}
+#staffBulkOrders .staff-bulk-items-cell {
+  min-width:0;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+#staffBulkOrders .staff-bulk-items-cell strong {
+  display:block;
+  color:#40533d;
+  font-size:12px;
+  font-weight:550;
+  line-height:1.5;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+#staffBulkOrders .staff-bulk-pickup-cell {
+  white-space:nowrap;
+}
+#staffBulkOrders .staff-bulk-pickup-cell strong {
+  display:block;
+  white-space:nowrap;
+}
+#staffBulkOrders .staff-bulk-status-cell {
+  white-space:nowrap;
+}
+#staffBulkOrders .staff-bulk-status-cell .staff-bulk-status {
+  display:inline-flex;
+  align-items:center;
+  max-width:100%;
+  padding:6px 9px;
+  border-radius:999px;
+  background:#edf3e9;
+  color:#476345;
+  font-size:11px;
+  font-weight:700;
+  white-space:nowrap;
+}
+#staffBulkOrders .staff-bulk-action-cell {
+  text-align:center;
+  white-space:nowrap;
+}
+#staffBulkOrders .staff-bulk-view-button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:108px;
+  min-height:36px;
+  padding:8px 10px;
+  border:1px solid #b9cbb2;
+  border-radius:7px;
+  background:#f1f6ee;
+  color:#3e5d3d;
+  font-size:12px;
+  font-weight:700;
+  white-space:nowrap;
+}
+#staffBulkOrders .staff-bulk-view-button:hover {
+  background:#e8f0e3;
+}
+
+/* Pagination is outside the horizontally scrollable table viewport. */
+#staffBulkOrders .staff-bulk-pagination {
+  display:flex;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:12px 14px;
+  border:1px solid #dfe7da;
+  border-top:0;
+  border-radius:0 0 10px 10px;
+  background:#fff;
+}
+#staffBulkOrders .staff-bulk-pagination .staff-order-pagination-controls {
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+@media(max-width:760px) {
+  #staffBulkOrders .staff-bulk-section,
+  #staffBulkOrders { min-width:0; }
+  #staffBulkOrders .staff-bulk-list { border-radius:10px; }
+}
+@media(max-width:560px) {
+  #staffBulkOrders .staff-bulk-pagination {
+    align-items:flex-start;
+    flex-direction:column;
+    gap:10px;
+  }
+  #staffBulkOrders .staff-bulk-pagination .staff-order-pagination-controls {
+    display:flex;
+    width:100%;
+    justify-content:space-between;
+    align-items:center;
+  }
+}
