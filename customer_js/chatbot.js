@@ -40,7 +40,6 @@ let conversationHistory = loadHistory();
 
 /* =========================================================
    DYNAMIC SUPABASE LOADER
-   (Ensures Supabase works even on pages without the CDN)
 ========================================================= */
 
 async function getSupabaseClient() {
@@ -158,9 +157,16 @@ async function sendMessage() {
   addMessage(text, 'user');
   saveMessages({ sender: 'user', text });
 
-  // 2. DETECT ORDER ID FORMAT (handles extra # or spaces)
+  // 2. DETECT SEARCH FORMAT
   const cleanText = text.trim().replace('#', '');
-  const isTrackingRequest = /^A-\d{6}-\d{5}$/i.test(cleanText);
+  
+  const isTrackingRequest = 
+    /^A-\d{6}-\d{5}$/i.test(cleanText) || 
+    /^\d{5}$/.test(cleanText) || 
+    /^\d{1,4}$/.test(cleanText) ||
+    /^B-\d{6}-[A-Z0-9]{6}$/i.test(cleanText) || 
+    /^[A-Z0-9]{6}$/i.test(cleanText) ||
+    /^BQ-\d{1,4}$/i.test(cleanText);
 
   if (isTrackingRequest) {
     chatbotInput.value = '';
@@ -175,7 +181,7 @@ async function sendMessage() {
 
       const { data, error } = await sbClient.rpc(
         'get_order_status_for_chatbot',
-        { p_order_number: orderId }
+        { p_search_term: orderId }
       );
 
       removeTypingIndicator();
@@ -183,30 +189,45 @@ async function sendMessage() {
       const orderData = Array.isArray(data) ? data[0] : data;
 
       if (error || !orderData) {
-        let failMsg = "I couldn't find an order with that ID. Please double-check your receipt and try again! ☕";
+        let failMsg = "I couldn't find an order with that ID or Queue Number. Please double-check your receipt and try again! ☕";
         
-        // Show exact error if there is one
         if (error) failMsg = `Error: ${error.message}`; 
         
         addMessage(failMsg, 'bot');
         saveMessages({ sender: 'bot', text: failMsg });
       } else {
+        const isBulk = orderData.order_type === 'bulk';
         const status = (orderData.status || '').toLowerCase();
-        const queue = orderData.queue_number ? `#${String(orderData.queue_number).padStart(3, '0')}` : '';
-        const mins = orderData.estimated_minutes ? `${orderData.estimated_minutes} mins` : '';
-
-        let statusMsg = "";
         
-        if (status === 'queued') {
-          statusMsg = `Order ${queue} is in the queue! ☕ ${mins ? 'Estimated ready in ' + mins : ''}`;
-        } else if (status === 'preparing') {
-          statusMsg = `Order ${queue} is being prepared by our barista right now! ☕✨ ${mins ? 'Estimated ready in ' + mins : ''}`;
-        } else if (status === 'ready') {
-          statusMsg = `Order ${queue} is READY for pickup! 🏃‍♂️💨 Please collect it at the counter.`;
-        } else if (status === 'completed') {
-          statusMsg = `Order ${queue} has been completed. We hope you enjoyed it! ☕😊`;
+        let statusMsg = "";
+
+        if (isBulk) {
+          const bq = orderData.queue_number ? ` (${orderData.queue_number})` : '';
+          
+          if (status === 'pending_approval') {
+            statusMsg = `Your bulk request (${orderData.order_number}) is PENDING APPROVAL. Our staff will review it shortly! ⏳`;
+                    } else if (status === 'approved') {
+            statusMsg = `Great news! Your bulk request${bq} has been APPROVED. 🎉 Please check your WhatsApp for the payment link to finalize your order!`;
+          } else if (status === 'rejected') {
+            statusMsg = `Sorry, your bulk request (${orderData.order_number}) was REJECTED. Please contact our staff for details. ❌`;
+          } else {
+            statusMsg = `Your bulk request (${orderData.order_number}) status: ${orderData.status}`;
+          }
         } else {
-          statusMsg = `Order ${queue} status: ${orderData.status}`;
+          const queue = orderData.queue_number ? `#${String(orderData.queue_number).padStart(3, '0')}` : '';
+          const mins = orderData.estimated_minutes ? `${orderData.estimated_minutes} mins` : '';
+
+          if (status === 'queued') {
+            statusMsg = `Queue ${queue} is in the queue! ☕ ${mins ? 'Estimated ready in ' + mins : ''}`;
+          } else if (status === 'preparing') {
+            statusMsg = `Queue ${queue} is being prepared by our barista right now! ☕✨ ${mins ? 'Estimated ready in ' + mins : ''}`;
+          } else if (status === 'ready') {
+            statusMsg = `Queue ${queue} is READY for pickup! 🏃‍♂️💨 Please collect it at the counter.`;
+          } else if (status === 'completed') {
+            statusMsg = `Queue ${queue} has been completed. We hope you enjoyed it! ☕😊`;
+          } else {
+            statusMsg = `Queue ${queue} status: ${orderData.status}`;
+          }
         }
 
         addMessage(statusMsg, 'bot');
@@ -224,7 +245,7 @@ async function sendMessage() {
       chatbotInput.focus();
     }
 
-    return; // Stop here! Don't send to Groq.
+    return; 
   }
 
   // ==========================================

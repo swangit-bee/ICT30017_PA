@@ -471,6 +471,82 @@ grant execute on function public.create_customer_order(
 ) to anon, authenticated;
 
 -- =========================================================
+-- RPC: get minimal order status for chatbot (by order number or bulk queue)
+-- =========================================================
+drop function if exists public.get_order_status_for_chatbot(text);
+
+create or replace function public.get_order_status_for_chatbot(
+  p_search_term text
+)
+returns table (
+  order_type text,
+  order_number text,
+  status text,
+  queue_number text,
+  estimated_minutes integer
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_clean text := upper(btrim(p_search_term));
+  v_is_bulk boolean := false;
+  v_order record;
+begin
+  -- 1. Check if it looks like a bulk order (B- or BQ- or 6 chars long)
+  if v_clean like 'B-%' or v_clean like 'BQ-%' or length(v_clean) = 6 then
+    v_is_bulk := true;
+    
+    -- Try to find it in the bulk_orders table
+    select b.request_number, b.status, b.queue_number, 5 as estimated_minutes
+    into v_order
+    from public.bulk_orders b
+    where b.request_number = v_clean 
+       or b.request_number ilike '%' || v_clean
+       or (b.queue_number = v_clean)
+    order by b.created_at desc
+    limit 1;
+
+    if found then
+      return query select 
+        'bulk'::text, 
+        v_order.request_number::text, 
+        v_order.status::text, 
+        v_order.queue_number::text, 
+        null::integer;
+      return;
+    end if;
+  end if;
+
+  -- 2. Otherwise, check the normal orders table
+  select o.order_number, o.status, o.queue_number, o.estimated_minutes
+  into v_order
+  from public.orders o
+  where 
+    o.order_number = v_clean
+    OR 
+    o.order_number ILIKE '%' || v_clean
+    OR
+    (v_clean ~ '^[0-9]+$' AND o.queue_number = v_clean::integer)
+  order by o.created_at desc
+  limit 1;
+
+  if found then
+    return query select 
+      'normal'::text, 
+      v_order.order_number::text, 
+      v_order.status::text, 
+      v_order.queue_number::text, 
+      v_order.estimated_minutes;
+  end if;
+end;
+$$;
+
+revoke all on function public.get_order_status_for_chatbot(text) from public;
+grant execute on function public.get_order_status_for_chatbot(text) to anon, authenticated;
+
+-- =========================================================
 -- RPC: get order details for tracking (by id + token)
 -- =========================================================
 drop function if exists public.get_order_for_tracking(bigint, text);
