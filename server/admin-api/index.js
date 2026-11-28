@@ -798,7 +798,7 @@ app.post('/admin-api/notifications/bulk-order-ready', async (req, res) => {
       `Scheduled Pickup: ${pickupText}`,
       '',
       'Please collect your order at M Coffee. Thank you!'
-    ].join('\\n');
+    ].join('\n');
 
     const sent = await sendWhatsAppMessage(recipient, message);
     const sentAt = new Date().toISOString();
