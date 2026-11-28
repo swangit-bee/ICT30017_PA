@@ -689,7 +689,7 @@ app.post('/admin-api/notifications/bulk-order-ready', async (req, res) => {
     const role = String(employee?.role || '').toLowerCase();
     const employeeStatus = String(employee?.status || '').toLowerCase();
     const allowedEmployee = ['active', 'approved'].includes(employeeStatus) &&
-      (role === 'admin' || (role === 'staff' && employee.dashboard_access === true));
+      (['admin', 'owner'].includes(role) || (role === 'staff' && employee.dashboard_access === true));
     if (!allowedEmployee) {
       return res.status(403).json({ error: 'Active staff dashboard access is required' });
     }
