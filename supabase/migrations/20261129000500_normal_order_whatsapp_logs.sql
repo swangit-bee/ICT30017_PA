@@ -13,6 +13,7 @@ create table if not exists public.whatsapp_notification_logs (
 );
 
 alter table public.whatsapp_notification_logs
+  add column if not exists id uuid default gen_random_uuid(),
   add column if not exists order_id bigint,
   add column if not exists notification_type text,
   add column if not exists status text default 'pending',
