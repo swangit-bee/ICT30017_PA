@@ -1,0 +1,2 @@
+[functions.create-toyyibpay-bill]
+verify_jwt = false

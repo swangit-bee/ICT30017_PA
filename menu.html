@@ -77,10 +77,29 @@
       class="hero-slide hero-slide-cafe active"
     >
 
+      <!-- Regular Menu hero image -->
       <img
         src="assets/images/m-coffee-shop.jpeg"
-        alt="M Coffee Café"
-        class="hero-slide-image"
+        alt="M Coffee café"
+        class="hero-slide-image hero-image-normal"
+      >
+
+      <!-- Bulk Orders desktop background; live HTML/CSS supplies the text and carousel controls. -->
+      <img
+        src="assets/images/m-coffee-shop.jpeg"
+        alt="M Coffee bottled drinks arranged in ice for bulk orders"
+        class="hero-slide-image hero-image-bulk-desktop"
+        loading="eager"
+        fetchpriority="high"
+      >
+
+      <!-- Bulk Orders mobile photograph; page copy remains accessible HTML -->
+      <img
+        src="assets/images/mcoffee-bulk-hero-mobile.webp"
+        alt="M Coffee bottled drinks chilled in ice"
+        class="hero-slide-image hero-image-bulk-mobile"
+        loading="eager"
+        fetchpriority="high"
       >
 
       <div class="hero-overlay"></div>
@@ -92,15 +111,15 @@
 
         <div class="menu-header-content">
 
-          <span class="menu-tag">
+          <span class="menu-tag" id="menu-hero-tag">
             Freshly Brewed Daily
           </span>
 
-          <h1>
+          <h1 id="menu-hero-title">
             Our Menu
           </h1>
 
-          <p class="menu-header-subtitle">
+          <p class="menu-header-subtitle" id="menu-hero-description">
             Crafted with quality ingredients
             and made fresh for every order.
           </p>
@@ -2621,30 +2640,23 @@
 
 
 <!-- ========================================
-     FLOATING CART BUTTON
+     FLOATING BOTTOM NAV (ORDER NOW · CART)
 ======================================== -->
 
-<a
-  href="cart.html"
-  id="floating-cart-btn"
-  class="floating-cart-btn"
->
+<div role="group" aria-label="Cart summary" class="bottom-nav" id="bottom-nav">
+    <div class="bottom-nav-cart" id="nav-cart" aria-label="Cart summary">
+      <i class="ph ph-shopping-cart" aria-hidden="true"></i>
+      <span class="bottom-nav-cart-quantity">
+        <span id="bottom-nav-cart-count">0</span>
+        <span id="bottom-nav-cart-unit">items</span>
+      </span>
+    </div>
 
-  <div class="floating-cart-left">
-
-    <i class="ph ph-shopping-cart"></i>
-
-    <span id="floating-cart-count">
-      0 Items
-    </span>
-
+    <a href="cart.html" class="bottom-nav-price bottom-nav-price-link" aria-label="View cart">
+      <span class="bottom-nav-price-label">View cart</span>
+      <span class="bottom-nav-cart-total" id="bottom-nav-cart-total" aria-live="polite">RM 0.00</span>
+    </a>
   </div>
-
-  <span id="floating-cart-total">
-    RM 0.00
-  </span>
-
-</a>
 
 
 <!-- =========================================
@@ -2661,6 +2673,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script src="admin-js/supabase-config.js"></script>
+
+<script src="customer_js/bulk-supabase.js"></script>
 
 <script src="customer_js/main.js"></script>
 
