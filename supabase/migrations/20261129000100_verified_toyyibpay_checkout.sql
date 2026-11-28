@@ -400,6 +400,52 @@ begin
 end;
 $function$;
 
+-- Return the payment status and preparation timestamp through the token-protected tracking RPC.
+-- This extends the existing customer RPC only; no staff/admin reporting RPCs are replaced.
+CREATE OR REPLACE FUNCTION public.get_order_for_tracking(p_order_id bigint, p_tracking_token text)
+ RETURNS TABLE(id bigint, order_number text, queue_number integer, customer_email text, payment_method text, payment_details jsonb, status order_status, pickup_mode text, pickup_time timestamp with time zone, subtotal numeric, tax numeric, total numeric, estimated_minutes integer, estimated_ready_at timestamp with time zone, created_at timestamp with time zone, items jsonb)
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+  select
+    o.id,
+    o.order_number,
+    o.queue_number,
+    o.customer_email,
+    o.payment_method,
+    o.payment_details || jsonb_build_object('status',o.payment_status),
+    o.status,
+    o.pickup_mode,
+    o.pickup_time,
+    o.subtotal,
+    o.tax,
+    o.total,
+    o.estimated_minutes,
+    o.estimated_ready_at,
+    o.created_at,
+    coalesce(
+      (
+        select jsonb_agg(
+          jsonb_build_object(
+            'name', i.name,
+            'unit_price', i.unit_price,
+            'quantity', i.quantity,
+            'line_total', i.line_total,
+            'options', i.options
+          )
+          order by i.created_at asc
+        )
+        from public.order_items i
+        where i.order_id = o.id
+      ),
+      '[]'::jsonb
+    ) as items
+  from public.orders o
+  where o.id = p_order_id
+    and o.tracking_token = p_tracking_token;
+$function$;
+
 -- Prevent direct or legacy writes from marking an order paid without a
 -- matching independently verified ToyyibPay ledger entry.
 create or replace function public.require_verified_toyyibpay_payment()
