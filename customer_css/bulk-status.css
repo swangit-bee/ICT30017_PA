@@ -141,6 +141,18 @@
   margin-bottom: 0;
 }
 
+.status-queue-number {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: #EAF1DF;
+  color: #456A4C;
+  font-size: 1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
 .status-row span:last-child {
   font-weight: 700;
   color: #2F4A32;
