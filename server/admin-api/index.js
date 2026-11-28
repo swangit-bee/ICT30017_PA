@@ -759,17 +759,22 @@ app.post('/admin-api/notifications/bulk-order-ready', async (req, res) => {
       .eq('notification_type', 'bulk_order_ready')
       .maybeSingle();
     if (existingError) throw existingError;
-    if (existingLog?.status === 'sent' || existingLog?.status === 'pending') {
-      return res.status(409).json({ error: 'Bulk Ready WhatsApp notification has already been sent or is being processed' });
-    }
-
     if (existingLog?.id) {
-      const { error: retryError } = await svc
+      if (existingLog.status !== 'failed') {
+        return res.status(409).json({ error: 'Bulk Ready WhatsApp notification has already been sent or is being processed' });
+      }
+      const { data: retryClaim, error: retryError } = await svc
         .from('bulk_order_whatsapp_notification_logs')
         .update({ status: 'pending', twilio_sid: null, sent_at: null })
-        .eq('id', existingLog.id);
+        .eq('id', existingLog.id)
+        .eq('status', 'failed')
+        .select('id')
+        .maybeSingle();
       if (retryError) throw retryError;
-      logId = existingLog.id;
+      if (!retryClaim?.id) {
+        return res.status(409).json({ error: 'Bulk Ready WhatsApp notification is already being retried' });
+      }
+      logId = retryClaim.id;
     } else {
       const { data: log, error: logError } = await svc
         .from('bulk_order_whatsapp_notification_logs')
