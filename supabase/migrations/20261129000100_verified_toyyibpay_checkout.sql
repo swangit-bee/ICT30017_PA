@@ -402,7 +402,9 @@ $function$;
 
 -- Return the payment status and preparation timestamp through the token-protected tracking RPC.
 -- This extends the existing customer RPC only; no staff/admin reporting RPCs are replaced.
-CREATE OR REPLACE FUNCTION public.get_order_for_tracking(p_order_id bigint, p_tracking_token text)
+DROP FUNCTION IF EXISTS public.get_order_for_tracking(bigint, text);
+
+CREATE FUNCTION public.get_order_for_tracking(p_order_id bigint, p_tracking_token text)
  RETURNS TABLE(id bigint, order_number text, queue_number integer, customer_email text, payment_method text, payment_details jsonb, status order_status, pickup_mode text, pickup_time timestamp with time zone, subtotal numeric, tax numeric, total numeric, estimated_minutes integer, estimated_ready_at timestamp with time zone, created_at timestamp with time zone, items jsonb)
  LANGUAGE sql
  SECURITY DEFINER
@@ -445,6 +447,9 @@ AS $function$
   where o.id = p_order_id
     and o.tracking_token = p_tracking_token;
 $function$;
+
+REVOKE ALL ON FUNCTION public.get_order_for_tracking(bigint, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_order_for_tracking(bigint, text) TO anon, authenticated, service_role;
 
 -- Prevent direct or legacy writes from marking an order paid without a
 -- matching independently verified ToyyibPay ledger entry.
