@@ -12,6 +12,105 @@ let cart = Array.isArray(cartRaw)
 // Persist sanitized cart back to localStorage (fixes older malformed data)
 localStorage.setItem('cart', JSON.stringify(cart));
 
+/* =========================================================
+   ORDER MODE + SEPARATE BULK CART
+========================================================= */
+
+const MENU_ORDER_MODE =
+  new URLSearchParams(window.location.search).get('mode') === 'bulk'
+    ? 'bulk'
+    : 'normal';
+
+window.MCoffeeOrderMode = MENU_ORDER_MODE;
+
+// Apply Bulk Orders hero state as soon as this bottom-of-page script runs.
+// This prevents the normal menu image/copy flashing before DOMContentLoaded.
+if (MENU_ORDER_MODE === 'bulk') {
+  document.body.classList.add(
+    'bulk-order-mode',
+    'bulk-order-banner-first-slide'
+  );
+}
+
+window.MCoffeeActiveCartCount =
+  MENU_ORDER_MODE === 'bulk' ? 0 : null;
+
+let menuBulkCart = [];
+let menuBulkCartReady = MENU_ORDER_MODE !== 'bulk';
+
+const MENU_BULK_CART_TOKEN_KEY = 'mcoffee_bulk_cart_token';
+
+function getMenuBulkCartClient() {
+  if (!window.bulkSupabaseClient) {
+    throw new Error('Bulk ordering is temporarily unavailable. Please refresh and try again.');
+  }
+  return window.bulkSupabaseClient;
+}
+
+function getMenuBulkCartToken() {
+  let token = localStorage.getItem(MENU_BULK_CART_TOKEN_KEY);
+
+  if (!token) {
+    const bytes = new Uint8Array(32);
+    window.crypto.getRandomValues(bytes);
+    token = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(MENU_BULK_CART_TOKEN_KEY, token);
+  }
+
+  return token;
+}
+
+async function loadMenuBulkCart() {
+  const { data, error } = await getMenuBulkCartClient().rpc('get_bulk_cart', {
+    p_cart_token: getMenuBulkCartToken()
+  });
+
+  if (error) throw error;
+
+  menuBulkCart = Array.isArray(data) ? data : [];
+  menuBulkCartReady = true;
+  updateFloatingCart();
+}
+
+async function saveMenuBulkCart() {
+  const { data, error } = await getMenuBulkCartClient().rpc('save_bulk_cart', {
+    p_cart_token: getMenuBulkCartToken(),
+    p_items: menuBulkCart.map(item => ({
+      name: String(item.name || ''),
+      price: Number(item.price) || 0,
+      quantity: Math.max(1, Math.floor(Number(item.quantity) || 1)),
+      temperature: item.temperature || '',
+      milk: item.milk || '',
+      addons: Array.isArray(item.addons) ? item.addons : [],
+      notes: item.notes || '',
+      image: item.image || ''
+    }))
+  });
+
+  if (error) throw error;
+
+  if (Array.isArray(data?.items)) {
+    menuBulkCart = data.items;
+  }
+
+  updateFloatingCart();
+}
+
+function showMenuCartToast(message) {
+  const toast = document.getElementById('cart-toast');
+  if (!toast) return;
+
+  const messageElement = toast.querySelector('span');
+  if (messageElement) messageElement.textContent = message;
+
+  toast.classList.add('show');
+
+  window.setTimeout(() => {
+    toast.classList.remove('show');
+    if (messageElement) messageElement.textContent = 'Item added to cart!';
+  }, 2500);
+}
+
 
 /* =========================================================
    MODAL STATE
@@ -30,7 +129,6 @@ let modalQty = 1;
 
 
 let selectedAddons = [];
-let currentMenuItemId = null;
 
 let hasTemperatureOption = true;
 
@@ -71,6 +169,7 @@ let menuLoaded = false;
 let menuRealtimeChannel = null;
 let menuRenderTimeout = null;
 let supabaseClient = null;
+let selectedMenuItemId = null;
 let activeCategory = 'all';
 let searchQuery = '';
 
@@ -185,15 +284,6 @@ function getVisibleMenuItems() {
   });
 }
 
-function getDatabaseAddonPrice(addon) {
-  return Number(
-    addon?.priceCold
-    || addon?.priceHot
-    || addon?.priceBlended
-    || 0
-  );
-}
-
 function getItemPriceValues(item) {
   const prices = [
     toNumber(item.priceHot),
@@ -298,7 +388,7 @@ function buildDrinkCard(item) {
   return `
     <div
   class="drink-card${isAvailable ? '' : ' unavailable'}"
-  data-menu-id="${escapeHtml(item.id)}"
+  data-menu-id="${escapeHtml(item.id || '')}"
   ${getCardAvailabilityAttributes(item)}
 >
       <div class="drink-image-container">
@@ -569,6 +659,16 @@ async function initializeMenuPage() {
 
   initializeSupabaseClient();
 
+  if (MENU_ORDER_MODE === 'bulk') {
+    try {
+      await loadMenuBulkCart();
+    } catch (error) {
+      menuBulkCartReady = false;
+      console.error('[Bulk Menu] Failed to load the existing bulk cart:', error);
+      showMenuCartToast('Bulk cart is unavailable. Please refresh and try again.');
+    }
+  }
+
   if (!supabaseClient) {
     console.warn('[Menu] Supabase client is unavailable. Falling back to static menu HTML.');
     return;
@@ -596,15 +696,39 @@ subscribeToMenuChanges();
   }
 }
 
+function applyMenuHeroOrderMode() {
+  if (MENU_ORDER_MODE !== 'bulk') return;
+
+  document.body.classList.add('bulk-order-mode');
+
+  const tag = document.getElementById('menu-hero-tag');
+  const title = document.getElementById('menu-hero-title');
+  const description = document.getElementById('menu-hero-description');
+
+  if (tag) {
+    tag.textContent = 'BULK ORDERS · 30 CUPS OR MORE';
+  }
+
+  if (title) {
+    title.textContent = 'Coffee for Everyone';
+  }
+
+  if (description) {
+    description.textContent =
+      'Ordering for a group, event or gathering? Choose your favourite drinks and schedule a pickup time that works for you.';
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+
+  applyMenuHeroOrderMode();
 
   /* MENU / SUPABASE */
 
   initializeMenuPage();
 
 
-  /* HERO CAROUSEL */
-
+  /* Keep all five existing carousel slides active in both order modes. */
   initializeHeroCarousel();
 
 });
@@ -664,13 +788,11 @@ window.openDrinkModal = function(event) {
   const selectedMenuItem = menuItems.find(
     item => String(item.id) === String(card.dataset.menuId)
   );
-
   if (!selectedMenuItem || selectedMenuItem.available === false) {
     alert('This menu item is no longer available. Please refresh the menu.');
     return;
   }
-
-  currentMenuItemId = selectedMenuItem.id;
+  selectedMenuItemId = selectedMenuItem.id;
 
   const btn =
     card.querySelector('.btn-icon');
@@ -1031,7 +1153,12 @@ function populateAddOnsContainer() {
         return false;
       }
 
-      const price = getDatabaseAddonPrice(addon);
+      const price =
+        addon.priceFixed
+        || addon.priceHot
+        || addon.priceCold
+        || addon.priceBlended
+        || 0;
 
       return price > 0;
     });
@@ -1040,7 +1167,12 @@ function populateAddOnsContainer() {
 
   nonMilkAddons.forEach(addon => {
 
-    const price = getDatabaseAddonPrice(addon);
+    const price =
+      addon.priceFixed
+      || addon.priceHot
+      || addon.priceCold
+      || addon.priceBlended
+      || 0;
 
     const priceDisplay =
       `(+RM ${price.toFixed(2)})`;
@@ -1123,7 +1255,12 @@ function populateMilkOptions() {
         return false;
       }
 
-      const price = getDatabaseAddonPrice(addon);
+      const price =
+        addon.priceFixed
+        || addon.priceHot
+        || addon.priceCold
+        || addon.priceBlended
+        || 0;
 
       return price > 0;
     });
@@ -1134,7 +1271,12 @@ function populateMilkOptions() {
 
     milkAddons.forEach(milk => {
 
-      let price = getDatabaseAddonPrice(milk);
+      let price =
+      milk.priceFixed
+      || milk.priceHot
+      || milk.priceCold
+      || milk.priceBlended
+      || 0;
 
     /* FRESH MILK IS FREE */
 
@@ -1444,67 +1586,65 @@ function updateModalPrice() {
 
 function updateFloatingCart() {
 
-  const floatingBtn =
-    document.getElementById(
-      'floating-cart-btn'
-    );
+  const badgeCount = document.getElementById('bottom-nav-cart-count');
+  const totalText = document.getElementById('bottom-nav-cart-total');
 
-  const countText =
-    document.getElementById(
-      'floating-cart-count'
-    );
+  if (!badgeCount || !totalText) return;
 
-  const totalText =
-    document.getElementById(
-      'floating-cart-total'
-    );
-
-  if (
-    !floatingBtn
-    ||
-    !countText
-    ||
-    !totalText
-  ) return;
-
-  if (cart.length === 0) {
-
-    floatingBtn.classList.remove('show');
-
-    return;
-  }
+  const sourceItems = MENU_ORDER_MODE === 'bulk' ? menuBulkCart : cart;
+  const items = Array.isArray(sourceItems)
+    ? sourceItems.filter(item => item && typeof item === 'object')
+    : [];
 
   let totalItems = 0;
-
   let totalPrice = 0;
 
-  // Ignore null or invalid entries in stored cart
-  const items = Array.isArray(cart) ? cart.filter(i => i && typeof i === 'object') : [];
-
   items.forEach(item => {
-    const qty = Number(item.quantity) || 0;
+    const quantity = Number(item.quantity) || 0;
     const price = Number(item.price) || 0;
-
-    totalItems += qty;
-
-    totalPrice += price * qty;
+    totalItems += quantity;
+    totalPrice += price * quantity;
   });
 
-  countText.innerText =
-    `${totalItems} Items`;
+  badgeCount.innerText = totalItems;
+  totalText.innerText = `RM ${totalPrice.toFixed(2)}`;
 
-  totalText.innerText =
-    `RM ${totalPrice.toFixed(2)}`;
+  const isBulkMode = MENU_ORDER_MODE === 'bulk';
+  window.MCoffeeActiveCartCount = isBulkMode ? totalItems : null;
 
-  floatingBtn.classList.add('show');
+  const unitLabel = document.getElementById('bottom-nav-cart-unit');
+  if (unitLabel) {
+    unitLabel.textContent = isBulkMode
+      ? (totalItems === 1 ? 'cup' : 'cups')
+      : (totalItems === 1 ? 'item' : 'items');
+  }
+
+  const cartSummary = document.getElementById('nav-cart');
+  if (cartSummary) {
+    cartSummary.setAttribute('aria-label', isBulkMode ? 'Bulk cart quantity' : 'Cart quantity');
+  }
+
+  const cartLink = document.querySelector('#bottom-nav .bottom-nav-price-link');
+  if (cartLink) {
+    cartLink.href = isBulkMode ? 'schedule-bulk-order.html#bulk-order-summary' : 'cart.html';
+    cartLink.setAttribute('aria-label', isBulkMode ? 'Review bulk cart' : 'View cart');
+
+    const cartLinkLabel = cartLink.querySelector('.bottom-nav-price-label');
+    if (cartLinkLabel) {
+      cartLinkLabel.textContent = isBulkMode ? 'Review bulk cart' : 'View cart';
+    }
+  }
+
+  if (typeof window.updateCartBadge === 'function') {
+    window.updateCartBadge();
+  }
 }
-
 
 /* =========================================================
    ADD TO CART
 ========================================================= */
 
-window.confirmAddToCart = function() {
+window.confirmAddToCart = async function() {
 
   const drinkName =
     document.getElementById(
@@ -1552,61 +1692,25 @@ window.confirmAddToCart = function() {
       ? notesInput.value
       : '';
 
-  const selectedAddonRecords = selectedAddons.map(name =>
-    addOnItems.find(addon =>
-      String(addon.name || '').trim().toLowerCase() === String(name).trim().toLowerCase()
-    )
-  );
-
-  const selectedMilkRecord = selectedMilk
-    ? addOnItems.find(addon =>
-        String(addon.name || '').trim().toLowerCase() === String(selectedMilk).trim().toLowerCase()
-      )
-    : null;
-
-  if (!currentMenuItemId) {
-    alert('The selected drink could not be matched to the database menu. Please refresh the page and try again.');
-    return;
-  }
-
-  if (selectedAddons.some((name, index) => !selectedAddonRecords[index])) {
+  const selectedAddonRecords = [
+    ...selectedAddons,
+    ...(selectedMilk ? [selectedMilk] : [])
+  ].map(addonName => addOnItems.find(item =>
+    String(item.name || '').trim().toLowerCase() === String(addonName).trim().toLowerCase()
+  ));
+  if (selectedAddonRecords.some(addon => !addon || !addon.id || addon.available === false)) {
     alert('One of the selected add-ons is no longer available. Please refresh the menu and try again.');
     return;
   }
-
-  if (selectedMilk && !selectedMilkRecord) {
-    alert('The selected milk option could not be matched to the database menu. Please refresh the menu and try again.');
-    return;
-  }
-
-  const selectedAddonRecordsIncludingMilk = [
-    ...(selectedMilkRecord ? [selectedMilkRecord] : []),
-    ...selectedAddonRecords
-  ];
-
-  const selectedAddonIds = selectedAddonRecordsIncludingMilk
-    .map(addon => addon.id)
-    .filter(Boolean);
-
-  const addonIdMap = Object.fromEntries(
-    selectedAddonRecordsIncludingMilk.map(addon => [addon.name, addon.id])
-  );
-
-  const addonPrices = Object.fromEntries(
-    selectedAddonRecords.map(addon => [
-      addon.name,
-      getDatabaseAddonPrice(addon)
-    ])
-  );
+  const selectedAddonIds = selectedAddonRecords.map(addon => String(addon.id));
 
   const cartItem = {
 
     id: Date.now(),
 
-    menu_item_id: currentMenuItemId,
-    addon_ids: [...new Set(selectedAddonIds)],
-    addon_id_map: addonIdMap,
-    addon_prices: addonPrices,
+    menu_item_id: selectedMenuItemId,
+
+    addon_ids: selectedAddonIds,
 
     name: drinkName,
 
@@ -1644,6 +1748,77 @@ window.confirmAddToCart = function() {
     localStorage.getItem(
       'editingCartItem'
     );
+
+  const bulkEditingData =
+    MENU_ORDER_MODE === 'bulk'
+      ? localStorage.getItem('bulkEditingCartItem')
+      : null;
+
+  if (MENU_ORDER_MODE === 'bulk') {
+
+    if (editingData) {
+      showMenuCartToast('Please finish editing your regular cart in Order Now mode.');
+      return;
+    }
+
+    if (!menuBulkCartReady) {
+      showMenuCartToast('Bulk cart is not ready yet. Please refresh and try again.');
+      return;
+    }
+
+    const previousBulkCart = [...menuBulkCart];
+    let isEditingBulkItem = false;
+
+    if (bulkEditingData) {
+      let parsedBulkEdit;
+
+      try {
+        parsedBulkEdit = JSON.parse(bulkEditingData);
+      } catch (error) {
+        console.error('[Bulk Menu] Invalid bulk edit data:', error);
+        showMenuCartToast('Unable to edit this item. Please return to your bulk cart and try again.');
+        return;
+      }
+
+      if (!Number.isInteger(parsedBulkEdit.index) || !menuBulkCart[parsedBulkEdit.index]) {
+        showMenuCartToast('This bulk cart item could not be found. Please return to your bulk cart.');
+        return;
+      }
+
+      menuBulkCart[parsedBulkEdit.index] = cartItem;
+      isEditingBulkItem = true;
+    } else {
+      menuBulkCart.push(cartItem);
+    }
+
+    try {
+      await saveMenuBulkCart();
+    } catch (error) {
+      menuBulkCart = previousBulkCart;
+      updateFloatingCart();
+      console.error('[Bulk Menu] Failed to save bulk cart:', error);
+      showMenuCartToast(isEditingBulkItem
+        ? 'Unable to update this item. Please try again.'
+        : 'Unable to add this item. Please try again.');
+      return;
+    }
+
+    if (isEditingBulkItem) {
+      localStorage.removeItem('bulkEditingCartItem');
+    }
+
+    updateFloatingCart();
+    closeDrinkModal();
+    showMenuCartToast(isEditingBulkItem ? 'Bulk order item updated!' : 'Item added to bulk order!');
+
+    if (isEditingBulkItem) {
+      window.setTimeout(() => {
+        window.location.assign('schedule-bulk-order.html#bulk-order-summary');
+      }, 350);
+    }
+
+    return;
+  }
 
   if (editingData) {
 
@@ -1771,10 +1946,12 @@ window.closeImageLightbox = function() {
 
 function loadEditingCartItem() {
 
-  const editingData =
-    localStorage.getItem(
-      'editingCartItem'
-    );
+  const editingKey =
+    MENU_ORDER_MODE === 'bulk'
+      ? 'bulkEditingCartItem'
+      : 'editingCartItem';
+
+  const editingData = localStorage.getItem(editingKey);
 
   if (!editingData) return;
 
@@ -1784,9 +1961,7 @@ function loadEditingCartItem() {
 
 if (!parsed.fromEdit) {
 
-  localStorage.removeItem(
-    'editingCartItem'
-  );
+  localStorage.removeItem(editingKey);
 
   return;
 }
@@ -2020,7 +2195,7 @@ document
     parsed.fromEdit = false;
 
     localStorage.setItem(
-      'editingCartItem',
+      editingKey,
       JSON.stringify(parsed)
     );
 
@@ -2092,6 +2267,12 @@ function initializeHeroCarousel() {
     currentSlide =
       (index + slides.length) % slides.length;
 
+    if (MENU_ORDER_MODE === 'bulk') {
+      document.body.classList.toggle(
+        'bulk-order-banner-first-slide',
+        currentSlide === 0
+      );
+    }
 
     slides.forEach((slide, i) => {
 
@@ -2104,12 +2285,15 @@ function initializeHeroCarousel() {
 
 
     dots.forEach((dot, i) => {
+      const isActive = i === currentSlide;
 
-      dot.classList.toggle(
-        'active',
-        i === currentSlide
-      );
+      dot.classList.toggle('active', isActive);
 
+      if (isActive) {
+        dot.setAttribute('aria-current', 'true');
+      } else {
+        dot.removeAttribute('aria-current');
+      }
     });
 
   }
