@@ -629,7 +629,7 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
           pickupDate ? `Requested pickup date: ${pickupDate}` : '',
           'Payment is not yet collected. Please contact M Coffee for payment arrangements.',
           'Thank you for choosing M Coffee!'
-        ].filter(Boolean).join('\\n')
+        ].filter(Boolean).join('\n')
       : [
           `Hi ${customerName},`,
           '',
