@@ -82,7 +82,6 @@ begin
     'estimated_total',b.estimated_total,
     'status',b.status,
     'payment_status',b.payment_status,
-    'preparation_status',public.bulk_preparation_current(b.id),
     'paid_at',b.paid_at,
     'rejection_reason',b.rejection_reason,
     'items',coalesce((
