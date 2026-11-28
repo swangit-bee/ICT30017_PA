@@ -11,9 +11,6 @@ let currentPaymentDetails = {};
 
 let realtimeChannel = null;
 
-// Match the Admin API URL configuration used by the existing admin pages.
-// Deployments may provide a separate API origin; otherwise use the same-origin
-// reverse proxy. Local development uses the Node Admin API on port 8787.
 function getStaffOrderManagementApiBaseUrl() {
   const configuredBase =
     window.ADMIN_API_BASE_URL ||
@@ -53,10 +50,15 @@ let staffCountdownWarningShown = false;
 
 // ========== SEARCH VARIABLES ==========
 let currentSearchQuery = '';
+let scheduledSearchQuery = '';
+let scheduledDateFilter = '';
+let scheduledCurrentPage = 1;
+const SCHEDULED_PAGE_SIZE = 3;
 let searchDebounceTimer = null;
 
 const modal = document.getElementById('orderModal');
 const modalBody = document.getElementById('modalBody');
+const modalFooter = document.querySelector('#orderModal .modal-footer');
 const modalClose = document.getElementById('modalClose');
 const modalTimeDown = document.getElementById('modalTimeDown');
 const modalTimeUp = document.getElementById('modalTimeUp');
@@ -192,6 +194,10 @@ function getEstimatedReadyAtFromOrder(order) {
   return order?.estimated_ready_at || null;
 }
 
+function getAllIndividualOrders() {
+  return [...activeOrders, ...scheduledOrders];
+}
+
 function getPreparationCountdownKey(order) {
   if (!order) return null;
 
@@ -240,7 +246,7 @@ function formatCountdown(seconds) {
 // Refresh visible staff countdowns from the database's estimated_ready_at.
 function updatePreparationCountdownDisplays() {
   document.querySelectorAll('[data-countdown-order-id]').forEach(element => {
-    const order = activeOrders.find(
+    const order = getAllIndividualOrders().find(
       item => String(item.id) === String(element.dataset.countdownOrderId)
     );
     if (!order || String(order.status).toLowerCase() !== 'preparing') return;
@@ -274,47 +280,12 @@ function syncEstimatedMinutesDisplay(minutes) {
   const label = `${minutes} min${minutes === 1 ? '' : 's'}`;
 
   if (modalQueueTimeSpan) {
-    modalQueueTimeSpan.innerText = minutes;
+    modalQueueTimeSpan.value = minutes;
   }
 
   if (estimatedMinutesElement) {
     estimatedMinutesElement.innerText = label;
   }
-}
-
-// Preparation-time controls are only available once an order is Preparing.
-function findStaffOrder(orderId) {
-  if (orderId == null) return null;
-
-  return [...activeOrders, ...scheduledOrders].find(
-    order => String(order.id) === String(orderId)
-  ) || null;
-}
-
-function syncPreparationTimeControls(order) {
-  const isPreparing = String(order?.status || '').toLowerCase() === 'preparing';
-  const canDecrease = isPreparing && currentEstimatedMinutes > 0;
-  const canIncrease = isPreparing && currentEstimatedMinutes < 240;
-
-  if (modalTimeDown) {
-    modalTimeDown.disabled = !canDecrease;
-    modalTimeDown.setAttribute('aria-disabled', String(!canDecrease));
-  }
-
-  if (modalTimeUp) {
-    modalTimeUp.disabled = !canIncrease;
-    modalTimeUp.setAttribute('aria-disabled', String(!canIncrease));
-  }
-}
-
-function getCurrentPreparingOrder() {
-  const order = findStaffOrder(currentOrderId);
-
-  if (!order || String(order.status || '').toLowerCase() !== 'preparing') {
-    return null;
-  }
-
-  return order;
 }
 
 function updateClock() {
@@ -336,10 +307,36 @@ function isCompletedOrder(order) {
   return String(order?.status || '').toLowerCase() === 'completed';
 }
 
+function getKuchingDateKey(value = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kuching',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(value);
+}
+
+function formatKuchingDate(value = new Date()) {
+  return new Intl.DateTimeFormat('en-MY', {
+    timeZone: 'Asia/Kuching',
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric'
+  }).format(value);
+}
+
 function formatScheduledTime(value) {
   if (!value) return '-';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString('en-MY', {
+    timeZone: 'Asia/Kuching',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
+  });
 }
 
 function formatItemModifiers(options) {
@@ -372,15 +369,19 @@ function splitOrdersBySchedule(rows) {
       return;
     }
 
-    if (isScheduledOrder(order)) {
+    // Queued scheduled pickups stay in Scheduled Orders. Once preparation starts,
+    // the order joins Active Orders and reuses the existing active card and details modal.
+    if (isScheduledOrder(order) && String(order.status || '').toLowerCase() === 'queued') {
       scheduled.push(order);
     } else {
       active.push(order);
     }
   });
 
-  scheduled.sort((a, b) => new Date(a.pickup_time || a.created_at) - new Date(b.pickup_time || b.created_at));
-  active.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+  // Keep all scheduled pickup dates returned by the secured staff RPC.
+  // The date filter in the Scheduled Orders toolbar now selects across this full set.
+  scheduled.sort((a, b) => new Date(a.pickup_time || a.created_at || 0) - new Date(b.pickup_time || b.created_at || 0));
+  active.sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
 
   return { active, scheduled };
 }
@@ -442,40 +443,86 @@ async function loadOrdersFromSupabase() {
   return normalized;
 }
 
-function renderScheduledOrders() {
-  const tbody = document.getElementById('scheduledTableBody');
-  if (!tbody) return;
-
-  tbody.innerHTML = '';
-
-  if (scheduledOrders.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:32px;color:#8A8A8A;">No scheduled orders.  </td></tr>';
-    return;
-  }
-
-  scheduledOrders.forEach(order => {
-    const itemsText = (order.items || []).map(item => `${escapeHtml(item.name || 'Item')} x${escapeHtml(item.quantity ?? 1)}`).join(', ');
-    const row = document.createElement('tr');
-
-    row.innerHTML = `
-      <td style="font-weight:600;">#${escapeHtml(order.order_number || order.id)} </td>
-      <td>${itemsText || '-'}</td>
-      <td>${formatScheduledTime(order.pickup_time)}</td>
-      <td><span class="status-badge-small">${escapeHtml(String(order.status || '').toUpperCase())}</span></td>
-      <td><button class="view-order-btn" data-id="${order.id}">View</button></td>
-    `;
-
-    tbody.appendChild(row);
+function initializeScheduledOrderFilters() {
+  const search = document.getElementById('scheduledOrderSearch');
+  const date = document.getElementById('scheduledOrderDate');
+  const clear = document.getElementById('scheduledOrderClear');
+  const refresh = document.getElementById('scheduledOrderRefresh');
+  if (!search || !date || !clear) return;
+  if (refresh) refresh.addEventListener('click', async () => {
+    refresh.disabled = true;
+    try { await loadOrdersFromSupabase(); }
+    catch (error) {
+      const message = document.getElementById('scheduledOrderMessage');
+      if (message) message.textContent = error.message || 'Unable to refresh scheduled orders.';
+    } finally { refresh.disabled = false; }
   });
-
-  tbody.querySelectorAll('.view-order-btn').forEach(button => {
-    button.addEventListener('click', () => {
-      const order = scheduledOrders.find(item => String(item.id) === String(button.dataset.id));
-      if (order) showOrderDetails(order);
-    });
+  search.addEventListener('input', () => { scheduledSearchQuery = search.value || ''; scheduledCurrentPage = 1; renderScheduledOrders(); });
+  date.addEventListener('change', () => { scheduledDateFilter = date.value; scheduledCurrentPage = 1; renderScheduledOrders(); });
+  clear.addEventListener('click', () => {
+    search.value = ''; date.value = '';
+    scheduledSearchQuery = ''; scheduledDateFilter = ''; scheduledCurrentPage = 1;
+    renderScheduledOrders();
   });
 }
 
+function renderScheduledOrders() {
+  const tbody = document.getElementById('scheduledTableBody'); if (!tbody) return; tbody.replaceChildren();
+  const query = scheduledSearchQuery.trim().toLowerCase();
+  const filtered = scheduledOrders.filter(order => {
+    const searchable = [order.order_number, order.id, order.customer_name, order.customer_email, order.customer_phone, ...(order.items || []).map(item => item.name)].join(' ').toLowerCase();
+    const date = order.pickup_time ? getKuchingDateKey(new Date(order.pickup_time)) : '';
+    return (!query || searchable.includes(query)) && (!scheduledDateFilter || date === scheduledDateFilter);
+  });
+  const count = document.getElementById('scheduledOrderCount'); if (count) count.textContent = filtered.length + ' of ' + scheduledOrders.length + ' orders';
+  const message = document.getElementById('scheduledOrderMessage'); if (message) message.textContent = filtered.length + (filtered.length === 1 ? ' scheduled order' : ' scheduled orders');
+  const pageCount = Math.max(1, Math.ceil(filtered.length / SCHEDULED_PAGE_SIZE)); scheduledCurrentPage = Math.min(scheduledCurrentPage, pageCount);
+  const startIndex = (scheduledCurrentPage - 1) * SCHEDULED_PAGE_SIZE; const pageRows = filtered.slice(startIndex, startIndex + SCHEDULED_PAGE_SIZE);
+  if (!filtered.length) { const empty = document.createElement('tr'); empty.innerHTML = '<td colspan="6" style="text-align:center;padding:32px;color:#8A8A8A;">' + (query || scheduledDateFilter ? 'No scheduled orders match these filters.' : 'No scheduled orders available.') + '</td>'; tbody.appendChild(empty); }
+  else pageRows.forEach(order => {
+    const itemsText = (order.items || []).map(item => escapeHtml(item.name || 'Item') + ' x' + escapeHtml(item.quantity ?? 1)).join(', ');
+    const row = document.createElement('tr');
+    const status = String(order.status || '').toLowerCase();
+    const nextStatus = status === 'queued' ? 'preparing' : status === 'preparing' ? 'ready' : '';
+    const actionLabel = status === 'queued'
+      ? 'Start Preparation'
+      : status === 'preparing'
+        ? 'Mark Ready'
+        : status === 'ready'
+          ? 'Ready for Pickup'
+          : 'View Details';
+    const actionDisabled = !nextStatus;
+    const queueNumber = order.queue_number != null ? String(order.queue_number).padStart(3, '0') : 'Pending';
+    row.innerHTML = '<td class="staff-bulk-order-cell"><strong>#' + escapeHtml(order.order_number || order.id) + '</strong><span class="scheduled-queue-number">Queue #' + escapeHtml(queueNumber) + '</span></td>' +
+      '<td class="staff-bulk-customer-cell"><strong>' + escapeHtml(order.customer_name || '-') + '</strong></td>' +
+      '<td class="staff-bulk-items-cell">' + (itemsText || '-') + '</td>' +
+      '<td class="staff-bulk-pickup-cell"><strong>' + formatScheduledTime(order.pickup_time) + '</strong><div class="scheduled-prep-window" data-scheduled-window="' + escapeHtml(order.id) + '"></div></td>' +
+      '<td class="staff-bulk-status-cell"><span class="staff-bulk-status">' + escapeHtml(String(order.status || '').toUpperCase()) + '</span></td>' +
+      '<td class="staff-bulk-action-cell"><button type="button" class="view-order-btn staff-bulk-action scheduled-order-status-action" data-id="' + escapeHtml(order.id) + '" data-next-status="' + escapeHtml(nextStatus) + '" ' + (actionDisabled ? 'disabled' : '') + '>' + actionLabel + '</button></td>';
+    tbody.appendChild(row);
+  });
+  tbody.querySelectorAll('.scheduled-order-status-action:not(:disabled)').forEach(button => button.addEventListener('click', async () => {
+    const next = button.dataset.nextStatus;
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = next === 'ready' ? 'Marking Ready...' : 'Starting...';
+    await updateOrderStatus(button.dataset.id, next);
+    if (button.isConnected) {
+      button.disabled = false;
+      button.textContent = originalLabel;
+    }
+  }));
+  const pagination = document.getElementById('scheduledOrderPagination');
+  if (pagination) {
+    pagination.replaceChildren(); const summary = document.createElement('span'); summary.className = 'staff-order-pagination-summary';
+    summary.textContent = filtered.length ? 'Showing ' + (startIndex + 1) + '–' + Math.min(startIndex + SCHEDULED_PAGE_SIZE, filtered.length) + ' of ' + filtered.length + ' orders' : 'Showing 0 orders';
+    const controls = document.createElement('div'); controls.className = 'staff-order-pagination-controls';
+    const previous = document.createElement('button'); previous.type = 'button'; previous.textContent = 'Previous'; previous.disabled = scheduledCurrentPage <= 1; previous.addEventListener('click', () => { scheduledCurrentPage--; renderScheduledOrders(); });
+    const page = document.createElement('span'); page.textContent = 'Page ' + scheduledCurrentPage + ' of ' + pageCount;
+    const next = document.createElement('button'); next.type = 'button'; next.textContent = 'Next'; next.disabled = scheduledCurrentPage >= pageCount; next.addEventListener('click', () => { scheduledCurrentPage++; renderScheduledOrders(); });
+    controls.append(previous, page, next); pagination.append(summary, controls);
+  }
+}
 // ========== SEARCH FUNCTIONS ==========
 function escapeHtml(value) {
   if (value === null || value === undefined) return '';
@@ -615,7 +662,7 @@ function renderActiveOrdersWithSearch() {
       <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px;gap:12px;">
         <div>
           <div style="font-weight:600;font-size:16px;">Order #${highlightedOrderId}</div>
-          <div style="font-size:14px;color:#666;">Queue: ${escapeHtml(order.queue_number ?? '-')}</div>
+          <div style="font-size:14px;color:#666;">Queue: #${escapeHtml(order.queue_number == null ? '—' : String(order.queue_number).padStart(3, '0'))}</div>
         </div>
         <div style="background:${getStatusColor(order.status)};color:white;padding:4px 12px;border-radius:4px;font-size:12px;font-weight:600;">
           ${escapeHtml(String(order.status || '').toUpperCase())}
@@ -625,6 +672,10 @@ function renderActiveOrdersWithSearch() {
         <div><strong>Customer:</strong> ${highlightedCustomerName}</div>
         <div><strong>Email:</strong> ${escapeHtml(order.customer_email || '-')}</div>
         <div><strong>Items:</strong> ${itemsList || '-'}</div>
+        ${isScheduledOrder(order) ? `
+          <div><strong>Pickup type:</strong> Scheduled</div>
+          <div><strong>Pickup time:</strong> ${escapeHtml(order.pickup_time ? formatScheduledTime(order.pickup_time) : 'Time to be confirmed')}</div>
+        ` : ''}
       </div>
       ${String(order.status || '').toLowerCase() === 'preparing' ? `
         <div class="order-preparation-countdown">
@@ -655,6 +706,8 @@ function getStatusColor(status) {
 
 function showOrderDetails(order) {
   currentOrderId = order.id;
+  // Detach the controls before replacing the modal content, then place them inside the order card.
+  if (modalFooter && modalFooter.parentElement !== modal) modal.appendChild(modalFooter);
 
   if (!modal || !modalBody) return;
 
@@ -669,34 +722,124 @@ currentEstimatedReadyAt =
 syncEstimatedMinutesDisplay(
   currentEstimatedMinutes
 );
-syncPreparationTimeControls(order);
 
-  const itemsHtml = (order.items || []).map(item => `
-    <div style="padding:10px 0;border-bottom:1px solid rgba(0,0,0,0.08);">
-      <div style="font-weight:600;">${escapeHtml(item.name || 'Item')} x${escapeHtml(item.quantity ?? 1)}</div>
-      <div style="font-size:12px;color:#666;">${escapeHtml(formatItemModifiers(item.options))}</div>
-    </div>
-  `).join('');
+  const statusLabel = String(order.status || 'unknown').replace(/_/g, ' ').toUpperCase();
+  const queueNumber = order.queue_number == null
+    ? '—'
+    : String(order.queue_number).padStart(3, '0');
+  const orderNumber = order.order_number || order.id;
+  const pickupLabel = isScheduledOrder(order)
+    ? (order.pickup_time ? formatScheduledTime(order.pickup_time) : 'Scheduled pickup')
+    : 'ASAP';
+  const orderDateLabel = order.created_at
+    ? new Date(order.created_at).toLocaleString()
+    : '—';
+
+  const itemsHtml = (order.items || []).map((item, index) => {
+    const itemName = escapeHtml(item.name || 'Item');
+    const quantity = escapeHtml(item.quantity ?? 1);
+    const modifiers = escapeHtml(formatItemModifiers(item.options));
+    return `
+      <article class="staff-detail-item">
+        <div class="staff-detail-item-main">
+          <span class="staff-detail-item-number">${index + 1}</span>
+          <div class="staff-detail-item-copy">
+            <div class="staff-detail-item-name">${itemName}</div>
+            <div class="staff-detail-item-modifiers">${modifiers}</div>
+          </div>
+        </div>
+        <span class="staff-detail-item-qty">× ${quantity}</span>
+      </article>
+    `;
+  }).join('');
+
+  const paymentLabel = String(order.payment_status || '').toLowerCase();
+  const paymentBadge = paymentLabel
+    ? `<span class="staff-detail-payment ${paymentLabel === 'paid' ? 'is-paid' : ''}">${escapeHtml(paymentLabel.replace(/_/g, ' ').toUpperCase())}</span>`
+    : '';
 
   modalBody.innerHTML = `
-    <div style="display:grid;gap:10px;">
-      <div><strong>Order:</strong> #${escapeHtml(order.order_number || order.id)}</div>
-      <div><strong>Customer:</strong> ${escapeHtml(order.customer_name || '-')}</div>
-      <div><strong>Email:</strong> ${escapeHtml(order.customer_email || '-')}</div>
-      <div><strong>Phone:</strong> ${escapeHtml(order.customer_phone || '-')}</div>
-      <div><strong>Status:</strong> ${escapeHtml(String(order.status || '-').toUpperCase())}</div>
-      <div><strong>Estimated prep time:</strong> <span id="orderEstimatedMinutes">${currentEstimatedMinutes} mins</span></div>
-      <div><strong>Pickup:</strong> ${escapeHtml(order.pickup_mode || '-')} ${order.pickup_time ? `(${escapeHtml(new Date(order.pickup_time).toLocaleString())})` : ''}</div>
-    </div>
-    <div style="margin-top:16px;">
-      <h4 style="margin:0 0 8px;">Items</h4>
-      ${itemsHtml || '<div style="color:#777;">No items</div>'}
+    <div class="staff-order-details">
+      <section class="staff-detail-hero">
+        <div class="staff-detail-hero-top">
+          <div>
+            <div class="staff-detail-eyebrow">ORDER REFERENCE</div>
+            <div class="staff-detail-order-number">#${escapeHtml(orderNumber)}</div>
+          </div>
+          <span class="staff-detail-status staff-status-${escapeHtml(String(order.status || '').toLowerCase())}">${escapeHtml(statusLabel)}</span>
+        </div>
+        <div class="staff-detail-queue">
+          <span class="staff-detail-queue-label">QUEUE NUMBER</span>
+          <strong>#${escapeHtml(queueNumber)}</strong>
+        </div>
+        <div class="staff-detail-hero-bottom">
+          ${paymentBadge}
+          <span>Placed: ${escapeHtml(orderDateLabel)}</span>
+        </div>
+      </section>
+
+      <section class="staff-detail-section">
+        <div class="staff-detail-section-heading">
+          
+          <h4>Customer information</h4>
+        </div>
+        <div class="staff-detail-customer-name">${escapeHtml(order.customer_name || 'Customer name unavailable')}</div>
+        <div class="staff-detail-contact-grid">
+          <div class="staff-detail-info-cell">
+            <span>Email</span>
+            <strong>${escapeHtml(order.customer_email || 'Not provided')}</strong>
+          </div>
+          <div class="staff-detail-info-cell">
+            <span>Phone</span>
+            <strong>${escapeHtml(order.customer_phone || 'Not provided')}</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="staff-detail-section staff-detail-order-info">
+        <div class="staff-detail-section-heading">
+          
+          <h4>Pickup information</h4>
+        </div>
+        <div class="staff-detail-pickup-row">
+          <span>Pickup type</span>
+          <strong>${isScheduledOrder(order) ? 'Scheduled' : 'ASAP'}</strong>
+        </div>
+        <div class="staff-detail-pickup-row">
+          <span>Pickup time</span>
+          <strong>${escapeHtml(pickupLabel)}</strong>
+        </div>
+      </section>
+
+      <section class="staff-detail-section staff-detail-items-section">
+        <div class="staff-detail-section-heading">
+          
+          <h4>Order items</h4>
+          <span class="staff-detail-items-count">${(order.items || []).length} item type(s)</span>
+        </div>
+        <div class="staff-detail-items-list">
+          ${itemsHtml || '<div class="staff-detail-empty">No items found for this order.</div>'}
+        </div>
+      </section>
     </div>
   `;
+
+  if (modalFooter) {
+    modalBody.querySelector('.staff-order-details')?.appendChild(modalFooter);
+  }
 
   setModalActionSelection(order.status);
 
   const status = String(order.status || '').toLowerCase();
+  const canAdjustPreparationTime = status === 'preparing';
+  if (modalQueueTimeSpan) {
+    modalQueueTimeSpan.disabled = !canAdjustPreparationTime;
+    modalQueueTimeSpan.title = canAdjustPreparationTime
+      ? 'Enter preparation time in minutes, then press Enter or click outside to save'
+      : 'Preparation time can be adjusted while an order is Preparing';
+  }
+  if (modalTimeDown) modalTimeDown.disabled = !canAdjustPreparationTime;
+  if (modalTimeUp) modalTimeUp.disabled = !canAdjustPreparationTime;
   if (modalPreparingBtn) modalPreparingBtn.disabled = status !== 'queued';
   if (modalReadyBtn) modalReadyBtn.disabled = status !== 'preparing';
   if (modalCompletedBtn) modalCompletedBtn.disabled = status !== 'ready';
@@ -709,15 +852,6 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
 
     if (!client) {
         showError('Supabase client is unavailable');
-        return false;
-    }
-
-    const order = findStaffOrder(orderId);
-    if (!order || String(order.status || '').toLowerCase() !== 'preparing') {
-        if (order && String(order.id) === String(currentOrderId)) {
-            syncPreparationTimeControls(order);
-        }
-        showToast('Preparation time can only be adjusted while an order is Preparing.');
         return false;
     }
 
@@ -785,7 +919,6 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
         syncEstimatedMinutesDisplay(
             currentEstimatedMinutes
         );
-        syncPreparationTimeControls(refreshedOrder);
 
        console.log(
     '[Staff Orders] Warning state reset for order:',
@@ -825,15 +958,66 @@ async function updateEstimatedMinutes(orderId, newMinutes) {
     }
 }
 
-async function increaseEstimatedMinutes() {
-    if (currentOrderId == null) return;
+async function addOneMinuteToOrder(orderId) {
+    const client = getSupabaseClient();
 
-    const order = getCurrentPreparingOrder();
-    if (!order) {
-        syncPreparationTimeControls(findStaffOrder(currentOrderId));
-        showToast('Preparation time can only be adjusted while an order is Preparing.');
-        return;
+    if (!client) {
+        showError('Supabase client is unavailable');
+        return false;
     }
+
+    if (!orderId) return false;
+
+    try {
+        // Add exactly 60 seconds to the existing deadline in the database.
+        // The RPC also validates staff permissions, payment and Preparing status.
+        const { error } = await client.rpc('extend_order_preparation_time', {
+            p_order_id: Number(orderId)
+        });
+
+        if (error) throw error;
+
+        await loadOrdersFromSupabase();
+        const refreshedOrder = getAllIndividualOrders().find(
+            order => String(order.id) === String(orderId)
+        );
+
+        if (!refreshedOrder) {
+            throw new Error('The updated order could not be found after extending its preparation time.');
+        }
+
+        // Clear the previous warning state so the extended deadline is evaluated afresh.
+        for (const key of preparationWarningOrders) {
+            if (key.startsWith(`${orderId}-`)) preparationWarningOrders.delete(key);
+        }
+        for (const key of preparationTimeUpOrders) {
+            if (key.startsWith(`${orderId}-`)) preparationTimeUpOrders.delete(key);
+        }
+        for (const key of dismissedPreparationWarningOrders) {
+            if (key.startsWith(`${orderId}-`)) dismissedPreparationWarningOrders.delete(key);
+        }
+
+        currentStaffAlertOrderKey = null;
+        currentStaffAlertOrderId = null;
+
+        if (String(currentOrderId) === String(orderId)) {
+            currentEstimatedMinutes = Number(refreshedOrder.estimated_minutes);
+            currentEstimatedReadyAt = refreshedOrder.estimated_ready_at;
+            syncEstimatedMinutesDisplay(currentEstimatedMinutes);
+        }
+
+        checkPreparationTimeWarnings();
+        showToast('Added 1 minute to the preparation time.');
+        return true;
+    } catch (error) {
+        console.error('[Staff Orders] Error adding preparation time:', error);
+        showError(`Unable to add preparation time: ${error.message}`);
+        return false;
+    }
+}
+
+async function increaseEstimatedMinutes() {
+    if (!currentOrderId) return;
 
     if (currentEstimatedMinutes >= 240) {
         showToast('Estimated prep time cannot exceed 240 minutes');
@@ -850,14 +1034,7 @@ async function increaseEstimatedMinutes() {
 }
 
 async function decreaseEstimatedMinutes() {
-    if (currentOrderId == null) return;
-
-    const order = getCurrentPreparingOrder();
-    if (!order) {
-        syncPreparationTimeControls(findStaffOrder(currentOrderId));
-        showToast('Preparation time can only be adjusted while an order is Preparing.');
-        return;
-    }
+    if (!currentOrderId) return;
 
     if (currentEstimatedMinutes <= 0) {
         showToast('Estimated prep time cannot go below 0 minutes');
@@ -901,7 +1078,7 @@ function checkPreparationTimeWarnings() {
 
     const alertOrders = [];
 
-    activeOrders.forEach(order => {
+    getAllIndividualOrders().forEach(order => {
         const status =
             String(order.status || '').toLowerCase();
 
@@ -1231,6 +1408,36 @@ function checkPreparationTimeWarnings() {
 }
 
 
+
+async function sendOrderReadyWhatsApp(orderId) {
+  const client = getSupabaseClient();
+  if (!client) throw new Error('Supabase client is unavailable');
+
+  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  if (sessionError) throw sessionError;
+
+  const accessToken = sessionData?.session?.access_token;
+  if (!accessToken) throw new Error('Your staff session has expired. Please sign in again.');
+
+  const apiBaseUrl = getStaffOrderManagementApiBaseUrl();
+
+  const response = await fetch(`${apiBaseUrl}/admin-api/notifications/order-ready`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${accessToken}`
+    },
+    body: JSON.stringify({ orderId })
+  });
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(result.error || `Notification request failed (HTTP ${response.status}).`);
+  }
+
+  return result;
+}
+
 async function updateOrderStatus(orderId, newStatus) {
   const client = getSupabaseClient();
 
@@ -1255,81 +1462,65 @@ async function updateOrderStatus(orderId, newStatus) {
     }
 
     // 1. Update order status using the four-parameter, status-checked RPC.
-    const { error } = await client.rpc('set_order_status', {
+    const scheduledStart = isScheduledOrder(order) &&
+      expectedCurrentStatus === 'queued' && String(newStatus).toLowerCase() === 'preparing';
+    let rpcName = 'set_order_status';
+    let rpcArgs = {
       p_order_id: orderId,
       p_status: newStatus,
       p_note: `Updated by staff to ${newStatus}`,
       p_expected_current_status: expectedCurrentStatus
-    });
+    };
+    if (scheduledStart) {
+      const pickupMs = new Date(order.pickup_time).getTime();
+      const isEarly = Number.isFinite(pickupMs) && Date.now() < pickupMs - (30 * 60 * 1000);
+      const allowEarly = isEarly
+        ? window.confirm('This scheduled order is outside its 30-minute preparation window. Start preparation early? This override will be recorded.')
+        : false;
+      if (isEarly && !allowEarly) return;
+      rpcName = 'set_scheduled_order_preparing';
+      rpcArgs = {
+        p_order_id: orderId,
+        p_expected_current_status: expectedCurrentStatus,
+        p_allow_early_override: allowEarly
+      };
+    }
+    const { error } = await client.rpc(rpcName, rpcArgs);
 
     if (error) {
       throw error;
     }
 
-    // The status RPC now starts the preparation countdown in the same
-    // database transaction as Queued -> Preparing. Do not call the timer RPC
-    // separately here, or the deadline would be reset in a second transaction.
+    // The database starts estimated_ready_at atomically with Queued -> Preparing.
+    // Keep set_order_estimated_minutes for the Add Time action only.
 
-    // 2. Send WhatsApp notification only when order is Ready
-    if (newStatus === 'ready') {
+    // Send the WhatsApp notification only after Supabase confirms Ready.
+    // A notification failure must not roll back or block the saved order status.
+    let readyNotificationFailed = false;
+    if (String(newStatus).toLowerCase() === 'ready') {
       try {
-        const { data: { session }, error: sessionError } =
-          await client.auth.getSession();
-
-        if (sessionError) {
-          throw sessionError;
-        }
-
-        if (!session?.access_token) {
-          throw new Error('Staff authentication session not found');
-        }
-
-        const apiBase = getStaffOrderManagementApiBaseUrl();
-        const response = await fetch(
-          `${apiBase}/admin-api/notifications/order-ready`,
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${session.access_token}`
-            },
-            body: JSON.stringify({
-              orderId: orderId
-            })
-          }
-        );
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(result.error || 'WhatsApp notification failed');
-        }
-
-        console.log(
-          '[WhatsApp] Notification sent successfully:',
-          result
-        );
-
-        showToast('Order ready! WhatsApp notification sent.');
-
+        await sendOrderReadyWhatsApp(orderId);
       } catch (notificationError) {
-        console.error(
-          '[WhatsApp] Notification error:',
-          notificationError
-        );
-
-        showError(
-          `Order updated, but WhatsApp notification failed: ${notificationError.message}`
-        );
+        readyNotificationFailed = true;
+        console.warn('[Staff Orders] Order Ready WhatsApp notification failed:', notificationError);
       }
-
-    } else {
-      showToast(`Order updated to ${newStatus}`);
     }
 
-    // 3. Close modal and refresh staff orders
+    showToast(
+      readyNotificationFailed
+        ? 'Order is Ready, but WhatsApp notification failed.'
+        : String(newStatus).toLowerCase() === 'ready'
+          ? 'Order is Ready. WhatsApp notification sent successfully.'
+          : `Order updated to ${newStatus}`
+    );
+
+    // Close modal and refresh staff orders. When a scheduled order starts,
+    // switch to Active Orders so staff immediately sees it in the active queue.
     closeModal();
     await loadOrdersFromSupabase();
+    if (scheduledStart) {
+      document.querySelector('[data-order-category-button="asap"]')?.click();
+    }
 
   } catch (error) {
     console.error('[Staff Orders] Error updating order:', error);
@@ -1379,6 +1570,49 @@ function renderStaffIdentity() {
 function renderAll() {
   renderScheduledOrders();
   renderActiveOrdersWithSearch();
+  renderScheduledPreparationWindows();
+}
+
+function renderScheduledPreparationWindows() {
+  const now = Date.now();
+  document.querySelectorAll('[data-scheduled-window]').forEach(element => {
+    const order = scheduledOrders.find(item => String(item.id) === String(element.dataset.scheduledWindow));
+    if (!order || !order.pickup_time) return;
+    const pickup = new Date(order.pickup_time).getTime();
+    const start = pickup - 30 * 60 * 1000;
+    const minutes = Math.ceil((start - now) / 60000);
+    const isOverdue = now > pickup;
+    element.textContent = minutes > 0
+      ? 'Preparation opens in ' + minutes + ' min'
+      : isOverdue
+        ? 'Pickup time passed · check order status'
+        : 'Preparation window open';
+    element.classList.toggle('is-overdue', isOverdue);
+    element.classList.toggle('is-window-open', minutes <= 0 && !isOverdue);
+  });
+}
+
+function initializeOrderCategoryCards() {
+  const buttons = document.querySelectorAll('[data-order-category-button]');
+  const panels = {
+    asap: ['activeOrdersHeader', 'activeOrdersSearch', 'ordersGrid'],
+    scheduled: ['scheduledOrdersPanel'],
+    bulk: ['staffBulkOrders']
+  };
+  function select(category) {
+    buttons.forEach(button => {
+      const selected = button.dataset.orderCategoryButton === category;
+      button.classList.toggle('is-selected', selected);
+      button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
+    Object.entries(panels).forEach(([key, ids]) => ids.forEach(id => {
+      const element = document.getElementById(id);
+      if (element) element.style.display = key === category ? '' : 'none';
+    }));
+  }
+  buttons.forEach(button => button.addEventListener('click', () => select(button.dataset.orderCategoryButton)));
+  select('asap');
+  window.setInterval(renderScheduledPreparationWindows, 60000);
 }
 
 async function initializeOrderManagement() {
@@ -1396,9 +1630,15 @@ async function initializeOrderManagement() {
   }
 
   renderStaffIdentity();
+  initializeOrderCategoryCards();
+  initializeScheduledOrderFilters();
   await loadOrdersFromSupabase();
   initializeSearch();
   subscribeToRealtime();
+  // Re-evaluate the Asia/Kuching day boundary and refresh today's scheduled list.
+  window.setInterval(() => {
+    loadOrdersFromSupabase().catch(error => showError(`Unable to refresh scheduled orders: ${error.message}`));
+  }, 60000);
   updateClock();
 
   if (modalClose) {
@@ -1438,14 +1678,36 @@ async function initializeOrderManagement() {
     });
   }
 
+  if (modalQueueTimeSpan) {
+    modalQueueTimeSpan.addEventListener('change', async () => {
+      if (currentOrderId == null || modalQueueTimeSpan.disabled) return;
+
+      const requestedMinutes = modalQueueTimeSpan.value;
+      const saved = await updateEstimatedMinutes(currentOrderId, requestedMinutes);
+
+      if (!saved) {
+        syncEstimatedMinutesDisplay(currentEstimatedMinutes);
+      }
+    });
+
+    modalQueueTimeSpan.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        modalQueueTimeSpan.blur();
+      }
+    });
+  }
+
   if (modalTimeUp) {
     modalTimeUp.addEventListener('click', async () => {
+      if (modalQueueTimeSpan?.disabled) return;
       await increaseEstimatedMinutes();
     });
   }
 
   if (modalTimeDown) {
     modalTimeDown.addEventListener('click', async () => {
+      if (modalQueueTimeSpan?.disabled) return;
       await decreaseEstimatedMinutes();
     });
   }
@@ -1506,7 +1768,7 @@ if (staffTimeAlertClose) {
         if (notificationBadge) {
 
             const urgentCount =
-                activeOrders.filter(order => {
+                getAllIndividualOrders().filter(order => {
 
                     const status =
                         String(order.status || '').toLowerCase();
@@ -1566,7 +1828,7 @@ if (staffAlertAddTimeBtn) {
                 currentStaffAlertOrderId;
 
             const order =
-                activeOrders.find(
+                getAllIndividualOrders().find(
                     item =>
                         String(item.id) ===
                         String(currentStaffAlertOrderId)
@@ -1577,7 +1839,7 @@ if (staffAlertAddTimeBtn) {
                     getEstimatedMinutesFromOrder(order);
             }
 
-            await increaseEstimatedMinutes();
+            await addOneMinuteToOrder(currentStaffAlertOrderId);
         }
     );
 }
@@ -1682,7 +1944,7 @@ function getStaffAlertOrders() {
 
     const alertOrders = [];
 
-    activeOrders.forEach(order => {
+    getAllIndividualOrders().forEach(order => {
 
         const status =
             String(
@@ -2128,7 +2390,7 @@ if (staffNotificationList) {
 
             // Find the order in activeOrders
             const order =
-                activeOrders.find(
+                getAllIndividualOrders().find(
                     item =>
                         String(item.id) ===
                         String(orderId)
@@ -2159,8 +2421,8 @@ if (staffNotificationList) {
                     );
 
 
-                // Add 1 minute
-                await increaseEstimatedMinutes();
+                // Add exactly one minute to this order's existing deadline.
+                await addOneMinuteToOrder(order.id);
 
 
                 // Refresh notification list
