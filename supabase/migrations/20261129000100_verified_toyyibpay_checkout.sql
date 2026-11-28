@@ -427,6 +427,9 @@ begin
 end;
 $function$;
 
+REVOKE ALL ON FUNCTION public.create_customer_order(text,text,text,text,timestamptz,text,jsonb,jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.create_customer_order(text,text,text,text,timestamptz,text,jsonb,jsonb) TO anon, authenticated;
+
 -- Return the payment status and preparation timestamp through the token-protected tracking RPC.
 -- This extends the existing customer RPC only; no staff/admin reporting RPCs are replaced.
 DROP FUNCTION IF EXISTS public.get_order_for_tracking(bigint, text);
