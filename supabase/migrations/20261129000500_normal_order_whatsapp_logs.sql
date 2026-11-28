@@ -21,6 +21,9 @@ alter table public.whatsapp_notification_logs
   add column if not exists created_at timestamptz not null default now(),
   add column if not exists sent_at timestamptz;
 
+-- Existing installations may have additional internal event/status values.
+-- Remove restrictive CHECKs on these two service-only fields; application code
+-- controls the supported values and the service role is the only writer.
 do $migration$
 declare
   v_constraint record;
@@ -39,12 +42,6 @@ begin
   end loop;
 end
 $migration$;
-
-alter table public.whatsapp_notification_logs
-  add constraint whatsapp_notification_logs_type_check
-    check (notification_type in ('order_placed','order_ready')),
-  add constraint whatsapp_notification_logs_status_check
-    check (status in ('pending','sent','failed'));
 
 create unique index if not exists whatsapp_notification_logs_order_type_uidx
   on public.whatsapp_notification_logs(order_id, notification_type);
