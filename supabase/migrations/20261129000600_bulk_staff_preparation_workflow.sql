@@ -100,8 +100,3 @@ end;
 $fn$;
 revoke all on function public.set_staff_bulk_order_status(text,text,text) from public, anon, authenticated;
 grant execute on function public.set_staff_bulk_order_status(text,text,text) to authenticated;
-
--- Extend the existing private-token customer status response without changing its
--- signature, payment fields, approval logic or permissions.
-do $migration$
-declare v_def text; v_anchor constant text := $anchor$'payment_status',b.payment_status,$anchor$;
