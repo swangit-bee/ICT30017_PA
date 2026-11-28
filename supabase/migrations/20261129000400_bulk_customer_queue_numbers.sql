@@ -37,6 +37,7 @@ create unique index if not exists bulk_orders_queue_number_uidx
 create or replace function public.assign_bulk_order_queue_number()
 returns trigger
 language plpgsql
+security definer
 set search_path = pg_catalog, public
 as $fn$
 begin
@@ -49,6 +50,9 @@ begin
   return new;
 end;
 $fn$;
+
+revoke all on function public.assign_bulk_order_queue_number() from public, anon, authenticated;
+grant execute on function public.assign_bulk_order_queue_number() to service_role;
 
 drop trigger if exists trg_assign_bulk_order_queue_number on public.bulk_orders;
 create trigger trg_assign_bulk_order_queue_number
