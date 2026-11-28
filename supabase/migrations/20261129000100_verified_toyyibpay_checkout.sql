@@ -420,7 +420,7 @@ begin
  end loop;
 
  insert into public.order_status_history(order_id,status,note,changed_by)
- values(v_order_id,case when v_require_approval then 'queued'::public.order_status else 'preparing'::public.order_status end,
+ values(v_order_id,'queued'::public.order_status,
    'Order placed; awaiting verified payment',auth.uid());
 
  return query select o.id,o.order_number,o.queue_number,o.tracking_token from public.orders o where o.id=v_order_id;
