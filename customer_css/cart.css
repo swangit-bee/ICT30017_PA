@@ -2543,3 +2543,46 @@
 
 /* Checkout demo payment disclosure */
 .ck-payment-demo-note { margin: 0.65rem 0 0; color: #8a6a38; font-size: 0.78rem; line-height: 1.45; }
+
+/* =========================================================
+   FIX: YOUR ORDER HEADING + CALORIE BUTTON
+========================================================= */
+
+.ck-order-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    margin-bottom: 1.5rem;
+}
+
+.ck-order-heading .ck-label {
+    margin-bottom: 0;
+}
+
+#calorie-summary {
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.calorie-details-btn {
+    white-space: nowrap;
+}
+
+/* MOBILE */
+@media (max-width: 480px) {
+    .ck-order-heading {
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+    }
+
+    #calorie-summary {
+        margin-left: auto;
+    }
+
+    .calorie-details-btn {
+        font-size: 0.75rem;
+        padding: 0.5rem 1rem;
+    }
+}
