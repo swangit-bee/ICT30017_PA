@@ -319,6 +319,15 @@
   text-overflow: ellipsis;
 }
 
+/* Per-cup price follows the regular cart's item price hierarchy. */
+.bulk-item-price {
+  margin-top: 0.1rem;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
 .bulk-item-meta {
 
   font-size: 0.78rem;
@@ -328,6 +337,97 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Customisation chips match the normal-order cart. */
+.bulk-item-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.bulk-item-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  padding: 0.35rem 0.85rem;
+  background: rgba(74, 93, 63, 0.1);
+  color: var(--dark-green);
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.bulk-item-tag-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.2s ease, background 0.2s ease;
+}
+
+.bulk-item-tag-remove:hover {
+  opacity: 1;
+  background: rgba(31, 52, 40, 0.1);
+}
+
+.bulk-item-tag-remove:focus-visible {
+  outline: 2px solid #556B4F;
+  outline-offset: 2px;
+}
+
+.bulk-item-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-top: 0.45rem;
+}
+
+.bulk-item-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0;
+  border: 0;
+  background: transparent;
+  color: #556B4F;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.bulk-item-action-btn:hover {
+  color: #1F3428;
+  text-decoration: underline;
+}
+
+.bulk-item-action-btn:focus-visible {
+  outline: 2px solid #556B4F;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.bulk-item-action-remove {
+  color: #9A5146;
+}
+
+.bulk-item-action-remove:hover {
+  color: #74382F;
 }
 
 .bulk-item-qty {
@@ -499,6 +599,290 @@
   font-weight: 800;
 
   color: #2F4A32;
+}
+
+/* =========================================================
+   TWO-STEP BULK ORDER REVIEW AND SCHEDULING
+========================================================= */
+
+.bulk-step-heading {
+  margin: 0 0 1.1rem;
+}
+
+.bulk-step-eyebrow {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: #718765;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.bulk-step-heading h2 {
+  margin-bottom: 0.4rem;
+}
+
+.bulk-step-heading p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.bulk-minimum-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid #C5D2B3;
+  border-radius: 14px;
+  background: #EAF1DF;
+}
+
+.bulk-minimum-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.bulk-minimum-header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.bulk-minimum-label {
+  color: #718765;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+}
+
+.bulk-minimum-header strong {
+  color: #2F4A32;
+  font-size: 1.55rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.bulk-minimum-status {
+  color: #556B4F;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.bulk-progress-track {
+  width: 100%;
+  height: 9px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(85, 107, 79, 0.16);
+}
+
+.bulk-progress-fill {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: #718B65;
+  transition: width 0.25s ease;
+}
+
+.bulk-minimum-message {
+  margin: 0;
+  color: #5E7055;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.bulk-continue-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  margin-top: 1.25rem;
+  padding: 1rem 1.1rem;
+  border: 0;
+  border-radius: 14px;
+  background: #556B4F;
+  color: #FFFFFF;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+}
+
+.bulk-continue-btn:hover:not(:disabled) {
+  background: #2F4A32;
+  transform: translateY(-1px);
+}
+
+.bulk-continue-btn:disabled {
+  background: #899A80;
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.bulk-continue-btn:focus-visible,
+.bulk-back-step-btn:focus-visible {
+  outline: 2px solid #556B4F;
+  outline-offset: 3px;
+}
+
+.bulk-schedule-step {
+  margin-top: 2rem;
+}
+
+.bulk-schedule-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-top: 1.75rem;
+}
+
+.bulk-back-step-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0;
+  border: 0;
+  background: transparent;
+  color: #556B4F;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bulk-schedule-actions .bulk-submit-btn {
+  margin-top: 0;
+}
+
+@media (max-width: 480px) {
+  .bulk-minimum-card {
+    padding: 0.9rem;
+  }
+
+  .bulk-minimum-header {
+    align-items: flex-start;
+  }
+
+  .bulk-minimum-header strong {
+    font-size: 1.4rem;
+  }
+
+  .bulk-minimum-status {
+    max-width: 44%;
+    font-size: 0.72rem;
+  }
+}
+
+/* =========================================================
+   UNIFIED ORDER SUMMARY CARD
+========================================================= */
+
+.bulk-summary-card {
+  padding: 1.25rem;
+  border: 1.5px solid #C5D2B3;
+  border-radius: 16px;
+  background: #FFFFFF;
+}
+
+.bulk-summary-card .bulk-summary-import {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid #C5D2B3;
+  border-radius: 10px;
+  background: #EAF1DF;
+  color: #556B4F;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bulk-summary-card .bulk-summary-import:hover:not(:disabled) {
+  background: #C5D2B3;
+}
+
+.bulk-summary-card .bulk-summary-import:focus-visible {
+  outline: 2px solid #556B4F;
+  outline-offset: 3px;
+}
+
+.bulk-summary-card .bulk-summary-import:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.bulk-summary-card #bulk-import-note {
+  margin: 0.65rem 0 1rem;
+}
+
+.bulk-summary-card .bulk-items {
+  gap: 0;
+  margin: 0;
+}
+
+.bulk-summary-card .bulk-item {
+  padding: 0.9rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  border-top: 1px solid #EAF1DF;
+}
+
+.bulk-summary-card .bulk-empty {
+  padding: 1.8rem 0.5rem;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid #EAF1DF;
+  border-radius: 0;
+}
+
+.bulk-summary-card .bulk-total {
+  gap: 0.75rem;
+  padding: 1rem 0 0;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid #C5D2B3;
+  border-radius: 0;
+  background: transparent;
+}
+
+.bulk-summary-card .bulk-total span:last-child {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .bulk-summary-card {
+    padding: 1rem;
+  }
+
+  .bulk-summary-card .bulk-item {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .bulk-summary-card .bulk-item-info {
+    min-width: 90px;
+  }
+
+  .bulk-summary-card .bulk-item-qty {
+    margin-left: auto;
+  }
 }
 
 /* =========================================================
@@ -839,4 +1223,287 @@
   color: #2F4A32;
 
   transform: translateY(-2px);
+}
+
+/* =========================================================
+   BULK REVIEW ITEMS — MATCH THE REGULAR CART CARD LAYOUT
+========================================================= */
+.bulk-summary-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.bulk-summary-card .bulk-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin: 0 0 1rem;
+}
+
+.bulk-summary-card .bulk-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.25rem;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 1.35rem 1.5rem;
+  border: 1px solid rgba(74, 93, 63, 0.12);
+  border-radius: 16px;
+  background: rgba(255, 255, 250, 0.96);
+  box-shadow: 0 4px 14px rgba(31, 52, 40, 0.05);
+}
+
+.bulk-summary-card .bulk-item-img {
+  width: 90px;
+  height: 90px;
+  flex: 0 0 90px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: #EFEAE0;
+}
+
+.bulk-summary-card .bulk-item-info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.bulk-summary-card .bulk-item-name {
+  margin: 0;
+  color: var(--dark-green);
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.bulk-summary-card .bulk-item-price {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.bulk-summary-card .bulk-item-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.1rem;
+}
+
+.bulk-summary-card .bulk-item-tag {
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(74, 93, 63, 0.1);
+  color: var(--dark-green);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.bulk-item-right {
+  display: flex;
+  flex: 0 0 150px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.75rem;
+  min-width: 150px;
+}
+
+.bulk-summary-card .bulk-item-qty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(74, 93, 63, 0.08);
+}
+
+.bulk-summary-card .bulk-qty-btn {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border: 0;
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: var(--dark-green);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.bulk-summary-card .bulk-qty-input {
+  box-sizing: border-box;
+  width: 42px;
+  min-width: 42px;
+  height: 28px;
+  padding: 0 0.2rem;
+  border: 1px solid rgba(74, 93, 63, 0.48);
+  border-radius: 8px;
+  background: #EAF1DF;
+  color: var(--dark-green);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.bulk-summary-card .bulk-qty-input:focus {
+  border-color: #556B4F;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(85, 107, 79, 0.14);
+}
+
+.bulk-summary-card .bulk-qty-input::-webkit-outer-spin-button,
+.bulk-summary-card .bulk-qty-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.bulk-item-total {
+  color: var(--dark-green);
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-align: right;
+}
+
+.bulk-summary-card .bulk-item-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0;
+}
+
+.bulk-summary-card .bulk-item-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(74, 93, 63, 0.1);
+  color: var(--dark-green);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.bulk-summary-card .bulk-item-action-remove {
+  background: rgba(211, 47, 47, 0.1);
+  color: #D32F2F;
+}
+
+.bulk-summary-card .bulk-total {
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 1.1rem 1.5rem;
+  border: 1px solid rgba(74, 93, 63, 0.12);
+  border-radius: 16px;
+  background: rgba(255, 255, 250, 0.96);
+  box-shadow: 0 4px 14px rgba(31, 52, 40, 0.05);
+}
+
+@media (max-width: 768px) {
+  .bulk-summary-card .bulk-item {
+    flex-wrap: wrap;
+  }
+
+  .bulk-item-right {
+    flex: 1 1 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .bulk-summary-card .bulk-item-actions {
+    flex-direction: row;
+    width: auto;
+  }
+
+  .bulk-summary-card .bulk-item-action-btn {
+    width: auto;
+    min-width: 100px;
+  }
+
+  .bulk-item-total {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .bulk-summary-card .bulk-item {
+    gap: 0.85rem;
+    padding: 1rem 1.1rem;
+  }
+
+  .bulk-summary-card .bulk-item-img {
+    width: 70px;
+    height: 70px;
+    flex-basis: 70px;
+  }
+
+  .bulk-summary-card .bulk-item-info {
+    flex: 1 1 calc(100% - 90px);
+  }
+
+  .bulk-summary-card .bulk-item-name {
+    font-size: 1rem;
+  }
+
+  .bulk-summary-card .bulk-item-price {
+    font-size: 0.85rem;
+  }
+
+  .bulk-summary-card .bulk-item-tag {
+    padding: 0.3rem 0.7rem;
+    font-size: 0.75rem;
+  }
+
+  .bulk-item-right {
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .bulk-summary-card .bulk-item-qty {
+    padding: 0.25rem 0.4rem;
+  }
+
+  .bulk-summary-card .bulk-qty-btn {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
+    font-size: 0.95rem;
+  }
+
+  .bulk-summary-card .bulk-qty-input {
+    width: 38px;
+    min-width: 38px;
+    height: 27px;
+    font-size: 0.9rem;
+  }
+
+  .bulk-summary-card .bulk-item-action-btn {
+    min-width: 0;
+    padding: 0.55rem 0.7rem;
+    font-size: 0.8rem;
+  }
 }

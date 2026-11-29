@@ -69,13 +69,29 @@ function getTrackingContextFromURL() {
   };
 }
 
+async function openToyyibPay(kind, orderKey, token) {
+  const returnPage = new URL(kind === 'normal' ? 'tracking.html' : 'bulk-status.html', window.location.href);
+  returnPage.search = '';
+  returnPage.hash = '';
+  const result = await fetch(SUPABASE_URL + '/functions/v1/create-toyyibpay-bill', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY },
+    body: JSON.stringify({ kind, order_key: String(orderKey), tracking_token: token, return_page: returnPage.href })
+  });
+  const data = await result.json();
+  if (!result.ok || !data.payment_url) throw new Error(data.error || 'Unable to open payment.');
+  const target = new URL(data.payment_url);
+  if (target.origin !== 'https://dev.toyyibpay.com') throw new Error('Invalid payment URL.');
+  window.location.assign(target.href);
+}
+
 function mapStatusToStep(status) {
   const statusMap = {
     queued: 1,
     preparing: 2,
     ready: 3,
     completed: 4,
-    cancelled: 4
+    cancelled: 0
   };
 
   return statusMap[status] || 1;
@@ -83,6 +99,17 @@ function mapStatusToStep(status) {
 
 function formatCurrency(value) {
   return `RM ${Number(value || 0).toFixed(2)}`;
+}
+
+function formatPickupDateTime(value) {
+  const pickupDate = new Date(value);
+  if (Number.isNaN(pickupDate.getTime())) return 'Pickup time unavailable';
+
+  return new Intl.DateTimeFormat('en-MY', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Kuching'
+  }).format(pickupDate);
 }
 
 function formatEstimatedMessage(minutes) {
@@ -183,6 +210,22 @@ function updateCountdownDisplay() {
   }
 }
 
+// Show fulfilment information only after the tracking RPC confirms payment.
+function hasVerifiedPayment(order) {
+  return order?.payment_details?.status === 'paid';
+}
+
+function updatePaymentTrackingVisibility(order) {
+  const paid = hasVerifiedPayment(order);
+  const showPickup = paid && order.status !== 'cancelled';
+  for (const selector of ['.tracking-hero-image', '.pickup-number-box', '.tracking-card']) {
+    const element = document.querySelector(selector);
+    if (element) element.style.display = showPickup ? '' : 'none';
+  }
+  const confirmation = document.querySelector('.email-status-section');
+  if (confirmation) confirmation.style.display = paid ? '' : 'none';
+}
+
 // ========== UPDATE ORDER STATUS UI ==========
 function updateOrderStatus(order = null) {
 
@@ -229,6 +272,61 @@ function updateOrderStatus(order = null) {
 
   const progressPercent = [33, 66, 85, 100];
 
+  // A cancelled order is a terminal state, not the Completed progress step.
+  if (String(order?.status || '').toLowerCase() === 'cancelled') {
+    stopPreparationCountdown();
+    steps.forEach(step => step?.classList.remove('active', 'completed'));
+    if (progressBar) progressBar.style.width = '0%';
+    if (statusIcon) statusIcon.className = 'ph ph-x-circle';
+    if (statusMessage) statusMessage.textContent = 'Your order has been cancelled.';
+    if (statusCard) statusCard.classList.remove('ready-status');
+    if (estimatedTimeContainer) estimatedTimeContainer.style.display = 'none';
+    if (pickupStatusTitle) pickupStatusTitle.textContent = 'Order Cancelled';
+    const paymentRetry = document.getElementById('retryToyyibPay');
+    if (paymentRetry) paymentRetry.style.display = 'none';
+    if (pickupStatusDescription) {
+      pickupStatusDescription.textContent = 'This order has been cancelled. If you need help, please contact M Coffee.';
+    }
+    return;
+  }
+
+  // A returned browser status is not payment proof. Use the RPC's real status.
+  const paymentStatus = String(order?.payment_details?.status || '');
+  let retry = document.getElementById('retryToyyibPay');
+  if (retry) retry.style.display = 'none';
+  if (order && paymentStatus !== 'paid') {
+    stopPreparationCountdown();
+    steps.forEach(step => step?.classList.remove('active', 'completed'));
+    if (progressBar) progressBar.style.width = '0%';
+    if (statusIcon) statusIcon.className = paymentStatus === 'failed' ? 'ph ph-x-circle' : 'ph ph-hourglass-high';
+    if (statusCard) statusCard.classList.remove('ready-status');
+    if (estimatedTimeContainer) estimatedTimeContainer.style.display = 'none';
+    const label = paymentStatus === 'failed' ? 'Payment failed' : paymentStatus === 'pending' ? 'Awaiting payment verification' : 'Payment not confirmed';
+    if (statusMessage) statusMessage.textContent = label;
+    if (pickupStatusTitle) pickupStatusTitle.textContent = label;
+    if (pickupStatusDescription) pickupStatusDescription.textContent = paymentStatus === 'failed'
+      ? 'Your payment was unsuccessful. Your order will enter the kitchen only after payment is verified.'
+      : 'Your order will enter the kitchen only after payment is verified.';
+    const retryContainer = document.querySelector('.pickup-hero-card');
+    if (['pending', 'failed'].includes(paymentStatus) && order.status === 'queued' && retryContainer) {
+      if (!retry) {
+        retry = document.createElement('button');
+        retry.id = 'retryToyyibPay';
+        retry.type = 'button';
+        retry.className = 'btn btn-primary btn-full';
+        retry.addEventListener('click', async () => {
+          retry.disabled = true;
+          try { await openToyyibPay('normal', currentOrderId, currentTrackingToken); }
+          catch (err) { alert(err.message || 'Unable to open payment.'); retry.disabled = false; }
+        });
+        retryContainer.appendChild(retry);
+      }
+      retry.textContent = paymentStatus === 'failed' ? 'Retry Payment' : 'Continue to Payment';
+      retry.style.display = '';
+    }
+    return;
+  }
+
   steps.forEach((step, index) => {
 
     if (!step) return;
@@ -274,24 +372,28 @@ if (currentStep === 1) {
     statusCard.classList.remove('ready-status');
   }
 
-  if (estimatedTimeContainer) {
-    estimatedTimeContainer.style.display = 'flex';
-  }
+  const scheduledPickupTime = String(order?.pickup_mode || 'asap').toLowerCase() === 'schedule'
+    ? order?.pickup_time
+    : null;
 
-  if (estimatedTime) {
-    estimatedTime.innerText =
-      `Estimated ready in ${estimatedMinutes} mins`;
+  if (scheduledPickupTime) {
+    if (estimatedTimeContainer) estimatedTimeContainer.style.display = 'none';
+    if (pickupStatusDescription) {
+      pickupStatusDescription.innerText = `Scheduled pickup: ${formatPickupDateTime(scheduledPickupTime)}`;
+    }
+  } else {
+    if (estimatedTimeContainer) estimatedTimeContainer.style.display = 'flex';
+    if (estimatedTime) {
+      estimatedTime.innerText = `Estimated ready in ${estimatedMinutes} mins`;
+    }
+    if (pickupStatusDescription) {
+      pickupStatusDescription.innerText = `Estimated ready in ${estimatedMinutes} mins`;
+    }
   }
 
   if (pickupStatusTitle) {
-    pickupStatusTitle.innerText =
-      'Your order is in queue';
+    pickupStatusTitle.innerText = 'Your order is in queue';
   }
-
-  if (pickupStatusDescription) {
-  pickupStatusDescription.innerText =
-    `Estimated ready in ${estimatedMinutes} mins`;
-}
 
 }
 
@@ -424,6 +526,7 @@ function renderOrderSummary(order) {
   const orderIdElement = document.getElementById('orderId');
   const queueNumberElement = document.getElementById('queueNumber');
   const customerEmailElement = document.getElementById('customerEmail');
+  const trackingEmailText = document.getElementById('trackingEmailText');
   const orderTimeElement = document.getElementById('orderTime');
   const queueNumberHero =
   document.getElementById('queueNumberHero');
@@ -433,30 +536,42 @@ function renderOrderSummary(order) {
     orderIdElement.innerText = order.order_number || order.id;
   }
 
-  if (queueNumberElement) {
-
-  queueNumberElement.innerText =
-    order.queue_number
-      ? `#${String(order.queue_number).padStart(3, '0')}`
-      : '-';
-
-}
-
-if (queueNumberHero) {
-
-  queueNumberHero.innerText =
-    order.queue_number
-      ? `#${String(order.queue_number).padStart(3, '0')}`
-      : '#000';
-
-}
+  const pickupNumber = hasVerifiedPayment(order) && order.status !== 'cancelled' && order.queue_number
+    ? `#${String(order.queue_number).padStart(3, '0')}`
+    : '';
+  if (queueNumberElement) queueNumberElement.innerText = pickupNumber;
+  if (queueNumberHero) queueNumberHero.innerText = pickupNumber;
 
   if (customerEmailElement) {
     customerEmailElement.innerText = order.customer_email || '-';
   }
 
+  if (trackingEmailText) {
+    trackingEmailText.textContent = order.customer_email || 'Email address unavailable';
+  }
+
   if (orderTimeElement && order.created_at) {
     orderTimeElement.innerText = new Date(order.created_at).toLocaleString();
+  }
+
+  // Read persisted pickup details from the secured tracking RPC response.
+  const pickupModeElement = document.getElementById('pickupMode');
+  const pickupTimeRow = document.getElementById('pickupTimeRow');
+  const pickupTimeElement = document.getElementById('pickupTime');
+  const isScheduledPickup = String(order.pickup_mode || 'asap').toLowerCase() === 'schedule';
+
+  if (pickupModeElement) {
+    pickupModeElement.textContent = isScheduledPickup ? 'Scheduled Pickup' : 'Ready Now';
+  }
+
+  if (pickupTimeRow && pickupTimeElement) {
+    if (isScheduledPickup && order.pickup_time) {
+      pickupTimeElement.textContent = formatPickupDateTime(order.pickup_time);
+      pickupTimeRow.style.display = '';
+    } else {
+      pickupTimeElement.textContent = 'Not applicable';
+      pickupTimeRow.style.display = 'none';
+    }
   }
 
   const receiptItems = document.getElementById('receiptItems');
@@ -505,19 +620,19 @@ if (queueNumberHero) {
     const method = String(order.payment_method || '').toLowerCase();
     const paymentDetails = order.payment_details || {};
 
-    // The customer checkout only records a selected method. It does not
-    // receive a verified payment-provider callback, so never label this as paid.
-    if (method === 'fpx') {
+    if (paymentDetails.status !== 'paid') {
+      paymentMethodLabel.textContent = paymentDetails.status === 'failed' ? 'Payment failed' : 'Payment not confirmed';
+    } else if (method === 'fpx') {
       paymentMethodLabel.textContent = paymentDetails.bank
-        ? `Selected method: ${paymentDetails.bank} (FPX)`
-        : 'Selected method: FPX';
+        ? `Paid with ${paymentDetails.bank} (FPX)`
+        : 'Paid with FPX';
     } else if (method === 'ewallet') {
       paymentMethodLabel.textContent = paymentDetails.ewallet
-        ? `Selected method: ${paymentDetails.ewallet} (E-Wallet)`
-        : 'Selected method: E-Wallet';
+        ? `Paid with ${paymentDetails.ewallet} (E-Wallet)`
+        : 'Paid with E-Wallet';
     } else {
       paymentMethodLabel.textContent = method
-        ? `Selected method: ${method.toUpperCase()}`
+        ? `Payment method: ${method.toUpperCase()}`
         : 'Payment method unavailable';
     }
   }
@@ -556,7 +671,8 @@ function updateTrackingBanner(status) {
 
 function applyOrderData(order) {
   if (!order) return;
-  updateTrackingBanner(order.status);
+  updatePaymentTrackingVisibility(order);
+  if (hasVerifiedPayment(order) && order.status !== 'cancelled') updateTrackingBanner(order.status);
 
   currentEstimatedMinutes = getEstimatedMinutesFromOrder(order);
   currentEstimatedReadyAt = order.estimated_ready_at || null;
@@ -638,6 +754,9 @@ function subscribeToOrderStatus() {
 
 // ========== LOAD ORDER DATA ==========
 function showTrackingError(message) {
+  updatePaymentTrackingVisibility(null);
+  const retry = document.getElementById('retryToyyibPay');
+  if (retry) retry.style.display = 'none';
   stopPreparationCountdown();
 
   if (pollingInterval) {
@@ -990,3 +1109,12 @@ function initializeFeedbackSystem() {
 // ========================================
 // INITIALIZE FEEDBACK
 // ========================================
+
+document.addEventListener(
+  'DOMContentLoaded',
+  () => {
+
+    initializeFeedbackSystem();
+
+  }
+);

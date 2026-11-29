@@ -31,6 +31,7 @@
         href="https://fonts.googleapis.com/icon?family=Material+Icons"
         rel="stylesheet"
     >
+    <link rel="stylesheet" href="staff_css/bulk-preparation.css">
 </head>
 
 <body>
@@ -46,7 +47,7 @@
             <div class="logo-icon-wrap">
 
                 <img
-                    src="assets/images/Mcafe_logo.png"
+                    src="images/Mcafe_logo.png"
                     alt="Smart M Coffee"
                     class="logo-image"
                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
@@ -453,67 +454,73 @@
 
 
 
+            <div class="staff-order-category-cards" role="group" aria-label="Order categories">
+                <button type="button" data-order-category-button="asap" aria-pressed="true" class="is-selected">
+                    <strong>Active Orders</strong><span>ASAP orders and scheduled orders being prepared or ready</span>
+                </button>
+                <button type="button" data-order-category-button="scheduled" aria-pressed="false">
+                    <strong>Scheduled Orders</strong><span>Pickup deadline and 30-minute window</span>
+                </button>
+                <button type="button" data-order-category-button="bulk" aria-pressed="false">
+                    <strong>Bulk Orders</strong><span>Verified bookings and item checklist</span>
+                </button>
+            </div>
+
             <!-- =================================================
                  SCHEDULED ORDERS
                  ================================================= -->
 
-            <div class="section-header">
+            <section class="staff-bulk-section staff-scheduled-section" id="scheduledOrdersPanel" aria-labelledby="scheduledOrdersHeading">
+                <div class="staff-bulk-header">
+                    <div>
+                        <h2 id="scheduledOrdersHeading">Scheduled Orders</h2>
+                        <p>Scheduled customer orders, sorted by pickup date and time.</p>
+                    </div>
+                    <button type="button" class="staff-bulk-refresh" id="scheduledOrderRefresh">Refresh</button>
+                </div>
+                <div class="staff-order-tools staff-bulk-tools" id="scheduledOrderTools" data-order-tools="scheduled">
+                    <input type="search" id="scheduledOrderSearch" placeholder="Search order, customer or item..." aria-label="Search scheduled orders">
+                    <input type="date" id="scheduledOrderDate" aria-label="Filter scheduled orders by pickup date">
+                    <button type="button" id="scheduledOrderClear">Clear filters</button>
+                    <span id="scheduledOrderCount" aria-live="polite"></span>
+                </div>
+                <p class="staff-bulk-message staff-scheduled-message" id="scheduledOrderMessage" role="status" aria-live="polite"></p>
+                <div class="staff-bulk-list queue-table" id="scheduledOrdersTable">
+                    <table class="staff-bulk-table">
+                        <thead>
+                            <tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Scheduled Time</th><th>Status</th><th>Action</th></tr>
+                        </thead>
+                        <tbody id="scheduledTableBody"></tbody>
+                    </table>
+                </div>
+                <div class="staff-order-pagination" id="scheduledOrderPagination" aria-label="Scheduled order pages"></div>
+            </section>
 
-                <h2>
-                    Scheduled Orders
-                </h2>
-
-            </div>
-
-
-            <div class="queue-table">
-
-                <table>
-
-                    <thead>
-
-                        <tr>
-
-                            <th>
-                                Order ID
-                            </th>
-
-                            <th>
-                                Items
-                            </th>
-
-                            <th>
-                                Scheduled Time
-                            </th>
-
-                            <th>
-                                Status
-                            </th>
-
-                            <th>
-                                Action
-                            </th>
-
-                        </tr>
-
-                    </thead>
-
-
-                    <tbody
-                        id="scheduledTableBody"
-                    ></tbody>
-
-                </table>
-
-            </div>
-
-
+<!-- Separate bulk-only preparation workflow -->
+            <section class="staff-bulk-section" id="staffBulkOrders" data-bulk-completed="false" aria-labelledby="staff-bulk-heading">
+                <div class="staff-bulk-header">
+                    <div>
+                        <h2 id="staff-bulk-heading">Bulk Orders</h2>
+                        <p>All approved bookings with verified payment, sorted by pickup date and time.</p>
+                    </div>
+                    <button type="button" class="staff-bulk-refresh">Refresh</button>
+                </div>
+                <div class="staff-order-tools staff-bulk-tools" id="bulkOrderTools">
+                    <input type="search" class="bulk-order-search" placeholder="Search order, customer or item..." aria-label="Search bulk orders">
+                    <select class="bulk-order-status" aria-label="Filter bulk orders by status"><option value="">All statuses</option><option value="scheduled">Scheduled</option><option value="preparing">Preparing</option><option value="ready">Ready for Pickup</option></select>
+                    <input type="date" class="bulk-order-date" aria-label="Filter bulk orders by pickup date">
+                    <button type="button" class="bulk-order-clear">Clear filters</button>
+                    <span class="bulk-order-count" aria-live="polite"></span>
+                </div>
+                <p class="staff-bulk-message" role="status" aria-live="polite">Loading bulk orders...</p>
+                <div class="staff-bulk-list"></div>
+            </section>
 
             <!-- =================================================
                  ACTIVE ORDERS
                  ================================================= -->
 
-            <div class="section-header">
+            <div class="section-header" id="activeOrdersHeader">
 
                 <h2>
                     Active Orders
@@ -525,7 +532,7 @@
 
             <!-- Search Bar -->
 
-            <div class="search-bar-container">
+            <div class="search-bar-container" id="activeOrdersSearch">
 
                 <div class="search-input-wrapper">
 
@@ -635,15 +642,22 @@
                         <button
                             class="modal-time-down"
                             id="modalTimeDown"
-                            disabled
-                            aria-disabled="true"
-                        >
-                            -
-                        </button>
+                            type="button"
+                            aria-label="Decrease preparation time by one minute"
+                        >-</button>
 
-                        <span id="modalQueueTime">
-                            0
-                        </span>
+                        <input
+                            class="modal-time-input"
+                            id="modalQueueTime"
+                            type="number"
+                            min="0"
+                            max="240"
+                            step="1"
+                            value="0"
+                            inputmode="numeric"
+                            aria-label="Estimated preparation time in minutes"
+                            title="Enter preparation time in minutes, then press Enter or click outside to save"
+                        >
 
                         <span>
                             mins
@@ -652,11 +666,9 @@
                         <button
                             class="modal-time-up"
                             id="modalTimeUp"
-                            disabled
-                            aria-disabled="true"
-                        >
-                            +
-                        </button>
+                            type="button"
+                            aria-label="Increase preparation time by one minute"
+                        >+</button>
 
                         <span
                             id="modalCountdownDisplay"
@@ -679,6 +691,8 @@
                     <button
                         class="modal-action-btn preparing-btn"
                         id="modalPreparingBtn"
+                        data-status="preparing"
+                        type="button"
                     >
                         Preparing
                     </button>
@@ -687,6 +701,8 @@
                     <button
                         class="modal-action-btn ready-btn"
                         id="modalReadyBtn"
+                        data-status="ready"
+                        type="button"
                     >
                         Ready
                     </button>
@@ -695,6 +711,8 @@
                     <button
                         class="modal-action-btn completed-btn"
                         id="modalCompletedBtn"
+                        data-status="completed"
+                        type="button"
                     >
                         Completed
                     </button>
@@ -737,5 +755,6 @@
         src="staff_js/ordermanagement-alisya.js"
     ></script>
 
+    <script src="staff_js/bulk-preparation.js"></script>
 </body>
 </html>

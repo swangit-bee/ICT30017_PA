@@ -838,71 +838,10 @@ window.removeCartItem = function(index) {
    PAYMENT METHOD
 ========================================================= */
 
-window.selectPaymentMethod = function(type) {
-
-  const fpxBtn =
-    document.getElementById(
-      'payment-fpx'
-    );
-
-  const ewalletBtn =
-    document.getElementById(
-      'payment-ewallet'
-    );
-
-  const bankWrapper =
-    document.getElementById(
-      'bank-select-wrapper'
-    );
-
-  const ewalletWrapper =
-    document.getElementById(
-      'ewallet-select-wrapper'
-    );
-
-  /* RESET */
-
-  fpxBtn.classList.remove(
-    'active'
-  );
-
-  ewalletBtn.classList.remove(
-    'active'
-  );
-
-  bankWrapper.classList.remove(
-    'active'
-  );
-
-  ewalletWrapper.classList.remove(
-    'active'
-  );
-
-  /* SHOW SELECTED */
-
-  if (type === 'fpx') {
-
-    fpxBtn.classList.add(
-      'active'
-    );
-
-    bankWrapper.classList.add(
-      'active'
-    );
-
-  } else {
-
-    ewalletBtn.classList.add(
-      'active'
-    );
-
-    ewalletWrapper.classList.add(
-      'active'
-    );
-  }
+window.selectPaymentMethod = function() {
+  const fpxBtn = document.getElementById('payment-fpx');
+  if (fpxBtn) fpxBtn.classList.add('active');
 };
-
-
 
 
 /* =========================================================
@@ -1162,20 +1101,8 @@ window.confirmCheckout = function() {
 
   const paymentMethod = 'fpx';
 
-  const bank =
-    document.getElementById('bank-select')
-      ?.value
-      ?.trim();
-
-  const ewallet = '';
-
-  const paymentDetails = { provider: 'ToyyibPay', bank, status: 'pending', note: 'Payment has not been completed.' };
-
-  if (paymentMethod === 'fpx' && !bank) {
-    alert('Please choose your bank before placing the order.');
-    document.getElementById('bank-select')?.focus();
-    return;
-  }
+  // The customer selects their FPX bank on ToyyibPay's hosted checkout.
+  const paymentDetails = { provider: 'ToyyibPay', status: 'pending', note: 'Awaiting secure ToyyibPay payment.' };
 
   
 
@@ -1309,16 +1236,47 @@ window.confirmCheckout = function() {
       }
 
       localStorage.removeItem('cart');
-      
-      const params =
-        new URLSearchParams({
-          orderId: orderResult.order_id,
-          token: orderResult.tracking_token || ''
-        });
 
-      window.location.replace(
-        `tracking.html?${params.toString()}`
-      );
+      const trackingPage = new URL('tracking.html', window.location.href);
+      trackingPage.searchParams.set('orderId', String(orderResult.order_id));
+      trackingPage.searchParams.set('token', String(orderResult.tracking_token || ''));
+
+      // The order is safely stored before the gateway is opened. If bill
+      // creation fails, send the customer to tracking where payment can retry.
+      try {
+        if (!orderResult.tracking_token) {
+          throw new Error('The order tracking token was not returned.');
+        }
+        const paymentResponse = await fetch(
+          SUPABASE_URL + '/functions/v1/create-toyyibpay-bill',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: SUPABASE_ANON_KEY
+            },
+            body: JSON.stringify({
+              kind: 'normal',
+              order_key: String(orderResult.order_id),
+              tracking_token: orderResult.tracking_token,
+              return_page: trackingPage.href
+            })
+          }
+        );
+        const paymentData = await paymentResponse.json().catch(() => ({}));
+        if (!paymentResponse.ok || !paymentData.payment_url) {
+          throw new Error(paymentData.error || 'Unable to open ToyyibPay.');
+        }
+        const paymentTarget = new URL(paymentData.payment_url);
+        if (paymentTarget.origin !== 'https://dev.toyyibpay.com') {
+          throw new Error('The payment provider returned an invalid URL.');
+        }
+        window.location.assign(paymentTarget.href);
+      } catch (paymentError) {
+        console.warn('ToyyibPay could not be opened; keeping the order available for retry:', paymentError);
+        alert('Your order has been saved, but ToyyibPay could not be opened. You can continue or retry payment from your tracking page.');
+        window.location.replace(trackingPage.href);
+      }
       return;
 
     } catch (err) {
@@ -1372,8 +1330,6 @@ function handlePlaceOrder() {
   if (scheduled && (!document.getElementById('pickup-date')?.value || !document.getElementById('pickup-time')?.value)) {
     alert('Please choose a pickup date and time.'); return;
   }
-  const bank = document.getElementById('bank-select');
-  if (!bank?.value?.trim()) { alert('Please select your bank.'); bank?.focus(); return; }
   openContactModal();
 }
 function updateNavCart() {

@@ -629,14 +629,14 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
           pickupDate ? `Requested pickup date: ${pickupDate}` : '',
           'Payment is not yet collected. Please contact M Coffee for payment arrangements.',
           'Thank you for choosing M Coffee!'
-        ].filter(Boolean).join('\\n')
+        ].filter(Boolean).join('\n')
       : [
           `Hi ${customerName},`,
           '',
           `Your M Coffee bulk order ${reference} has been rejected.`,
           `Reason: ${String(req.body?.reason || order.rejection_reason || 'Please contact M Coffee').slice(0, 500)}`,
           'Please contact M Coffee if you need more information.'
-        ].join('\\n');
+        ].join('\n');
 
     const sent = await sendWhatsAppMessage(recipient, message);
     const sentAt = new Date().toISOString();
@@ -655,6 +655,176 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
         .eq('id', logId);
     }
     return res.status(502).json({ error: error.message || 'WhatsApp notification failed.' });
+  }
+});
+
+
+/* Bulk-order Ready WhatsApp notification.
+   Staff/admin access is verified independently; only an approved, paid order
+   with a verified ToyyibPay ledger entry and a persisted Ready transition can notify. */
+app.post('/admin-api/notifications/bulk-order-ready', async (req, res) => {
+  let logId = null;
+  try {
+    const authorization = req.headers.authorization || '';
+    const accessToken = authorization.startsWith('Bearer ')
+      ? authorization.slice(7).trim()
+      : '';
+    if (!accessToken) return res.status(401).json({ error: 'Authentication required' });
+
+    const { data: authData, error: authError } = await svc.auth.getUser(accessToken);
+    if (authError || !authData?.user?.id) {
+      return res.status(401).json({ error: 'Invalid or expired authentication token' });
+    }
+
+    const { data: employee, error: employeeError } = await svc
+      .from('employees')
+      .select('auth_id, role, status, dashboard_access')
+      .eq('auth_id', authData.user.id)
+      .maybeSingle();
+    if (employeeError) {
+      console.error('Bulk Ready authorization lookup failed:', employeeError.message);
+      return res.status(500).json({ error: 'Unable to verify staff access' });
+    }
+
+    const role = String(employee?.role || '').toLowerCase();
+    const employeeStatus = String(employee?.status || '').toLowerCase();
+    const allowedEmployee = ['active', 'approved'].includes(employeeStatus) &&
+      (['admin', 'owner'].includes(role) || (role === 'staff' && employee.dashboard_access === true));
+    if (!allowedEmployee) {
+      return res.status(403).json({ error: 'Active staff dashboard access is required' });
+    }
+
+    if (!twilioConfigured) {
+      return res.status(503).json({ error: 'WhatsApp notifications are not configured on the server' });
+    }
+
+    const requestNumber = String(req.body?.requestNumber || '').trim();
+    if (!requestNumber) {
+      return res.status(400).json({ error: 'requestNumber is required' });
+    }
+
+    const { data: order, error: orderError } = await svc
+      .from('bulk_orders')
+      .select('id, request_number, queue_number, customer_name, customer_phone, pickup_date, pickup_time, status, payment_status, paid_at, estimated_total, payment_bill_code, payment_reference')
+      .eq('request_number', requestNumber)
+      .maybeSingle();
+    if (orderError) throw orderError;
+    if (!order) return res.status(404).json({ error: 'Bulk order not found' });
+
+    if (order.status !== 'approved' || order.payment_status !== 'paid' || !order.paid_at) {
+      return res.status(409).json({ error: 'Bulk order must be approved and fully paid before it can be marked Ready' });
+    }
+
+    const { data: payment, error: paymentError } = await svc
+      .from('bulk_payment_attempts')
+      .select('status, bill_code, amount, gateway_reference, gateway_payload, paid_at')
+      .eq('bulk_order_id', order.id)
+      .maybeSingle();
+    if (paymentError) throw paymentError;
+
+    const verifiedPayment = payment &&
+      payment.status === 'paid' &&
+      payment.bill_code === order.payment_bill_code &&
+      Number(payment.amount) === Number(order.estimated_total) &&
+      payment.gateway_reference === order.payment_reference &&
+      Boolean(payment.paid_at) &&
+      String(payment.gateway_payload?.transaction_status || '') === '1';
+    if (!verifiedPayment) {
+      return res.status(409).json({ error: 'A verified ToyyibPay transaction is required before sending the Ready notification' });
+    }
+
+    const { data: latestPreparation, error: preparationError } = await svc
+      .from('bulk_order_preparation_history')
+      .select('preparation_status, changed_at')
+      .eq('bulk_order_id', order.id)
+      .order('changed_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (preparationError) throw preparationError;
+    if (latestPreparation?.preparation_status !== 'ready') {
+      return res.status(409).json({ error: 'Bulk order must be marked Ready in the staff workflow first' });
+    }
+
+    let recipient;
+    try {
+      recipient = formatMalaysianWhatsAppNumber(order.customer_phone);
+    } catch (phoneError) {
+      return res.status(400).json({ error: phoneError.message });
+    }
+
+    const { data: existingLog, error: existingError } = await svc
+      .from('bulk_order_whatsapp_notification_logs')
+      .select('id, status')
+      .eq('bulk_order_id', order.id)
+      .eq('notification_type', 'bulk_order_ready')
+      .maybeSingle();
+    if (existingError) throw existingError;
+    if (existingLog?.id) {
+      if (existingLog.status !== 'failed') {
+        return res.status(409).json({ error: 'Bulk Ready WhatsApp notification has already been sent or is being processed' });
+      }
+      const { data: retryClaim, error: retryError } = await svc
+        .from('bulk_order_whatsapp_notification_logs')
+        .update({ status: 'pending', twilio_sid: null, sent_at: null })
+        .eq('id', existingLog.id)
+        .eq('status', 'failed')
+        .select('id')
+        .maybeSingle();
+      if (retryError) throw retryError;
+      if (!retryClaim?.id) {
+        return res.status(409).json({ error: 'Bulk Ready WhatsApp notification is already being retried' });
+      }
+      logId = retryClaim.id;
+    } else {
+      const { data: log, error: logError } = await svc
+        .from('bulk_order_whatsapp_notification_logs')
+        .insert({ bulk_order_id: order.id, notification_type: 'bulk_order_ready', status: 'pending' })
+        .select('id')
+        .single();
+      if (logError) {
+        if (logError.code === '23505') {
+          return res.status(409).json({ error: 'Bulk Ready WhatsApp notification has already been attempted' });
+        }
+        throw logError;
+      }
+      logId = log.id;
+    }
+
+    const pickupText = order.pickup_date
+      ? String(order.pickup_date) + (order.pickup_time ? ' at ' + String(order.pickup_time).slice(0, 5) : '')
+      : 'as arranged with M Coffee';
+    const message = [
+      `Hi ${String(order.customer_name || 'Customer').slice(0, 120)}!`,
+      '',
+      'Your M Coffee bulk order is ready for pickup.',
+      '',
+      `Bulk Order Reference: ${order.request_number}`,
+      `Queue Number: ${order.queue_number || 'Not assigned'}`,
+      `Scheduled Pickup: ${pickupText}`,
+      '',
+      'Please collect your order at M Coffee. Thank you!'
+    ].join('\n');
+
+    const sent = await sendWhatsAppMessage(recipient, message);
+    const sentAt = new Date().toISOString();
+    const { error: updateError } = await svc
+      .from('bulk_order_whatsapp_notification_logs')
+      .update({ status: 'sent', twilio_sid: sent.sid || null, sent_at: sentAt })
+      .eq('id', logId);
+    if (updateError) {
+      console.error('Bulk Ready notification was sent but its audit log could not be updated:', updateError.message);
+      return res.status(500).json({ error: 'WhatsApp was sent, but the notification log needs reconciliation' });
+    }
+
+    return res.json({ ok: true, sid: sent.sid || null, queueNumber: order.queue_number || null });
+  } catch (error) {
+    console.error('Bulk Ready WhatsApp notification failed:', error.message);
+    if (logId) {
+      await svc.from('bulk_order_whatsapp_notification_logs')
+        .update({ status: 'failed' })
+        .eq('id', logId);
+    }
+    return res.status(502).json({ error: error.message || 'Bulk Ready WhatsApp notification failed' });
   }
 });
 
