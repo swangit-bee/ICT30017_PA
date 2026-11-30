@@ -1,6 +1,6 @@
 /* Customer bulk-order tracking.
    Status is retrieved only when the request reference and private tracking token match.
-   Payment is confirmed only by the verified ToyyibPay callback. */
+   Payment remains separate from approval and is not simulated here. */
 
 document.addEventListener('DOMContentLoaded', () => {
   const params = new URLSearchParams(window.location.search);
@@ -165,7 +165,7 @@ function renderBulkStatus(request) {
           completed: 'Your bulk order has been collected. Thank you!'
         }[preparation] || 'Payment received. Your bulk order is marked as PAID.')
         : failed
-          ? 'Your previous payment attempt failed. You can retry through the same secure ToyyibPay checkout.'
+          ? 'Please wait 10 minutes before retrying your payment.'
           : pending
             ? 'Please wait for confirmation or continue to your existing payment if it has not been completed.'
             : 'Your request is approved. Please proceed to payment to confirm your order.';
@@ -193,23 +193,17 @@ function renderBulkStatus(request) {
         newPayButton.disabled = true;
 
         try {
-          if (typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined') {
-            throw new Error('Payment configuration is unavailable.');
-          }
-          const returnPage = new URL('bulk-status.html', window.location.href);
-          returnPage.searchParams.set('ref', request.request_number);
-          returnPage.searchParams.set('token', trackingToken);
-          const response = await fetch(SUPABASE_URL + '/functions/v1/create-toyyibpay-bill', {
+          const response = await fetch('https://oxbsomwdiaojhptewbks.supabase.co/functions/v1/create-toyyibpay-bill', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'apikey': SUPABASE_ANON_KEY
+              'apikey': 'sb_publishable_r904wCgVF2-LjaAWYk6m7Q_phdf5_Wn' 
             },
             body: JSON.stringify({
               kind: 'bulk',
               order_key: request.request_number,
-              tracking_token: trackingToken,
-              return_page: returnPage.href
+              tracking_token: new URLSearchParams(window.location.search).get('token'),
+              return_page: new URL('bulk-status.html', window.location.href).href
             })
           });
 

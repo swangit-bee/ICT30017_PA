@@ -380,15 +380,6 @@
     background: var(--primary-dark);
 }
 
-.modal-time-control button:disabled,
-.modal-time-control button:disabled:hover {
-    opacity: 0.42 !important;
-    cursor: not-allowed;
-    transform: none;
-    filter: grayscale(0.2);
-    background: var(--primary-sage);
-}
-
 .modal-time-control span {
     font-size: 16px;
     font-weight: 600;
@@ -1426,4 +1417,648 @@ mark {
 .modal-countdown-display.is-time-up {
     color: #b42318;
     background: #fee4e2;
+}
+
+
+/* Directly editable preparation-time field */
+.modal-time-control .modal-time-input {
+    width: 48px;
+    min-width: 48px;
+    padding: 4px 2px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-dark);
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+    outline: none;
+    box-sizing: border-box;
+    flex: 0 0 48px;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.modal-time-control .modal-time-input::-webkit-inner-spin-button,
+.modal-time-control .modal-time-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.modal-time-control .modal-time-input:focus {
+    background: #FFFFFF;
+    border-color: var(--primary-sage);
+    box-shadow: 0 0 0 3px rgba(94, 140, 97, 0.16);
+}
+
+.modal-time-control .modal-time-input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+
+/* Staff-friendly order details modal */
+.staff-order-details {
+    display: grid;
+    gap: 18px;
+    color: var(--text-dark);
+}
+
+.staff-detail-hero {
+    background: linear-gradient(135deg, #F0F5EC 0%, #E6EFE2 100%);
+    border: 1px solid #DCE8D7;
+    border-radius: 16px;
+    padding: 18px;
+}
+
+.staff-detail-hero-top,
+.staff-detail-hero-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.staff-detail-eyebrow,
+.staff-detail-queue-label {
+    color: #647764;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.staff-detail-order-number {
+    margin-top: 4px;
+    color: #203D25;
+    font-size: 19px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+
+.staff-detail-status,
+.staff-detail-payment {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    padding: 6px 10px;
+    background: #E9EDF0;
+    color: #48545B;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .35px;
+}
+
+.staff-detail-status.staff-status-preparing { background: #DDEBDD; color: #35643B; }
+.staff-detail-status.staff-status-queued { background: #FFF0D2; color: #94620B; }
+.staff-detail-status.staff-status-ready { background: #DCEBE0; color: #2F6840; }
+.staff-detail-status.staff-status-completed { background: #E8E8E8; color: #555; }
+.staff-detail-status.staff-status-cancelled { background: #F8E1DF; color: #A33F38; }
+
+.staff-detail-queue {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 16px 0 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #FFFFFF;
+    border: 1px solid #DCE8D7;
+}
+
+.staff-detail-queue strong {
+    color: #205A2B;
+    font-size: 27px;
+    line-height: 1;
+}
+
+.staff-detail-hero-bottom {
+    color: #758075;
+    font-size: 11px;
+}
+
+.staff-detail-payment.is-paid {
+    background: #DCEBDD;
+    color: #35643B;
+}
+
+.staff-detail-section {
+    padding: 16px;
+    background: #FFFFFF;
+    border: 1px solid #E7EBE4;
+    border-radius: 14px;
+}
+
+.staff-detail-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 13px;
+}
+
+.staff-detail-section-heading h4 {
+    margin: 0;
+    color: #29452E;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.staff-detail-section-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: #EEF4EA;
+    font-size: 15px;
+}
+
+.staff-detail-customer-name {
+    margin-bottom: 12px;
+    color: #202820;
+    font-size: 16px;
+    font-weight: 750;
+}
+
+.staff-detail-contact-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+}
+
+.staff-detail-info-cell {
+    min-width: 0;
+    padding: 10px;
+    border-radius: 10px;
+    background: #F7F8F5;
+}
+
+.staff-detail-info-cell span,
+.staff-detail-pickup-row span {
+    display: block;
+    margin-bottom: 4px;
+    color: #788078;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.staff-detail-info-cell strong {
+    display: block;
+    color: #303A31;
+    font-size: 12px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.staff-detail-pickup-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid #EFF1ED;
+}
+
+.staff-detail-pickup-row:last-child { border-bottom: 0; }
+.staff-detail-pickup-row span { margin: 0; }
+.staff-detail-pickup-row strong {
+    color: #334B36;
+    font-size: 12px;
+    text-align: right;
+}
+
+.staff-detail-items-count {
+    margin-left: auto;
+    color: #7A877A;
+    font-size: 10px;
+    font-weight: 650;
+}
+
+.staff-detail-items-list {
+    display: grid;
+    gap: 8px;
+}
+
+.staff-detail-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid #EDF0EA;
+    border-radius: 11px;
+    background: #FAFBF9;
+}
+
+.staff-detail-item-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+}
+
+.staff-detail-item-number {
+    display: inline-flex;
+    flex: 0 0 25px;
+    align-items: center;
+    justify-content: center;
+    width: 25px;
+    height: 25px;
+    border-radius: 8px;
+    background: #EAF1E6;
+    color: #456849;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.staff-detail-item-copy { min-width: 0; }
+.staff-detail-item-name {
+    color: #29372B;
+    font-size: 13px;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.staff-detail-item-modifiers {
+    margin-top: 4px;
+    color: #778078;
+    font-size: 11px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.staff-detail-item-qty {
+    flex: 0 0 auto;
+    padding: 5px 9px;
+    border-radius: 8px;
+    background: #E7F0E4;
+    color: #37633D;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.staff-detail-empty {
+    padding: 16px;
+    color: #858B85;
+    font-size: 12px;
+    text-align: center;
+}
+
+@media (max-width: 560px) {
+    .modal-body { padding: 14px; }
+    .staff-detail-contact-grid { grid-template-columns: 1fr; }
+    .staff-detail-hero { padding: 14px; }
+    .staff-detail-section { padding: 13px; }
+}
+
+
+/* Simplified single-card order modal: controls stay inside the same card */
+#orderModal {
+    padding: 12px;
+    box-sizing: border-box;
+}
+
+#orderModal .modal-content {
+    width: min(680px, 100%);
+    max-width: 680px;
+    max-height: min(92dvh, 900px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 18px;
+}
+
+#orderModal .modal-header {
+    flex: 0 0 auto;
+    padding: 16px 22px;
+}
+
+#orderModal .modal-body {
+    min-height: 0;
+    flex: 1 1 auto;
+    padding: 16px;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+}
+
+#orderModal .staff-order-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    background: #FFFFFF;
+    border: 1px solid #E3E9E1;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+#orderModal .staff-detail-hero {
+    margin: 0;
+    padding: 16px 18px;
+    border: 0;
+    border-radius: 0;
+    background: #F0F5ED;
+}
+
+#orderModal .staff-detail-order-number {
+    font-size: clamp(16px, 2.5vw, 20px);
+}
+
+#orderModal .staff-detail-queue {
+    margin: 12px 0 8px;
+    padding: 9px 12px;
+}
+
+#orderModal .staff-detail-queue strong {
+    font-size: 24px;
+}
+
+#orderModal .staff-detail-section {
+    padding: 14px 18px;
+    border: 0;
+    border-bottom: 1px solid #E9EDE7;
+    border-radius: 0;
+    background: #FFFFFF;
+}
+
+#orderModal .staff-detail-section-heading {
+    margin-bottom: 9px;
+}
+
+#orderModal .staff-detail-section-heading h4 {
+    font-size: 13px;
+}
+
+#orderModal .staff-detail-customer-name {
+    margin-bottom: 9px;
+    font-size: 14px;
+}
+
+#orderModal .staff-detail-contact-grid {
+    gap: 8px;
+}
+
+#orderModal .staff-detail-info-cell {
+    padding: 8px 10px;
+}
+
+#orderModal .staff-detail-pickup-row {
+    padding: 7px 0;
+}
+
+#orderModal .staff-detail-item {
+    padding: 9px 10px;
+}
+
+#orderModal .staff-detail-item-number {
+    display: none;
+}
+
+#orderModal .modal-footer {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 14px 18px 16px;
+    gap: 12px;
+    border: 0;
+    border-top: 1px solid #E3E9E1;
+    background: #FFFFFF;
+    overflow: visible;
+}
+
+#orderModal .modal-footer-timer-row {
+    padding: 0 0 12px;
+    border: 0;
+}
+
+#orderModal .modal-time-control {
+    width: min(100%, 460px);
+    max-width: 100%;
+    flex-wrap: wrap;
+    white-space: normal;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 14px;
+}
+
+#orderModal .modal-time-control span {
+    min-width: 0;
+    font-size: 14px;
+}
+
+#orderModal .modal-time-control .modal-time-input {
+    width: 42px;
+    min-width: 42px;
+    flex: 0 0 42px;
+    font-size: 17px;
+}
+
+#orderModal .modal-countdown-display {
+    flex-basis: 100%;
+    text-align: center;
+    white-space: normal;
+}
+
+#orderModal .modal-footer-actions-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0;
+}
+
+#orderModal .modal-action-btn {
+    min-width: 0;
+    width: 100%;
+    padding: 10px 8px;
+    font-size: 12px;
+    white-space: normal;
+}
+
+#orderModal .staff-detail-section-icon {
+    display: none !important;
+}
+
+@media (max-width: 600px) {
+    #orderModal {
+        padding: 8px;
+        align-items: center;
+    }
+
+    #orderModal .modal-content {
+        width: 100%;
+        max-width: 100%;
+        max-height: 94dvh;
+        border-radius: 14px;
+    }
+
+    #orderModal .modal-header {
+        padding: 13px 16px;
+    }
+
+    #orderModal .modal-header h3 {
+        font-size: 17px;
+    }
+
+    #orderModal .modal-body {
+        padding: 10px;
+    }
+
+    #orderModal .staff-detail-hero,
+    #orderModal .staff-detail-section {
+        padding: 12px;
+    }
+
+    #orderModal .staff-detail-contact-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #orderModal .staff-detail-info-cell strong {
+        font-size: 12px;
+    }
+
+    #orderModal .modal-footer {
+        padding: 11px 10px 13px;
+    }
+
+    #orderModal .modal-time-control {
+        gap: 6px;
+        padding: 6px;
+    }
+
+    #orderModal .modal-time-control button {
+        width: 30px;
+        height: 30px;
+    }
+
+    #orderModal .modal-time-control span {
+        font-size: 12px;
+    }
+
+    #orderModal .modal-footer-actions-row {
+        gap: 6px;
+    }
+
+    #orderModal .modal-action-btn {
+        padding: 10px 4px;
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 360px) {
+    #orderModal .modal-footer-actions-row {
+        grid-template-columns: 1fr;
+    }
+
+    #orderModal .modal-action-btn {
+        padding: 9px 8px;
+    }
+
+    #orderModal .staff-detail-hero-top {
+        align-items: flex-start;
+    }
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+    #orderModal .modal-content {
+        width: min(620px, 94vw);
+        max-height: 92dvh;
+    }
+}
+
+
+/* Scheduled-order presentation only. */
+#scheduledOrdersTable{border:1px solid #e1e8dd;border-radius:12px;overflow-x:auto;background:#fff}
+#scheduledOrdersTable table{width:100%;border-collapse:separate;border-spacing:0;min-width:680px}
+#scheduledOrdersTable thead th{background:#f5f8f2;color:#53664f;font-size:12px;font-weight:700;letter-spacing:.02em;padding:14px 16px;white-space:nowrap}
+#scheduledOrdersTable tbody td{padding:15px 16px;border-top:1px solid #edf1ea;vertical-align:middle;font-size:13px}
+#scheduledOrdersTable tbody tr:hover{background:#fbfcfa}
+#scheduledOrdersTable .scheduled-prep-window{margin-top:6px;padding:5px 8px;border-radius:7px;background:#f1f6ed;display:inline-block;font-size:11px}
+#scheduledOrdersTable .scheduled-prep-window.is-overdue{background:#fff1ef}
+@media(max-width:760px){#scheduledOrdersTable{border-radius:10px}}
+
+
+/* Scheduled order search/filter toolbar */
+.staff-order-tools{display:grid;grid-template-columns:minmax(220px,2fr) minmax(140px,1fr) minmax(150px,1fr) auto auto;align-items:center;gap:10px;margin:0 0 12px;padding:12px;border:1px solid #e1e8dd;border-radius:12px;background:#fff}
+.staff-order-tools input,.staff-order-tools select{width:100%;min-width:0;min-height:40px;padding:8px 11px;border:1px solid #d7dfd2;border-radius:8px;background:#fff;color:#2f4a32;font:inherit;font-size:13px}
+.staff-order-tools button{min-height:40px;padding:8px 13px;border:1px solid #b3c4ac;border-radius:8px;background:#f7faf5;color:#2f4a32;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.staff-order-tools span{font-size:12px;color:#61705e;white-space:nowrap}
+@media(max-width:850px){.staff-order-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.staff-order-tools input[type=search]{grid-column:1/-1}.staff-order-tools span{white-space:normal}}
+@media(max-width:480px){.staff-order-tools{grid-template-columns:1fr}.staff-order-tools input[type=search]{grid-column:auto}}
+
+
+/* Match Scheduled Orders table exactly to the Bulk Orders table presentation. */
+#scheduledOrdersTable{display:block;border:1px solid #e1e8dd;border-radius:12px;overflow-x:auto;background:#fff}
+#scheduledOrdersTable table{width:100%;min-width:980px;border-collapse:separate;border-spacing:0}
+#scheduledOrdersTable thead th{padding:14px 16px;background:#f5f8f2;color:#53664f;font-size:12px;font-weight:700;letter-spacing:.02em;text-align:left;white-space:nowrap}
+#scheduledOrdersTable tbody td{padding:14px 16px;border-top:1px solid #edf1ea;vertical-align:middle;font-size:13px}
+#scheduledOrdersTable tbody tr:hover{background:#fbfcfa}
+#scheduledOrdersTable tbody td:first-child,#scheduledOrdersTable tbody td:nth-child(2),#scheduledOrdersTable tbody td:nth-child(5),#scheduledOrdersTable tbody td:nth-child(6){white-space:nowrap}
+#scheduledOrdersTable .status-badge-small{display:inline-flex;align-items:center;padding:6px 10px;border-radius:999px;background:#edf3e9;color:#365b38;font-size:11px;font-weight:700;white-space:nowrap}
+#scheduledOrdersTable .view-order-btn{font:inherit;font-size:12px;font-weight:700;cursor:pointer;border:0;border-radius:8px;padding:9px 12px;background:#586f53;color:#fff}
+#scheduledOrdersTable .scheduled-prep-window{display:block;width:max-content;max-width:100%;margin-top:6px;padding:4px 8px;border-radius:7px;background:#f1f6ed;color:#61705e;font-size:11px;white-space:normal}
+#scheduledOrdersTable .scheduled-prep-window.is-overdue{background:#fff1ef;color:#a13c31}
+@media(max-width:760px){#scheduledOrdersTable{border-radius:10px}#scheduledOrdersTable table{min-width:900px}}
+
+
+/* Scheduled Orders deliberately reuses the Bulk Orders table tokens and cell geometry. */
+#scheduledOrdersTable table{width:100%;min-width:980px;border-collapse:separate;border-spacing:0}
+#scheduledOrdersTable thead th{padding:14px 16px;background:#f5f8f2;color:#53664f;font-size:12px;font-weight:700;letter-spacing:.02em;text-align:left;white-space:nowrap}
+#scheduledOrdersTable tbody td{padding:14px 16px;border-top:1px solid #edf1ea;vertical-align:middle;font-size:13px}
+#scheduledOrdersTable tbody tr:hover{background:#fbfcfa}
+#scheduledOrdersTable .staff-bulk-order-cell strong,#scheduledOrdersTable .staff-bulk-customer-cell strong{display:block;color:#2f4a32}
+#scheduledOrdersTable .staff-bulk-items-cell{min-width:250px;max-width:360px}
+#scheduledOrdersTable .staff-bulk-pickup-cell,#scheduledOrdersTable .staff-bulk-status-cell,#scheduledOrdersTable .staff-bulk-action-cell{white-space:nowrap}
+#scheduledOrdersTable .staff-bulk-status{display:inline-flex;padding:6px 10px;border-radius:999px;background:#edf3e9;color:#365b38;font-size:11px;font-weight:700;white-space:nowrap}
+#scheduledOrdersTable .view-order-btn.staff-bulk-action{font:inherit;font-size:12px;font-weight:700;cursor:pointer;border-radius:8px;padding:9px 12px;border:0;background:#586f53;color:#fff;white-space:nowrap}
+#scheduledOrdersTable .scheduled-prep-window{display:block;width:max-content;max-width:100%;margin-top:6px;padding:4px 8px;border-radius:7px;background:#f1f6ed;color:#61705e;font-size:11px;white-space:normal}
+#scheduledOrdersTable .scheduled-prep-window.is-overdue{background:#fff1ef;color:#a13c31}
+@media(max-width:760px){#scheduledOrdersTable table{min-width:900px}}
+
+
+/* Scheduled Orders uses the same outer panel and table geometry as Bulk Orders. */
+.staff-scheduled-section{margin:24px 0;padding:20px;border:1px solid #d7dfd2;border-radius:12px;background:#fff;color:#2f4a32}
+.staff-scheduled-section .staff-bulk-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.staff-scheduled-section h2{font-size:1.25rem;margin:0 0 6px}
+.staff-scheduled-section .staff-bulk-header p,.staff-scheduled-section .staff-scheduled-message{color:#52634f}
+.staff-scheduled-section .staff-bulk-message{margin:14px 0}
+.staff-scheduled-section .staff-order-tools{margin:14px 0;padding:12px;border:1px solid #e1e8dd;border-radius:12px;background:#fff}
+.staff-scheduled-section .staff-bulk-list{display:block;border:1px solid #e1e8dd;border-radius:12px;overflow-x:auto;background:#fff}
+.staff-scheduled-section .staff-bulk-table{width:100%;min-width:980px;border-collapse:separate;border-spacing:0}
+.staff-scheduled-section .staff-bulk-table th{padding:14px 16px;background:#f5f8f2;color:#53664f;font-size:12px;font-weight:700;letter-spacing:.02em;text-align:left;white-space:nowrap}
+.staff-scheduled-section .staff-bulk-table td{padding:14px 16px;border-top:1px solid #edf1ea;vertical-align:middle;font-size:13px}
+.staff-scheduled-section .staff-bulk-table tbody tr:hover{background:#fbfcfa}
+.staff-scheduled-section .staff-bulk-order-cell,.staff-scheduled-section .staff-bulk-customer-cell,.staff-scheduled-section .staff-bulk-pickup-cell,.staff-scheduled-section .staff-bulk-status-cell,.staff-scheduled-section .staff-bulk-action-cell{white-space:nowrap}
+.staff-scheduled-section .staff-bulk-order-cell strong,.staff-scheduled-section .staff-bulk-customer-cell strong{display:block;color:#2f4a32}
+.staff-scheduled-section .staff-bulk-items-cell{min-width:250px;max-width:360px}
+.staff-scheduled-section .staff-bulk-status{display:inline-flex;padding:6px 10px;border-radius:999px;background:#edf3e9;color:#365b38;font-size:11px;font-weight:700;white-space:nowrap}
+.staff-scheduled-section .view-order-btn.staff-bulk-action{font:inherit;font-size:12px;font-weight:700;cursor:pointer;border-radius:8px;padding:9px 12px;border:0;background:#586f53;color:#fff;white-space:nowrap}
+.staff-scheduled-section .scheduled-prep-window{display:block;width:max-content;max-width:100%;margin-top:6px;padding:4px 8px;border-radius:7px;background:#f1f6ed;color:#61705e;font-size:11px;white-space:normal}
+@media(max-width:760px){.staff-scheduled-section{padding:20px 14px}.staff-scheduled-section .staff-bulk-table{min-width:900px}}
+
+
+/* Shared three-row pagination for Scheduled and Bulk order tables. */
+.staff-order-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;color:#61705e;font-size:12px}
+.staff-order-pagination-controls{display:flex;align-items:center;gap:10px}
+.staff-order-pagination-controls button{min-height:34px;padding:7px 12px;border:1px solid #b3c4ac;border-radius:8px;background:#fff;color:#2f4a32;font:inherit;font-weight:700;cursor:pointer}
+.staff-order-pagination-controls button:disabled{opacity:.45;cursor:not-allowed}
+.staff-order-pagination-controls span{min-width:76px;text-align:center;font-weight:600}
+@media(max-width:560px){.staff-order-pagination{align-items:flex-start;flex-direction:column}.staff-order-pagination-controls{width:100%;justify-content:space-between}}
+
+/* Scheduled Orders: queue number below the order reference and swipeable table on narrow screens. */
+#scheduledOrdersPanel,#scheduledOrdersTable{width:100%;max-width:100%;min-width:0}
+#scheduledOrdersPanel .staff-bulk-list{
+  display:block;width:100%;max-width:100%;min-width:0;
+  overflow-x:auto!important;overflow-y:hidden;
+  overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+}
+#scheduledOrdersTable .staff-bulk-table{width:100%;min-width:1020px;border-collapse:separate;border-spacing:0}
+#scheduledOrdersTable .staff-bulk-order-cell .scheduled-queue-number{
+  display:block;margin-top:5px;color:#5d7956;font-size:11px;font-weight:700;white-space:nowrap;
+}
+#scheduledOrdersTable .staff-bulk-action-cell{min-width:150px}
+#scheduledOrdersTable .scheduled-order-status-action{min-width:132px;white-space:nowrap}
+@media(max-width:760px){
+  #scheduledOrdersPanel .staff-bulk-list{border-radius:10px}
+  #scheduledOrdersTable .staff-bulk-table{min-width:1020px}
 }

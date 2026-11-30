@@ -3,65 +3,111 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Order Received - M Coffee</title>
+  <title>Order Confirmed - M Coffee</title>
+
   <link rel="icon" type="image/png" href="assets/images/Mcafe_logo.png">
+
   <link rel="stylesheet" href="customer_css/layout.css">
   <link rel="stylesheet" href="customer_css/components.css">
   <link rel="stylesheet" href="customer_css/order-confirm.css">
+
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
 </head>
+
 <body class="confirm-body">
+
+  <!-- HEADER (Loads via main.js) -->
   <div id="header-placeholder"></div>
+
   <main class="confirm-page">
+
+    <!-- GREEN CHECK ICON -->
     <div class="confirm-icon-wrap">
-      <div class="confirm-icon"><i class="ph ph-check"></i></div>
-    </div>
-    <h1 class="confirm-title">Order Received!</h1>
-    <p class="confirm-subtitle">Order Number <strong id="confirm-order-num">—</strong></p>
-    <div class="confirm-card">
-      <div class="confirm-row">
-        <span class="confirm-label">Payment status</span>
-        <span class="confirm-status-pill" id="confirm-status">CHECK TRACKING</span>
+      <div class="confirm-icon">
+        <i class="ph ph-check"></i>
       </div>
+    </div>
+
+    <!-- TITLE -->
+    <h1 class="confirm-title">Order Confirmed!</h1>
+
+    <p class="confirm-subtitle">
+      Order Number <strong id="confirm-order-num">#MC-0000</strong>
+    </p>
+
+    <!-- INFO CARD -->
+    <div class="confirm-card">
+
+      <div class="confirm-row">
+        <span class="confirm-label">Status</span>
+        <span class="confirm-status-pill" id="confirm-status">QUEUED</span>
+      </div>
+
       <div class="confirm-divider"></div>
+
+      <!-- TOTAL AMOUNT -->
+      <div class="confirm-row">
+        <span class="confirm-label">Total Amount</span>
+        <span class="confirm-value" id="confirm-amount" style="font-weight: 800; color: #2F4A32;">RM 0.00</span>
+      </div>
+
+      <div class="confirm-divider"></div>
+
       <div class="confirm-row confirm-row-col">
-        <span class="confirm-label">What's next?</span>
-        <span class="confirm-value" id="confirm-pickup">Track your order</span>
+        <span class="confirm-label">Pickup</span>
+        <span class="confirm-value" id="confirm-pickup">Scheduled</span>
         <span class="confirm-note" id="confirm-pickup-note">
-          The secure payment callback updates your order status. Open tracking to see the latest verified payment and preparation information.
+          Please check your email for details.
         </span>
       </div>
+
     </div>
-    <a href="tracking.html" id="track-btn" class="confirm-track-btn">Track My Order</a>
+
+    <!-- TRACK BUTTON -->
+    <a href="tracking.html" id="track-btn" class="confirm-track-btn">
+      Track My Order
+    </a>
+
   </main>
+
+  <!-- FOOTER (Loads via main.js) -->
   <div id="footer-placeholder"></div>
+
+  <!-- SCRIPTS -->
+  <!-- 1. Main.js loads the Header and Footer components -->
   <script src="customer_js/main.js"></script>
+  
+  <!-- 2. Inline script updates the dynamic content -->
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      const params = new URLSearchParams(window.location.search);
-      const orderId = params.get('orderId');
-      const token = params.get('token');
-      let orderNumber = orderId || '—';
-      try {
-        orderNumber = sessionStorage.getItem('last_order_number') || orderNumber;
-      } catch (error) {
-        // The URL order ID remains available if browser storage is disabled.
-      }
-      document.getElementById('confirm-order-num').textContent = orderNumber;
+      const urlParams = new URLSearchParams(window.location.search);
+      const ref = urlParams.get('ref') || urlParams.get('orderId');
+      const amount = urlParams.get('amount');
 
-      const trackButton = document.getElementById('track-btn');
-      if (!orderId || !token) {
-        document.getElementById('confirm-status').textContent = 'TRACKING UNAVAILABLE';
-        document.getElementById('confirm-pickup-note').textContent =
-          'Your order may have been received, but the tracking details are missing. Please return to your order link or contact M Coffee.';
-        trackButton.href = 'tracking.html';
-        trackButton.setAttribute('aria-disabled', 'true');
-        trackButton.addEventListener('click', event => event.preventDefault());
-        return;
+      // Update Order Number
+      if (ref) {
+        document.getElementById('confirm-order-num').textContent = ref;
       }
 
-      trackButton.href = `tracking.html?orderId=${encodeURIComponent(orderId)}&token=${encodeURIComponent(token)}`;
+      // Update Total Amount
+      if (amount) {
+        document.getElementById('confirm-amount').textContent = `RM ${Number(amount).toFixed(2)}`;
+      }
+
+      // Smart Track Button
+      const trackBtn = document.getElementById('track-btn');
+      if (ref && ref.startsWith('B-')) {
+        // Bulk Order Logic
+        trackBtn.href = `bulk-status.html?ref=${ref}`;
+        trackBtn.textContent = "View Bulk Order Status";
+        document.getElementById('confirm-pickup').textContent = "Bulk Order";
+        document.getElementById('confirm-pickup-note').textContent = "Your order will be prepared for your scheduled date.";
+      } else {
+        // Regular Order Logic
+        trackBtn.href = `tracking.html`;
+      }
     });
   </script>
+
 </body>
 </html>

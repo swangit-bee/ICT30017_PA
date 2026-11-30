@@ -622,11 +622,11 @@
   position: fixed;
 
   left: 50%;
-  bottom: 30px;
+  top: 90px;              /* below the sticky navbar */
 
   transform:
     translateX(-50%)
-    translateY(20px);
+    translateY(-20px);
 
   display: flex;
   align-items: center;
@@ -674,12 +674,184 @@
   color: var(--secondary-color);
 }
 
+/* =========================================================
+   FLOATING CART SUMMARY — simplified shared normal/bulk bar
+========================================================= */
 
+.bottom-nav {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 40px);
+  padding: 8px 9px 8px 16px;
+  border: 1px solid #A8BE9A;
+  border-radius: 999px;
+  background-color: #1F3428;
+  box-shadow: 0 8px 22px rgba(31, 52, 40, 0.2);
+}
 
+.bottom-nav-cart {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  color: #FFFFFF;
+}
 
+.bottom-nav-cart > i {
+  flex-shrink: 0;
+  color: #A8BE9A;
+  font-size: 21px;
+}
 
+.bottom-nav-cart-quantity {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 
+.bottom-nav-price {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 112px;
+  gap: 2px;
+  padding: 7px 15px;
+  border-radius: 999px;
+  background-color: #E3EBDD;
+  color: #1F3428;
+  text-decoration: none;
+}
 
+.bottom-nav-price-label {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
 
+.bottom-nav-price-link {
+  box-sizing: border-box;
+  min-height: 44px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
 
+.bottom-nav-price-link:hover {
+  background-color: #A8BE9A;
+  color: #1F3428;
+  transform: translateY(-1px);
+}
 
+.bottom-nav-price-link:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
+}
+
+.bottom-nav-cart-total {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 480px) {
+  .bottom-nav {
+    right: 12px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    max-width: calc(100vw - 24px);
+    gap: 10px;
+    padding: 6px 7px 6px 12px;
+  }
+
+  .bottom-nav-cart {
+    gap: 7px;
+  }
+
+  .bottom-nav-cart > i {
+    font-size: 19px;
+  }
+
+  .bottom-nav-cart-quantity {
+    font-size: 11px;
+  }
+
+  .bottom-nav-price {
+    min-width: 104px;
+    padding: 6px 11px;
+  }
+
+  .bottom-nav-price-label {
+    font-size: 9px;
+  }
+
+  .bottom-nav-cart-total {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 340px) {
+  .bottom-nav {
+    right: 8px;
+    max-width: calc(100vw - 16px);
+    gap: 7px;
+    padding-left: 9px;
+  }
+
+  .bottom-nav-cart {
+    gap: 5px;
+  }
+
+  .bottom-nav-cart > i {
+    font-size: 17px;
+  }
+
+  .bottom-nav-cart-quantity {
+    font-size: 10px;
+  }
+
+  .bottom-nav-price {
+    min-width: 96px;
+    padding-right: 9px;
+    padding-left: 9px;
+  }
+
+  .bottom-nav-cart-total {
+    font-size: 12px;
+  }
+}
+
+/* =========================================================
+   ADD SPACE BELOW PAGE SO NAV DOES NOT COVER FOOTER
+========================================================= */
+
+body {
+
+  padding-bottom: 100px;
+}
+
+/* =========================================================
+   HIDE OLD FLOATING CART IF STILL PRESENT
+========================================================= */
+
+.floating-cart-btn {
+
+  display: none !important;
+}
