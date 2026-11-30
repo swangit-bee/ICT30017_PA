@@ -183,14 +183,25 @@ function normalizeMenuItem(item) {
 }
 function normalizeMenuCollection(data){const list=Array.isArray(data)?data:Object.values(data||{});return list.map(normalizeMenuItem);}
 function getCategoryKey(category){return normalizeCategory(category);}
-function getDisplayCategories(items){
-  const stored=menuCategories.filter(category=>category.is_active!==false).map(category=>category.name);
-  const fromItems=items.filter(item=>!item.isArchived&&item.category).map(item=>item.category);
-  const names=[...new Set([...stored,...fromItems])];
-  const ordered=MENU_CATEGORY_ORDER.filter(category=>names.includes(category));
-  const extras=names.filter(category=>!MENU_CATEGORY_ORDER.includes(category)).sort((x,y)=>x.localeCompare(y));
-  return [...ordered,...extras];
+function getDisplayCategories(items) {
+  const activeCategoryNames = new Set(
+    menuCategories.filter(category => category.is_active !== false).map(category => category.name)
+  );
+  const categories = [...new Set(
+    items
+      .filter(item => !item.isArchived && !item.is_archived)
+      .filter(item => String(item.category || '').toLowerCase() !== 'add on')
+      .filter(item => activeCategoryNames.size === 0 || activeCategoryNames.has(item.category))
+      .map(item => item.category)
+      .filter(Boolean)
+  )];
+  const ordered = MENU_CATEGORY_ORDER.filter(category => categories.includes(category));
+  const extras = categories
+    .filter(category => !MENU_CATEGORY_ORDER.includes(category))
+    .sort((a, b) => a.localeCompare(b));
+  return [...ordered, ...extras];
 }
+
 function getVisibleMenuItems(){
   const keyword=searchQuery.trim().toLowerCase();
   return menuItems.filter(item=>{
