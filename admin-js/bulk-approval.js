@@ -5,15 +5,11 @@ let pendingApproveId = null;
 let pendingRejectId = null;
 
 function getAdminApiBaseUrl() {
-  const configured = document.querySelector('meta[name="admin-api-base-url"]')?.content?.trim();
-  if (configured) return configured.replace(/\/$/, '');
-  if (window.location?.origin && window.location.origin !== 'null' && !window.location.origin.startsWith('file:')) {
-    if (['localhost', '127.0.0.1'].includes(window.location.hostname)) return 'http://127.0.0.1:8787';
-    return window.location.origin.replace(/\/$/, '');
+  if (typeof window.getMcoffeeAdminApiBaseUrl !== 'function') {
+    throw new Error('Shared Admin API configuration is not loaded.');
   }
-  throw new Error('Admin API base URL is not configured for this deployment.');
+  return window.getMcoffeeAdminApiBaseUrl();
 }
-
 async function sendWhatsAppNotification(payload) {
   if (!window.supabaseClient?.auth) throw new Error('Supabase authentication is unavailable.');
   const { data: sessionData, error: sessionError } = await window.supabaseClient.auth.getSession();
