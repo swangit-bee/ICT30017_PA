@@ -666,7 +666,7 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
           'We hope to serve you again next time!',
           '',
           'Thank you for considering M Coffee.'
-        ].join('\\n');
+        ].join('\n');
 
     const sent = await sendWhatsAppMessage(recipient, message);
     const sentAt = new Date().toISOString();
