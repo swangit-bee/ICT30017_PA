@@ -851,3 +851,17 @@
         flex-direction: column;
     }
 }
+
+
+/* Order-type filter for completed normal orders */
+.normal-completed-section .normal-order-toolbar {
+    grid-template-columns: minmax(220px,1fr) minmax(170px,210px) minmax(150px,190px) auto;
+}
+@media(max-width:900px) {
+    .normal-completed-section .normal-order-toolbar { grid-template-columns:1fr 1fr; }
+    .normal-completed-section .normal-order-toolbar input[type="search"] { grid-column:1/-1; }
+}
+@media(max-width:600px) {
+    .normal-completed-section .normal-order-toolbar { grid-template-columns:1fr; }
+    .normal-completed-section .normal-order-toolbar input[type="search"] { grid-column:auto; }
+}
