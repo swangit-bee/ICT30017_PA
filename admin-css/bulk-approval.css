@@ -274,3 +274,45 @@
   .bulk-card-footer .btn { flex: 1 1 100%; }
   .bulk-clear-btn { flex: 1 1 100%; }
 }
+
+
+/* Pagination matches admin-orders.html */
+#bulk-pagination.pagination-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+#bulk-pagination .pagination-summary {
+  color: var(--text-muted);
+  font-size: .8rem;
+}
+#bulk-pagination .pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#bulk-pagination .pagination-btn {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: .78rem;
+}
+#bulk-pagination .pagination-btn:hover:not(:disabled),
+#bulk-pagination .pagination-btn.active {
+  border-color: var(--green-accent);
+  background: var(--green-accent);
+  color: #fff;
+}
+#bulk-pagination .pagination-btn:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
