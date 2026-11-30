@@ -945,7 +945,7 @@ function renderMenu() {
         ' onchange="toggleVariantAvailability(\'' + item.id + '\',\'' + variant[0] + '\',this.checked)"><span>' + variant[1] + '</span></label>'
       ).join('') + '</div>' : '';
     const adminActions = menuCanAdmin && !archived
-      ? '<button class="icon-btn edit" onclick="openEditModal(\\''+item.id+'\\')" title="Edit"><i class="fas fa-pen"></i></button><button class="icon-btn delete" onclick="openDeleteModal(\\''+item.id+'\\')" title="Archive"><i class="fas fa-box-archive"></i></button><button class="icon-btn permanent-delete" onclick="openPermanentDeleteModal(\\''+item.id+'\\')" title="Permanently delete"><i class="fas fa-trash"></i></button>'
+      ? '<button class="icon-btn edit" data-id="'+escapeMenuHtml(item.id)+'" onclick="openEditModal(this.dataset.id)" title="Edit"><i class="fas fa-pen"></i></button><button class="icon-btn delete" data-id="'+escapeMenuHtml(item.id)+'" onclick="openDeleteModal(this.dataset.id)" title="Archive"><i class="fas fa-box-archive"></i></button><button class="icon-btn permanent-delete" data-id="'+escapeMenuHtml(item.id)+'" onclick="openPermanentDeleteModal(this.dataset.id)" title="Permanently delete"><i class="fas fa-trash"></i></button>'
       : '';
     const restore = menuCanAdmin && archived
       ? '<button class="btn btn-secondary btn-sm" onclick="restoreMenuItem(\''+item.id+'\')"><i class="fas fa-rotate-left"></i> Restore Item</button>' : '';
