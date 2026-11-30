@@ -518,33 +518,34 @@ function initializeSupabaseClient() {
   return supabaseClient;
 }
 
+async function loadMenuCategoriesFromSupabase() {
+  if(!supabaseClient)return;
+  const {data,error}=await supabaseClient.from('menu_categories')
+    .select('name,is_active,display_order')
+    .eq('is_active',true)
+    .order('display_order',{ascending:true})
+    .order('name',{ascending:true});
+  if(error)throw error;
+  menuCategories=Array.isArray(data)?data:[];
+}
 async function loadMenuItemsFromSupabase() {
-  if (!supabaseClient) return;
-
-  const { data, error } = await supabaseClient
-    .from('menu')
-    .select('*')
-    .order('category', { ascending: true })
-    .order('name', { ascending: true });
-
-  if (error) {
-    throw error;
-  }
-
-  const normalized = normalizeMenuCollection(data);
-  // Archived records remain in the admin catalogue but are never orderable by customers.
-  menuItems = normalized.filter(item => item.category !== 'Add On' && !item.isArchived);
-  addOnItems = normalized.filter(item => item.category === 'Add On' && !item.isArchived && item.available !== false);
-  
-  menuLoaded = true;
-  /* RESET DYNAMIC OPTION STATES */
-    addonsInitialized = false;
-    milkOptionsInitialized = false;
-
+  if(!supabaseClient)return;
+  const [{data,error},{data:categoryData,error:categoryError}]=await Promise.all([
+    supabaseClient.from('menu').select('*').order('category',{ascending:true}).order('name',{ascending:true}),
+    supabaseClient.from('menu_categories').select('name,is_active,display_order').eq('is_active',true).order('display_order').order('name')
+  ]);
+  if(error)throw error;
+  if(categoryError)throw categoryError;
+  menuCategories=Array.isArray(categoryData)?categoryData:[];
+  const normalized=normalizeMenuCollection(data);
+  menuItems=normalized.filter(item=>item.category!=='Add On'&&!item.isArchived);
+  addOnItems=normalized.filter(item=>item.category==='Add On'&&!item.isArchived&&item.available===true);
+  menuLoaded=true;
+  addonsInitialized=false;
+  milkOptionsInitialized=false;
   bindMenuControls();
   renderMenuPage();
 }
-
 function subscribeToMenuChanges() {
   if (!supabaseClient) return;
 
