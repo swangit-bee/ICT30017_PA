@@ -44,7 +44,7 @@
     let db;
     let allRows = [];
     let currentPage = 1;
-    const pageSize = 3;
+    const pageSize = 10;
     const searchInput = section.querySelector('.bulk-order-search');
     const statusInput = section.querySelector('.bulk-order-status');
     const dateInput = section.querySelector('.bulk-order-date');
