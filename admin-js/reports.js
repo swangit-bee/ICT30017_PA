@@ -456,58 +456,147 @@ function getReportSummaryRows() {
   ];
 }
 
-function appendWorksheet(workbook, name, rows) {
-  const worksheet = window.XLSX.utils.aoa_to_sheet(rows);
-  window.XLSX.utils.book_append_sheet(workbook, worksheet, name);
+function appendStyledWorksheet(workbook, name, title, subtitle, headers, rows, options = {}) {
+  const XLSX = window.XLSX;
+  const matrix = [[title], [subtitle], [], headers, ...rows];
+  const worksheet = XLSX.utils.aoa_to_sheet(matrix);
+  const lastColumn = Math.max(headers.length - 1, 0);
+  const headerRow = 3;
+  const lastRow = Math.max(matrix.length - 1, headerRow);
+  worksheet['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: lastColumn } }];
+  worksheet['!cols'] = (options.widths || headers.map(() => 18)).map(wch => ({ wch }));
+  worksheet['!rows'] = [{ hpt: 28 }, { hpt: 20 }, { hpt: 8 }, { hpt: 24 }];
+
+  for (let c = 0; c <= lastColumn; c += 1) {
+    const titleCell = XLSX.utils.encode_cell({ r: 0, c });
+    const subtitleCell = XLSX.utils.encode_cell({ r: 1, c });
+    const headerCell = XLSX.utils.encode_cell({ r: headerRow, c });
+    if (c === 0) {
+      worksheet[titleCell].s = {
+        font: { name: 'Aptos Display', sz: 18, bold: true, color: { rgb: 'FFFFFF' } },
+        fill: { patternType: 'solid', fgColor: { rgb: '1B4332' } },
+        alignment: { vertical: 'center' }
+      };
+      worksheet[subtitleCell].s = {
+        font: { name: 'Aptos', sz: 10, italic: true, color: { rgb: '52665A' } },
+        alignment: { vertical: 'center' }
+      };
+    }
+    worksheet[headerCell].s = {
+      font: { name: 'Aptos', sz: 10, bold: true, color: { rgb: 'FFFFFF' } },
+      fill: { patternType: 'solid', fgColor: { rgb: '2D6A4F' } },
+      alignment: { vertical: 'center', horizontal: 'left', wrapText: true },
+      border: { bottom: { style: 'thin', color: { rgb: '1B4332' } } }
+    };
+  }
+  for (let r = headerRow + 1; r <= lastRow; r += 1) {
+    for (let c = 0; c <= lastColumn; c += 1) {
+      const address = XLSX.utils.encode_cell({ r, c });
+      const cell = worksheet[address];
+      if (!cell) continue;
+      cell.s = {
+        font: { name: 'Aptos', sz: 10, color: { rgb: '26352C' } },
+        fill: { patternType: 'solid', fgColor: { rgb: r % 2 === 0 ? 'F2F7F3' : 'FFFFFF' } },
+        alignment: { vertical: 'center', wrapText: true },
+        border: { bottom: { style: 'hair', color: { rgb: 'DCE7DF' } } }
+      };
+      if (options.currencyColumns?.includes(c)) cell.z = '"RM" #,##0.00';
+      if (options.numberColumns?.includes(c)) cell.z = '#,##0';
+    }
+  }
+  worksheet['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: headerRow, c: 0 }, e: { r: lastRow, c: lastColumn } }) };
+  worksheet['!freeze'] = { xSplit: 0, ySplit: headerRow + 1, topLeftCell: 'A5', activePane: 'bottomLeft', state: 'frozen' };
+  worksheet['!sheetViews'] = [{ showGridLines: false }];
+  XLSX.utils.book_append_sheet(workbook, worksheet, name);
+}
+
+function getProductExportRows() {
+  const products = mergeReportItems(reportData.top_items || [], reportData.bulk_sales?.top_items || []).slice(0, 10);
+  const totalProductValue = products.reduce((sum, product) => sum + Number(product.revenue || 0), 0);
+  return products.map(item => [
+    item.name, Number(item.quantity || 0), Number(item.revenue || 0),
+    totalProductValue ? Number(item.revenue || 0) / totalProductValue : 0
+  ]);
+}
+
+function asyncExportFilename(extension) {
+  const date = getKuchingDateParts();
+  return 'mcoffee_report_' + currentPeriod + '_' + date.year + '-' + date.month + '-' + date.day + '.' + extension;
 }
 
 async function exportExcel() {
   if (!reportData) return showToast('Report data is still loading.', 'error');
-  if (!hasExcelExportSupport()) return showToast('Excel export library is unavailable.', 'error');
+  if (!hasExcelExportSupport()) return showToast('Excel report library is unavailable.', 'error');
   try {
     const orders = await getAllReportOrders();
     const workbook = window.XLSX.utils.book_new();
-    appendWorksheet(workbook, 'Report Summary', getReportSummaryRows());
-    const bulkSummary = reportData.bulk_sales?.summary || {};
-    appendWorksheet(workbook, 'Bulk Sales Summary', [
-      ['Metric', 'Value'],
-      ['Verified Bulk Sales (RM)', Number(bulkSummary.revenue || 0)],
-      ['Paid Bulk Orders', Number(bulkSummary.paid_orders || 0)],
-      ['Cups Sold', Number(bulkSummary.total_cups || 0)],
-      ['Recognition Basis', 'Verified payment date (paid_at)']
-    ]);
-    appendWorksheet(workbook, 'Bulk Order Details', [
+    const generated = getReportExportTimestamp();
+    const period = document.getElementById('report-period-label').textContent;
+    const summary = reportData.summary || {};
+    const bulk = reportData.bulk_sales?.summary || {};
+    const combinedRevenue = Number(summary.total_revenue || 0) + Number(bulk.revenue || 0);
+    const combinedPaidOrders = Number(summary.completed_orders || 0) + Number(bulk.paid_orders || 0);
+
+    appendStyledWorksheet(workbook, 'Report Summary', 'M COFFEE | SALES REPORT',
+      'Reporting period: ' + period + ' | Generated: ' + generated,
+      ['Metric', 'Value'], [
+        ['Combined paid sales (Normal + Bulk)', combinedRevenue],
+        ['Normal order revenue', Number(summary.total_revenue || 0)],
+        ['Verified Bulk Sales', Number(bulk.revenue || 0)],
+        ['All normal + verified paid bulk orders', Number(summary.total_orders || 0) + Number(bulk.paid_orders || 0)],
+        ['Paid & completed normal + bulk orders', combinedPaidOrders],
+        ['Cancelled normal orders', Number(summary.cancelled_orders || 0)],
+        ['Average combined paid order value', combinedPaidOrders ? combinedRevenue / combinedPaidOrders : 0],
+        ['Top item by quantity', summary.top_item || '—'],
+        ['Report timezone', REPORT_TIMEZONE],
+        ['Revenue definition', reportData.recognised_sales_definition || 'Completed and paid normal orders; subtotal before tax. Verified paid Bulk Sales are reported separately and included in combined totals.'],
+        ['Order-detail filters', getExportFilterDescription()],
+        ['Filter scope', 'Search and status filters apply to order-detail records. Aggregate metrics use the selected reporting period.']
+      ], { widths: [48, 100], currencyColumns: [1] });
+
+    appendStyledWorksheet(workbook, 'Bulk Sales Summary', 'M COFFEE | BULK SALES',
+      'Verified bulk payments | ' + period, ['Metric', 'Value'], [
+        ['Verified Bulk Sales (RM)', Number(bulk.revenue || 0)],
+        ['Paid Bulk Orders', Number(bulk.paid_orders || 0)],
+        ['Cups Sold', Number(bulk.total_cups || 0)],
+        ['Recognition basis', 'Verified payment date (paid_at)']
+      ], { widths: [38, 60], currencyColumns: [1] });
+
+    appendStyledWorksheet(workbook, 'Bulk Order Details', 'M COFFEE | BULK ORDER DETAILS',
+      'Verified bulk orders | ' + period,
       ['Request Number', 'Customer', 'Paid At', 'Pickup Date', 'Pickup Time', 'Cups', 'Bulk Sales (RM)', 'Preparation Status'],
-      ...(reportData.bulk_sales?.orders || []).map(order => [
-        order.request_number, order.customer_name, order.paid_at, order.pickup_date,
-        order.pickup_time, Number(order.total_cups || 0), Number(order.revenue || 0),
-        order.preparation_status || 'Not started'
-      ])
-    ]);
-    appendWorksheet(workbook, 'Order Status Summary', [
-      ['Status', 'Order Count'],
-      ...(reportData.status_breakdown || []).map(item => [getStatusLabel(item.status), Number(item.count || 0)])
-    ]);
-    appendWorksheet(workbook, 'Product Performance', [
+      (reportData.bulk_sales?.orders || []).map(order => [
+        order.request_number || '', order.customer_name || '', order.paid_at ? formatDateTime(order.paid_at) : '—',
+        order.pickup_date || '', order.pickup_time || '', Number(order.total_cups || 0),
+        Number(order.revenue || 0), getStatusLabel(order.preparation_status || 'not started')
+      ]), { widths: [22, 26, 24, 16, 14, 10, 18, 22], currencyColumns: [6], numberColumns: [5] });
+
+    appendStyledWorksheet(workbook, 'Order Status Summary', 'M COFFEE | ORDER STATUS',
+      'Normal orders by current status | ' + period, ['Status', 'Order Count'],
+      (reportData.status_breakdown || []).map(item => [getStatusLabel(item.status), Number(item.count || 0)]),
+      { widths: [30, 18], numberColumns: [1] });
+
+    appendStyledWorksheet(workbook, 'Product Performance', 'M COFFEE | PRODUCT PERFORMANCE',
+      'Top 10 products by quantity | ' + period,
       ['Item', 'Quantity Sold', 'Completed Order Value (RM)', 'Share of Product Value'],
-      ...(() => {
-        const products = mergeReportItems(reportData.top_items || [], reportData.bulk_sales?.top_items || []).slice(0, 10);
-        const totalProductValue = products.reduce((sum, product) => sum + Number(product.revenue || 0), 0);
-        return products.map(item => [
-          item.name,
-          Number(item.quantity || 0),
-          Number(item.revenue || 0),
-          `${totalProductValue ? (Number(item.revenue || 0) / totalProductValue * 100).toFixed(1) : '0.0'}%`
-        ]);
-      })()
-    ]);
-    appendWorksheet(workbook, 'Order Details', [
+      getProductExportRows(), { widths: [34, 18, 28, 24], currencyColumns: [2], numberColumns: [1] });
+
+    appendStyledWorksheet(workbook, 'Order Details', 'M COFFEE | ORDER HISTORY',
+      'Normal orders | ' + period + ' | Payment and ToyyibPay references where stored',
       ['Order ID', 'Customer', 'Phone', 'Items', 'Type', 'Total (RM)', 'Date', 'Order Status', 'Payment Status', 'ToyyibPay Bill Code', 'Payment Reference'],
-      ...getReportOrderRows(orders)
-    ]);
-    window.XLSX.writeFile(workbook, `mcoffee_report_${currentPeriod}_${getKuchingDateParts().year}-${getKuchingDateParts().month}-${getKuchingDateParts().day}.xlsx`);
-    showToast('Excel report downloaded!', 'success');
-  } catch (error) { showToast(`Unable to export Excel: ${error.message}`, 'error'); }
+      orders.map(order => [
+        order.order_number || '#' + order.id, order.customer_name || '', order.customer_phone || '',
+        (order.items || []).map(item => item.name + ' x' + item.quantity).join('; '),
+        order.pickup_mode === 'schedule' ? 'Scheduled' : 'ASAP', Number(order.total || 0),
+        formatDateTime(order.created_at), getStatusLabel(order.status),
+        getStatusLabel(order.payment_status || 'unknown'), order.toyyibpay_bill_code || '—',
+        order.payment_reference || '—'
+      ]), { widths: [20, 24, 18, 42, 14, 16, 24, 18, 18, 24, 24], currencyColumns: [5] });
+
+    workbook.Props = { Title: 'M Coffee Sales Report', Subject: 'Sales report for ' + period, Author: 'M Coffee Admin Portal', CreatedDate: new Date() };
+    window.XLSX.writeFile(workbook, asyncExportFilename('xlsx'));
+    showToast('Formatted Excel report downloaded!', 'success');
+  } catch (error) { showToast('Unable to export Excel: ' + error.message, 'error'); }
 }
 
 async function exportPDF() {
@@ -515,27 +604,134 @@ async function exportPDF() {
   if (!window.jspdf?.jsPDF) return showToast('PDF export library is unavailable.', 'error');
   try {
     const orders = await getAllReportOrders();
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ orientation: 'landscape' });
+    const jsPDF = window.jspdf.jsPDF;
+    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
     const summary = reportData.summary || {};
-    doc.text('M Coffee — Sales Report', 14, 12);
-    doc.setFontSize(9);
-    doc.text(`Period: ${document.getElementById('report-period-label').textContent}`, 14, 20);
-    doc.text(`Generated: ${getReportExportTimestamp()}`, 14, 25);
-    doc.text(`Combined paid sales: RM ${(Number(summary.total_revenue || 0) + Number(reportData.bulk_sales?.summary?.revenue || 0)).toFixed(2)}`, 14, 31);
-    const bulkSummary = reportData.bulk_sales?.summary || {};
-    doc.text(`Bulk Sales (separate, verified paid): RM ${Number(bulkSummary.revenue || 0).toFixed(2)} | Orders: ${Number(bulkSummary.paid_orders || 0)} | Cups: ${Number(bulkSummary.total_cups || 0)}`, 14, 36);
-    doc.text(`All normal + verified paid bulk orders: ${Number(summary.total_orders || 0) + Number(bulkSummary.paid_orders || 0)} | Paid & completed: ${Number(summary.completed_orders || 0) + Number(bulkSummary.paid_orders || 0)} | Cancelled: ${Number(summary.cancelled_orders || 0)} | Avg: RM ${Number(summary.average_order_value || 0).toFixed(2)}`, 14, 42);
+    const bulk = reportData.bulk_sales?.summary || {};
+    const combinedRevenue = Number(summary.total_revenue || 0) + Number(bulk.revenue || 0);
+    const combinedPaidOrders = Number(summary.completed_orders || 0) + Number(bulk.paid_orders || 0);
+    const period = document.getElementById('report-period-label').textContent;
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 12;
+
+    doc.setFillColor(27, 67, 50);
+    doc.rect(0, 0, pageWidth, 25, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(15);
+    doc.text('M COFFEE', margin, 10);
+    doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
-    doc.text(`Combined totals include paid + completed normal orders and verified paid Bulk Sales.`, 14, 48);
+    doc.text('ADMINISTRATION  /  SALES REPORT', margin, 17);
+    doc.text('Generated ' + getReportExportTimestamp(), pageWidth - margin, 17, { align: 'right' });
+
+    doc.setTextColor(27, 67, 50);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(19);
+    doc.text('Sales Performance Overview', margin, 37);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(82, 102, 90);
+    doc.text('Reporting period: ' + period + '  |  Timezone: ' + REPORT_TIMEZONE, margin, 44);
+
+    const kpis = [
+      ['COMBINED PAID SALES', 'RM ' + combinedRevenue.toFixed(2)],
+      ['PAID & COMPLETED', String(combinedPaidOrders)],
+      ['VERIFIED BULK SALES', 'RM ' + Number(bulk.revenue || 0).toFixed(2)],
+      ['CANCELLED ORDERS', String(Number(summary.cancelled_orders || 0))]
+    ];
+    const gap = 5;
+    const cardWidth = (pageWidth - margin * 2 - gap * 3) / 4;
+    kpis.forEach((kpi, index) => {
+      const x = margin + index * (cardWidth + gap);
+      doc.setFillColor(242, 247, 243);
+      doc.roundedRect(x, 50, cardWidth, 22, 2, 2, 'F');
+      doc.setTextColor(82, 102, 90);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7);
+      doc.text(kpi[0], x + 4, 58);
+      doc.setTextColor(27, 67, 50);
+      doc.setFontSize(13);
+      doc.text(kpi[1], x + 4, 67);
+    });
+
+    doc.setTextColor(82, 102, 90);
+    doc.setFontSize(8);
+    doc.text('All normal orders + verified paid bulk orders: ' + (Number(summary.total_orders || 0) + Number(bulk.paid_orders || 0)) + '  |  Average combined paid order: RM ' + (combinedPaidOrders ? (combinedRevenue / combinedPaidOrders).toFixed(2) : '0.00'), margin, 80);
+    doc.text('Recognition: normal sales include completed + paid orders; Bulk Sales include verified paid requests.', margin, 85);
+
     if (typeof doc.autoTable !== 'function') throw new Error('PDF table library is unavailable');
-    doc.autoTable({ startY: 54, head: [['Bulk Request', 'Customer', 'Paid At', 'Pickup', 'Cups', 'Bulk Sales']], body: (reportData.bulk_sales?.orders || []).map(order => [order.request_number, order.customer_name, order.paid_at, order.pickup_date + ' ' + order.pickup_time, Number(order.total_cups || 0), `RM ${Number(order.revenue || 0).toFixed(2)}`]), styles: { fontSize: 8 }, theme: 'grid' });
-    doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Status', 'Order Count']], body: (reportData.status_breakdown || []).map(item => [getStatusLabel(item.status), Number(item.count || 0)]), styles: { fontSize: 8 }, theme: 'grid' });
-    doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Item', 'Qty', 'Completed Order Value']], body: (reportData.top_items || []).slice(0, 10).map(item => [item.name, Number(item.quantity || 0), `RM ${Number(item.revenue || 0).toFixed(2)}`]), styles: { fontSize: 8 }, theme: 'grid' });
-    doc.autoTable({ startY: doc.lastAutoTable.finalY + 8, head: [['Order ID', 'Customer', 'Items', 'Type', 'Total', 'Date', 'Order Status', 'Payment Status', 'ToyyibPay Bill', 'Payment Ref']], body: getReportOrderRows(orders).map(row => [row[0], row[1], row[3], row[4], `RM ${Number(row[5] || 0).toFixed(2)}`, row[6], row[7], row[8], row[9], row[10]]), styles: { fontSize: 8 }, theme: 'grid' });
-    doc.save(`mcoffee_report_${currentPeriod}_${getKuchingDateParts().year}-${getKuchingDateParts().month}-${getKuchingDateParts().day}.pdf`);
-    showToast('PDF report downloaded!', 'success');
-  } catch (error) { showToast(`Unable to export PDF: ${error.message}`, 'error'); }
+    const baseTable = {
+      theme: 'grid',
+      margin: { left: margin, right: margin, bottom: 17 },
+      styles: { font: 'helvetica', fontSize: 7.5, cellPadding: 2.4, textColor: [38, 53, 44], lineColor: [220, 231, 223], lineWidth: 0.15, overflow: 'linebreak', valign: 'middle' },
+      headStyles: { fillColor: [45, 106, 79], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.5 },
+      alternateRowStyles: { fillColor: [242, 247, 243] },
+      didDrawPage: function () {
+        const pageNo = doc.internal.getCurrentPageInfo().pageNumber;
+        doc.setFillColor(27, 67, 50);
+        doc.rect(0, 0, pageWidth, 8, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(7);
+        doc.text('M COFFEE  |  SALES REPORT', margin, 5.5);
+        doc.setDrawColor(220, 231, 223);
+        doc.line(margin, pageHeight - 12, pageWidth - margin, pageHeight - 12);
+        doc.setTextColor(82, 102, 90);
+        doc.text('Confidential — Internal business report', margin, pageHeight - 7);
+        doc.text('Page ' + pageNo, pageWidth - margin, pageHeight - 7, { align: 'right' });
+      }
+    };
+    let y = 92;
+    const addTable = (title, head, body, extra = {}) => {
+      if (y > pageHeight - 35) { doc.addPage(); y = 17; }
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(27, 67, 50);
+      doc.text(title, margin, y);
+      y += 3;
+      doc.autoTable({
+        ...baseTable, startY: y, head: [head],
+        body: body.length ? body : [['No records for this reporting period.', ...Array(Math.max(0, head.length - 1)).fill('')]],
+        ...extra
+      });
+      y = doc.lastAutoTable.finalY + 9;
+    };
+
+    addTable('BULK ORDER DETAILS',
+      ['Request Number', 'Customer', 'Paid At', 'Pickup', 'Cups', 'Bulk Sales'],
+      (reportData.bulk_sales?.orders || []).map(order => [
+        order.request_number || '—', order.customer_name || '—',
+        order.paid_at ? formatDateTime(order.paid_at) : '—',
+        [order.pickup_date || '', order.pickup_time || ''].filter(Boolean).join(' ') || '—',
+        Number(order.total_cups || 0), 'RM ' + Number(order.revenue || 0).toFixed(2)
+      ]));
+    addTable('NORMAL ORDER STATUS SUMMARY', ['Status', 'Order Count'],
+      (reportData.status_breakdown || []).map(item => [getStatusLabel(item.status), Number(item.count || 0)]));
+    addTable('TOP PRODUCT PERFORMANCE', ['Item', 'Quantity Sold', 'Completed Order Value', 'Share'],
+      getProductExportRows().map(row => [row[0], row[1], 'RM ' + Number(row[2]).toFixed(2), (Number(row[3]) * 100).toFixed(1) + '%']));
+    addTable('ORDER HISTORY & PAYMENT REFERENCES',
+      ['Order ID', 'Customer', 'Items', 'Type', 'Total', 'Date', 'Order Status', 'Payment Status', 'ToyyibPay Bill', 'Payment Ref'],
+      orders.map(order => [
+        order.order_number || '#' + order.id, order.customer_name || '—',
+        (order.items || []).map(item => item.name + ' x' + item.quantity).join(', ') || '—',
+        order.pickup_mode === 'schedule' ? 'Scheduled' : 'ASAP',
+        'RM ' + Number(order.total || 0).toFixed(2), formatDateTime(order.created_at),
+        getStatusLabel(order.status), getStatusLabel(order.payment_status || 'unknown'),
+        order.toyyibpay_bill_code || '—', order.payment_reference || '—'
+      ]),
+      { styles: { ...baseTable.styles, fontSize: 6.5, cellPadding: 1.8 }, horizontalPageBreak: true, horizontalPageBreakRepeat: [0, 1] });
+
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let page = 1; page <= pageCount; page += 1) {
+      doc.setPage(page);
+      doc.setTextColor(82, 102, 90);
+      doc.setFontSize(7);
+      doc.text('Page ' + page + ' of ' + pageCount, pageWidth - margin, pageHeight - 7, { align: 'right' });
+    }
+    doc.save(asyncExportFilename('pdf'));
+    showToast('Designed PDF report downloaded!', 'success');
+  } catch (error) { showToast('Unable to export PDF: ' + error.message, 'error'); }
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
