@@ -68,7 +68,7 @@ function formatPickupTime(timeStr) {
 function getBulkDateKey(value) {
   if (!value) return '';
   const text = String(value);
-  const match = text.match(/^\\d{4}-\\d{2}-\\d{2}/);
+  const match = text.match(/^\d{4}-\d{2}-\d{2}/);
   if (match) return match[0];
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
