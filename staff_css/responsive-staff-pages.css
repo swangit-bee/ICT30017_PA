@@ -13,7 +13,8 @@
   }
 
   .staff-order-management-page .main-content {
-    width: calc(100% - 256px);
+    width: auto;
+    max-width: calc(100% - 256px);
   }
 
   .staff-order-management-page .staff-order-category-cards {
@@ -203,7 +204,8 @@
   }
 
   .staff-completed-orders-page .main-content {
-    width: calc(100% - 256px);
+    width: auto;
+    max-width: calc(100% - 256px);
   }
 }
 
