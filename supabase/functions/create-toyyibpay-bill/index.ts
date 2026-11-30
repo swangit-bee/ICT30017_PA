@@ -153,7 +153,7 @@ async function sendNormalOrderPlacedWhatsApp(db: ReturnType<typeof createClient>
   const body = [
     `Hi ${order.customer_name || "Customer"}!`,
     "",
-    "Your M Coffee payment has been received. Follow the tracking link for the latest order status and preparation progress.",
+    "Your M Coffee payment has been received.",
     "",
     "ORDER DETAILS",
     `Order Reference: ${order.order_number || order.id}`,
