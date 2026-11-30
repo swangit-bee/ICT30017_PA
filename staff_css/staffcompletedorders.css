@@ -426,3 +426,134 @@
         font-size: 0.86rem;
     }
 }
+
+/* Completed order type navigation */
+.completed-orders-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 5px;
+    width: fit-content;
+    max-width: 100%;
+    border: 1px solid #dce6d8;
+    border-radius: 12px;
+    background: rgba(255,255,255,.72);
+}
+.completed-orders-tab {
+    min-height: 40px;
+    padding: 9px 20px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #5f755f;
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.completed-orders-tab:hover { background: #edf4e9; color: #294b2b; }
+.completed-orders-tab.is-active {
+    background: #557a50;
+    color: #fff;
+    box-shadow: 0 2px 7px rgba(38,72,39,.16);
+}
+.completed-orders-tab:focus-visible,
+.completed-orders-pagination button:focus-visible {
+    outline: 2px solid #315b35;
+    outline-offset: 3px;
+}
+.completed-orders-tab-panel { min-width: 0; }
+.completed-orders-tab-panel[hidden] { display: none !important; }
+.completed-orders-page .table-card { padding: 17px; }
+.completed-orders-table { min-width: 900px; }
+.completed-orders-table thead th { padding: 12px 14px; }
+.completed-orders-table tbody td {
+    padding: 11px 14px;
+    vertical-align: middle;
+    font-size: .9rem;
+    line-height: 1.4;
+}
+.completed-orders-table tbody tr:last-child td { border-bottom: 0; }
+.view-details-btn {
+    padding: 7px 12px;
+    min-height: 34px;
+    border-radius: 8px;
+    font-size: .8rem;
+    box-shadow: none;
+}
+.view-details-btn:hover { box-shadow: 0 4px 10px rgba(94,140,97,.16); }
+.completed-orders-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+    color: #61705e;
+    font-size: .82rem;
+}
+.completed-orders-pagination[hidden] { display: none; }
+.completed-orders-pagination .pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.completed-orders-pagination button {
+    min-height: 32px;
+    padding: 6px 11px;
+    border: 1px solid #cbd8c6;
+    border-radius: 8px;
+    background: #fff;
+    color: #35583a;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.completed-orders-pagination button:disabled { opacity: .45; cursor: not-allowed; }
+.completed-orders-pagination .pagination-controls span { min-width: 82px; text-align: center; font-weight: 600; }
+.bulk-order-toolbar {
+    display: grid;
+    grid-template-columns: minmax(220px,1fr) minmax(140px,180px) minmax(145px,180px) auto;
+    gap: 10px;
+    margin: 18px 0 10px;
+}
+.bulk-order-toolbar input,
+.bulk-order-toolbar select {
+    width: 100%;
+    min-width: 0;
+    min-height: 39px;
+    padding: 8px 11px;
+    border: 1px solid #d7e1d2;
+    border-radius: 8px;
+    background: #fff;
+    color: #354b35;
+    font: inherit;
+    font-size: .84rem;
+}
+.bulk-order-toolbar button {
+    min-height: 39px;
+    padding: 8px 13px;
+    border: 1px solid #c4d3bd;
+    border-radius: 8px;
+    background: #f5f8f2;
+    color: #35583a;
+    font: inherit;
+    font-size: .82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.bulk-order-count { color: #60745c; font-size: .8rem; font-weight: 600; margin-bottom: 8px; }
+.staff-bulk-section { margin: 0; padding: 18px; }
+.staff-bulk-section .staff-bulk-message { min-height: 20px; }
+@media (max-width: 900px) {
+    .bulk-order-toolbar { grid-template-columns: 1fr 1fr; }
+    .bulk-order-toolbar input[type="search"] { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+    .completed-orders-tabs { width: 100%; }
+    .completed-orders-tab { flex: 1; padding-inline: 10px; }
+    .completed-orders-pagination { align-items: flex-start; flex-direction: column; }
+    .completed-orders-pagination .pagination-controls { width: 100%; justify-content: space-between; }
+    .bulk-order-toolbar { grid-template-columns: 1fr; }
+    .bulk-order-toolbar input[type="search"] { grid-column: auto; }
+    .staff-bulk-section { padding: 13px; }
+}
