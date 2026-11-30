@@ -767,7 +767,7 @@ hasTemperatureOption =
   (
     (variantAvailability.hot && !isNaN(modalHotPrice) && modalHotPrice > 0)
     || (variantAvailability.cold && !isNaN(modalColdPrice) && modalColdPrice > 0)
-    || (!isNaN(modalBlendedPrice) && modalBlendedPrice > 0)
+    || (variantAvailability.blended && !isNaN(modalBlendedPrice) && modalBlendedPrice > 0)
   );
 
 /* FIXED ICED DRINKS */
@@ -789,7 +789,7 @@ if (
   &&
   (isNaN(modalColdPrice) || modalColdPrice <= 0)
   &&
-  (!isNaN(modalBlendedPrice) && modalBlendedPrice > 0)
+  (variantAvailability.blended && !isNaN(modalBlendedPrice) && modalBlendedPrice > 0)
 ) {
 
   selectedTemp = 'blended';
@@ -835,17 +835,17 @@ if (!isNaN(fixedPrice)) {
       });
 
     hotBtn.style.display =
-      (!isNaN(modalHotPrice) && modalHotPrice > 0)
+      (variantAvailability.hot && !isNaN(modalHotPrice) && modalHotPrice > 0)
         ? 'flex'
         : 'none';
 
     coldBtn.style.display =
-      (!isNaN(modalColdPrice) && modalColdPrice > 0)
+      (variantAvailability.cold && !isNaN(modalColdPrice) && modalColdPrice > 0)
         ? 'flex'
         : 'none';
 
     blendedBtn.style.display =
-      (!isNaN(modalBlendedPrice) && modalBlendedPrice > 0)
+      (variantAvailability.blended && !isNaN(modalBlendedPrice) && modalBlendedPrice > 0)
         ? 'flex'
         : 'none';
 
