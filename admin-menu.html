@@ -257,6 +257,24 @@
   </div>
 </div>
 
+<!-- Permanent Delete Confirm Modal -->
+<div class="modal-overlay" id="permanent-delete-modal">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-header">
+      <div class="modal-title">Permanently Delete Menu Item</div>
+      <button class="modal-close" type="button" onclick="closeModal('permanent-delete-modal')" aria-label="Close"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-secondary);">Permanently delete <strong id="permanent-delete-item-name" style="color:var(--text-primary);"></strong> from the menu catalogue?</p>
+      <p style="color:var(--text-secondary);margin-top:10px;">Historical order items and captured cost records will be retained. Their link to this menu item will be cleared. This action cannot be undone. Current menu cost settings for this item will be removed.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" type="button" onclick="closeModal('permanent-delete-modal')">Cancel</button>
+      <button class="btn btn-danger" id="permanent-delete-confirm" type="button" onclick="confirmPermanentDelete()"><i class="fas fa-trash"></i> Permanently Delete</button>
+    </div>
+  </div>
+</div>
+
 <!-- Delete Confirm Modal -->
 <div class="modal-overlay" id="delete-modal">
   <div class="modal" style="max-width:380px;">
