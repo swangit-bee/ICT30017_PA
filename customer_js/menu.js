@@ -1663,23 +1663,7 @@ document
           /\+RM\s([\d.]+)/
         );
 
-      /* FRESH MILK IS FREE */
-
-      if (
-        selectedMilk
-          .toLowerCase()
-          .includes('fresh milk')
-      ) {
-
-        modalMilkPrice = 0;
-
-      } else {
-
-        modalMilkPrice =
-          match
-            ? parseFloat(match[1])
-            : 0;
-      }
+      modalMilkPrice = match ? parseFloat(match[1]) : 0;
     }
   });
 
