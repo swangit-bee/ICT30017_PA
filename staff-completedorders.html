@@ -129,12 +129,13 @@
                         <button type="button" class="staff-bulk-refresh">Refresh</button>
                     </div>
                     <div class="bulk-order-toolbar">
-                        <input type="search" class="bulk-order-search" placeholder="Search by reference, customer or item" aria-label="Search completed bulk orders">
-                        <select class="bulk-order-status" aria-label="Filter by preparation status">
-                            <option value="">All statuses</option>
-                            <option value="completed">Completed</option>
+                        <input type="search" class="bulk-order-search" placeholder="Search by order ID, customer or item" aria-label="Search completed bulk orders">
+                        <select class="bulk-order-date-range" aria-label="Filter by completion date">
+                            <option value="all">All completion dates</option>
+                            <option value="today">Today</option>
+                            <option value="yesterday">Yesterday</option>
+                            <option value="week">This week</option>
                         </select>
-                        <input type="date" class="bulk-order-date" aria-label="Filter by pickup date">
                         <button type="button" class="bulk-order-clear">Clear filters</button>
                     </div>
                     <div class="bulk-order-count" aria-live="polite"></div>
