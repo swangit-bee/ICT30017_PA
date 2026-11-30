@@ -388,7 +388,7 @@
     async function refresh() {
       if (busy) return;
       busy = true;
-      refreshButton.disabled = true;
+      if (refreshButton) refreshButton.disabled = true;
       try {
         db = client();
         if (!db) throw new Error('Supabase connection unavailable.');
@@ -398,7 +398,7 @@
         message.textContent = 'Unable to load bulk orders: ' + (error.message || 'Please refresh and try again.');
       } finally {
         busy = false;
-        refreshButton.disabled = false;
+        if (refreshButton) refreshButton.disabled = false;
       }
     }
     if (refreshButton) refreshButton.addEventListener('click', refresh);
