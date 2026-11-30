@@ -1,8 +1,8 @@
 // Shared Admin API URL configuration for local development and production.
 // Set this value to the deployed Admin API origin before production deployment.
 // Example: 'https://your-admin-api.onrender.com'
-window.MCOFFEE_ADMIN_API_BASE_URL = window.MCOFFEE_ADMIN_API_BASE_URL || '';
-
+window.MCOFFEE_ADMIN_API_BASE_URL =
+  'https://YOUR-RENDER-SERVICE.onrender.com';
 window.getMcoffeeAdminApiBaseUrl = function getMcoffeeAdminApiBaseUrl() {
   const configuredBase = String(window.MCOFFEE_ADMIN_API_BASE_URL || '').trim();
 
