@@ -700,3 +700,132 @@
     .completed-orders-page .bulk-order-toolbar { grid-template-columns: 1fr; }
     .completed-orders-page .bulk-order-toolbar input[type="search"] { grid-column: auto; }
 }
+
+
+/* Normal Orders intentionally mirrors the Bulk Orders completed-history card. */
+.normal-completed-section .staff-bulk-header { margin-bottom: 16px; }
+.normal-completed-section .normal-completed-count {
+    color: #536b4d;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.normal-completed-section .normal-order-toolbar {
+    display: grid;
+    grid-template-columns: minmax(240px,1fr) minmax(190px,240px) auto;
+    gap: 10px;
+    margin: 14px 0 10px;
+}
+.normal-completed-section .normal-order-toolbar input,
+.normal-completed-section .normal-order-toolbar select {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 9px 12px;
+    border: 1px solid #d7e1d2;
+    border-radius: 8px;
+    background: #fff;
+    color: #354b35;
+    font: inherit;
+    font-size: 13px;
+}
+.normal-completed-section .normal-order-toolbar button {
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid #b8cbb0;
+    border-radius: 8px;
+    background: #f5f8f2;
+    color: #35583a;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.normal-completed-section .normal-completed-message {
+    margin: 0 0 14px;
+    color: #647764;
+    font-size: 13px;
+}
+.normal-completed-section .normal-completed-list {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e1e8dd;
+    border-radius: 12px;
+    background: #fff;
+}
+.normal-completed-section .completed-orders-table {
+    width: 100%;
+    min-width: 980px;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.normal-completed-section .completed-orders-table th {
+    padding: 14px 16px;
+    background: #f5f8f2;
+    color: #53664f;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid #dfe7da;
+}
+.normal-completed-section .completed-orders-table td {
+    padding: 14px 16px;
+    border-top: 1px solid #edf1ea;
+    vertical-align: middle;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #40533d;
+}
+.normal-completed-section .completed-orders-table tbody tr:hover { background: #fbfcfa; }
+.normal-completed-section .completed-orders-table tbody tr:last-child td { border-bottom: 0; }
+.normal-completed-section .completed-orders-table .queue-number-cell,
+.normal-completed-section .completed-orders-table .customer-name-cell,
+.normal-completed-section .completed-orders-table .items-cell,
+.normal-completed-section .completed-orders-table .price-cell,
+.normal-completed-section .completed-orders-table .time-cell { white-space: normal; overflow-wrap: anywhere; }
+.normal-completed-section .completed-orders-table .queue-number-cell strong,
+.normal-completed-section .completed-orders-table .customer-name-cell strong,
+.normal-completed-section .completed-orders-table .price-cell strong,
+.normal-completed-section .completed-orders-table .time-cell strong { color: #2f4a32; font-weight: 700; }
+.normal-completed-section .completed-orders-table .items-cell span { display:block; line-height:1.45; overflow-wrap:anywhere; }
+.normal-completed-section .completed-orders-table .view-details-btn {
+    min-height: 34px;
+    padding: 8px 12px;
+    border: 1px solid #b8cbb0;
+    border-radius: 8px;
+    background: #edf4e9;
+    color: #35583a;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: none;
+    white-space: nowrap;
+}
+.normal-completed-section .completed-orders-table .view-details-btn:hover { background:#e3eedf; transform:none; box-shadow:none; }
+.normal-completed-section .completed-orders-pagination {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-top:10px;
+    padding:12px 14px;
+    border:1px solid #dfe7da;
+    border-radius:10px;
+    color:#61705e;
+    font-size:12px;
+}
+.normal-completed-section .completed-orders-pagination[hidden] { display:none !important; }
+@media(max-width:900px) {
+    .normal-completed-section .normal-order-toolbar { grid-template-columns:1fr 1fr; }
+    .normal-completed-section .normal-order-toolbar input[type="search"] { grid-column:1/-1; }
+}
+@media(max-width:600px) {
+    .normal-completed-section { padding:14px; }
+    .normal-completed-section .normal-order-toolbar { grid-template-columns:1fr; }
+    .normal-completed-section .normal-order-toolbar input[type="search"] { grid-column:auto; }
+    .normal-completed-section .staff-bulk-header { align-items:flex-start; }
+    .normal-completed-section .normal-completed-count { white-space:normal; }
+}
