@@ -557,3 +557,146 @@
     .bulk-order-toolbar input[type="search"] { grid-column: auto; }
     .staff-bulk-section { padding: 13px; }
 }
+
+
+/* Shared completed-history table treatment: normal orders follow the Bulk Orders table styling. */
+.completed-orders-page .table-card,
+.completed-orders-page .staff-bulk-section {
+    padding: 20px;
+    border: 1px solid #d7dfd2;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: none;
+}
+.completed-orders-page .completed-orders-table {
+    width: 100%;
+    min-width: 980px;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid #e1e8dd;
+    border-radius: 12px;
+    overflow: hidden;
+}
+.completed-orders-page .completed-orders-table th {
+    padding: 14px 16px;
+    background: #f5f8f2;
+    color: #53664f;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid #dfe7da;
+}
+.completed-orders-page .completed-orders-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #edf1ea;
+    vertical-align: middle;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #40533d;
+}
+.completed-orders-page .completed-orders-table tbody tr:last-child td { border-bottom: 0; }
+.completed-orders-page .completed-orders-table tbody tr:hover { background: #fbfcfa; }
+.completed-orders-page .queue-number-cell strong,
+.completed-orders-page .customer-name-cell strong,
+.completed-orders-page .price-cell strong,
+.completed-orders-page .time-cell strong { color: #2f4a32; font-weight: 700; }
+.completed-orders-page .items-cell { min-width: 0; max-width: none; overflow-wrap: anywhere; white-space: normal; }
+.completed-orders-page .view-details-btn {
+    min-height: 35px;
+    padding: 8px 12px;
+    border: 1px solid #b8cbb0;
+    border-radius: 8px;
+    background: #edf4e9;
+    color: #35583a;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: none;
+    white-space: nowrap;
+}
+.completed-orders-page .view-details-btn:hover { background: #e3eedf; transform: none; box-shadow: none; }
+.completed-orders-page .bulk-order-toolbar {
+    display: grid;
+    grid-template-columns: minmax(240px,1fr) minmax(190px,240px) auto;
+    gap: 10px;
+    margin: 18px 0 10px;
+}
+.completed-orders-page .bulk-order-toolbar input,
+.completed-orders-page .bulk-order-toolbar select {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 9px 12px;
+    border: 1px solid #d7e1d2;
+    border-radius: 8px;
+    background: #fff;
+    color: #354b35;
+    font: inherit;
+    font-size: 13px;
+}
+.completed-orders-page .bulk-order-toolbar button {
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid #b8cbb0;
+    border-radius: 8px;
+    background: #f5f8f2;
+    color: #35583a;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.completed-orders-page .staff-bulk-section .staff-bulk-table {
+    width: 100%;
+    min-width: 980px;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.completed-orders-page .staff-bulk-section .staff-bulk-table th {
+    padding: 14px 16px;
+    background: #f5f8f2;
+    color: #53664f;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-align: left;
+    white-space: nowrap;
+}
+.completed-orders-page .staff-bulk-section .staff-bulk-table td {
+    padding: 14px 16px;
+    border-top: 1px solid #edf1ea;
+    vertical-align: middle;
+    font-size: 13px;
+    line-height: 1.45;
+}
+.completed-orders-page .staff-bulk-section .staff-bulk-order-cell,
+.completed-orders-page .staff-bulk-section .staff-bulk-customer-cell,
+.completed-orders-page .staff-bulk-section .staff-bulk-pickup-cell,
+.completed-orders-page .staff-bulk-section .staff-bulk-status-cell,
+.completed-orders-page .staff-bulk-section .staff-bulk-action-cell { white-space: normal; overflow-wrap: anywhere; }
+.completed-orders-page .staff-bulk-section .staff-bulk-items-cell { min-width: 0; max-width: none; overflow-wrap: anywhere; white-space: normal; }
+.completed-orders-page .staff-bulk-section .staff-bulk-items-cell strong { display:block; font-size:13px; line-height:1.45; white-space:normal; overflow-wrap:anywhere; }
+.completed-orders-page .staff-bulk-section .staff-bulk-table button {
+    padding: 8px 12px;
+    border: 1px solid #b8cbb0;
+    border-radius: 8px;
+    background: #edf4e9;
+    color: #35583a;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.completed-orders-page .staff-bulk-section .staff-bulk-table button:hover { background:#e3eedf; }
+@media (max-width: 900px) {
+    .completed-orders-page .bulk-order-toolbar { grid-template-columns: 1fr 1fr; }
+    .completed-orders-page .bulk-order-toolbar input[type="search"] { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+    .completed-orders-page .table-card,
+    .completed-orders-page .staff-bulk-section { padding: 14px; }
+    .completed-orders-page .bulk-order-toolbar { grid-template-columns: 1fr; }
+    .completed-orders-page .bulk-order-toolbar input[type="search"] { grid-column: auto; }
+}
