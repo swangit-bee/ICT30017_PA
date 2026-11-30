@@ -272,11 +272,11 @@ function renderTable() {
             const row = document.createElement('tr');
             const completedTime = getOrderCompletedAt(order);
             row.innerHTML = `
-                <td class="queue-number-cell">#${escapeHtml(order.order_number || order.queue_number || order.id || '-')}</td>
-                <td class="customer-name-cell">${escapeHtml(order.customer_name || '-')}</td>
-                <td class="items-cell">${escapeHtml(getItemSummary(order))}</td>
-                <td class="price-cell">${escapeHtml(formatCurrency(order.total ?? (Number(order.subtotal || 0) + Number(order.tax || 0))))}</td>
-                <td class="time-cell">${escapeHtml(formatDateTime(completedTime))}</td>
+                <td class="queue-number-cell"><strong>#${escapeHtml(order.order_number || order.queue_number || order.id || '-')}</strong></td>
+                <td class="customer-name-cell"><strong>${escapeHtml(order.customer_name || '-')}</strong></td>
+                <td class="items-cell"><span>${escapeHtml(getItemSummary(order))}</span></td>
+                <td class="price-cell"><strong>${escapeHtml(formatCurrency(order.total ?? (Number(order.subtotal || 0) + Number(order.tax || 0))))}</strong></td>
+                <td class="time-cell"><strong>${escapeHtml(formatDateTime(completedTime))}</strong></td>
                 <td><button class="view-details-btn" data-order-id="${escapeHtml(order.id)}">View Details</button></td>
             `;
             tbody.appendChild(row);
