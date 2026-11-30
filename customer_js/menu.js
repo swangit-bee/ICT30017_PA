@@ -1649,6 +1649,7 @@ document
     const milkText =
       btn.innerText
         .split('(+')[0]
+        .replace('(Free)', '')
         .trim();
 
     if (
