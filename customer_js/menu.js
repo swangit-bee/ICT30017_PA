@@ -137,36 +137,18 @@ let hasTemperatureOption = true;
    SUPABASE MENU RENDERER
 ========================================================= */
 
-const MENU_CATEGORY_ORDER = [
-  'Coffee',
-  'Non-Coffee',
-  'Tea',
-  'Ice Blended',
-  'Smoothies',
-  'Special'
-];
-
-const MENU_MULTI_PRICE_CATEGORIES = new Set([
-  'coffee',
-  'noncoffee',
-  'tea'
-]);
-
-const MENU_MILK_CATEGORIES = new Set([
-  'coffee',
-  'noncoffee',
-  'tea',
-  'iceblended',
-  'smoothies',
-]);
-
+const MENU_CATEGORY_ORDER = ['Coffee','Non-Coffee','Tea','Ice Blended','Smoothies','Special'];
+const MENU_MULTI_PRICE_CATEGORIES = new Set(['coffee','noncoffee','tea']);
+const MENU_MILK_CATEGORIES = new Set(['coffee','noncoffee','tea','iceblended','smoothies']);
 let menuItems = [];
+let menuCategories = [];
 let lastRenderedHTML = '';
 let addonsInitialized = false;
 let milkOptionsInitialized = false;
 let addOnItems = [];
 let menuLoaded = false;
 let menuRealtimeChannel = null;
+let menuCategoryRealtimeChannel = null;
 let menuRenderTimeout = null;
 let supabaseClient = null;
 let selectedMenuItemId = null;
@@ -174,95 +156,94 @@ let activeCategory = 'all';
 let searchQuery = '';
 
 function normalizeCategory(value) {
-  return String(value || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '');
+  return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
-
 function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+  return String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
-
 function isUrlLike(value) {
-  const text = String(value || '');
-  return /^https?:\/\//i.test(text) || text.startsWith('data:image');
+  const text=String(value||''); return /^https?:\/\//i.test(text)||text.startsWith('data:image');
 }
-
-function toNumber(value) {
-  const number = Number(value);
-  return Number.isFinite(number) ? number : null;
-}
-
+function toNumber(value) { const number=Number(value); return Number.isFinite(number)?number:null; }
 function normalizeMenuItem(item) {
-  const normalized = { ...item };
-
-  if (normalized.image_url && !normalized.imageUrl) {
-    normalized.imageUrl = normalized.image_url;
-  }
-
-  if (normalized.price_hot != null && normalized.priceHot == null) {
-    normalized.priceHot = toNumber(normalized.price_hot);
-  }
-
-  if (normalized.price_cold != null && normalized.priceCold == null) {
-    normalized.priceCold = toNumber(normalized.price_cold);
-  }
-
-  if (normalized.price_blended != null && normalized.priceBlended == null) {
-    normalized.priceBlended = toNumber(normalized.price_blended);
-  }
-
-  if (normalized.price != null) {
-    normalized.price = toNumber(normalized.price);
-  }
-
-  const boolValue = (value, fallback = true) => value == null ? fallback : (value === true || value === 'true' || value === 1 || value === '1');
-  normalized.available = boolValue(normalized.available, true);
-  normalized.availableHot = boolValue(normalized.available_hot ?? normalized.availableHot, Number(normalized.priceHot) > 0);
-  normalized.availableCold = boolValue(normalized.available_cold ?? normalized.availableCold, Number(normalized.priceCold) > 0);
-  normalized.availableBlended = boolValue(normalized.available_blended ?? normalized.availableBlended, Number(normalized.priceBlended) > 0);
-  normalized.isArchived = boolValue(normalized.is_archived ?? normalized.isArchived, false);
-
-  delete normalized.image_url;
-  delete normalized.price_hot;
-  delete normalized.price_cold;
-  delete normalized.price_blended;
-
+  const normalized={...item};
+  if(normalized.image_url&&!normalized.imageUrl)normalized.imageUrl=normalized.image_url;
+  if(normalized.price_hot!=null&&normalized.priceHot==null)normalized.priceHot=toNumber(normalized.price_hot);
+  if(normalized.price_cold!=null&&normalized.priceCold==null)normalized.priceCold=toNumber(normalized.price_cold);
+  if(normalized.price_blended!=null&&normalized.priceBlended==null)normalized.priceBlended=toNumber(normalized.price_blended);
+  if(normalized.price!=null)normalized.price=toNumber(normalized.price);
+  const boolValue=(value,fallback=true)=>value==null?fallback:(value===true||value==='true'||value===1||value==='1');
+  normalized.available=boolValue(normalized.available,true);
+  normalized.availableHot=boolValue(normalized.available_hot??normalized.availableHot,Number(normalized.priceHot)>0);
+  normalized.availableCold=boolValue(normalized.available_cold??normalized.availableCold,Number(normalized.priceCold)>0);
+  normalized.availableBlended=boolValue(normalized.available_blended??normalized.availableBlended,Number(normalized.priceBlended)>0);
+  normalized.isArchived=boolValue(normalized.is_archived??normalized.isArchived,false);
+  delete normalized.image_url; delete normalized.price_hot; delete normalized.price_cold; delete normalized.price_blended;
   return normalized;
 }
-
-function normalizeMenuCollection(data) {
-  const list = Array.isArray(data) ? data : Object.values(data || {});
-  return list.map(normalizeMenuItem);
+function normalizeMenuCollection(data){const list=Array.isArray(data)?data:Object.values(data||{});return list.map(normalizeMenuItem);}
+function getCategoryKey(category){return normalizeCategory(category);}
+function getDisplayCategories(items){
+  const stored=menuCategories.filter(category=>category.is_active!==false).map(category=>category.name);
+  const fromItems=items.filter(item=>!item.isArchived&&item.category).map(item=>item.category);
+  const names=[...new Set([...stored,...fromItems])];
+  const ordered=MENU_CATEGORY_ORDER.filter(category=>names.includes(category));
+  const extras=names.filter(category=>!MENU_CATEGORY_ORDER.includes(category)).sort((x,y)=>x.localeCompare(y));
+  return [...ordered,...extras];
 }
-
-function getCategoryKey(category) {
-  return normalizeCategory(category);
+function getVisibleMenuItems(){
+  const keyword=searchQuery.trim().toLowerCase();
+  return menuItems.filter(item=>{
+    if(item.isArchived||item.is_archived||item.category==='Add On')return false;
+    const categoryOk=activeCategory==='all'||getCategoryKey(item.category)===activeCategory;
+    const textOk=!keyword||[item.name,item.category,item.description].some(value=>String(value||'').toLowerCase().includes(keyword));
+    return categoryOk&&textOk;
+  });
 }
-
-function getDisplayCategories(items) {
-  const categories = [...new Set(
-    items
-      .map(item => item.category)
-      .filter(Boolean)
-  )];
-
-  const ordered = MENU_CATEGORY_ORDER.filter(category =>
-    categories.includes(category)
-  );
-
-  const extras = categories
-    .filter(category => !MENU_CATEGORY_ORDER.includes(category))
-    .sort((a, b) => a.localeCompare(b));
-
-  return [...ordered, ...extras];
+function isVariantAvailable(item,variant){
+  if(!item||item.available!==true||item.isArchived||item.is_archived)return false;
+  const priceKey=variant==='hot'?'priceHot':variant==='cold'?'priceCold':'priceBlended';
+  const flagKey=variant==='hot'?'availableHot':variant==='cold'?'availableCold':'availableBlended';
+  return item[flagKey]===true&&Number(item[priceKey])>0;
 }
-
+function getItemPriceValues(item){
+  return ['hot','cold','blended'].map(variant=>isVariantAvailable(item,variant)?Number(item[variant==='hot'?'priceHot':variant==='cold'?'priceCold':'priceBlended']):null).filter(value=>value!==null);
+}
+function formatPriceRange(item){
+  const values=getItemPriceValues(item);
+  if(!values.length)return 'Unavailable';
+  const min=Math.min(...values),max=Math.max(...values);
+  return min===max?'RM '+min.toFixed(2):'From RM '+min.toFixed(2);
+}
+function getCardPriceAttributes(item){
+  const attributes=[];
+  for(const variant of ['hot','cold','blended']){
+    if(isVariantAvailable(item,variant)){
+      const key=variant==='hot'?'priceHot':variant==='cold'?'priceCold':'priceBlended';
+      attributes.push('data-'+variant+'="'+Number(item[key]).toFixed(2)+'"');
+    }
+    attributes.push('data-available-'+variant+'="'+isVariantAvailable(item,variant)+'"');
+  }
+  if(MENU_MILK_CATEGORIES.has(getCategoryKey(item.category)))attributes.push('data-milk="true"');
+  return attributes.join(' ');
+}
+function getCardAvailabilityAttributes(item){
+  const available=item.available&&['hot','cold','blended'].some(variant=>isVariantAvailable(item,variant));
+  return available?'data-available="true"':'data-available="false" aria-disabled="true"';
+}
+function getCardImageMarkup(item){
+  const image=item.imageUrl||item.image||'';
+  return isUrlLike(image)?'<img src="'+escapeHtml(image)+'" alt="'+escapeHtml(item.name)+'" loading="lazy">':'<span>☕</span>';
+}
+function buildDrinkCard(item){
+  const available=item.available&&['hot','cold','blended'].some(variant=>isVariantAvailable(item,variant));
+  const label=item.category||'Uncategorized';
+  return '<article class="drink-card'+(available?'':' unavailable')+'" data-menu-id="'+escapeHtml(item.id||'')+'" '+getCardAvailabilityAttributes(item)+'>'+
+   '<div class="drink-image-container">'+getCardImageMarkup(item)+'</div>'+
+   '<div class="drink-info"><span class="drink-category">'+escapeHtml(label)+'</span><h3 class="drink-name">'+escapeHtml(item.name)+'</h3>'+
+   '<div class="drink-footer"><span class="drink-price">'+formatPriceRange(item)+'</span>'+
+   '<button class="btn-icon" type="button" '+getCardAvailabilityAttributes(item)+' '+getCardPriceAttributes(item)+' aria-label="Customize '+escapeHtml(item.name)+'"><i class="ph ph-plus"></i></button></div></div></article>';
+}
 function getVisibleMenuItems() {
   const keyword = searchQuery.trim().toLowerCase();
 
