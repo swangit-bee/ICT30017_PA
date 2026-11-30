@@ -364,7 +364,7 @@ function renderMenu() {
 
   if (items.length === 0) {
     grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">🍃</div><div class="empty-title">No items found</div><div class="empty-desc">Try a different search or category filter.</div></div>`;
-    document.getElementById('pagination-container').style.display = 'none';
+    renderPaginationControls(0, 0);
     return;
   }
 
@@ -411,22 +411,59 @@ function renderMenu() {
       </div>
     </div>`).join('');
 
-  // Show/hide pagination controls
-  if (totalPages > 1) {
-    renderPaginationControls(totalPages);
-    document.getElementById('pagination-container').style.display = 'flex';
-  } else {
-    document.getElementById('pagination-container').style.display = 'none';
-  }
+  // Render the same numbered pagination pattern used by admin Order Management.
+  renderPaginationControls(totalPages, totalCount);
 
   // Setup lazy-loading for images
   setupLazyImageLoading();
 }
 
-function renderPaginationControls(totalPages) {
-  document.getElementById('pagination-info').textContent = `Page ${currentPage} of ${totalPages}`;
-  document.getElementById('pagination-prev').disabled = currentPage === 1;
-  document.getElementById('pagination-next').disabled = currentPage === totalPages;
+function renderPaginationControls(totalPages, totalCount) {
+  const container = document.getElementById('pagination-container');
+  if (!container) return;
+  if (!totalCount) {
+    container.innerHTML = '';
+    container.style.display = 'none';
+    return;
+  }
+
+  const start = ((currentPage - 1) * ITEMS_PER_PAGE) + 1;
+  const end = Math.min(currentPage * ITEMS_PER_PAGE, totalCount);
+  if (totalPages <= 1) {
+    container.innerHTML = `<span class="pagination-summary">Showing 1–${totalCount} of ${totalCount} menu items</span>`;
+    container.style.display = 'flex';
+    return;
+  }
+
+  const pageButtons = Array.from({ length: totalPages }, (_, index) => {
+    const page = index + 1;
+    return `<button type="button" class="pagination-btn ${page === currentPage ? 'active' : ''}" onclick="goToMenuPage(${page})" aria-label="Page ${page}" ${page === currentPage ? 'aria-current="page"' : ''}>${page}</button>`;
+  }).join('');
+
+  container.innerHTML = `
+    <span class="pagination-summary">Showing ${start}–${end} of ${totalCount} menu items</span>
+    <div class="pagination-controls">
+      <button type="button" class="pagination-btn" onclick="prevPage()" ${currentPage === 1 ? 'disabled' : ''}>← Previous</button>
+      ${pageButtons}
+      <button type="button" class="pagination-btn" onclick="nextPage()" ${currentPage === totalPages ? 'disabled' : ''}>Next →</button>
+    </div>
+  `;
+  container.style.display = 'flex';
+}
+
+function goToMenuPage(page) {
+  const next = Number(page);
+  const search = document.getElementById('menu-search').value.toLowerCase();
+  const filtered = menuItems.filter(item => {
+    const matchCat = activeCategory === 'All' || item.category === activeCategory;
+    const matchSearch = item.name.toLowerCase().includes(search) || (item.description || '').toLowerCase().includes(search);
+    return matchCat && matchSearch;
+  });
+  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+  if (!Number.isInteger(next) || next < 1 || next > totalPages || next === currentPage) return;
+  currentPage = next;
+  renderMenu();
+  window.scrollTo(0, 0);
 }
 
 // ── Lazy-Load Images with Intersection Observer ──
