@@ -421,106 +421,43 @@ function buildCategoryButtons(categories) {
   `).join('');
 }
 
+function buildCategoryButtons(categories) {
+  return '<button class="category-btn '+(activeCategory==='all'?'active':'')+'" data-category="all">All</button>'+
+    categories.map(category=>'<button class="category-btn '+(getCategoryKey(category)===activeCategory?'active':'')+'" data-category="'+getCategoryKey(category)+'">'+escapeHtml(category)+'</button>').join('');
+}
 function renderMenuPage() {
-  if (!menuLoaded) return;
-
-  const categoryList = document.querySelector('.category-list');
-  const contentWrapper = document.querySelector('.menu-content-wrapper');
-  const noResults = document.getElementById('no-results');
-
-  if (!categoryList || !contentWrapper) return;
-
-  const visibleItems = getVisibleMenuItems();
-  const displayCategories = getDisplayCategories(menuItems);
-
-  if (!displayCategories.some(category => getCategoryKey(category) === activeCategory)) {
-    activeCategory = 'all';
-  }
-
-  categoryList.innerHTML = buildCategoryButtons(displayCategories);
-
-  categoryList.querySelectorAll('.category-btn').forEach(button => {
-    button.addEventListener('click', () => {
-      activeCategory = button.dataset.category || 'all';
-      renderMenuPage();
-
-      if (activeCategory !== 'all') {
-        const targetSection = document.getElementById(activeCategory);
-
-        if (targetSection) {
-          targetSection.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start'
-          });
-        }
-      }
-    });
-  });
-
-  if (!visibleItems.length) {
-    contentWrapper.innerHTML = '';
-
-    if (noResults) {
-      noResults.classList.add('show');
+  if(!menuLoaded)return;
+  const categoryList=document.querySelector('.category-list');
+  const contentWrapper=document.querySelector('.menu-content-wrapper');
+  const noResults=document.getElementById('no-results');
+  if(!categoryList||!contentWrapper)return;
+  const displayCategories=getDisplayCategories(menuItems);
+  if(activeCategory!=='all'&&!displayCategories.some(category=>getCategoryKey(category)===activeCategory))activeCategory='all';
+  categoryList.innerHTML=buildCategoryButtons(displayCategories);
+  categoryList.querySelectorAll('.category-btn').forEach(button=>button.addEventListener('click',()=>{
+    activeCategory=button.dataset.category||'all';
+    renderMenuPage();
+    if(activeCategory!=='all'){
+      const target=document.getElementById(activeCategory);
+      if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
     }
-
+  }));
+  const visibleItems=getVisibleMenuItems();
+  if(!visibleItems.length){
+    contentWrapper.innerHTML='';
+    if(noResults)noResults.classList.add('show');
     return;
   }
-
-  if (noResults) {
-    noResults.classList.remove('show');
-  }
-
- const sections = displayCategories
-  .map(category => {
-
-    const categoryItems =
-      visibleItems.filter(
-        item => item.category === category
-      );
-
-    if (!categoryItems.length) {
-      return '';
-    }
-
-    return `
-      <section
-        class="menu-section"
-        id="${getCategoryKey(category)}"
-      >
-
-        <div class="section-heading">
-          <h2>
-            ${escapeHtml(category)}
-          </h2>
-        </div>
-
-        <div class="drinks-grid mb-4">
-          ${categoryItems
-            .map(buildDrinkCard)
-            .join('')}
-        </div>
-
-      </section>
-    `;
-
-  })
-  .join('');
-
-/* PREVENT UNNECESSARY RERENDER */
-
-if (lastRenderedHTML === sections) {
-  return;
+  if(noResults)noResults.classList.remove('show');
+  const sections=displayCategories.map(category=>{
+    const entries=visibleItems.filter(item=>item.category===category);
+    if(!entries.length)return '';
+    return '<section class="menu-section" id="'+getCategoryKey(category)+'"><div class="section-heading"><h2>'+escapeHtml(category)+'</h2></div><div class="drinks-grid mb-4">'+entries.map(buildDrinkCard).join('')+'</div></section>';
+  }).join('');
+  if(lastRenderedHTML===sections)return;
+  lastRenderedHTML=sections;
+  requestAnimationFrame(()=>{contentWrapper.innerHTML=sections;});
 }
-
-lastRenderedHTML = sections;
-
-requestAnimationFrame(() => {
-  contentWrapper.innerHTML = sections;
-});
-
-}
-
 let searchTimeout;
 
 function bindMenuControls() {
