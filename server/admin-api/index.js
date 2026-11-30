@@ -640,7 +640,6 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
           `Reason for rejection: ${String(req.body?.reason || order.rejection_reason || 'Please contact M Coffee for more information').slice(0, 500)}`,
           '',
           'We sincerely apologise for any inconvenience this may cause.',
-          'If you have any questions or would like to discuss alternative arrangements, please contact M Coffee.',
           '',
           'Thank you for your understanding.'
         ].join('\n');
