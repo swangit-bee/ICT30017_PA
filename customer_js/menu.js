@@ -137,9 +137,6 @@ let hasTemperatureOption = true;
    SUPABASE MENU RENDERER
 ========================================================= */
 
-const MENU_CATEGORY_ORDER = ['Coffee','Non-Coffee','Tea','Ice Blended','Smoothies','Special'];
-const MENU_MULTI_PRICE_CATEGORIES = new Set(['coffee','noncoffee','tea']);
-const MENU_MILK_CATEGORIES = new Set(['coffee','noncoffee','tea','iceblended','smoothies']);
 let menuItems = [];
 let menuCategories = [];
 let lastRenderedHTML = '';
@@ -155,319 +152,72 @@ let selectedMenuItemId = null;
 let activeCategory = 'all';
 let searchQuery = '';
 
-function normalizeCategory(value) {
-  return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-}
-function escapeHtml(value) {
-  return String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-}
-function isUrlLike(value) {
-  const text=String(value||''); return /^https?:\/\//i.test(text)||text.startsWith('data:image');
-}
-function toNumber(value) { const number=Number(value); return Number.isFinite(number)?number:null; }
+function normalizeCategory(value) { return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function escapeHtml(value) { return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+function isUrlLike(value) { const text = String(value || ''); return /^https?:\\/\\//i.test(text) || text.startsWith('data:image'); }
+function toNumber(value) { if (value === null || value === undefined || value === '') return null; const number = Number(value); return Number.isFinite(number) ? number : null; }
 function normalizeMenuItem(item) {
-  const normalized={...item};
-  if(normalized.image_url&&!normalized.imageUrl)normalized.imageUrl=normalized.image_url;
-  if(normalized.price_hot!=null&&normalized.priceHot==null)normalized.priceHot=toNumber(normalized.price_hot);
-  if(normalized.price_cold!=null&&normalized.priceCold==null)normalized.priceCold=toNumber(normalized.price_cold);
-  if(normalized.price_blended!=null&&normalized.priceBlended==null)normalized.priceBlended=toNumber(normalized.price_blended);
-  if(normalized.price!=null)normalized.price=toNumber(normalized.price);
-  const boolValue=(value,fallback=true)=>value==null?fallback:(value===true||value==='true'||value===1||value==='1');
-  normalized.available=boolValue(normalized.available,true);
-  normalized.availableHot=boolValue(normalized.available_hot??normalized.availableHot,Number(normalized.priceHot)>0);
-  normalized.availableCold=boolValue(normalized.available_cold??normalized.availableCold,Number(normalized.priceCold)>0);
-  normalized.availableBlended=boolValue(normalized.available_blended??normalized.availableBlended,Number(normalized.priceBlended)>0);
-  normalized.isArchived=boolValue(normalized.is_archived??normalized.isArchived,false);
-  delete normalized.image_url; delete normalized.price_hot; delete normalized.price_cold; delete normalized.price_blended;
+  const normalized = { ...item };
+  normalized.imageUrl = normalized.image_url || '';
+  normalized.priceHot = toNumber(normalized.price_hot);
+  normalized.priceCold = toNumber(normalized.price_cold);
+  normalized.priceBlended = toNumber(normalized.price_blended);
+  normalized.available = normalized.available === true;
+  normalized.availableHot = normalized.available_hot === true;
+  normalized.availableCold = normalized.available_cold === true;
+  normalized.availableBlended = normalized.available_blended === true;
+  normalized.isArchived = normalized.is_archived === true;
   return normalized;
 }
-function normalizeMenuCollection(data){const list=Array.isArray(data)?data:Object.values(data||{});return list.map(normalizeMenuItem);}
-function getCategoryKey(category){return normalizeCategory(category);}
+function normalizeMenuCollection(data) { return (Array.isArray(data) ? data : []).map(normalizeMenuItem); }
+function getCategoryKey(category) { return normalizeCategory(category); }
 function getDisplayCategories(items) {
-  const activeCategoryNames = new Set(
-    menuCategories.filter(category => category.is_active !== false).map(category => category.name)
-  );
-  const categories = [...new Set(
-    items
-      .filter(item => !item.isArchived && !item.is_archived)
-      .filter(item => String(item.category || '').toLowerCase() !== 'add on')
-      .filter(item => activeCategoryNames.size === 0 || activeCategoryNames.has(item.category))
-      .map(item => item.category)
-      .filter(Boolean)
-  )];
-  const ordered = MENU_CATEGORY_ORDER.filter(category => categories.includes(category));
-  const extras = categories
-    .filter(category => !MENU_CATEGORY_ORDER.includes(category))
-    .sort((a, b) => a.localeCompare(b));
-  return [...ordered, ...extras];
-}
-
-function getVisibleMenuItems(){
-  const keyword=searchQuery.trim().toLowerCase();
-  return menuItems.filter(item=>{
-    if(item.isArchived||item.is_archived||String(item.category || '').toLowerCase()==='add on')return false;
-    const categoryOk=activeCategory==='all'||getCategoryKey(item.category)===activeCategory;
-    const textOk=!keyword||[item.name,item.category,item.description].some(value=>String(value||'').toLowerCase().includes(keyword));
-    return categoryOk&&textOk;
-  });
-}
-function isVariantAvailable(item,variant){
-  if(!item||item.available!==true||item.isArchived||item.is_archived)return false;
-  const priceKey=variant==='hot'?'priceHot':variant==='cold'?'priceCold':'priceBlended';
-  const flagKey=variant==='hot'?'availableHot':variant==='cold'?'availableCold':'availableBlended';
-  return item[flagKey]===true&&Number(item[priceKey])>0;
-}
-function getItemPriceValues(item){
-  return ['hot','cold','blended'].map(variant=>isVariantAvailable(item,variant)?Number(item[variant==='hot'?'priceHot':variant==='cold'?'priceCold':'priceBlended']):null).filter(value=>value!==null);
-}
-function formatPriceRange(item){
-  const values=getItemPriceValues(item);
-  if(!values.length)return 'Unavailable';
-  const min=Math.min(...values),max=Math.max(...values);
-  return min===max?'RM '+min.toFixed(2):'From RM '+min.toFixed(2);
-}
-function getCardPriceAttributes(item){
-  const attributes=[];
-  for(const variant of ['hot','cold','blended']){
-    if(isVariantAvailable(item,variant)){
-      const key=variant==='hot'?'priceHot':variant==='cold'?'priceCold':'priceBlended';
-      attributes.push('data-'+variant+'="'+Number(item[key]).toFixed(2)+'"');
-    }
-    attributes.push('data-available-'+variant+'="'+isVariantAvailable(item,variant)+'"');
-  }
-  if(MENU_MILK_CATEGORIES.has(getCategoryKey(item.category)))attributes.push('data-milk="true"');
-  return attributes.join(' ');
-}
-function getCardAvailabilityAttributes(item){
-  const available=item.available&&['hot','cold','blended'].some(variant=>isVariantAvailable(item,variant));
-  return available?'data-available="true"':'data-available="false" aria-disabled="true"';
-}
-function getCardImageMarkup(item){
-  const image=item.imageUrl||item.image||'';
-  return isUrlLike(image)?'<img src="'+escapeHtml(image)+'" alt="'+escapeHtml(item.name)+'" loading="lazy">':'<span>☕</span>';
-}
-function buildDrinkCard(item){
-  const available=item.available&&['hot','cold','blended'].some(variant=>isVariantAvailable(item,variant));
-  const label=item.category||'Uncategorized';
-  return '<article class="drink-card'+(available?'':' unavailable')+'" data-menu-id="'+escapeHtml(item.id||'')+'" '+getCardAvailabilityAttributes(item)+'>'+
-   '<div class="drink-image-container">'+getCardImageMarkup(item)+'</div>'+
-   '<div class="drink-info"><span class="drink-category">'+escapeHtml(label)+'</span><h3 class="drink-name">'+escapeHtml(item.name)+'</h3>'+
-   '<div class="drink-footer"><span class="drink-price">'+formatPriceRange(item)+'</span>'+
-   '<button class="btn-icon" type="button" '+getCardAvailabilityAttributes(item)+' '+getCardPriceAttributes(item)+' aria-label="Customize '+escapeHtml(item.name)+'"><i class="ph ph-plus"></i></button></div></div></article>';
+  const activeNames = menuCategories.map(category => category.name);
+  return activeNames.filter(name => items.some(item => item.category === name && !item.isArchived));
 }
 function getVisibleMenuItems() {
   const keyword = searchQuery.trim().toLowerCase();
-
   return menuItems.filter(item => {
-    if (item.isArchived || item.is_archived) return false;
-    const matchesCategory =
-      activeCategory === 'all'
-      || getCategoryKey(item.category) === activeCategory;
-
-    const matchesSearch =
-      !keyword
-      || String(item.name || '').toLowerCase().includes(keyword)
-      || String(item.category || '').toLowerCase().includes(keyword)
-      || String(item.description || '').toLowerCase().includes(keyword);
-
-    return matchesCategory && matchesSearch;
+    if (item.isArchived) return false;
+    const categoryMatches = activeCategory === 'all' || getCategoryKey(item.category) === activeCategory;
+    const searchMatches = !keyword || [item.name, item.category, item.description].some(value => String(value || '').toLowerCase().includes(keyword));
+    return categoryMatches && searchMatches;
   });
 }
-
 function isVariantAvailable(item, variant) {
-  if (!item || item.available === false || item.isArchived || item.is_archived) return false;
+  if (!item || item.available !== true || item.isArchived) return false;
   const priceKey = variant === 'hot' ? 'priceHot' : variant === 'cold' ? 'priceCold' : 'priceBlended';
   const flagKey = variant === 'hot' ? 'availableHot' : variant === 'cold' ? 'availableCold' : 'availableBlended';
-  return item[flagKey] !== false && Number(item[priceKey]) > 0;
+  const price = toNumber(item[priceKey]);
+  return item[flagKey] === true && price !== null && price > 0;
 }
-
-function getItemPriceValues(item) {
-  const prices = [
-    isVariantAvailable(item, 'hot') ? toNumber(item.priceHot) : null,
-    isVariantAvailable(item, 'cold') ? toNumber(item.priceCold) : null,
-    isVariantAvailable(item, 'blended') ? toNumber(item.priceBlended) : null
-  ].filter(value => value != null && value > 0);
-
-  if (!prices.length && item.price != null) {
-    const fallback = toNumber(item.price);
-
-    if (fallback != null && fallback > 0) {
-      prices.push(fallback);
-    }
-  }
-
-  return prices;
-}
-
-function getItemPriceLabel(item) {
-  const prices = getItemPriceValues(item);
-
-  if (!prices.length) {
-    return 'RM 0.00';
-  }
-
-  if (prices.length > 1) {
-    return `From RM ${Math.min(...prices).toFixed(2)}`;
-  }
-
-  return `RM ${prices[0].toFixed(2)}`;
-}
-
+function getItemPriceValues(item) { return ['hot','cold','blended'].filter(v => isVariantAvailable(item,v)).map(v => toNumber(item[v === 'hot' ? 'priceHot' : v === 'cold' ? 'priceCold' : 'priceBlended'])); }
+function getItemPriceLabel(item) { const prices = getItemPriceValues(item); if (!prices.length) return 'Unavailable'; const min = Math.min(...prices), max = Math.max(...prices); return min === max ? 'RM ' + min.toFixed(2) : 'From RM ' + min.toFixed(2); }
 function getCardPriceAttributes(item) {
-  const prices = getItemPriceValues(item);
-  const categoryKey = getCategoryKey(item.category);
-  const attributes = [];
-
-  if (prices.length === 1 || !MENU_MULTI_PRICE_CATEGORIES.has(categoryKey)) {
-    if (prices[0] != null) {
-      attributes.push(`data-fixed="${prices[0].toFixed(2)}"`);
-    }
-  }
-
-  const hot = isVariantAvailable(item, 'hot') ? toNumber(item.priceHot) : null;
-  const cold = isVariantAvailable(item, 'cold') ? toNumber(item.priceCold) : null;
-  const blended = isVariantAvailable(item, 'blended') ? toNumber(item.priceBlended) : null;
-  if (hot != null) attributes.push(`data-hot="${hot.toFixed(2)}"`);
-  if (cold != null) attributes.push(`data-cold="${cold.toFixed(2)}"`);
-  if (blended != null) attributes.push(`data-blended="${blended.toFixed(2)}"`);
-  attributes.push(`data-available-hot="${hot != null}"`, `data-available-cold="${cold != null}"`, `data-available-blended="${blended != null}"`);
-
-  if (MENU_MILK_CATEGORIES.has(categoryKey)) {
-    attributes.push('data-milk="true"');
-  }
-
-  if (categoryKey === 'newdrinks' || categoryKey === 'special') {
-    attributes.push('data-optional-milk="true"');
-  }
-
+  const attributes = []; const variants = ['hot','cold','blended'];
+  variants.forEach(variant => { const key = variant === 'hot' ? 'priceHot' : variant === 'cold' ? 'priceCold' : 'priceBlended'; const available = isVariantAvailable(item,variant); if (available) attributes.push('data-' + variant + '="' + toNumber(item[key]).toFixed(2) + '"'); attributes.push('data-available-' + variant + '="' + String(available) + '"'); });
+  const availableVariants = variants.filter(v => isVariantAvailable(item,v));
+  if (availableVariants.length === 1) { const v = availableVariants[0]; const key = v === 'hot' ? 'priceHot' : v === 'cold' ? 'priceCold' : 'priceBlended'; attributes.push('data-fixed="' + toNumber(item[key]).toFixed(2) + '"'); }
+  if (['coffee','noncoffee','tea','iceblended','smoothies'].includes(getCategoryKey(item.category))) attributes.push('data-milk="true"');
+  if (['newdrinks','special'].includes(getCategoryKey(item.category))) attributes.push('data-optional-milk="true"');
   return attributes.join(' ');
 }
-
-function getCardAvailabilityAttributes(item) {
-  const hasAvailableVariant = ['hot','cold','blended'].some(variant => isVariantAvailable(item, variant));
-  return item.available === false || !hasAvailableVariant
-    ? 'data-available="false" aria-disabled="true"'
-    : 'data-available="true"';
-}
-
-function getCardImageMarkup(item) {
-  const imageValue = item.imageUrl || item.image || '';
-
-  if (isUrlLike(imageValue)) {
-    return `
-      <img
-        src="${escapeHtml(imageValue)}"
-        alt="${escapeHtml(item.name || 'Drink')}"
-      >
-    `;
-  }
-
-  const fallback = imageValue ? String(imageValue) : '☕';
-
-  return `
-    <span class="drink-fallback" aria-hidden="true">
-      ${escapeHtml(fallback)}
-    </span>
-  `;
-}
-
+function getCardAvailabilityAttributes(item) { const available = item.available === true && ['hot','cold','blended'].some(v => isVariantAvailable(item,v)); return available ? 'data-available="true"' : 'data-available="false" aria-disabled="true"'; }
+function getCardImageMarkup(item) { const image = item.imageUrl || ''; return isUrlLike(image) ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(item.name || 'Drink') + '" loading="lazy">' : '<span class="drink-fallback" aria-hidden="true">☕</span>'; }
 function buildDrinkCard(item) {
-  const isAvailable = item.available !== false && ['hot','cold','blended'].some(variant => isVariantAvailable(item, variant));
-  const categoryLabel = item.category || 'Uncategorized';
-
-  return `
-    <div
-  class="drink-card${isAvailable ? '' : ' unavailable'}"
-  data-menu-id="${escapeHtml(item.id || '')}"
-  ${getCardAvailabilityAttributes(item)}
->
-      <div class="drink-image-container">
-        ${getCardImageMarkup(item)}
-      </div>
-
-      <div class="drink-info">
-        <span class="drink-category">
-          ${escapeHtml(categoryLabel)}
-        </span>
-
-        <h3 class="drink-name">
-          ${escapeHtml(item.name || 'Untitled Drink')}
-        </h3>
-
-        <div class="drink-footer">
-          <span class="drink-price">
-            ${escapeHtml(getItemPriceLabel(item))}
-          </span>
-
-          <button
-            class="btn-icon"
-            ${getCardPriceAttributes(item)}
-            title="${isAvailable ? 'Add drink' : 'Sold out'}"
-            ${isAvailable ? '' : 'disabled'}
-            ${isAvailable ? '' : 'style="opacity:0.55;cursor:not-allowed;"'}
-          >
-            <i class="ph ${isAvailable ? 'ph-plus' : 'ph-x'}"></i>
-          </button>
-        </div>
-      </div>
-    </div>
-  `;
+  const available = item.available === true && ['hot','cold','blended'].some(v => isVariantAvailable(item,v));
+  return '<article class="drink-card' + (available ? '' : ' unavailable') + '" data-menu-id="' + escapeHtml(item.id) + '" ' + getCardAvailabilityAttributes(item) + '><div class="drink-image-container">' + getCardImageMarkup(item) + '</div><div class="drink-info"><span class="drink-category">' + escapeHtml(item.category) + '</span><h3 class="drink-name">' + escapeHtml(item.name) + '</h3><div class="drink-footer"><span class="drink-price">' + escapeHtml(getItemPriceLabel(item)) + '</span><button class="btn-icon" type="button" ' + getCardPriceAttributes(item) + (available ? '' : ' disabled') + ' aria-label="Customize ' + escapeHtml(item.name) + '"><i class="ph ' + (available ? 'ph-plus' : 'ph-x') + '"></i></button></div></div></article>';
 }
-
-function buildCategoryButtons(categories) {
-  const categoryButtons = ['all', ...categories.map(category => getCategoryKey(category))];
-  const categoryLabels = new Map([
-    ['all', 'All'],
-    ...categories.map(category => [getCategoryKey(category), category])
-  ]);
-
-  return categoryButtons.map(categoryKey => `
-    <button
-      class="category-btn${categoryKey === activeCategory ? ' active' : ''}"
-      data-category="${categoryKey}"
-      type="button"
-    >
-      ${escapeHtml(categoryLabels.get(categoryKey) || categoryKey)}
-    </button>
-  `).join('');
-}
-
-function buildCategoryButtons(categories) {
-  return '<button class="category-btn '+(activeCategory==='all'?'active':'')+'" data-category="all">All</button>'+
-    categories.map(category=>'<button class="category-btn '+(getCategoryKey(category)===activeCategory?'active':'')+'" data-category="'+getCategoryKey(category)+'">'+escapeHtml(category)+'</button>').join('');
-}
+function buildCategoryButtons(categories) { return '<button class="category-btn ' + (activeCategory === 'all' ? 'active' : '') + '" data-category="all" type="button">All</button>' + categories.map(c => '<button class="category-btn ' + (getCategoryKey(c) === activeCategory ? 'active' : '') + '" data-category="' + getCategoryKey(c) + '" type="button">' + escapeHtml(c) + '</button>').join(''); }
+function showMenuState(message, state = 'info', retry = false) { const wrapper = document.querySelector('.menu-content-wrapper'); const noResults = document.getElementById('no-results'); if (!wrapper) return; if (noResults) noResults.classList.remove('show'); wrapper.innerHTML = '<div class="menu-data-state ' + state + '" role="' + (state === 'error' ? 'alert' : 'status') + '"><p>' + escapeHtml(message) + '</p>' + (retry ? '<button type="button" class="menu-retry-button" id="menu-retry">Try again</button>' : '') + '</div>'; }
 function renderMenuPage() {
-  if(!menuLoaded)return;
-  const categoryList=document.querySelector('.category-list');
-  const contentWrapper=document.querySelector('.menu-content-wrapper');
-  const noResults=document.getElementById('no-results');
-  if(!categoryList||!contentWrapper)return;
-  const displayCategories=getDisplayCategories(menuItems);
-  if(activeCategory!=='all'&&!displayCategories.some(category=>getCategoryKey(category)===activeCategory))activeCategory='all';
-  categoryList.innerHTML=buildCategoryButtons(displayCategories);
-  categoryList.querySelectorAll('.category-btn').forEach(button=>button.addEventListener('click',()=>{
-    activeCategory=button.dataset.category||'all';
-    renderMenuPage();
-    if(activeCategory!=='all'){
-      const target=document.getElementById(activeCategory);
-      if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
-    }
-  }));
-  const visibleItems=getVisibleMenuItems();
-  if(!visibleItems.length){
-    contentWrapper.innerHTML='';
-    if(noResults)noResults.classList.add('show');
-    return;
-  }
-  if(noResults)noResults.classList.remove('show');
-  const sections=displayCategories.map(category=>{
-    const entries=visibleItems.filter(item=>item.category===category);
-    if(!entries.length)return '';
-    return '<section class="menu-section" id="'+getCategoryKey(category)+'"><div class="section-heading"><h2>'+escapeHtml(category)+'</h2></div><div class="drinks-grid mb-4">'+entries.map(buildDrinkCard).join('')+'</div></section>';
-  }).join('');
-  if(lastRenderedHTML===sections)return;
-  lastRenderedHTML=sections;
-  requestAnimationFrame(()=>{contentWrapper.innerHTML=sections;});
+  if (!menuLoaded) return; const categoryList = document.querySelector('.category-list'); const wrapper = document.querySelector('.menu-content-wrapper'); const noResults = document.getElementById('no-results'); if (!categoryList || !wrapper) return;
+  const categories = getDisplayCategories(menuItems); if (activeCategory !== 'all' && !categories.some(c => getCategoryKey(c) === activeCategory)) activeCategory = 'all';
+  categoryList.innerHTML = buildCategoryButtons(categories); categoryList.querySelectorAll('.category-btn').forEach(button => button.addEventListener('click', () => { activeCategory = button.dataset.category || 'all'; lastRenderedHTML = ''; renderMenuPage(); if (activeCategory !== 'all') { const target = document.getElementById(activeCategory); if (target) target.scrollIntoView({behavior:'smooth',block:'start'}); } }));
+  const visible = getVisibleMenuItems(); if (!visible.length) { wrapper.innerHTML = ''; if (noResults) noResults.classList.add('show'); if (!categories.length) showMenuState('There are currently no active menu categories or products.','empty'); return; }
+  if (noResults) noResults.classList.remove('show');
+  const sections = categories.map(category => { const entries = visible.filter(item => item.category === category); if (!entries.length) return ''; return '<section class="menu-section" id="' + getCategoryKey(category) + '"><div class="section-heading"><h2>' + escapeHtml(category) + '</h2></div><div class="drinks-grid mb-4">' + entries.map(buildDrinkCard).join('') + '</div></section>'; }).join('');
+  if (lastRenderedHTML === sections) return; lastRenderedHTML = sections; wrapper.innerHTML = sections;
 }
 let searchTimeout;
 
@@ -529,33 +279,21 @@ function initializeSupabaseClient() {
   return supabaseClient;
 }
 
-async function loadMenuCategoriesFromSupabase() {
-  if(!supabaseClient)return;
-  const {data,error}=await supabaseClient.from('menu_categories')
-    .select('name,is_active,display_order')
-    .eq('is_active',true)
-    .order('display_order',{ascending:true})
-    .order('name',{ascending:true});
-  if(error)throw error;
-  menuCategories=Array.isArray(data)?data:[];
-}
 async function loadMenuItemsFromSupabase() {
-  if(!supabaseClient)return;
-  const [{data,error},{data:categoryData,error:categoryError}]=await Promise.all([
-    supabaseClient.from('menu').select('*').order('category',{ascending:true}).order('name',{ascending:true}),
-    supabaseClient.from('menu_categories').select('name,is_active,display_order').eq('is_active',true).order('display_order').order('name')
+  if (!supabaseClient) throw new Error('Supabase client is unavailable.');
+  const [{ data: itemData, error: itemError }, { data: categoryData, error: categoryError }] = await Promise.all([
+    supabaseClient.from('menu').select('id,name,category,price_hot,price_cold,price_blended,image_url,available,available_hot,available_cold,available_blended,is_archived').order('category', { ascending: true }).order('name', { ascending: true }),
+    supabaseClient.from('menu_categories').select('name,is_active,display_order').eq('is_active', true).order('display_order', { ascending: true }).order('name', { ascending: true })
   ]);
-  if(error)throw error;
-  if(categoryError)throw categoryError;
-  menuCategories=Array.isArray(categoryData)?categoryData:[];
-  const normalized=normalizeMenuCollection(data);
-  menuItems=normalized.filter(item=>String(item.category || '').toLowerCase()!=='add on'&&!item.isArchived);
-  addOnItems=normalized.filter(item=>item.category==='Add On'&&!item.isArchived&&item.available===true);
-  menuLoaded=true;
-  addonsInitialized=false;
-  milkOptionsInitialized=false;
-  bindMenuControls();
-  renderMenuPage();
+  if (itemError) throw itemError;
+  if (categoryError) throw categoryError;
+  const normalized = normalizeMenuCollection(itemData);
+  menuCategories = Array.isArray(categoryData) ? categoryData : [];
+  const activeNames = new Set(menuCategories.map(category => category.name));
+  menuItems = normalized.filter(item => item.category !== 'Add On' && !item.isArchived && activeNames.has(item.category));
+  addOnItems = normalized.filter(item => String(item.category || '').toLowerCase() === 'add on' && !item.isArchived && item.available === true);
+  menuLoaded = true; addonsInitialized = false; milkOptionsInitialized = false; lastRenderedHTML = '';
+  bindMenuControls(); renderMenuPage();
 }
 function subscribeToMenuChanges() {
   if(!supabaseClient)return;
@@ -571,43 +309,21 @@ function subscribeToMenuChanges() {
     .on('postgres_changes',{event:'*',schema:'public',table:'menu_categories'},refresh).subscribe();
 }
 async function initializeMenuPage() {
-
   initializeSupabaseClient();
-
   if (MENU_ORDER_MODE === 'bulk') {
-    try {
-      await loadMenuBulkCart();
-    } catch (error) {
-      menuBulkCartReady = false;
-      console.error('[Bulk Menu] Failed to load the existing bulk cart:', error);
-      showMenuCartToast('Bulk cart is unavailable. Please refresh and try again.');
-    }
+    try { await loadMenuBulkCart(); }
+    catch (error) { menuBulkCartReady = false; console.error('[Bulk Menu] Failed to load the existing bulk cart:', error); showMenuCartToast('Bulk cart is unavailable. Please refresh and try again.'); }
   }
-
-  if (!supabaseClient) {
-    console.warn('[Menu] Supabase client is unavailable. Falling back to static menu HTML.');
-    return;
-  }
-
+  if (!supabaseClient) { menuLoaded = false; showMenuState('The menu is temporarily unavailable because the database connection could not be initialized.','error',true); return; }
+  showMenuState('Loading the latest menu…','loading');
   try {
-
     await loadMenuItemsFromSupabase();
-
-requestAnimationFrame(() => {
-
-  loadEditingCartItem();
-
-});
-
-subscribeToMenuChanges();
-
+    requestAnimationFrame(() => loadEditingCartItem());
+    subscribeToMenuChanges();
   } catch (error) {
-
-    console.error(
-      '[Menu] Failed to load menu from Supabase:',
-      error
-    );
-
+    console.error('[Menu] Failed to load menu from Supabase:', error);
+    menuLoaded = false; menuItems = []; menuCategories = []; addOnItems = []; lastRenderedHTML = '';
+    showMenuState('We could not load the latest menu. Please check your connection and try again.','error',true);
   }
 }
 
@@ -651,6 +367,8 @@ document.addEventListener('DOMContentLoaded', () => {
 /* =========================================================
    MENU EVENT DELEGATION
 ========================================================= */
+
+document.addEventListener('click', event => { if (event.target.closest('#menu-retry')) { event.preventDefault(); initializeMenuPage(); } });
 
 document.addEventListener(
   'click',
@@ -1173,17 +891,6 @@ function populateMilkOptions() {
       || milk.priceBlended
       || 0;
 
-    /* FRESH MILK IS FREE */
-
-    if (
-      milk.name
-        .toLowerCase()
-        .includes('fresh milk')
-    ) {
-
-      price = 0;
-    }
-
       const priceDisplay =
       price > 0
         ? `(+RM ${price.toFixed(2)})`
@@ -1221,68 +928,10 @@ function populateMilkOptions() {
     });
 
   } else {
-
-    /* STATIC FALLBACK */
-
-    const staticMilks = [
-
-      {
-        name: 'Fresh Milk',
-        price: 0
-      },
-
-      {
-        name: 'Oatmilk',
-        price: 2.00
-      },
-
-      {
-        name: 'Coconut Milk',
-        price: 2.00
-      }
-
-    ];
-
-    staticMilks.forEach(milk => {
-
-      const priceDisplay =
-        milk.price > 0
-          ? `(+RM ${milk.price.toFixed(2)})`
-          : '';
-
-      const btn =
-        document.createElement(
-          'button'
-        );
-
-      btn.type = 'button';
-
-      btn.className =
-      'option-btn milk-btn';
-
-      btn.innerText =
-        `${milk.name} ${priceDisplay}`.trim();
-
-      btn.addEventListener(
-        'click',
-        e => {
-
-          e.preventDefault();
-
-          selectOption(
-          btn,
-          'milk',
-          milk.price
-        );
-        }
-      );
-
-      container.appendChild(btn);
-
-    });
+    container.innerHTML = '<p class="option-empty-state">No milk options are currently available.</p>';
   }
 
-  /* MARK AS INITIALIZED */
+    /* MARK AS INITIALIZED */
 
   milkOptionsInitialized = true;
 }
