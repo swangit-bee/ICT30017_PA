@@ -1,0 +1,206 @@
+/* =========================================================
+   ORDER CONFIRMATION PAGE
+========================================================= */
+
+.confirm-body {
+  /* Background inherits sage gradient from layout.css */
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 50px; /* Space above footer */
+}
+
+/* =========================================================
+   PAGE WRAPPER
+========================================================= */
+
+.confirm-page {
+  flex: 1;
+  max-width: 460px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 4rem;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* =========================================================
+   ICON
+========================================================= */
+
+.confirm-icon-wrap {
+  margin-top: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.confirm-icon {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: #EAF1DF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px rgba(85, 107, 79, 0.12);
+}
+
+.confirm-icon i {
+  font-size: 2.2rem;
+  color: #556B4F;
+}
+
+/* =========================================================
+   TITLE
+========================================================= */
+
+.confirm-title {
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #2F4A32;
+  letter-spacing: -0.01em;
+  margin-bottom: 0.4rem;
+}
+
+.confirm-subtitle {
+  font-size: 0.9rem;
+  color: #7A8574;
+  margin-bottom: 1.75rem;
+}
+
+.confirm-subtitle strong {
+  color: #2F4A32;
+  font-weight: 800;
+}
+
+/* =========================================================
+   INFO CARD
+========================================================= */
+
+.confirm-card {
+  width: 100%;
+  padding: 1.5rem 1.5rem;
+  background: rgba(255, 255, 250, 0.96);
+  border: 1.5px solid rgba(74, 93, 63, 0.12);
+  border-radius: 16px;
+  text-align: left;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 4px 14px rgba(31, 52, 40, 0.05);
+}
+
+.confirm-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.confirm-row-col {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.confirm-label {
+  font-size: 0.82rem;
+  color: #7A8574;
+  font-weight: 600;
+}
+
+/* =========================================================
+   STATUS PILL & VALUES
+========================================================= */
+
+.confirm-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.9rem;
+  background: #EAF1DF;
+  color: #2F4A32;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.confirm-status-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #556B4F;
+  display: inline-block;
+  margin-right: 0.15rem;
+}
+
+.confirm-value {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #2F4A32;
+}
+
+.confirm-note {
+  font-size: 0.85rem;
+  color: #7A8574;
+}
+
+/* DIVIDER */
+
+.confirm-divider {
+  height: 1px;
+  background: rgba(74, 93, 63, 0.1);
+  margin: 1.1rem 0;
+}
+
+/* =========================================================
+   TRACK BUTTON
+========================================================= */
+
+.confirm-track-btn {
+  display: block;
+  width: 100%;
+  padding: 1.15rem;
+  background: #7A8E6F;
+  color: #FFFFFF;
+  text-align: center;
+  text-decoration: none;
+  border-radius: 14px;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 6px 18px rgba(122, 142, 111, 0.28);
+  transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.confirm-track-btn:hover {
+  background: #556B4F;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(85, 107, 79, 0.32);
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 480px) {
+  .confirm-page {
+    padding: 2rem 1rem 3rem;
+  }
+  .confirm-title {
+    font-size: 1.5rem;
+  }
+  .confirm-icon {
+    width: 72px;
+    height: 72px;
+  }
+  .confirm-icon i {
+    font-size: 1.9rem;
+  }
+  .confirm-card {
+    padding: 1.25rem;
+  }
+}

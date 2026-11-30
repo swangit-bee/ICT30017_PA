@@ -1081,6 +1081,18 @@ window.confirmCheckout = function() {
     document.getElementById('pickup-time')
       ?.value;
 
+  // Keep the current checkout details available when the customer navigates away.
+  try {
+    sessionStorage.setItem('checkout_name', name || '');
+    sessionStorage.setItem('checkout_email', email || '');
+    sessionStorage.setItem('checkout_phone', phone || '');
+    sessionStorage.setItem('checkout_pickup_mode', pickupMode);
+    sessionStorage.setItem('checkout_pickup_date', pickupMode === 'schedule' ? (pickupDate || '') : '');
+    sessionStorage.setItem('checkout_pickup_time', pickupMode === 'schedule' ? (pickupTime || '') : '');
+  } catch (error) {
+    console.warn('Unable to persist checkout details:', error);
+  }
+
   let pickupDateTime = null;
 
   if (
@@ -1228,18 +1240,34 @@ window.confirmCheckout = function() {
           ? data[0]
           : data;
 
-      if (!orderResult?.order_id) {
+      if (!orderResult?.order_id || !orderResult?.tracking_token) {
 
         throw new Error(
-          'Order creation returned an empty response.'
+          'Order creation did not return the required tracking details.'
         );
+      }
+
+      // Preserve the real order identifiers for the confirmation and tracking pages.
+      try {
+        sessionStorage.setItem('last_order_number', orderResult.order_number || String(orderResult.order_id));
+        sessionStorage.setItem('last_order_id', String(orderResult.order_id));
+        sessionStorage.setItem('last_tracking_token', orderResult.tracking_token);
+        sessionStorage.setItem('last_queue_number', String(orderResult.queue_number || ''));
+        sessionStorage.setItem('checkout_name', name || '');
+        sessionStorage.setItem('checkout_email', email || '');
+        sessionStorage.setItem('checkout_phone', phone || '');
+      } catch (error) {
+        console.warn('Unable to save order confirmation details:', error);
       }
 
       localStorage.removeItem('cart');
 
       const trackingPage = new URL('tracking.html', window.location.href);
       trackingPage.searchParams.set('orderId', String(orderResult.order_id));
-      trackingPage.searchParams.set('token', String(orderResult.tracking_token || ''));
+      trackingPage.searchParams.set('token', String(orderResult.tracking_token));
+      const confirmationPage = new URL('order-confirm.html', window.location.href);
+      confirmationPage.searchParams.set('orderId', String(orderResult.order_id));
+      confirmationPage.searchParams.set('token', String(orderResult.tracking_token));
 
       // The order is safely stored before the gateway is opened. If bill
       // creation fails, send the customer to tracking where payment can retry.
@@ -1259,7 +1287,7 @@ window.confirmCheckout = function() {
               kind: 'normal',
               order_key: String(orderResult.order_id),
               tracking_token: orderResult.tracking_token,
-              return_page: trackingPage.href
+              return_page: confirmationPage.href
             })
           }
         );
@@ -1315,10 +1343,36 @@ function setPickupMode(mode) {
   ready.classList.toggle('active', mode === 'asap');
   scheduled.classList.toggle('active', mode === 'schedule');
   box.style.display = mode === 'schedule' ? 'grid' : 'none';
+
+  try {
+    sessionStorage.setItem('checkout_pickup_mode', mode);
+    if (mode === 'asap') {
+      sessionStorage.removeItem('checkout_pickup_date');
+      sessionStorage.removeItem('checkout_pickup_time');
+    }
+  } catch (error) {
+    console.warn('Unable to save pickup preference:', error);
+  }
 }
 function openContactModal() {
   const modal = document.getElementById('ck-contact-modal');
   if (modal) { modal.classList.add('active'); document.body.style.overflow = 'hidden'; }
+
+  // Restore customer details saved during an earlier checkout visit.
+  try {
+    const savedFields = [
+      ['customer-name', 'checkout_name'],
+      ['customer-email', 'checkout_email'],
+      ['customer-phone', 'checkout_phone']
+    ];
+    savedFields.forEach(([fieldId, storageKey]) => {
+      const field = document.getElementById(fieldId);
+      const savedValue = sessionStorage.getItem(storageKey);
+      if (field && savedValue && !field.value) field.value = savedValue;
+    });
+  } catch (error) {
+    console.warn('Unable to restore saved checkout details:', error);
+  }
 }
 function closeContactModal() {
   const modal = document.getElementById('ck-contact-modal');
@@ -1327,9 +1381,21 @@ function closeContactModal() {
 function handlePlaceOrder() {
   if (!cart.length) { alert('Your cart is empty.'); return; }
   const scheduled = document.getElementById('pickup-schedule')?.classList.contains('active');
-  if (scheduled && (!document.getElementById('pickup-date')?.value || !document.getElementById('pickup-time')?.value)) {
+  const pickupDate = document.getElementById('pickup-date')?.value || '';
+  const pickupTime = document.getElementById('pickup-time')?.value || '';
+  if (scheduled && (!pickupDate || !pickupTime)) {
     alert('Please choose a pickup date and time.'); return;
   }
+
+  try {
+    sessionStorage.setItem('checkout_pickup_mode', scheduled ? 'schedule' : 'asap');
+    sessionStorage.setItem('checkout_pickup_date', scheduled ? pickupDate : '');
+    sessionStorage.setItem('checkout_pickup_time', scheduled ? pickupTime : '');
+    sessionStorage.removeItem('checkout_bank');
+  } catch (error) {
+    console.warn('Unable to save pickup details:', error);
+  }
+
   openContactModal();
 }
 function updateNavCart() {
@@ -1345,7 +1411,46 @@ document.addEventListener(
   () => {
 
     generateTimeOptions();
-    setPickupMode('asap');
+
+    // Restore the last pickup selection and schedule values before wiring controls.
+    try {
+      const savedMode = sessionStorage.getItem('checkout_pickup_mode') || 'asap';
+      const savedDate = sessionStorage.getItem('checkout_pickup_date') || '';
+      const savedTime = sessionStorage.getItem('checkout_pickup_time') || '';
+      const dateField = document.getElementById('pickup-date');
+      const timeField = document.getElementById('pickup-time');
+      if (dateField) dateField.value = savedDate;
+      if (timeField && savedTime) timeField.value = savedTime;
+      setPickupMode(savedMode);
+    } catch (error) {
+      setPickupMode('asap');
+      console.warn('Unable to restore pickup preference:', error);
+    }
+
+    ['customer-name', 'customer-email', 'customer-phone'].forEach((fieldId, index) => {
+      const storageKey = ['checkout_name', 'checkout_email', 'checkout_phone'][index];
+      const field = document.getElementById(fieldId);
+      if (!field) return;
+      try {
+        const savedValue = sessionStorage.getItem(storageKey);
+        if (savedValue) field.value = savedValue;
+      } catch (error) {
+        console.warn('Unable to restore a saved customer field:', error);
+      }
+      field.addEventListener('input', () => {
+        try { sessionStorage.setItem(storageKey, field.value); } catch (error) {
+          console.warn('Unable to save customer checkout detail:', error);
+        }
+      });
+    });
+
+    document.getElementById('pickup-date')?.addEventListener('change', event => {
+      try { sessionStorage.setItem('checkout_pickup_date', event.target.value); } catch (error) {}
+    });
+    document.getElementById('pickup-time')?.addEventListener('change', event => {
+      try { sessionStorage.setItem('checkout_pickup_time', event.target.value); } catch (error) {}
+    });
+
     document.getElementById('ck-place-btn')?.addEventListener('click', handlePlaceOrder);
     document.getElementById('ck-contact-continue')?.addEventListener('click', confirmCheckout);
     document.getElementById('ck-contact-close')?.addEventListener('click', closeContactModal);
