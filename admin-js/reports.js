@@ -780,8 +780,7 @@ async function exportPDF() {
       margin: { left: margin, right: margin, bottom: 17, top: 24 },
       styles: { font: 'helvetica', fontSize: 7.5, cellPadding: 2.3, textColor: [38, 53, 44], lineColor: [220, 231, 223], lineWidth: 0.15, overflow: 'linebreak', valign: 'middle' },
       headStyles: { fillColor: [45, 106, 79], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.3 },
-      alternateRowStyles: { fillColor: [242, 247, 243] },
-      didDrawPage: drawPageChrome
+      alternateRowStyles: { fillColor: [242, 247, 243] }
     };
 
     // 1. Sales Performance Overview
