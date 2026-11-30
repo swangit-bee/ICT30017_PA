@@ -154,7 +154,7 @@ let searchQuery = '';
 
 function normalizeCategory(value) { return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
 function escapeHtml(value) { return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
-function isUrlLike(value) { const text = String(value || ''); return /^https?:\\/\\//i.test(text) || text.startsWith('data:image'); }
+function isUrlLike(value) { const text = String(value || ''); return text.startsWith('https://') || text.startsWith('http://') || text.startsWith('data:image'); }
 function toNumber(value) { if (value === null || value === undefined || value === '') return null; const number = Number(value); return Number.isFinite(number) ? number : null; }
 function normalizeMenuItem(item) {
   const normalized = { ...item };
