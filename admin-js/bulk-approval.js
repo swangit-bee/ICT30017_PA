@@ -3,6 +3,8 @@ let bulkRequests = [];
 let activeTab = 'all';
 let bulkSearchTerm = '';
 let bulkDateFilter = 'all';
+let bulkCurrentPage = 1;
+const bulkPageSize = 12;
 let pendingApproveId = null;
 let pendingRejectId = null;
 
@@ -136,8 +138,13 @@ function renderRequests() {
   const container = document.getElementById('bulk-requests-list');
   if (!container) return;
   const filtered = getFilteredBulkRequests();
+  const totalPages = Math.ceil(filtered.length / bulkPageSize);
+  if (totalPages > 0 && bulkCurrentPage > totalPages) bulkCurrentPage = totalPages;
+  if (totalPages === 0) bulkCurrentPage = 1;
+  const startIndex = (bulkCurrentPage - 1) * bulkPageSize;
+  const pageRequests = filtered.slice(startIndex, startIndex + bulkPageSize);
   const meta = document.getElementById('bulk-results-meta');
-  if (meta) meta.textContent = `Showing ${filtered.length} of ${bulkRequests.length} bulk requests`;
+  if (meta) meta.textContent = `Showing ${filtered.length} matching bulk ${filtered.length === 1 ? 'request' : 'requests'}`;
 
   if (!filtered.length) {
     const hasFilters = Boolean(bulkSearchTerm || bulkDateFilter !== 'all' || activeTab !== 'all');
@@ -150,7 +157,7 @@ function renderRequests() {
     return;
   }
 
-  container.innerHTML = filtered.map(req => {
+  container.innerHTML = pageRequests.map(req => {
     const itemsHTML = (Array.isArray(req.items) ? req.items : []).map(item => `
       <div class="bulk-item-line">
         <span><span class="bulk-item-qty">${Number(item.quantity) || 0}×</span> ${escapeHtml(item.name)}</span>
@@ -193,6 +200,43 @@ function renderRequests() {
         ${isPending ? actionsHTML : ''}
       </article>`;
   }).join('');
+  renderBulkPagination(filtered.length);
+}
+
+function goToBulkPage(page) {
+  const nextPage = Number(page);
+  const totalPages = Math.ceil(getFilteredBulkRequests().length / bulkPageSize);
+  if (!Number.isInteger(nextPage) || nextPage < 1 || nextPage > totalPages || nextPage === bulkCurrentPage) return;
+  bulkCurrentPage = nextPage;
+  renderRequests();
+}
+
+function renderBulkPagination(totalCount) {
+  const container = document.getElementById('bulk-pagination');
+  if (!container) return;
+  const totalPages = Math.ceil(totalCount / bulkPageSize);
+  if (!totalCount) {
+    container.innerHTML = '';
+    return;
+  }
+  const start = ((bulkCurrentPage - 1) * bulkPageSize) + 1;
+  const end = Math.min(bulkCurrentPage * bulkPageSize, totalCount);
+  if (totalPages <= 1) {
+    container.innerHTML = `<span class="pagination-summary">Showing 1–${totalCount} of ${totalCount} requests</span>`;
+    return;
+  }
+  const pageButtons = Array.from({ length: totalPages }, (_, index) => {
+    const page = index + 1;
+    return `<button type="button" class="pagination-btn ${page === bulkCurrentPage ? 'active' : ''}" onclick="goToBulkPage(${page})" aria-label="Page ${page}" ${page === bulkCurrentPage ? 'aria-current="page"' : ''}>${page}</button>`;
+  }).join('');
+  container.innerHTML = `
+    <span class="pagination-summary">Showing ${start}–${end} of ${totalCount} requests</span>
+    <div class="pagination-controls">
+      <button type="button" class="pagination-btn" onclick="goToBulkPage(${bulkCurrentPage - 1})" ${bulkCurrentPage === 1 ? 'disabled' : ''}>← Previous</button>
+      ${pageButtons}
+      <button type="button" class="pagination-btn" onclick="goToBulkPage(${bulkCurrentPage + 1})" ${bulkCurrentPage === totalPages ? 'disabled' : ''}>Next →</button>
+    </div>
+  `;
 }
 
 function escapeHtml(value) {
@@ -308,6 +352,7 @@ function setupBulkFilters() {
   document.querySelectorAll('.bulk-kpi-card').forEach(card => {
     card.addEventListener('click', () => {
       activeTab = card.dataset.status || 'all';
+      bulkCurrentPage = 1;
       renderStats();
       renderRequests();
     });
@@ -316,12 +361,14 @@ function setupBulkFilters() {
   const search = document.getElementById('bulk-search');
   search?.addEventListener('input', () => {
     bulkSearchTerm = search.value || '';
+    bulkCurrentPage = 1;
     renderRequests();
   });
 
   const dateFilter = document.getElementById('bulk-date-filter');
   dateFilter?.addEventListener('change', () => {
     bulkDateFilter = dateFilter.value || 'all';
+    bulkCurrentPage = 1;
     renderRequests();
   });
 
@@ -329,6 +376,7 @@ function setupBulkFilters() {
     bulkSearchTerm = '';
     bulkDateFilter = 'all';
     activeTab = 'all';
+    bulkCurrentPage = 1;
     if (search) search.value = '';
     if (dateFilter) dateFilter.value = 'all';
     renderStats();
