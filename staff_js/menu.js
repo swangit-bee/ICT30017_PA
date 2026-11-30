@@ -55,10 +55,8 @@ function getVisibleItems() {
       activeStatus === 'sold-out' ? !item.available : true);
     const category = activeCategory === 'All' || item.category === activeCategory;
     if (item.category && item.category.toLowerCase() === 'add on') return false;
-    const outOfStock = !document.getElementById('out-of-stock-filter')?.checked ||
-      !item.available || (isThreeVariant(item) && !itemHasAvailableVariant(item));
     const text = !q || [item.name,item.category].some(value => String(value || '').toLowerCase().includes(q));
-    return status && category && outOfStock && text;
+    return status && category && text;
   });
 }
 function renderStatusSummary() {
@@ -193,7 +191,6 @@ function startMenuRealtime() {
 }
 document.addEventListener('DOMContentLoaded',async()=>{
   document.getElementById('menu-search')?.addEventListener('input',event=>{searchQuery=event.target.value||'';currentPage=1;renderMenu();});
-  document.getElementById('out-of-stock-filter')?.addEventListener('change',()=>{currentPage=1;renderMenu();});
   document.querySelectorAll('[data-status]').forEach(button=>button.addEventListener('click',()=>{
     activeStatus=button.dataset.status;currentPage=1;renderStatusSummary();renderMenu();
   }));
