@@ -639,7 +639,7 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
       day: 'numeric', month: 'short', year: 'numeric'
     }) : '';
     // pickup_time is a PostgreSQL local TIME value; format it without timezone conversion.
-    const pickupTimeMatch = /^(\\d{2}):(\\d{2})/.exec(String(order.pickup_time || ''));
+    const pickupTimeMatch = /^(\d{2}):(\d{2})/.exec(String(order.pickup_time || ''));
     const pickupTime = pickupTimeMatch
       ? `${Number(pickupTimeMatch[1]) % 12 || 12}:${pickupTimeMatch[2]} ${Number(pickupTimeMatch[1]) < 12 ? 'AM' : 'PM'}`
       : '';
