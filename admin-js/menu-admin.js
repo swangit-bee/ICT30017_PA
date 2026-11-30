@@ -453,12 +453,7 @@ function renderPaginationControls(totalPages, totalCount) {
 
 function goToMenuPage(page) {
   const next = Number(page);
-  const search = document.getElementById('menu-search').value.toLowerCase();
-  const filtered = menuItems.filter(item => {
-    const matchCat = activeCategory === 'All' || item.category === activeCategory;
-    const matchSearch = item.name.toLowerCase().includes(search) || (item.description || '').toLowerCase().includes(search);
-    return matchCat && matchSearch;
-  });
+  const filtered = getFilteredMenuItems();
   const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
   if (!Number.isInteger(next) || next < 1 || next > totalPages || next === currentPage) return;
   currentPage = next;
@@ -504,13 +499,7 @@ function prevPage() {
 }
 
 function nextPage() {
-  const search = document.getElementById('menu-search').value.toLowerCase();
-  let items = menuItems.filter(item => {
-    const matchCat = activeCategory === 'All' || item.category === activeCategory;
-    const matchSearch = item.name.toLowerCase().includes(search) || (item.description || '').toLowerCase().includes(search);
-    return matchCat && matchSearch;
-  });
-  const totalPages = Math.ceil(items.length / ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(getFilteredMenuItems().length / ITEMS_PER_PAGE);
   if (currentPage < totalPages) {
     currentPage++;
     renderMenu();
@@ -943,14 +932,10 @@ function renderPriceLabel(item) {
   return 'RM ' + Number(price).toFixed(2);
 }
 
-function renderMenu() {
-  const grid = document.getElementById('menu-grid');
-  if (!grid) return;
+function getFilteredMenuItems() {
   const search = (document.getElementById('menu-search')?.value || '').toLowerCase();
-  const items = menuItems.filter(item => {
+  return menuItems.filter(item => {
     const archived = Boolean(item.isArchived);
-    // Archived is a status view of its own. Do not let the default "All"
-    // category filter exclude archived records.
     const statusMatch = activeStatusFilter === 'archived' ? archived :
       !archived && (activeStatusFilter === 'sold-out' ? !item.available :
       activeStatusFilter === 'available' ? item.available : true);
@@ -961,6 +946,12 @@ function renderMenu() {
       String(item.description || '').toLowerCase().includes(search);
     return statusMatch && categoryMatch && textMatch;
   });
+}
+
+function renderMenu() {
+  const grid = document.getElementById('menu-grid');
+  if (!grid) return;
+  const items = getFilteredMenuItems();
   document.getElementById('menu-count').textContent = items.length + ' item' + (items.length === 1 ? '' : 's');
   if (!items.length) {
     grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">🍃</div><div class="empty-title">No items found</div><div class="empty-desc">Try another filter or search.</div></div>';
@@ -996,8 +987,7 @@ function renderMenu() {
       '<div class="menu-price">'+renderPriceLabel(item)+'</div>'+variantHtml +
       '<div class="menu-card-footer"><div class="menu-actions">'+adminActions+'</div><div style="display:flex;align-items:center;gap:8px;">'+globalToggle+restore+'</div></div></div>';
   }).join('');
-  if (totalPages > 1) { renderPaginationControls(totalPages); document.getElementById('pagination-container').style.display='flex'; }
-  else document.getElementById('pagination-container').style.display='none';
+  renderPaginationControls(totalPages, items.length);
   setupLazyImageLoading();
 }
 
