@@ -46,30 +46,46 @@
     let currentPage = 1;
     const pageSize = 10;
     const searchInput = section.querySelector('.bulk-order-search');
-    const statusInput = section.querySelector('.bulk-order-status');
-    const dateInput = section.querySelector('.bulk-order-date');
+    const dateRangeInput = section.querySelector('.bulk-order-date-range');
     const clearButton = section.querySelector('.bulk-order-clear');
     const countLabel = section.querySelector('.bulk-order-count');
     function filterRows(rows) {
       const query = String(searchInput?.value || '').trim().toLowerCase();
-      const status = String(statusInput?.value || '').toLowerCase();
-      const date = String(dateInput?.value || '');
+      const dateRange = String(dateRangeInput?.value || 'all');
+      const dateKey = value => {
+        if (!value) return '';
+        const parts = Object.fromEntries(partsFormat.formatToParts(new Date(value)).map(part => [part.type, part.value]));
+        return parts.year + '-' + parts.month + '-' + parts.day;
+      };
+      const today = dateKey(new Date());
+      const yesterdayDate = new Date();
+      yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+      const yesterday = dateKey(yesterdayDate);
+      const now = new Date();
+      const todayParts = Object.fromEntries(partsFormat.formatToParts(now).map(part => [part.type, part.value]));
+      const todayStart = new Date(Number(todayParts.year), Number(todayParts.month) - 1, Number(todayParts.day));
+      const weekStart = new Date(todayStart);
+      const day = weekStart.getDay();
+      weekStart.setDate(weekStart.getDate() - (day === 0 ? 6 : day - 1));
       return rows.filter(order => {
         const itemNames = (Array.isArray(order.items) ? order.items : []).map(item => itemText(item)).join(' ');
         const searchable = [order.request_number, order.queue_number, order.customer_name, order.customer_email, order.customer_phone, itemNames].join(' ').toLowerCase();
-        return (!query || searchable.includes(query)) &&
-          (!status || String(order.preparation_status || '').toLowerCase() === status) &&
-          (!date || String(order.pickup_date || '').slice(0, 10) === date);
+        const completedDate = dateKey(order.completed_at);
+        const completedDateValue = order.completed_at ? new Date(order.completed_at) : null;
+        const matchesDate = dateRange === 'all' ||
+          (dateRange === 'today' && completedDate === today) ||
+          (dateRange === 'yesterday' && completedDate === yesterday) ||
+          (dateRange === 'week' && completedDateValue && completedDateValue >= weekStart && completedDateValue <= now);
+        return (!query || searchable.includes(query)) && matchesDate;
       });
     }
     function renderFiltered(resetPage = false) { if (resetPage) currentPage = 1; render(filterRows(allRows)); }
-    [searchInput, statusInput, dateInput].forEach(input => {
+    [searchInput, dateRangeInput].forEach(input => {
       if (input) input.addEventListener(input === searchInput ? 'input' : 'change', () => renderFiltered(true));
     });
     if (clearButton) clearButton.addEventListener('click', () => {
       if (searchInput) searchInput.value = '';
-      if (statusInput) statusInput.value = '';
-      if (dateInput) dateInput.value = '';
+      if (dateRangeInput) dateRangeInput.value = 'all';
       renderFiltered(true);
     });
     function render(rows) {
@@ -90,6 +106,13 @@
       // Use the same semantic table structure as Scheduled Orders so the
       // browser keeps every heading and body cell on the exact same column grid.
       const table = node('table', null, 'staff-bulk-table');
+      const colgroup = node('colgroup');
+      ['18%','16%','28%','18%','10%','10%'].forEach(width => {
+        const col = node('col');
+        col.style.width = width;
+        colgroup.append(col);
+      });
+      table.append(colgroup);
       const thead = node('thead');
       const tableHeader = node('tr');
       ['Order ID', 'Customer', 'Items', 'Scheduled Time', 'Status', 'Action'].forEach(label => {
