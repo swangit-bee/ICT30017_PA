@@ -205,7 +205,7 @@ function getDisplayCategories(items) {
 function getVisibleMenuItems(){
   const keyword=searchQuery.trim().toLowerCase();
   return menuItems.filter(item=>{
-    if(item.isArchived||item.is_archived||item.category==='Add On')return false;
+    if(item.isArchived||item.is_archived||String(item.category || '').toLowerCase()==='add on')return false;
     const categoryOk=activeCategory==='all'||getCategoryKey(item.category)===activeCategory;
     const textOk=!keyword||[item.name,item.category,item.description].some(value=>String(value||'').toLowerCase().includes(keyword));
     return categoryOk&&textOk;
@@ -549,7 +549,7 @@ async function loadMenuItemsFromSupabase() {
   if(categoryError)throw categoryError;
   menuCategories=Array.isArray(categoryData)?categoryData:[];
   const normalized=normalizeMenuCollection(data);
-  menuItems=normalized.filter(item=>item.category!=='Add On'&&!item.isArchived);
+  menuItems=normalized.filter(item=>String(item.category || '').toLowerCase()!=='add on'&&!item.isArchived);
   addOnItems=normalized.filter(item=>item.category==='Add On'&&!item.isArchived&&item.available===true);
   menuLoaded=true;
   addonsInitialized=false;
