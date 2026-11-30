@@ -1818,3 +1818,89 @@
     height: 44px;
   }
 }
+
+/* ========================================
+   FEEDBACK CAROUSEL — SIDE ARROWS
+======================================== */
+
+.feedback-wrapper {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.feedback-nav-mobile {
+  display: contents;
+}
+
+.feedback-prev {
+  order: 0;
+  flex: 0 0 auto;
+}
+
+.feedback-scroll {
+  order: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.feedback-next {
+  order: 2;
+  flex: 0 0 auto;
+}
+
+.feedback-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+@media (min-width: 1101px) {
+  .feedback-card {
+    flex: 0 0 calc((100% - 2.5rem) / 3);
+  }
+}
+
+@media (max-width: 1100px) and (min-width: 769px) {
+  .feedback-card {
+    flex: 0 0 calc((100% - 1.25rem) / 2);
+  }
+}
+
+@media (max-width: 768px) {
+  .feedback-wrapper {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .feedback-arrow {
+    flex-basis: 36px;
+    width: 36px;
+    height: 36px;
+    font-size: 1rem;
+  }
+
+  .feedback-scroll {
+    flex: 1 1 0;
+    width: 0;
+    padding-inline: 0.15rem;
+  }
+
+  .feedback-card {
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 100%;
+    max-width: 100%;
+    min-height: 230px;
+  }
+}
