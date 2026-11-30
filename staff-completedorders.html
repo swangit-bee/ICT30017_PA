@@ -74,38 +74,39 @@
             </div>
 
             <section class="completed-orders-tab-panel is-active" id="normalOrdersPanel" role="tabpanel" aria-labelledby="normalOrdersTab" data-orders-panel="normal">
-                <div class="filter-panel card-shell">
-                    <div class="search-row">
-                        <div class="search-input-wrapper completed-search-wrapper">
-                            <i class="material-icons search-icon">search</i>
-                            <input type="search" id="completedOrderSearchInput" class="completed-search-input" placeholder="Search by Order ID or Customer Name" aria-label="Search completed normal orders">
-                            <button id="clearSearchBtn" class="clear-search-btn" style="display:none;" aria-label="Clear search">
-                                <i class="material-icons">close</i>
-                            </button>
-                        </div>
-                        <div class="date-filter" id="dateFilterGroup" aria-label="Completed order date filters">
-                            <button type="button" class="filter-chip active" data-filter="all">All</button>
-                            <button type="button" class="filter-chip" data-filter="today">Today</button>
-                            <button type="button" class="filter-chip" data-filter="yesterday">Yesterday</button>
-                            <button type="button" class="filter-chip" data-filter="week">This Week</button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="table-card card-shell">
-                    <div class="table-card-header">
+                <section class="staff-bulk-section normal-completed-section" aria-labelledby="normal-completed-heading">
+                    <div class="staff-bulk-header">
                         <div>
-                            <h2>Completed Normal Orders</h2>
-                            <p>View history only. No order actions are available on this page.</p>
+                            <h2 id="normal-completed-heading">Completed Normal Orders</h2>
+                            <p>Completed customer orders and collection history.</p>
                         </div>
-                        <div class="results-count" id="resultsCount"></div>
+                        <span class="normal-completed-count" id="resultsCount" aria-live="polite"></span>
                     </div>
-                    <div class="table-responsive">
+                    <div class="bulk-order-toolbar normal-order-toolbar">
+                        <input type="search" id="completedOrderSearchInput" placeholder="Search by order ID or customer" aria-label="Search completed normal orders">
+                        <select id="completedOrderDateFilter" aria-label="Filter by completion date">
+                            <option value="all">All completion dates</option>
+                            <option value="today">Today</option>
+                            <option value="yesterday">Yesterday</option>
+                            <option value="week">This week</option>
+                        </select>
+                        <button type="button" id="clearSearchBtn">Clear filters</button>
+                    </div>
+                    <p class="normal-completed-message" id="normalCompletedMessage" aria-live="polite">Completed order history.</p>
+                    <div class="table-responsive normal-completed-list">
                         <table class="completed-orders-table">
+                            <colgroup>
+                                <col style="width:18%">
+                                <col style="width:17%">
+                                <col style="width:22%">
+                                <col style="width:12%">
+                                <col style="width:19%">
+                                <col style="width:12%">
+                            </colgroup>
                             <thead>
                                 <tr>
                                     <th>Order ID</th>
-                                    <th>Customer Name</th>
+                                    <th>Customer</th>
                                     <th>Items</th>
                                     <th>Total Price</th>
                                     <th>Completed Time</th>
@@ -115,8 +116,8 @@
                             <tbody id="completedOrdersTableBody"></tbody>
                         </table>
                     </div>
-                    <div class="completed-orders-pagination" id="completedOrdersPagination"></div>
-                </div>
+                    <div class="completed-orders-pagination staff-bulk-pagination" id="completedOrdersPagination"></div>
+                </section>
             </section>
 
             <section class="completed-orders-tab-panel" id="bulkOrdersPanel" role="tabpanel" aria-labelledby="bulkOrdersTab" data-orders-panel="bulk" hidden>
