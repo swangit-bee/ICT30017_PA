@@ -895,17 +895,16 @@ function populateMilkOptions() {
 
     milkAddons.forEach(milk => {
 
-      let price =
-      milk.priceFixed
-      || milk.priceHot
-      || milk.priceCold
-      || milk.priceBlended
-      || 0;
+      const isFreshMilk = String(milk.name || '').trim().toLowerCase() === 'fresh milk';
+      let price = isFreshMilk ? 0 : (
+        milk.priceFixed
+        ?? milk.priceHot
+        ?? milk.priceCold
+        ?? milk.priceBlended
+        ?? 0
+      );
 
-      const priceDisplay =
-      price > 0
-        ? `(+RM ${price.toFixed(2)})`
-        : '';
+      const priceDisplay = isFreshMilk ? '(Free)' : (price > 0 ? `(+RM ${price.toFixed(2)})` : '');
 
       const btn =
         document.createElement(
@@ -1658,12 +1657,9 @@ document
 
       btn.classList.add('active');
 
-      const match =
-        btn.innerText.match(
-          /\+RM\s([\d.]+)/
-        );
-
-      modalMilkPrice = match ? parseFloat(match[1]) : 0;
+      const isFreshMilk = milkText.toLowerCase() === 'fresh milk';
+      const match = btn.innerText.match(/\+RM\s([\d.]+)/);
+      modalMilkPrice = isFreshMilk ? 0 : (match ? parseFloat(match[1]) : 0);
     }
   });
 
