@@ -1783,3 +1783,38 @@
     margin-top: 0.25rem;
   }
 }
+
+/* Final spacing polish for the feedback carousel. */
+.feedback-section {
+  padding-bottom: 3.25rem;
+}
+
+.feedback-wrapper {
+  gap: 0.55rem;
+}
+
+.feedback-nav-mobile {
+  margin-top: 0;
+  gap: 0.75rem;
+}
+
+.feedback-arrow {
+  width: 46px;
+  height: 46px;
+  font-size: 1.2rem;
+}
+
+@media (max-width: 768px) {
+  .feedback-section {
+    padding-bottom: 2.5rem;
+  }
+
+  .feedback-wrapper {
+    gap: 0.5rem;
+  }
+
+  .feedback-arrow {
+    width: 44px;
+    height: 44px;
+  }
+}
