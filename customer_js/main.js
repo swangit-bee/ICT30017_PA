@@ -338,107 +338,113 @@ document.addEventListener(
   }
 );
 
-function loadHomepageFeedback() {
+let homepageFeedbackClient = null;
+let feedbackAutoScroll = null;
+let feedbackRestartTimeout = null;
 
-  const feedbackScroll =
-    document.getElementById(
-      'feedbackScroll'
-    );
+function getHomepageSupabaseClient() {
+  if (homepageFeedbackClient) return homepageFeedbackClient;
+  if (
+    !window.supabase ||
+    typeof SUPABASE_URL === 'undefined' ||
+    typeof SUPABASE_ANON_KEY === 'undefined'
+  ) return null;
 
-  if (!feedbackScroll) return;
-
-  // GET FEEDBACKS
-  let feedbacks =
-    JSON.parse(
-      localStorage.getItem(
-        'mcafe_feedbacks'
-      )
-    ) || [];
-
-  // REMOVE DUPLICATES
-  const uniqueFeedbacks =
-    [];
-
-  const seen =
-    new Set();
-
-  feedbacks.forEach(feedback => {
-
-    const key =
-      feedback.comment +
-      feedback.user;
-
-    if (!seen.has(key)) {
-
-      seen.add(key);
-
-      uniqueFeedbacks.push(feedback);
-
-    }
-
-  });
-
-  // KEEP ONLY LATEST 5
-  const latestFeedbacks =
-    uniqueFeedbacks.slice(0, 5);
-
-  // UPDATE STORAGE CLEANLY
-  localStorage.setItem(
-    'mcafe_feedbacks',
-    JSON.stringify(latestFeedbacks)
-  );
-
-  // CLEAR OLD CONTENT
-  feedbackScroll.innerHTML = '';
-
-  // RENDER CARDS
-  latestFeedbacks.forEach(
-    feedback => {
-
-      const card =
-        document.createElement('div');
-
-      card.className =
-        'feedback-card';
-
-      card.innerHTML = `
-
-        <div class="feedback-stars">
-          ${'⭐'.repeat(feedback.rating)}
-        </div>
-
-        <div class="feedback-comment">
-          "${feedback.comment}"
-        </div>
-
-        <div class="feedback-user">
-          — ${feedback.user}
-        </div>
-
-      `;
-
-      feedbackScroll.appendChild(card);
-
-    }
-  );
-
+  homepageFeedbackClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  return homepageFeedbackClient;
 }
-document.addEventListener(
-  'DOMContentLoaded',
-  () => {
 
-    loadHomepageFeedback();
+async function loadHomepageFeedback() {
+  const container = document.getElementById('feedbackScroll');
+  if (!container) return;
 
-    startFeedbackAutoScroll();
+  container.replaceChildren();
+  const client = getHomepageSupabaseClient();
 
-    initializeFeedbackNavigation();
-
+  if (!client) {
+    const message = document.createElement('p');
+    message.className = 'feedback-empty';
+    message.textContent = 'Feedback is temporarily unavailable.';
+    container.appendChild(message);
+    return;
   }
-);
+
+  try {
+    const { data, error } = await client.rpc('get_homepage_feedback');
+    if (error) throw error;
+
+    const feedbacks = Array.isArray(data) ? data : [];
+    if (!feedbacks.length) {
+      const message = document.createElement('p');
+      message.className = 'feedback-empty';
+      message.textContent = 'Be the first to share your M Coffee experience.';
+      container.appendChild(message);
+      return;
+    }
+
+    feedbacks.slice(0, 5).forEach(feedback => {
+      const card = document.createElement('article');
+      card.className = 'feedback-card';
+
+      const stars = document.createElement('div');
+      stars.className = 'feedback-stars';
+      stars.setAttribute('aria-label', `${feedback.rating} out of 5 stars`);
+      stars.textContent = '★'.repeat(Math.max(0, Math.min(5, Number(feedback.rating) || 0)));
+
+      const items = document.createElement('div');
+      items.className = 'feedback-items';
+      const itemSummary = Array.isArray(feedback.ordered_items)
+        ? feedback.ordered_items
+            .map(item => {
+              const name = String(item?.name || '').trim();
+              const quantity = Math.max(1, Number(item?.quantity) || 1);
+              return name ? `${name} ×${quantity}` : '';
+            })
+            .filter(Boolean)
+            .join(', ')
+        : '';
+      items.textContent = itemSummary ? `Ordered: ${itemSummary}` : 'Ordered items unavailable';
+
+      const comment = document.createElement('div');
+      comment.className = 'feedback-comment';
+      comment.textContent = `“${String(feedback.comment || '')}”`;
+
+      const customer = document.createElement('div');
+      customer.className = 'feedback-user';
+      customer.textContent = `— ${String(feedback.customer_name || 'M Coffee Customer')}`;
+
+      card.append(stars, items, comment, customer);
+      container.appendChild(card);
+    });
+
+    updateFeedbackCarouselAvailability();
+  } catch (error) {
+    console.error('Unable to load homepage feedback:', error);
+    const message = document.createElement('p');
+    message.className = 'feedback-empty';
+    message.textContent = 'Feedback is temporarily unavailable.';
+    container.appendChild(message);
+  }
+}
+
+function updateFeedbackCarouselAvailability() {
+  const container = document.getElementById('feedbackScroll');
+  const hasOverflow = container && container.scrollWidth > container.clientWidth + 4;
+  const nav = document.querySelector('.feedback-nav-mobile');
+  if (nav) nav.style.display = hasOverflow ? 'flex' : 'none';
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadHomepageFeedback();
+  startFeedbackAutoScroll();
+  initializeFeedbackNavigation();
+  window.addEventListener('resize', updateFeedbackCarouselAvailability);
+});
 
 let feedbackAutoScroll;
 
 function startFeedbackAutoScroll() {
+  clearInterval(feedbackAutoScroll);
 
   const container =
     document.getElementById(
@@ -503,17 +509,9 @@ function initializeFeedbackNavigation() {
   ) return;
 
   function pauseAutoScroll() {
-
-    clearInterval(
-      feedbackAutoScroll
-    );
-
-    setTimeout(() => {
-
-      startFeedbackAutoScroll();
-
-    }, 5000);
-
+    clearInterval(feedbackAutoScroll);
+    clearTimeout(feedbackRestartTimeout);
+    feedbackRestartTimeout = setTimeout(startFeedbackAutoScroll, 5000);
   }
 
   nextBtn.addEventListener(
