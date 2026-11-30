@@ -54,9 +54,10 @@ function getVisibleItems() {
       !item.is_archived && (activeStatus === 'available' ? item.available :
       activeStatus === 'sold-out' ? !item.available : true);
     const category = activeCategory === 'All' || item.category === activeCategory;
+    if (item.category && item.category.toLowerCase() === 'add on') return false;
     const outOfStock = !document.getElementById('out-of-stock-filter')?.checked ||
       !item.available || (isThreeVariant(item) && !itemHasAvailableVariant(item));
-    const text = !q || [item.name,item.category,item.description].some(value => String(value || '').toLowerCase().includes(q));
+    const text = !q || [item.name,item.category].some(value => String(value || '').toLowerCase().includes(q));
     return status && category && outOfStock && text;
   });
 }
@@ -75,7 +76,7 @@ async function loadCategories() {
   const {data,error}=await supabase.from('menu_categories').select('name,is_active,display_order').eq('is_active',true).order('display_order').order('name');
   if(error) throw error;
   menuCategories=Array.isArray(data)?data:[];
-  const names=[...new Set([...menuCategories.map(c=>c.name),...menuItems.map(i=>i.category).filter(Boolean)])];
+  const names=getStaffFilterCategories();
   if(activeCategory!=='All'&&!names.includes(activeCategory)) activeCategory='All';
   const box=document.getElementById('category-filter');
   box.innerHTML=['All',...names].map(name=>'<button type="button" class="filter-chip '+(name===activeCategory?'active':'')+'" data-category="'+escapeMenuHtml(name)+'">'+escapeMenuHtml(name)+'</button>').join('');
@@ -83,10 +84,18 @@ async function loadCategories() {
     activeCategory=button.dataset.category;currentPage=1;renderFilters();renderMenu();
   }));
 }
+function getStaffFilterCategories() {
+  const activeCategoryNames = new Set(menuCategories.filter(c=>c.is_active!==false).map(c=>c.name));
+  return [...new Set(menuItems
+    .filter(item=>!item.is_archived && item.category && item.category.toLowerCase()!=='add on')
+    .filter(item=>activeCategoryNames.size===0 || activeCategoryNames.has(item.category))
+    .map(item=>item.category))]
+    .sort((a,b)=>a.localeCompare(b));
+}
 function renderFilters() {
   const box=document.getElementById('category-filter');
   if(!box)return;
-  const names=[...new Set([...menuCategories.map(c=>c.name),...menuItems.filter(i=>!i.is_archived).map(i=>i.category).filter(Boolean)])];
+  const names=getStaffFilterCategories();
   if(activeCategory!=='All'&&!names.includes(activeCategory))activeCategory='All';
   box.innerHTML=['All',...names].map(name=>'<button type="button" class="filter-chip '+(name===activeCategory?'active':'')+'" data-category="'+escapeMenuHtml(name)+'">'+escapeMenuHtml(name)+'</button>').join('');
   box.querySelectorAll('[data-category]').forEach(button=>button.addEventListener('click',()=>{
@@ -164,7 +173,7 @@ function renderMenu() {
   document.getElementById('staff-menu-next').disabled=currentPage>=pages;
 }
 async function loadMenu() {
-  const {data,error}=await supabase.from('menu').select('id,name,category,description,image_url,available,is_archived,price_hot,price_cold,price_blended,available_hot,available_cold,available_blended').order('category').order('name');
+  const {data,error}=await supabase.from('menu').select('id,name,category,image_url,available,is_archived,price_hot,price_cold,price_blended,available_hot,available_cold,available_blended').order('category').order('name');
   if(error)throw error;
   menuItems=(data||[]).map(normalizeMenuItem);
   renderStatusSummary();renderFilters();renderMenu();
