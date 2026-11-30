@@ -1,6 +1,8 @@
 // ADMIN BULK APPROVAL — Supabase-backed. This page remains admin-only.
 let bulkRequests = [];
-let activeTab = 'pending_approval';
+let activeTab = 'all';
+let bulkSearchTerm = '';
+let bulkDateFilter = 'all';
 let pendingApproveId = null;
 let pendingRejectId = null;
 
@@ -61,26 +63,87 @@ function formatPickupTime(timeStr) {
   return `${String(hour % 12 || 12).padStart(2, '0')}:${m || '00'} ${suffix}`;
 }
 
+function getBulkDateKey(value) {
+  if (!value) return '';
+  const text = String(value);
+  const match = text.match(/^\\d{4}-\\d{2}-\\d{2}/);
+  if (match) return match[0];
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuching', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+  const fields = Object.fromEntries(parts.filter(part => part.type !== 'literal').map(part => [part.type, part.value]));
+  return `${fields.year}-${fields.month}-${fields.day}`;
+}
+
+function getTodayKey() {
+  return getBulkDateKey(new Date().toISOString());
+}
+
+function shiftBulkDate(dateKey, days) {
+  const date = new Date(`${dateKey}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function getFilteredBulkRequests() {
+  const today = getTodayKey();
+  const tomorrow = shiftBulkDate(today, 1);
+  const nextWeek = shiftBulkDate(today, 7);
+  const term = bulkSearchTerm.trim().toLowerCase();
+
+  return bulkRequests.filter(request => {
+    if (activeTab !== 'all' && request.status !== activeTab) return false;
+    if (term) {
+      const itemText = (Array.isArray(request.items) ? request.items : []).map(item => item.name || '').join(' ');
+      const haystack = [
+        request.request_number, request.customer_name, request.customer_email,
+        request.customer_phone, request.queue_number, itemText
+      ].join(' ').toLowerCase();
+      if (!haystack.includes(term)) return false;
+    }
+    if (bulkDateFilter !== 'all') {
+      const pickupDate = getBulkDateKey(request.pickup_date);
+      if (!pickupDate) return false;
+      if (bulkDateFilter === 'today' && pickupDate !== today) return false;
+      if (bulkDateFilter === 'tomorrow' && pickupDate !== tomorrow) return false;
+      if (bulkDateFilter === 'next7' && (pickupDate < today || pickupDate > nextWeek)) return false;
+    }
+    return true;
+  });
+}
+
 function renderStats() {
-  const set = (id, value) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = value;
+  const counts = {
+    all: bulkRequests.length,
+    pending_approval: bulkRequests.filter(request => request.status === 'pending_approval').length,
+    approved: bulkRequests.filter(request => request.status === 'approved').length,
+    rejected: bulkRequests.filter(request => request.status === 'rejected').length
   };
-  set('stat-pending', bulkRequests.filter(r => r.status === 'pending_approval').length);
-  set('stat-approved', bulkRequests.filter(r => r.status === 'approved').length);
-  set('stat-rejected', bulkRequests.filter(r => r.status === 'rejected').length);
+  Object.entries({ 'stat-all': counts.all, 'stat-pending': counts.pending_approval, 'stat-approved': counts.approved, 'stat-rejected': counts.rejected }).forEach(([id, value]) => {
+    const element = document.getElementById(id);
+    if (element) element.textContent = String(value);
+  });
+  document.querySelectorAll('.bulk-kpi-card').forEach(card => {
+    const active = card.dataset.status === activeTab;
+    card.classList.toggle('active', active);
+    card.setAttribute('aria-pressed', String(active));
+  });
 }
 
 function renderRequests() {
   const container = document.getElementById('bulk-requests-list');
   if (!container) return;
-  const filtered = activeTab === 'all' ? bulkRequests : bulkRequests.filter(r => r.status === activeTab);
+  const filtered = getFilteredBulkRequests();
+  const meta = document.getElementById('bulk-results-meta');
+  if (meta) meta.textContent = `Showing ${filtered.length} of ${bulkRequests.length} bulk requests`;
+
   if (!filtered.length) {
+    const hasFilters = Boolean(bulkSearchTerm || bulkDateFilter !== 'all' || activeTab !== 'all');
     container.innerHTML = `
       <div class="bulk-empty">
         <i class="fas fa-inbox"></i>
-        <div class="bulk-empty-title">No requests found</div>
-        <div class="bulk-empty-desc">${activeTab === 'all' ? 'No bulk order requests submitted yet.' : `No ${activeTab.replace('_', ' ')} requests.`}</div>
+        <div class="bulk-empty-title">${hasFilters ? 'No matching bulk requests' : 'No bulk requests yet'}</div>
+        <div class="bulk-empty-desc">${hasFilters ? 'Try changing your search or pickup-date filter.' : 'New bulk order requests will appear here.'}</div>
       </div>`;
     return;
   }
@@ -92,24 +155,27 @@ function renderRequests() {
         <span>${formatRM((Number(item.price) || 0) * (Number(item.quantity) || 0))}</span>
       </div>`).join('');
     const isPending = req.status === 'pending_approval';
+    const statusLabel = req.status === 'pending_approval' ? 'Pending' : req.status === 'approved' ? 'Approved' : 'Rejected';
+    const statusHTML = `<span class="bulk-card-status ${escapeAttr(req.status)}">${statusLabel}</span>`;
     const actionsHTML = isPending ? `
-      <div class="bulk-card-actions">
-        <button class="btn btn-danger" onclick="openReject('${escapeAttr(req.request_number)}')"><i class="fas fa-times"></i> Reject</button>
-        <button class="btn btn-success" onclick="openApprove('${escapeAttr(req.request_number)}')"><i class="fas fa-check"></i> Approve</button>
+      <div class="bulk-card-footer">
+        <button class="btn btn-danger btn-sm" onclick="openReject('${escapeAttr(req.request_number)}')"><i class="fas fa-times"></i> Reject</button>
+        <button class="btn btn-success btn-sm" onclick="openApprove('${escapeAttr(req.request_number)}')"><i class="fas fa-check"></i> Approve</button>
       </div>` : `
-      <div class="bulk-status-banner ${escapeAttr(req.status)}">${req.status === 'approved' ? 'APPROVED' : 'REJECTED'}</div>
-      ${req.rejection_reason ? `<div class="bulk-reject-reason">Reason: ${escapeHtml(req.rejection_reason)}</div>` : ''}
-      ${req.whatsapp_status === 'failed' ? `<div class="bulk-reject-reason">WhatsApp notification failed: ${escapeHtml(req.whatsapp_error || 'Unknown error')}</div><button class="btn btn-secondary" onclick="retryWhatsApp('${escapeAttr(req.request_number)}')">Retry WhatsApp</button>` : req.whatsapp_status === 'sent' ? '<div class="bulk-item-line">WhatsApp notification sent</div>' : ''}`;
+      <div class="bulk-card-body">
+        ${req.rejection_reason ? `<div class="bulk-reject-reason">Reason: ${escapeHtml(req.rejection_reason)}</div>` : ''}
+        ${req.whatsapp_status === 'failed' ? `<div class="bulk-notification-note">WhatsApp notification failed: ${escapeHtml(req.whatsapp_error || 'Unknown error')}</div><button class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="retryWhatsApp('${escapeAttr(req.request_number)}')"><i class="fas fa-rotate-right"></i> Retry WhatsApp</button>` : req.whatsapp_status === 'sent' ? '<div class="bulk-notification-note"><i class="fas fa-check-circle"></i> WhatsApp notification sent</div>' : ''}
+      </div>`;
 
     return `
-      <div class="bulk-card">
+      <article class="bulk-card">
         <div class="bulk-card-header">
           <div class="bulk-card-header-left">
-            <span class="bulk-card-label">Customer</span>
+            ${statusHTML}
             <span class="bulk-card-name">${escapeHtml(req.customer_name || '—')}</span>
             <span class="bulk-card-ref">${escapeHtml(req.request_number || '—')}</span>
-            <span class="bulk-card-ref">${req.queue_number ? `Queue Number: ${escapeHtml(req.queue_number)}` : 'Queue Number: Assigned after successful payment'}</span>
-            <span class="bulk-card-label">${escapeHtml(req.customer_email || '')} · ${escapeHtml(req.customer_phone || '')}</span>
+            <span class="bulk-card-contact">${escapeHtml(req.customer_email || '')}${req.customer_email && req.customer_phone ? ' · ' : ''}${escapeHtml(req.customer_phone || '')}</span>
+            ${req.queue_number ? `<span class="bulk-card-contact">Queue number: ${escapeHtml(req.queue_number)}</span>` : ''}
           </div>
           <div class="bulk-card-header-right">
             <span class="bulk-card-label">Pickup</span>
@@ -117,10 +183,13 @@ function renderRequests() {
             <span class="bulk-card-pickup-time">${formatPickupTime(req.pickup_time)}</span>
           </div>
         </div>
-        <div class="bulk-card-items">${itemsHTML || '<div class="bulk-item-line">No items</div>'}</div>
-        <div class="bulk-card-total"><span>Estimated Total · ${Number(req.total_cups) || 0} cups</span><span>${formatRM(req.estimated_total)}</span></div>
-        ${actionsHTML}
-      </div>`;
+        <div class="bulk-card-body">
+          <div class="bulk-card-items">${itemsHTML || '<div class="bulk-item-line">No items</div>'}</div>
+          <div class="bulk-card-total"><span>Estimated Total · ${Number(req.total_cups) || 0} cups</span><span>${formatRM(req.estimated_total)}</span></div>
+          ${!isPending ? actionsHTML : ''}
+        </div>
+        ${isPending ? actionsHTML : ''}
+      </article>`;
   }).join('');
 }
 
@@ -233,20 +302,42 @@ async function retryWhatsApp(ref) {
   await loadBulkRequests();
 }
 
-function setupTabs() {
-  const tabs = document.querySelectorAll('#bulk-tabs .tab-btn');
-  tabs.forEach(btn => btn.addEventListener('click', () => {
-    activeTab = btn.dataset.tab || 'all';
-    tabs.forEach(tab => tab.classList.remove('active'));
-    btn.classList.add('active');
+function setupBulkFilters() {
+  document.querySelectorAll('.bulk-kpi-card').forEach(card => {
+    card.addEventListener('click', () => {
+      activeTab = card.dataset.status || 'all';
+      renderStats();
+      renderRequests();
+    });
+  });
+
+  const search = document.getElementById('bulk-search');
+  search?.addEventListener('input', () => {
+    bulkSearchTerm = search.value || '';
     renderRequests();
-  }));
+  });
+
+  const dateFilter = document.getElementById('bulk-date-filter');
+  dateFilter?.addEventListener('change', () => {
+    bulkDateFilter = dateFilter.value || 'all';
+    renderRequests();
+  });
+
+  document.getElementById('bulk-clear-filters')?.addEventListener('click', () => {
+    bulkSearchTerm = '';
+    bulkDateFilter = 'all';
+    activeTab = 'all';
+    if (search) search.value = '';
+    if (dateFilter) dateFilter.value = 'all';
+    renderStats();
+    renderRequests();
+  });
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
   createSidebar('bulk-approvals');
   setHeaderDate();
-  setupTabs();
+  setupBulkFilters();
   try {
     await loadBulkRequests();
   } catch (error) {
