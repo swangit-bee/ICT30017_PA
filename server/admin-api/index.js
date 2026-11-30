@@ -575,7 +575,7 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
     }
     const { data: order, error: orderError } = await svc
       .from('bulk_orders')
-      .select('request_number, tracking_token, customer_name, customer_phone, pickup_date, status, rejection_reason')
+      .select('request_number, tracking_token, customer_name, customer_phone, pickup_date, pickup_time, status, rejection_reason')
       .eq('request_number', reference)
       .maybeSingle();
     if (orderError) throw orderError;
@@ -635,13 +635,21 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
     }
 
     const customerName = String(order.customer_name || 'Customer').slice(0, 120);
-    const pickupDate = order.pickup_date ? new Date(order.pickup_date).toLocaleDateString('en-MY') : '';
+    const pickupDate = order.pickup_date ? new Date(`${order.pickup_date}T00:00:00`).toLocaleDateString('en-MY', {
+      day: 'numeric', month: 'short', year: 'numeric'
+    }) : '';
+    // pickup_time is a PostgreSQL local TIME value; format it without timezone conversion.
+    const pickupTimeMatch = /^(\\d{2}):(\\d{2})/.exec(String(order.pickup_time || ''));
+    const pickupTime = pickupTimeMatch
+      ? `${Number(pickupTimeMatch[1]) % 12 || 12}:${pickupTimeMatch[2]} ${Number(pickupTimeMatch[1]) < 12 ? 'AM' : 'PM'}`
+      : '';
+    const pickupSchedule = [pickupDate, pickupTime].filter(Boolean).join(' at ');
     const message = notificationType === 'bulk_approved'
       ? [
           `Good news, ${customerName}!`,
           '',
           `Your M Coffee bulk order ${reference} has been approved.`,
-          pickupDate ? `Requested pickup date: ${pickupDate}` : '',
+          pickupSchedule ? `Requested pickup: ${pickupSchedule}` : '',
           '',
           'View your Bulk Order Status:',
           statusLink,
@@ -654,6 +662,7 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
           `Hi ${customerName},`,
           '',
           `Unfortunately, your Bulk Order ${reference} has been REJECTED by M Coffee.`,
+          pickupSchedule ? `Requested pickup: ${pickupSchedule}` : '',
           '',
           `Reason: ${String(req.body?.reason || order.rejection_reason || 'Please contact M Coffee for more information').slice(0, 500)}`,
           '',
