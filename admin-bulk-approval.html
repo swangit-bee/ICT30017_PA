@@ -10,10 +10,6 @@
   <link rel="stylesheet" href="admin-css/component-admin.css" />
   <link rel="stylesheet" href="admin-css/bulk-approval.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-  <style>
-/* Page-specific responsive refinements */
-@media(max-width:768px){.bulk-requests{grid-template-columns:repeat(2,minmax(0,1fr))}.bulk-stats{gap:8px}.stat-pill{padding:8px 12px}#bulk-tabs{max-width:100%;overflow-x:auto}}@media(max-width:520px){.bulk-requests{grid-template-columns:minmax(0,1fr)}.bulk-card{padding:14px;min-width:0}.bulk-card-header{flex-wrap:wrap}.bulk-card-header-right{text-align:left}.bulk-item-line,.bulk-card-total{gap:10px;overflow-wrap:anywhere}.bulk-card-actions{flex-wrap:wrap}.bulk-card-actions .btn{flex:1 1 100%}.bulk-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.stat-pill{justify-content:center;padding:8px 6px;font-size:.72rem}}
-  </style>
 </head>
 <body>
 <div class="app-layout">
@@ -32,30 +28,49 @@
 
     <div class="page-body">
 
-      <!-- STATS -->
-      <div class="bulk-stats fade-in-1" id="bulk-stats">
-        <div class="stat-pill">
-          <span class="stat-num" id="stat-pending">0</span> Pending
+      <!-- Bulk request status overview -->
+      <section class="bulk-kpi-grid fade-in-1" id="bulk-stats" aria-label="Bulk request summary">
+        <button type="button" class="kpi-card green bulk-kpi-card active" data-status="all" aria-pressed="true">
+          <span class="kpi-icon"><i class="fas fa-clipboard-list"></i></span>
+          <span class="kpi-value" id="stat-all">0</span>
+          <span class="kpi-label">All Requests</span>
+        </button>
+        <button type="button" class="kpi-card gold bulk-kpi-card" data-status="pending_approval" aria-pressed="false">
+          <span class="kpi-icon"><i class="fas fa-clock"></i></span>
+          <span class="kpi-value" id="stat-pending">0</span>
+          <span class="kpi-label">Pending</span>
+        </button>
+        <button type="button" class="kpi-card green bulk-kpi-card" data-status="approved" aria-pressed="false">
+          <span class="kpi-icon"><i class="fas fa-circle-check"></i></span>
+          <span class="kpi-value" id="stat-approved">0</span>
+          <span class="kpi-label">Approved</span>
+        </button>
+        <button type="button" class="kpi-card red bulk-kpi-card" data-status="rejected" aria-pressed="false">
+          <span class="kpi-icon"><i class="fas fa-circle-xmark"></i></span>
+          <span class="kpi-value" id="stat-rejected">0</span>
+          <span class="kpi-label">Rejected</span>
+        </button>
+      </section>
+
+      <!-- Search and pickup-date filters -->
+      <div class="filter-row fade-in-2 bulk-filter-toolbar">
+        <div class="search-wrap">
+          <i class="fas fa-search"></i>
+          <input type="search" class="search-input" id="bulk-search" placeholder="Search request ID, customer, phone or item..." aria-label="Search bulk requests" />
         </div>
-        <div class="stat-pill">
-          <span class="stat-num" id="stat-approved">0</span> Approved
-        </div>
-        <div class="stat-pill">
-          <span class="stat-num" id="stat-rejected">0</span> Rejected
-        </div>
+        <select id="bulk-date-filter" class="bulk-date-select" aria-label="Filter by pickup date">
+          <option value="all">All pickup dates</option>
+          <option value="today">Today</option>
+          <option value="tomorrow">Tomorrow</option>
+          <option value="next7">Next 7 days</option>
+        </select>
+        <button type="button" class="btn btn-secondary bulk-clear-btn" id="bulk-clear-filters">Clear filters</button>
       </div>
 
-      <!-- TABS -->
-      <div class="filter-row fade-in-2">
-        <div class="tab-nav" id="bulk-tabs">
-          <button class="tab-btn active" data-tab="pending_approval">Pending</button>
-          <button class="tab-btn" data-tab="approved">Approved</button>
-          <button class="tab-btn" data-tab="rejected">Rejected</button>
-          <button class="tab-btn" data-tab="all">All</button>
-        </div>
-      </div>
+      <div class="bulk-results-meta" id="bulk-results-meta" aria-live="polite"></div>
 
-      <!-- LIST -->
+      <!-- Request cards -->
+      <div class="bulk-requests fade-in-3" id="bulk-requests-list"></div>
       <div class="bulk-requests fade-in-3" id="bulk-requests-list"></div>
 
     </div>
