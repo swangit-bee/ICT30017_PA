@@ -297,11 +297,11 @@ function renderTable() {
         } else {
             pagination.hidden = false;
             const summary = document.createElement('span');
-            summary.className = 'pagination-summary';
+            summary.className = 'staff-order-pagination-summary';
             summary.textContent = `Showing ${startIndex + 1}–${Math.min(startIndex + pageSize, filteredOrders.length)} of ${filteredOrders.length}`;
 
             const controls = document.createElement('div');
-            controls.className = 'pagination-controls';
+            controls.className = 'staff-order-pagination-controls';
             const previous = document.createElement('button');
             previous.type = 'button';
             previous.textContent = 'Previous';
@@ -407,7 +407,7 @@ function setupInteractions() {
 
     const searchInput = document.getElementById('completedOrderSearchInput');
     const clearBtn = document.getElementById('clearSearchBtn');
-    const filterGroup = document.getElementById('dateFilterGroup');
+    const dateFilter = document.getElementById('completedOrderDateFilter');
 
     if (searchInput) {
         searchInput.addEventListener('input', event => {
@@ -416,9 +416,6 @@ function setupInteractions() {
                 currentCompletedSearch = event.target.value || '';
                 currentCompletedPage = 1;
                 renderTable();
-                if (clearBtn) {
-                    clearBtn.style.display = currentCompletedSearch.trim() ? 'inline-flex' : 'none';
-                }
             }, 220);
         });
     }
@@ -426,23 +423,20 @@ function setupInteractions() {
     if (clearBtn) {
         clearBtn.addEventListener('click', () => {
             if (searchInput) searchInput.value = '';
+            if (dateFilter) dateFilter.value = 'all';
             currentCompletedSearch = '';
-            clearBtn.style.display = 'none';
+            currentDateFilter = 'all';
             currentCompletedPage = 1;
             renderTable();
             searchInput?.focus();
         });
     }
 
-    if (filterGroup) {
-        filterGroup.querySelectorAll('.filter-chip').forEach(button => {
-            button.addEventListener('click', () => {
-                currentDateFilter = button.dataset.filter || 'all';
-                currentCompletedPage = 1;
-                filterGroup.querySelectorAll('.filter-chip').forEach(chip => chip.classList.remove('active'));
-                button.classList.add('active');
-                renderTable();
-            });
+    if (dateFilter) {
+        dateFilter.addEventListener('change', event => {
+            currentDateFilter = event.target.value || 'all';
+            currentCompletedPage = 1;
+            renderTable();
         });
     }
 
