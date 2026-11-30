@@ -829,3 +829,25 @@
     .normal-completed-section .staff-bulk-header { align-items:flex-start; }
     .normal-completed-section .normal-completed-count { white-space:normal; }
 }
+
+
+/* Place the completed bulk-order total in the same header position as Normal Orders. */
+#staffBulkOrders .staff-bulk-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+#staffBulkOrders .bulk-order-count {
+    margin: 0;
+    color: #536b4d;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+@media (max-width: 600px) {
+    #staffBulkOrders .staff-bulk-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
