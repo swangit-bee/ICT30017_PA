@@ -1084,7 +1084,8 @@ async function saveItem() {
 
 function openDeleteModal(id) {
   if(!menuCanAdmin)return;
-  deletingId=id;const item=menuItems.find(row=>row.id===id);
+  deletingId=id;
+  const item=menuItems.find(row=>row.id===id);
   document.getElementById('delete-item-name').textContent=item?item.name:'this item';
   openModal('delete-modal');
 }
@@ -1095,9 +1096,41 @@ async function confirmDelete() {
   try{
     await setMenuArchived(deletingId,true);
     item.isArchived=true;item.available=false;
-    showToast(item.name+' archived. Existing order history is preserved.','success');
+    showToast(item.name+' archived. It can be restored later.','success');
   }catch(error){showToast('Unable to archive item: '+error.message,'error');}
   finally{deletingId=null;closeModal('delete-modal');renderStatusPills();renderCategoryFilters();renderMenu();}
+}
+
+function openPermanentDeleteModal(id) {
+  if(!menuCanAdmin)return;
+  deletingId=id;
+  const item=menuItems.find(row=>row.id===id);
+  document.getElementById('permanent-delete-item-name').textContent=item?item.name:'this item';
+  openModal('permanent-delete-modal');
+}
+
+async function confirmPermanentDelete() {
+  if(!menuCanAdmin||!deletingId)return;
+  const id=deletingId;
+  const item=menuItems.find(row=>row.id===id);
+  if(!item)return;
+  const button=document.getElementById('permanent-delete-confirm');
+  if(button){button.disabled=true;button.innerHTML='<i class="fas fa-spinner fa-spin"></i> Deleting…';}
+  try{
+    const {data,error}=await supabase.rpc('admin_delete_menu_item_preserving_history',{p_menu_item_id:id});
+    if(error)throw error;
+    if(!data||data.deleted!==true)throw new Error('The database did not confirm deletion.');
+    menuItems=menuItems.filter(row=>row.id!==id);
+    showToast(item.name+' permanently deleted. Historical orders and captured costs were preserved.','success');
+  }catch(error){
+    console.error('[Admin Menu] Permanent delete failed:',error);
+    showToast('Unable to permanently delete item: '+error.message,'error');
+  }finally{
+    deletingId=null;
+    if(button){button.disabled=false;button.innerHTML='<i class="fas fa-trash"></i> Permanently Delete';}
+    closeModal('permanent-delete-modal');
+    renderStatusPills();renderCategoryFilters();renderMenu();
+  }
 }
 
 async function restoreMenuItem(id) {
