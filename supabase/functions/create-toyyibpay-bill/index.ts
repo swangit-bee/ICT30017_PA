@@ -11,9 +11,10 @@ declare const Deno: {
   serve(handler: (req: Request) => Response | Promise<Response>): unknown;
 };
 
-// Sandbox only. Production requires a separately reviewed deployment.
-const base = "https://dev.toyyibpay.com";
-const environment = "sandbox";
+// Read gateway configuration from Supabase Edge Function Secrets.
+// Keep sandbox defaults so existing payment behaviour remains unchanged unless configured otherwise.
+const base = Deno.env.get("TOYYIBPAY_BASE_URL")?.trim() || "https://dev.toyyibpay.com";
+const environment = Deno.env.get("TOYYIBPAY_ENVIRONMENT")?.trim().toLowerCase() || "sandbox";
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
