@@ -175,14 +175,14 @@ function renderMenu() {
 async function loadMenu() {
   const {data,error}=await supabase.from('menu').select('id,name,category,image_url,available,is_archived,price_hot,price_cold,price_blended,available_hot,available_cold,available_blended').order('category').order('name');
   if(error)throw error;
-  menuItems=(data||[]).map(normalizeMenuItem);
+  menuItems=(data||[]).map(normalizeMenuItem).filter(item=>String(item.category||'').toLowerCase()!=='add on');
   renderStatusSummary();renderFilters();renderMenu();
 }
 function startMenuRealtime() {
   watchData('menu',data=>{
     clearTimeout(realtimeRenderTimeout);
     realtimeRenderTimeout=setTimeout(()=>{
-      menuItems=(data||[]).map(normalizeMenuItem);
+      menuItems=(data||[]).map(normalizeMenuItem).filter(item=>String(item.category||'').toLowerCase()!=='add on');
       renderStatusSummary();renderFilters();renderMenu();
     },400);
   });
