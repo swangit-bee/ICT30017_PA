@@ -574,6 +574,22 @@
 
 }
 
+.feedback-items {
+  margin: -0.35rem 0 0.8rem;
+  color: rgba(31,52,40,0.78);
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.feedback-empty {
+  width: 100%;
+  padding: 2rem;
+  color: var(--dark-green);
+  text-align: center;
+  font-weight: 700;
+}
+
 .feedback-comment {
 
   font-size: 0.98rem;
