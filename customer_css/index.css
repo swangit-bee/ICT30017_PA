@@ -1634,3 +1634,99 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ========================================
+   FEEDBACK CAROUSEL — LAYOUT REFINEMENT
+======================================== */
+
+/* Gold rating stars with stronger visual emphasis. */
+.feedback-stars {
+  color: #D4A900;
+  font-size: 1.55rem;
+  line-height: 1;
+  letter-spacing: 0.08rem;
+  margin-bottom: 1.1rem;
+}
+
+/* Keep the carousel and its controls in separate layout columns. */
+.feedback-wrapper {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.feedback-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  gap: 1.25rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.75rem 0.35rem 1rem;
+  scroll-padding-inline: 0.35rem;
+}
+
+.feedback-card {
+  flex: 0 0 calc((100% - 2.5rem) / 3);
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  min-height: 250px;
+  box-sizing: border-box;
+}
+
+.feedback-nav-mobile {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.feedback-arrow {
+  width: 52px;
+  height: 52px;
+  font-size: 1.35rem;
+}
+
+@media (max-width: 1100px) and (min-width: 769px) {
+  .feedback-card {
+    flex-basis: calc((100% - 1.25rem) / 2);
+  }
+}
+
+@media (max-width: 768px) {
+  .feedback-wrapper {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .feedback-scroll {
+    width: 100%;
+    flex: 0 0 auto;
+    padding-inline: 0.25rem;
+  }
+
+  .feedback-card {
+    flex: 0 0 88%;
+    width: 88%;
+    min-width: 88%;
+    max-width: 88%;
+    min-height: 230px;
+  }
+
+  .feedback-nav-mobile {
+    justify-content: center;
+    margin-top: 0.25rem;
+  }
+
+  .feedback-arrow {
+    width: 48px;
+    height: 48px;
+  }
+}
