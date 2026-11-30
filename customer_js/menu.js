@@ -547,30 +547,18 @@ async function loadMenuItemsFromSupabase() {
   renderMenuPage();
 }
 function subscribeToMenuChanges() {
-  if (!supabaseClient) return;
-
-  if (menuRealtimeChannel) {
-    supabaseClient.removeChannel(menuRealtimeChannel);
-  }
-
-  menuRealtimeChannel = supabaseClient
-    .channel('customer-menu-live-updates')
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'menu' },
-      () => {
-        clearTimeout(menuRenderTimeout);
-
-        menuRenderTimeout = setTimeout(() => {
-          loadMenuItemsFromSupabase().catch(error => {
-            console.error('[Menu] Failed to refresh menu:', error);
-          });
-        }, 250);
-      }
-    )
-    .subscribe();
+  if(!supabaseClient)return;
+  if(menuRealtimeChannel)supabaseClient.removeChannel(menuRealtimeChannel);
+  if(menuCategoryRealtimeChannel)supabaseClient.removeChannel(menuCategoryRealtimeChannel);
+  const refresh=()=>{
+    clearTimeout(menuRenderTimeout);
+    menuRenderTimeout=setTimeout(()=>loadMenuItemsFromSupabase().catch(error=>console.error('[Menu] Refresh failed:',error)),250);
+  };
+  menuRealtimeChannel=supabaseClient.channel('customer-menu-live-updates')
+    .on('postgres_changes',{event:'*',schema:'public',table:'menu'},refresh).subscribe();
+  menuCategoryRealtimeChannel=supabaseClient.channel('customer-menu-categories-live')
+    .on('postgres_changes',{event:'*',schema:'public',table:'menu_categories'},refresh).subscribe();
 }
-
 async function initializeMenuPage() {
 
   initializeSupabaseClient();
