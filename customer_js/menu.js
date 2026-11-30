@@ -210,6 +210,17 @@ function buildDrinkCard(item) {
 }
 function buildCategoryButtons(categories) { return '<button class="category-btn ' + (activeCategory === 'all' ? 'active' : '') + '" data-category="all" type="button">All</button>' + categories.map(c => '<button class="category-btn ' + (getCategoryKey(c) === activeCategory ? 'active' : '') + '" data-category="' + getCategoryKey(c) + '" type="button">' + escapeHtml(c) + '</button>').join(''); }
 function showMenuState(message, state = 'info', retry = false) { const wrapper = document.querySelector('.menu-content-wrapper'); const noResults = document.getElementById('no-results'); if (!wrapper) return; if (noResults) noResults.classList.remove('show'); wrapper.innerHTML = '<div class="menu-data-state ' + state + '" role="' + (state === 'error' ? 'alert' : 'status') + '"><p>' + escapeHtml(message) + '</p>' + (retry ? '<button type="button" class="menu-retry-button" id="menu-retry">Try again</button>' : '') + '</div>'; }
+function showMenuStaleNotice() {
+  const wrapper = document.querySelector('.menu-content-wrapper');
+  if (!wrapper || document.getElementById('menu-stale-notice')) return;
+  const notice = document.createElement('div');
+  notice.id = 'menu-stale-notice';
+  notice.className = 'menu-data-state error';
+  notice.setAttribute('role', 'status');
+  notice.textContent = 'Menu updates could not be refreshed. Showing the last successfully loaded menu; please refresh to retry.';
+  wrapper.prepend(notice);
+}
+
 function renderMenuPage() {
   if (!menuLoaded) return; const categoryList = document.querySelector('.category-list'); const wrapper = document.querySelector('.menu-content-wrapper'); const noResults = document.getElementById('no-results'); if (!categoryList || !wrapper) return;
   const categories = getDisplayCategories(menuItems); if (activeCategory !== 'all' && !categories.some(c => getCategoryKey(c) === activeCategory)) activeCategory = 'all';
@@ -301,7 +312,7 @@ function subscribeToMenuChanges() {
   if(menuCategoryRealtimeChannel)supabaseClient.removeChannel(menuCategoryRealtimeChannel);
   const refresh=()=>{
     clearTimeout(menuRenderTimeout);
-    menuRenderTimeout=setTimeout(()=>loadMenuItemsFromSupabase().catch(error=>console.error('[Menu] Refresh failed:',error)),250);
+    menuRenderTimeout=setTimeout(()=>loadMenuItemsFromSupabase().catch(error=>{console.error('[Menu] Refresh failed:',error);showMenuStaleNotice();}),250);
   };
   menuRealtimeChannel=supabaseClient.channel('customer-menu-live-updates')
     .on('postgres_changes',{event:'*',schema:'public',table:'menu'},refresh).subscribe();
