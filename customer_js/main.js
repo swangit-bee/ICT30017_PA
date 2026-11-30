@@ -439,11 +439,13 @@ function getFeedbackScrollStep() {
 
 function updateFeedbackCarouselAvailability() {
   const container = document.getElementById('feedbackScroll');
-  const nav = document.querySelector('.feedback-nav-mobile');
   const hasOverflow = !!container &&
     container.scrollWidth > container.clientWidth + 4;
 
-  if (nav) nav.style.display = hasOverflow ? 'flex' : 'none';
+  ['feedbackPrev', 'feedbackNext'].forEach(id => {
+    const button = document.getElementById(id);
+    if (button) button.style.visibility = hasOverflow ? 'visible' : 'hidden';
+  });
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
