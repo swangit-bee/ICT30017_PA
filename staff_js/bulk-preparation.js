@@ -99,8 +99,10 @@
       currentPage = Math.min(currentPage, pageCount);
       const startIndex = (currentPage - 1) * pageSize;
       const pageRows = rows.slice(startIndex, startIndex + pageSize);
-      if (countLabel) countLabel.textContent = rows.length + ' of ' + total + ' orders';
-      message.textContent = rows.length ? rows.length + (rows.length === 1 ? ' bulk order' : ' bulk orders') :
+      if (countLabel) countLabel.textContent = completed
+        ? 'Total completed bulk orders: ' + total
+        : rows.length + ' of ' + total + ' orders';
+      message.textContent = completed && rows.length ? '' : rows.length ? rows.length + (rows.length === 1 ? ' bulk order' : ' bulk orders') :
         (total ? 'No bulk orders match these filters.' : completed ? 'No completed bulk orders yet.' : 'No approved and paid bulk orders yet.');
 
       // Use the same semantic table structure as Scheduled Orders so the
@@ -132,7 +134,7 @@
         if (!window.confirm(promptText)) return;
         busy = true;
         button.disabled = true;
-        refreshButton.disabled = true;
+        if (refreshButton) refreshButton.disabled = true;
         try {
           const { error } = await db.rpc('set_staff_bulk_order_status', {
             p_request_number: order.request_number,
@@ -175,7 +177,7 @@
           button.disabled = false;
         } finally {
           busy = false;
-          refreshButton.disabled = false;
+          if (refreshButton) refreshButton.disabled = false;
         }
       }
 
@@ -399,7 +401,7 @@
         refreshButton.disabled = false;
       }
     }
-    refreshButton.addEventListener('click', refresh);
+    if (refreshButton) refreshButton.addEventListener('click', refresh);
     // Do not let a stalled auth-ready promise leave the panel on "Loading" forever.
     // The secured RPC remains the authority for staff authorization.
     try {
