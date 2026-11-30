@@ -1,98 +1,127 @@
 /* =========================================================
-   BULK APPROVAL PAGE
+   ADMIN BULK APPROVALS — aligned with Order Management
 ========================================================= */
 
-.bulk-stats {
-  display: flex;
+.bulk-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 22px;
+  margin-bottom: 20px;
+  width: 100%;
 }
 
-.stat-pill {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  padding: 10px 20px;
-  font-size: 0.85rem;
-  font-weight: 600;
+.bulk-kpi-card {
+  width: 100%;
+  min-width: 0;
+  min-height: 148px;
+  height: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  transition: var(--transition);
+}
+
+.bulk-kpi-card .kpi-label { display: block; }
+.bulk-kpi-card .kpi-value { margin-bottom: 5px; }
+.bulk-kpi-card.active {
+  border-color: var(--green-accent);
+  box-shadow: 0 0 0 2px rgba(45,106,79,.12), var(--shadow-green);
+}
+.bulk-kpi-card:focus-visible {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 3px;
+}
+
+.bulk-filter-toolbar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: var(--text-secondary);
+  gap: 12px;
+  flex-wrap: nowrap;
+  width: 100%;
+  margin-bottom: 12px;
 }
-
-.stat-num {
-  font-family: var(--font-heading);
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: var(--green-accent);
+.bulk-filter-toolbar .search-wrap {
+  flex: 1 1 auto;
+  min-width: 260px;
+  width: auto;
 }
+.bulk-filter-toolbar .search-input { width: 100%; }
+.bulk-date-select {
+  flex: 0 0 190px;
+  width: 190px;
+  min-height: 42px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-primary);
+  padding: 0 12px;
+}
+.bulk-clear-btn { flex: 0 0 auto; }
 
-/* =========================================================
-   GRID
-========================================================= */
+.bulk-results-meta {
+  color: var(--text-muted);
+  font-size: .8rem;
+  font-weight: 600;
+  margin: 0 0 14px;
+  min-height: 1.2em;
+}
 
 .bulk-requests {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  align-items: stretch;
 }
 
-/* =========================================================
-   CARD
-========================================================= */
-
 .bulk-card {
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 20px;
+  padding: 0;
+  overflow: hidden;
   transition: var(--transition);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 0;
 }
-
 .bulk-card:hover {
   border-color: var(--border-bright);
   box-shadow: var(--shadow-green);
 }
-
-/* HEADER ROW */
 .bulk-card-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
-  padding-bottom: 12px;
+  padding: 14px 16px;
   border-bottom: 1px solid var(--border);
 }
-
 .bulk-card-header-left {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
-
 .bulk-card-label {
-  font-size: 0.7rem;
+  font-size: .7rem;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: .07em;
   font-weight: 600;
   color: var(--text-muted);
 }
-
 .bulk-card-name {
-  font-size: 0.98rem;
+  font-size: .9rem;
   font-weight: 700;
   color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
-
 .bulk-card-header-right {
   display: flex;
   flex-direction: column;
@@ -100,155 +129,148 @@
   text-align: right;
   flex-shrink: 0;
 }
-
 .bulk-card-pickup {
-  font-size: 0.82rem;
+  font-size: .82rem;
   font-weight: 700;
   color: var(--text-primary);
 }
-
 .bulk-card-pickup-time {
-  font-size: 0.75rem;
+  font-size: .75rem;
   color: var(--text-muted);
 }
-
-/* REF */
 .bulk-card-ref {
-  font-size: 0.72rem;
+  font-size: .74rem;
   font-weight: 700;
   color: var(--green-accent);
   font-family: monospace;
-  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
 }
-
-/* ITEMS */
+.bulk-card-contact {
+  font-size: .72rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.bulk-card-body {
+  padding: 12px 16px;
+  flex: 1;
+  min-width: 0;
+}
 .bulk-card-items {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-
 .bulk-item-line {
   display: flex;
   justify-content: space-between;
-  font-size: 0.85rem;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: .8rem;
   color: var(--text-secondary);
 }
-
+.bulk-item-line > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.bulk-item-line > span:last-child { flex-shrink: 0; white-space: nowrap; font-weight: 600; }
 .bulk-item-qty {
   color: var(--text-muted);
-  font-weight: 600;
-  margin-right: 6px;
+  font-weight: 700;
+  margin-right: 5px;
 }
-
-/* TOTAL */
 .bulk-card-total {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 14px;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-top: 12px;
   background: var(--surface-2);
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
 }
-
 .bulk-card-total span:first-child {
-  font-size: 0.82rem;
+  font-size: .76rem;
   font-weight: 600;
   color: var(--text-muted);
 }
-
 .bulk-card-total span:last-child {
   font-family: var(--font-heading);
-  font-size: 1.1rem;
+  font-size: 1rem;
   font-weight: 800;
   color: var(--green-accent);
+  white-space: nowrap;
 }
-
-/* ACTIONS */
-.bulk-card-actions {
+.bulk-card-footer {
+  padding: 11px 16px;
+  border-top: 1px solid var(--border);
   display: flex;
   gap: 8px;
 }
-
-.bulk-card-actions .btn {
+.bulk-card-footer .btn {
   flex: 1;
   justify-content: center;
 }
-
-/* STATUS BANNER */
-.bulk-status-banner {
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  text-align: center;
-  font-size: 0.82rem;
+.bulk-card-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: max-content;
+  max-width: 100%;
+  padding: 5px 9px;
+  border-radius: var(--radius-full);
+  font-size: .7rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  background: var(--surface-2);
+  color: var(--text-secondary);
 }
-
-.bulk-status-banner.approved {
-  background: var(--success-pale);
-  color: var(--success);
-}
-
-.bulk-status-banner.rejected {
-  background: var(--danger-pale);
-  color: var(--danger);
-}
-
-.bulk-status-banner.pending_approval {
-  background: var(--warning-pale);
-  color: var(--warning);
-}
-
-.bulk-reject-reason {
-  font-size: 0.78rem;
+.bulk-card-status.approved { background: var(--success-pale); color: var(--success); }
+.bulk-card-status.rejected { background: var(--danger-pale); color: var(--danger); }
+.bulk-card-status.pending_approval { background: var(--warning-pale); color: var(--warning); }
+.bulk-reject-reason, .bulk-notification-note {
+  font-size: .74rem;
   color: var(--text-muted);
-  font-style: italic;
-  text-align: center;
-  padding-top: 4px;
+  overflow-wrap: anywhere;
+  margin-top: 8px;
 }
-
-/* EMPTY STATE */
+.bulk-reject-reason { font-style: italic; }
 .bulk-empty {
   grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 60px 20px;
+  padding: 52px 20px;
   text-align: center;
   background: var(--surface);
   border: 1px dashed var(--border-bright);
   border-radius: var(--radius-lg);
 }
-
 .bulk-empty i {
-  font-size: 2.5rem;
+  font-size: 2.2rem;
   color: var(--text-muted);
-  margin-bottom: 14px;
-  opacity: 0.5;
+  margin-bottom: 12px;
+  opacity: .55;
 }
-
 .bulk-empty-title {
   font-size: 1rem;
   font-weight: 700;
   color: var(--text-secondary);
   margin-bottom: 6px;
 }
+.bulk-empty-desc { font-size: .85rem; color: var(--text-muted); }
 
-.bulk-empty-desc {
-  font-size: 0.85rem;
-  color: var(--text-muted);
+@media (max-width: 1100px) {
+  .bulk-kpi-grid { grid-template-columns: repeat(4, minmax(145px, 1fr)); overflow-x: auto; padding: 2px 2px 10px; }
 }
-
-/* RESPONSIVE */
-@media (max-width: 640px) {
-  .bulk-requests {
-    grid-template-columns: 1fr;
-  }
-  .bulk-card-actions {
-    flex-direction: column;
-  }
+@media (max-width: 768px) {
+  .bulk-requests { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bulk-filter-toolbar { flex-wrap: wrap; align-items: stretch; }
+  .bulk-filter-toolbar .search-wrap { flex: 1 1 100%; min-width: 100%; }
+  .bulk-date-select { flex: 1 1 0; width: auto; }
+}
+@media (max-width: 560px) {
+  .bulk-requests { grid-template-columns: minmax(0, 1fr); }
+  .bulk-card-header { flex-wrap: wrap; }
+  .bulk-card-header-right { text-align: left; }
+  .bulk-card-footer { flex-wrap: wrap; }
+  .bulk-card-footer .btn { flex: 1 1 100%; }
+  .bulk-clear-btn { flex: 1 1 100%; }
 }
