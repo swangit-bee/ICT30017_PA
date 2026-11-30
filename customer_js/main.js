@@ -441,8 +441,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.addEventListener('resize', updateFeedbackCarouselAvailability);
 });
 
-let feedbackAutoScroll;
-
 function startFeedbackAutoScroll() {
   clearInterval(feedbackAutoScroll);
 
