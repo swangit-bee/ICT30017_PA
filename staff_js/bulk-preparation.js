@@ -100,7 +100,7 @@
       const startIndex = (currentPage - 1) * pageSize;
       const pageRows = rows.slice(startIndex, startIndex + pageSize);
       if (countLabel) countLabel.textContent = completed
-        ? 'Total completed bulk orders: ' + total
+        ? total + ' completed bulk orders'
         : rows.length + ' of ' + total + ' orders';
       message.textContent = completed && rows.length ? '' : rows.length ? rows.length + (rows.length === 1 ? ' bulk order' : ' bulk orders') :
         (total ? 'No bulk orders match these filters.' : completed ? 'No completed bulk orders yet.' : 'No approved and paid bulk orders yet.');
