@@ -251,13 +251,17 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
   const body = [
     `Hi ${order.customer_name || "Customer"}!`,
     "",
-    "Your M Coffee bulk order is confirmed and payment has been received.",
+    "Your M Coffee bulk order has been successfully confirmed, and your payment has been received.",
     "",
     "ORDER DETAILS",
     `Bulk Order Reference: ${order.request_number}`,
     `Queue Number: ${order.queue_number || "Not assigned"}`,
     `Scheduled Pickup: ${pickup}`,
     "Payment Status: PAID",
+    "",
+    "Please arrive at your scheduled pickup time. We will notify you via WhatsApp once your order is ready for collection.",
+    "",
+    "Please wait for the Ready for Pickup notification before collecting your order.",
     "",
     "Thank you for choosing M Coffee. We look forward to serving you!"
   ].join("\n");
