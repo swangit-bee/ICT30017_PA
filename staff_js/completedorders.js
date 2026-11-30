@@ -3,6 +3,7 @@ let completedOrders = [];
 let completedHistoryByOrderId = new Map();
 let currentCompletedSearch = '';
 let currentDateFilter = 'all';
+let currentOrderTypeFilter = 'all';
 let currentCompletedPage = 1;
 let searchTimer = null;
 let realtimeChannel = null;
@@ -220,13 +221,25 @@ function isWithinDateFilter(order, filterKey) {
     return true;
 }
 
+function getCompletedOrderType(order) {
+    const pickupMode = String(order.pickup_mode || '').trim().toLowerCase();
+    if (pickupMode === 'asap' || pickupMode === 'as soon as possible' || pickupMode === 'immediate') return 'asap';
+    if (pickupMode === 'scheduled' || pickupMode === 'schedule') return 'scheduled';
+
+    // Older completed orders may not have pickup_mode populated.
+    // Use pickup_time only as a fallback when it clearly represents a scheduled pickup.
+    if (order.pickup_time && String(order.pickup_time).trim()) return 'scheduled';
+    return 'asap';
+}
+
 function filterCompletedOrders() {
     const query = currentCompletedSearch.trim().toLowerCase();
 
     return completedOrders.filter(order => {
         const matchesSearch = !query || getCompletedOrderSearchText(order).includes(query);
         const matchesDate = isWithinDateFilter(order, currentDateFilter);
-        return matchesSearch && matchesDate;
+        const matchesOrderType = currentOrderTypeFilter === 'all' || getCompletedOrderType(order) === currentOrderTypeFilter;
+        return matchesSearch && matchesDate && matchesOrderType;
     });
 }
 
@@ -242,7 +255,7 @@ function updateResultsCount(filteredOrders) {
         return;
     }
 
-    if (currentCompletedSearch.trim() || currentDateFilter !== 'all') {
+    if (currentCompletedSearch.trim() || currentDateFilter !== 'all' || currentOrderTypeFilter !== 'all') {
         resultsCount.textContent = `${visible} of ${total} completed orders`;
         return;
     }
@@ -408,6 +421,7 @@ function setupInteractions() {
     const searchInput = document.getElementById('completedOrderSearchInput');
     const clearBtn = document.getElementById('clearSearchBtn');
     const dateFilter = document.getElementById('completedOrderDateFilter');
+    const orderTypeFilter = document.getElementById('completedOrderTypeFilter');
 
     if (searchInput) {
         searchInput.addEventListener('input', event => {
@@ -424,8 +438,10 @@ function setupInteractions() {
         clearBtn.addEventListener('click', () => {
             if (searchInput) searchInput.value = '';
             if (dateFilter) dateFilter.value = 'all';
+            if (orderTypeFilter) orderTypeFilter.value = 'all';
             currentCompletedSearch = '';
             currentDateFilter = 'all';
+            currentOrderTypeFilter = 'all';
             currentCompletedPage = 1;
             renderTable();
             searchInput?.focus();
@@ -435,6 +451,14 @@ function setupInteractions() {
     if (dateFilter) {
         dateFilter.addEventListener('change', event => {
             currentDateFilter = event.target.value || 'all';
+            currentCompletedPage = 1;
+            renderTable();
+        });
+    }
+
+    if (orderTypeFilter) {
+        orderTypeFilter.addEventListener('change', event => {
+            currentOrderTypeFilter = event.target.value || 'all';
             currentCompletedPage = 1;
             renderTable();
         });
