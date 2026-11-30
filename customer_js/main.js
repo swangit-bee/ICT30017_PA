@@ -427,15 +427,28 @@ async function loadHomepageFeedback() {
   }
 }
 
+function getFeedbackScrollStep() {
+  const container = document.getElementById('feedbackScroll');
+  const firstCard = container?.querySelector('.feedback-card');
+  if (!container || !firstCard) return 360;
+
+  const styles = window.getComputedStyle(container);
+  const gap = parseFloat(styles.columnGap || styles.gap) || 0;
+  return firstCard.getBoundingClientRect().width + gap;
+}
+
 function updateFeedbackCarouselAvailability() {
   const container = document.getElementById('feedbackScroll');
-  const hasOverflow = container && container.scrollWidth > container.clientWidth + 4;
   const nav = document.querySelector('.feedback-nav-mobile');
+  const hasOverflow = !!container &&
+    container.scrollWidth > container.clientWidth + 4;
+
   if (nav) nav.style.display = hasOverflow ? 'flex' : 'none';
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
   await loadHomepageFeedback();
+  updateFeedbackCarouselAvailability();
   startFeedbackAutoScroll();
   initializeFeedbackNavigation();
   window.addEventListener('resize', updateFeedbackCarouselAvailability);
@@ -444,67 +457,29 @@ document.addEventListener('DOMContentLoaded', async () => {
 function startFeedbackAutoScroll() {
   clearInterval(feedbackAutoScroll);
 
-  const container =
-    document.getElementById(
-      'feedbackScroll'
-    );
-
+  const container = document.getElementById('feedbackScroll');
   if (!container) return;
 
-  let scrollPosition = 0;
+  feedbackAutoScroll = setInterval(() => {
+    const maxScroll = container.scrollWidth - container.clientWidth;
+    if (maxScroll <= 4) return;
 
-  feedbackAutoScroll =
-    setInterval(() => {
+    const step = getFeedbackScrollStep();
+    const atEnd = container.scrollLeft >= maxScroll - 8;
 
-      const maxScroll =
-        container.scrollWidth -
-        container.clientWidth;
-
-      if (
-        scrollPosition >= maxScroll
-      ) {
-
-        scrollPosition = 0;
-
-      } else {
-
-        scrollPosition += 360;
-
-      }
-
-      container.scrollTo({
-
-        left: scrollPosition,
-
-        behavior: 'smooth'
-
-      });
-
-    }, 3500);
-
+    container.scrollTo({
+      left: atEnd ? 0 : Math.min(container.scrollLeft + step, maxScroll),
+      behavior: 'smooth'
+    });
+  }, 3500);
 }
+
 function initializeFeedbackNavigation() {
+  const container = document.getElementById('feedbackScroll');
+  const nextBtn = document.getElementById('feedbackNext');
+  const prevBtn = document.getElementById('feedbackPrev');
 
-  const container =
-    document.getElementById(
-      'feedbackScroll'
-    );
-
-  const nextBtn =
-    document.getElementById(
-      'feedbackNext'
-    );
-
-  const prevBtn =
-    document.getElementById(
-      'feedbackPrev'
-    );
-
-  if (
-    !container ||
-    !nextBtn ||
-    !prevBtn
-  ) return;
+  if (!container || !nextBtn || !prevBtn) return;
 
   function pauseAutoScroll() {
     clearInterval(feedbackAutoScroll);
@@ -512,38 +487,13 @@ function initializeFeedbackNavigation() {
     feedbackRestartTimeout = setTimeout(startFeedbackAutoScroll, 5000);
   }
 
-  nextBtn.addEventListener(
-    'click',
-    () => {
+  nextBtn.addEventListener('click', () => {
+    pauseAutoScroll();
+    container.scrollBy({ left: getFeedbackScrollStep(), behavior: 'smooth' });
+  });
 
-      pauseAutoScroll();
-
-      container.scrollBy({
-
-        left: 360,
-
-        behavior: 'smooth'
-
-      });
-
-    }
-  );
-
-  prevBtn.addEventListener(
-    'click',
-    () => {
-
-      pauseAutoScroll();
-
-      container.scrollBy({
-
-        left: -360,
-
-        behavior: 'smooth'
-
-      });
-
-    }
-  );
-
+  prevBtn.addEventListener('click', () => {
+    pauseAutoScroll();
+    container.scrollBy({ left: -getFeedbackScrollStep(), behavior: 'smooth' });
+  });
 }
