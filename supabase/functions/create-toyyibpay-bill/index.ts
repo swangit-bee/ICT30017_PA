@@ -261,8 +261,6 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
     "",
     "Please arrive at your scheduled pickup time. We will notify you via WhatsApp once your order is ready for collection.",
     "",
-    "Please wait for the Ready for Pickup notification before collecting your order.",
-    "",
     "Thank you for choosing M Coffee. We look forward to serving you!"
   ].join("\n");
 
