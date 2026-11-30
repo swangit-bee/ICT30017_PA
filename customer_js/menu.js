@@ -729,27 +729,15 @@ const hasMilkOption =
 const optionalMilk =
   btn.dataset.optionalMilk === 'true';
   
+  const variantAvailability = {
+    hot: btn.dataset.availableHot === 'true',
+    cold: btn.dataset.availableCold === 'true',
+    blended: btn.dataset.availableBlended === 'true'
+  };
+
   /* FALLBACKS */
 
-if (
-  isNaN(modalHotPrice)
-  &&
-  !isNaN(modalColdPrice)
-) {
 
-  modalHotPrice =
-    modalColdPrice;
-}
-
-if (
-  isNaN(modalColdPrice)
-  &&
-  !isNaN(modalHotPrice)
-) {
-
-  modalColdPrice =
-    modalHotPrice;
-}
 
 /* FIXED PRICE DRINKS */
 
@@ -767,7 +755,7 @@ if (
   &&
   (isNaN(modalColdPrice) || modalColdPrice <= 0)
   &&
-  (!isNaN(modalBlendedPrice) && modalBlendedPrice > 0)
+  (variantAvailability.blended && !isNaN(modalBlendedPrice) && modalBlendedPrice > 0)
 ) {
 
   selectedTemp = 'blended';
@@ -777,8 +765,8 @@ if (
 
 hasTemperatureOption =
   (
-    (!isNaN(modalHotPrice) && modalHotPrice > 0)
-    || (!isNaN(modalColdPrice) && modalColdPrice > 0)
+    (variantAvailability.hot && !isNaN(modalHotPrice) && modalHotPrice > 0)
+    || (variantAvailability.cold && !isNaN(modalColdPrice) && modalColdPrice > 0)
     || (!isNaN(modalBlendedPrice) && modalBlendedPrice > 0)
   );
 
@@ -861,19 +849,19 @@ if (!isNaN(fixedPrice)) {
         ? 'flex'
         : 'none';
 
-    if (!isNaN(modalHotPrice) && modalHotPrice > 0) {
+    if (variantAvailability.hot && !isNaN(modalHotPrice) && modalHotPrice > 0) {
 
       selectedTemp = 'hot';
 
       hotBtn.classList.add('active');
 
-    } else if (!isNaN(modalColdPrice) && modalColdPrice > 0) {
+    } else if (variantAvailability.cold && !isNaN(modalColdPrice) && modalColdPrice > 0) {
 
       selectedTemp = 'cold';
 
       coldBtn.classList.add('active');
 
-    } else if (!isNaN(modalBlendedPrice) && modalBlendedPrice > 0) {
+    } else if (variantAvailability.blended && !isNaN(modalBlendedPrice) && modalBlendedPrice > 0) {
 
       selectedTemp = 'blended';
 
