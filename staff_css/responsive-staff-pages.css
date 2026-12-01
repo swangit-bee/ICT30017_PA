@@ -1,0 +1,410 @@
+/* Staff portal responsive refinements.
+   All layout changes are restricted to tablet/mobile widths; desktop styling remains intact. */
+
+/* Order Management: keep wide operational tables scrollable inside their own panels. */
+@media (max-width: 900px) {
+  .staff-order-management-page,
+  .staff-order-management-page .main-content,
+  .staff-order-management-page .content-area,
+  .staff-order-management-page .staff-bulk-section,
+  .staff-order-management-page .staff-scheduled-section {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .staff-order-management-page .main-content {
+    width: auto;
+    max-width: calc(100% - 256px);
+  }
+
+  .staff-order-management-page .staff-order-category-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .staff-order-management-page .staff-order-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .staff-order-management-page .staff-order-tools input[type="search"] {
+    grid-column: 1 / -1;
+  }
+
+  .staff-order-management-page .staff-order-tools span {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 768px) {
+  .staff-order-management-page {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    min-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .staff-order-management-page .main-content {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-left: 0;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .staff-order-management-page .top-header {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .staff-order-management-page .header-copy,
+  .staff-order-management-page .header-right {
+    min-width: 0;
+  }
+
+  .staff-order-management-page .content-area {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 14px;
+    overflow-x: hidden;
+  }
+
+  .staff-order-management-page .staff-order-category-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .staff-order-management-page .staff-bulk-section,
+  .staff-order-management-page .staff-scheduled-section {
+    padding: 16px;
+    margin: 18px 0;
+  }
+
+  .staff-order-management-page .staff-bulk-list,
+  .staff-order-management-page #scheduledOrdersTable,
+  .staff-order-management-page .queue-table {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .staff-order-management-page .staff-bulk-table,
+  .staff-order-management-page #scheduledOrdersTable table,
+  .staff-order-management-page .queue-table table {
+    width: 100%;
+    max-width: none;
+    min-width: 980px;
+  }
+
+  .staff-order-management-page .orders-grid {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .staff-order-management-page .staff-notification-panel {
+    width: min(420px, calc(100vw - 28px));
+    max-width: calc(100vw - 28px);
+    right: 0;
+  }
+
+  .staff-order-management-page .staff-time-alert {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .staff-order-management-page #orderModal .modal-content {
+    width: min(680px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .staff-order-management-page .top-header {
+    gap: 8px;
+    padding-right: 12px;
+  }
+
+  .staff-order-management-page .header-copy > .page-title {
+    font-size: 17px;
+    overflow-wrap: anywhere;
+  }
+
+  .staff-order-management-page .header-copy > .page-subtitle {
+    font-size: 12px;
+  }
+
+  .staff-order-management-page .clock {
+    min-width: 72px;
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .staff-order-management-page .content-area {
+    padding: 12px;
+  }
+
+  .staff-order-management-page .staff-order-tools {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px;
+  }
+
+  .staff-order-management-page .staff-order-tools input[type="search"] {
+    grid-column: auto;
+  }
+
+  .staff-order-management-page .staff-bulk-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .staff-order-management-page .staff-bulk-header button {
+    align-self: flex-start;
+  }
+
+  .staff-order-management-page .staff-time-alert {
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .staff-order-management-page .staff-time-alert-actions {
+    flex-wrap: wrap;
+  }
+
+  .staff-order-management-page #orderModal .modal-content {
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+
+  .staff-order-management-page #orderModal .modal-footer {
+    gap: 10px;
+  }
+}
+
+/* Completed Orders: contain the ~920px normal-order table and generated bulk table
+   within their own horizontal scroll regions, never the entire page. */
+@media (max-width: 900px) {
+  .staff-completed-orders-page,
+  .staff-completed-orders-page .main-content,
+  .staff-completed-orders-page .content-area,
+  .staff-completed-orders-page .completed-orders-page {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .staff-completed-orders-page .main-content {
+    width: auto;
+    max-width: calc(100% - 256px);
+  }
+}
+
+@media (max-width: 768px) {
+  .staff-completed-orders-page {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    min-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .staff-completed-orders-page .main-content {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-left: 0;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .staff-completed-orders-page .top-header,
+  .staff-completed-orders-page .content-area,
+  .staff-completed-orders-page .completed-orders-page {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .staff-completed-orders-page .content-area {
+    padding: 14px;
+    overflow-x: hidden;
+  }
+
+  .staff-completed-orders-page .staff-bulk-section {
+    min-width: 0;
+    max-width: 100%;
+    padding: 16px;
+  }
+
+  .staff-completed-orders-page .table-responsive,
+  .staff-completed-orders-page .normal-completed-list,
+  .staff-completed-orders-page #staffBulkOrders .staff-bulk-list {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .staff-completed-orders-page .completed-orders-table,
+  .staff-completed-orders-page #staffBulkOrders .staff-bulk-table {
+    width: 100%;
+    max-width: none;
+    min-width: 920px;
+  }
+
+  .staff-completed-orders-page .bulk-order-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .staff-completed-orders-page .bulk-order-toolbar > * {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .staff-completed-orders-page .bulk-order-toolbar input[type="search"] {
+    grid-column: 1 / -1;
+  }
+
+  .staff-completed-orders-page .completed-order-modal {
+    padding: 12px;
+  }
+
+  .staff-completed-orders-page .completed-order-modal-content {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .staff-completed-orders-page .content-area {
+    padding: 12px;
+  }
+
+  .staff-completed-orders-page .completed-orders-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  .staff-completed-orders-page .completed-orders-tab {
+    min-width: 0;
+    padding: 10px 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .staff-completed-orders-page .bulk-order-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .staff-completed-orders-page .bulk-order-toolbar input[type="search"] {
+    grid-column: auto;
+  }
+
+  .staff-completed-orders-page .staff-bulk-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .staff-completed-orders-page .completed-orders-pagination,
+  .staff-completed-orders-page .staff-bulk-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .staff-completed-orders-page .completed-order-modal {
+    padding: 8px;
+  }
+
+  .staff-completed-orders-page .completed-order-modal-content {
+    max-height: calc(100dvh - 16px);
+    border-radius: 14px;
+  }
+}
+
+/* Set Password: fluid card with a readable narrow-screen form. */
+.staff-set-password-page {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(16px, 4vw, 40px);
+  overflow-x: hidden;
+}
+
+.staff-set-password-page main {
+  width: 100%;
+  max-width: 520px;
+  min-width: 0;
+}
+
+.staff-set-password-page .set-password-card {
+  width: 100%;
+  max-width: 520px;
+  min-width: 0;
+  padding: clamp(18px, 4vw, 28px);
+}
+
+.staff-set-password-page .form-group,
+.staff-set-password-page .form-input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.staff-set-password-page .form-input {
+  box-sizing: border-box;
+  min-height: 44px;
+}
+
+.staff-set-password-page .password-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+@media (max-width: 480px) {
+  .staff-set-password-page {
+    padding: 16px;
+  }
+
+  .staff-set-password-page .set-password-card {
+    padding: 18px;
+  }
+
+  .staff-set-password-page .password-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .staff-set-password-page .password-actions .btn,
+  .staff-set-password-page .password-actions #cancel-link {
+    width: 100%;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}

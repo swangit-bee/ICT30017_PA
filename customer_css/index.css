@@ -574,6 +574,22 @@
 
 }
 
+.feedback-items {
+  margin: -0.35rem 0 0.8rem;
+  color: rgba(31,52,40,0.78);
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.feedback-empty {
+  width: 100%;
+  padding: 2rem;
+  color: var(--dark-green);
+  text-align: center;
+  font-weight: 700;
+}
+
 .feedback-comment {
 
   font-size: 0.98rem;
@@ -1616,5 +1632,275 @@
 
   .popular-drinks .drinks-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ========================================
+   FEEDBACK CAROUSEL — LAYOUT REFINEMENT
+======================================== */
+
+/* Gold rating stars with stronger visual emphasis. */
+.feedback-stars {
+  color: #D4A900;
+  font-size: 1.55rem;
+  line-height: 1;
+  letter-spacing: 0.08rem;
+  margin-bottom: 1.1rem;
+}
+
+/* Keep the carousel and its controls in separate layout columns. */
+.feedback-wrapper {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.feedback-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  gap: 1.25rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.75rem 0.35rem 1rem;
+  scroll-padding-inline: 0.35rem;
+}
+
+.feedback-card {
+  flex: 0 0 calc((100% - 2.5rem) / 3);
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  min-height: 250px;
+  box-sizing: border-box;
+}
+
+.feedback-nav-mobile {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.feedback-arrow {
+  width: 52px;
+  height: 52px;
+  font-size: 1.35rem;
+}
+
+@media (max-width: 1100px) and (min-width: 769px) {
+  .feedback-card {
+    flex-basis: calc((100% - 1.25rem) / 2);
+  }
+}
+
+@media (max-width: 768px) {
+  .feedback-wrapper {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .feedback-scroll {
+    width: 100%;
+    flex: 0 0 auto;
+    padding-inline: 0.25rem;
+  }
+
+  .feedback-card {
+    flex: 0 0 88%;
+    width: 88%;
+    min-width: 88%;
+    max-width: 88%;
+    min-height: 230px;
+  }
+
+  .feedback-nav-mobile {
+    justify-content: center;
+    margin-top: 0.25rem;
+  }
+
+  .feedback-arrow {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* ========================================
+   FEEDBACK CAROUSEL — CONTROLS BELOW CARDS
+======================================== */
+
+/* Keep navigation centred beneath the carousel at every screen size. */
+.feedback-wrapper {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1.25rem;
+}
+
+.feedback-scroll {
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+.feedback-nav-mobile {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  margin: 0.25rem 0 0;
+}
+
+/* Preserve three balanced cards on wide desktop screens. */
+@media (min-width: 1101px) {
+  .feedback-card {
+    flex: 0 0 calc((100% - 2.5rem) / 3);
+  }
+}
+
+/* Two cards on tablet-sized screens. */
+@media (max-width: 1100px) and (min-width: 769px) {
+  .feedback-card {
+    flex: 0 0 calc((100% - 1.25rem) / 2);
+  }
+}
+
+/* One card at a time on mobile, with controls beneath it. */
+@media (max-width: 768px) {
+  .feedback-wrapper {
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .feedback-nav-mobile {
+    justify-content: center;
+    margin-top: 0.25rem;
+  }
+}
+
+/* Final spacing polish for the feedback carousel. */
+.feedback-section {
+  padding-bottom: 3.25rem;
+}
+
+.feedback-wrapper {
+  gap: 0.55rem;
+}
+
+.feedback-nav-mobile {
+  margin-top: 0;
+  gap: 0.75rem;
+}
+
+.feedback-arrow {
+  width: 46px;
+  height: 46px;
+  font-size: 1.2rem;
+}
+
+@media (max-width: 768px) {
+  .feedback-section {
+    padding-bottom: 2.5rem;
+  }
+
+  .feedback-wrapper {
+    gap: 0.5rem;
+  }
+
+  .feedback-arrow {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* ========================================
+   FEEDBACK CAROUSEL — SIDE ARROWS
+======================================== */
+
+.feedback-wrapper {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.feedback-nav-mobile {
+  display: contents;
+}
+
+.feedback-prev {
+  order: 0;
+  flex: 0 0 auto;
+}
+
+.feedback-scroll {
+  order: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.feedback-next {
+  order: 2;
+  flex: 0 0 auto;
+}
+
+.feedback-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+@media (min-width: 1101px) {
+  .feedback-card {
+    flex: 0 0 calc((100% - 2.5rem) / 3);
+  }
+}
+
+@media (max-width: 1100px) and (min-width: 769px) {
+  .feedback-card {
+    flex: 0 0 calc((100% - 1.25rem) / 2);
+  }
+}
+
+@media (max-width: 768px) {
+  .feedback-wrapper {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .feedback-arrow {
+    flex-basis: 36px;
+    width: 36px;
+    height: 36px;
+    font-size: 1rem;
+  }
+
+  .feedback-scroll {
+    flex: 1 1 0;
+    width: 0;
+    padding-inline: 0.15rem;
+  }
+
+  .feedback-card {
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 100%;
+    max-width: 100%;
+    min-height: 230px;
   }
 }

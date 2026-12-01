@@ -1,0 +1,138 @@
+/* Responsive-only overrides for the six Admin Portal pages.
+   Intentionally scoped to tablet/mobile breakpoints so desktop rules remain unchanged. */
+
+@media (max-width: 900px) {
+  .summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .settings-nav {
+    position: static;
+    display: flex;
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .settings-nav-item { flex: 0 0 auto; }
+  .settings-nav-item.active { border-left-color: transparent; }
+  .form-row-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .finance-toolbar { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 768px) {
+  /* Customers */
+  .summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .customer-filter-row { grid-template-columns: minmax(0, 1fr); }
+  .customer-filter-row .search-wrap { grid-column: auto; }
+  .customer-filter-row > * { min-width: 0; }
+  .customer-filter-row .customer-reset { width: 100%; }
+  .table-wrapper { width: 100%; max-width: 100%; overflow-x: auto; }
+  .customer-table,
+  .table-wrapper > .data-table { min-width: 720px; }
+  .order-history-scroll { max-width: 100%; overflow-x: auto; }
+
+  /* Reports */
+  .report-controls-panel,
+  .report-toolbar-row,
+  .report-period-controls,
+  .search-filter { min-width: 0; max-width: 100%; }
+  .report-toolbar-row-primary,
+  .report-toolbar-row-secondary { grid-template-columns: minmax(0, 1fr); }
+  .report-date-fields { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-actions { width: 100%; justify-content: stretch; }
+  .report-actions .btn { flex: 1 1 0; min-width: 0; }
+  .report-charts { grid-template-columns: minmax(0, 1fr); }
+  .order-history-table-wrap,
+  .table-wrapper { width: 100%; max-width: 100%; overflow-x: auto; }
+  #order-history-table { min-width: 1180px; }
+  #bulk-sales-orders-table { min-width: 1050px; }
+
+  /* Profit and loss */
+  .finance-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .finance-section .table-wrapper { width: 100%; max-width: 100%; overflow-x: auto; }
+  .finance-section table { min-width: 680px; }
+  .menu-costs-header { align-items: stretch; }
+  .menu-costs-controls { width: 100%; justify-content: flex-start; }
+  .menu-costs-footer { flex-wrap: wrap; }
+
+  /* Staff */
+  .staff-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .staff-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; }
+  .staff-table { min-width: 1120px; }
+  .staff-modal-grid,
+  .form-row { grid-template-columns: minmax(0, 1fr); }
+  .staff-action-group { flex-wrap: wrap; }
+
+  /* Settings */
+  .settings-layout { grid-template-columns: minmax(0, 1fr); }
+  .settings-nav {
+    position: static;
+    display: flex;
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .settings-nav-item { flex: 0 0 auto; border-left: 0; border-bottom: 3px solid transparent; }
+  .settings-nav-item.active { border-bottom-color: var(--green-accent); }
+  .form-row-3 { grid-template-columns: minmax(0, 1fr); }
+  .settings-card,
+  .settings-card-body { min-width: 0; }
+  .hours-row { flex-wrap: wrap; align-items: flex-start; }
+  .hours-time { min-width: 0; flex-wrap: wrap; }
+
+  /* Dashboard */
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quick-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .analytics-grid { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-controls { width: 100%; min-width: 0; }
+  .dashboard-controls > * { min-width: 0; max-width: 100%; }
+  .bulk-approval-row { min-width: 0; }
+  .bulk-approval-meta { overflow-wrap: anywhere; }
+
+  /* Shared overlays and controls on these pages only */
+  .modal-overlay { padding: 12px; }
+  .modal,
+  .modal-lg { width: 100%; max-width: 100%; max-height: calc(100vh - 24px); }
+  .modal-header,
+  .modal-body,
+  .modal-footer { padding-left: 16px; padding-right: 16px; }
+  .page-header,
+  .page-header-left,
+  .page-header-right,
+  .card,
+  .card-header { min-width: 0; }
+}
+
+@media (max-width: 520px) {
+  .summary-cards { grid-template-columns: minmax(0, 1fr); }
+  .staff-stats { grid-template-columns: minmax(0, 1fr); }
+  .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+  .quick-actions { grid-template-columns: minmax(0, 1fr); }
+
+  .report-date-fields { grid-template-columns: minmax(0, 1fr); }
+  .report-actions { flex-direction: column; align-items: stretch; }
+  .report-actions .btn { width: 100%; }
+  .report-period-heading { align-items: flex-start; flex-direction: column; }
+  #report-pagination,
+  #bulk-sales-pagination { flex-wrap: wrap; gap: 8px; }
+
+  .finance-kpis { grid-template-columns: minmax(0, 1fr) !important; }
+  .expense-category-grid { grid-template-columns: minmax(0, 1fr); }
+  .menu-costs-controls { flex-direction: column; align-items: stretch; }
+  .menu-cost-search,
+  .menu-cost-search .form-input { width: 100%; max-width: 100%; }
+
+  .settings-card-body { padding: 14px; }
+  .setting-row { align-items: flex-start; gap: 12px; }
+  .save-bar { flex-wrap: wrap; }
+  .save-bar .btn { width: 100%; justify-content: center; }
+
+  .dashboard-controls { align-items: stretch; }
+  #dashboard-period.tab-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    max-width: 100%;
+  }
+  #dashboard-period .tab-btn { min-width: 0; padding: 10px 6px; }
+  .chart-container { max-width: 100%; }
+  .chart-toggle { flex-wrap: wrap; }
+}

@@ -44,32 +44,48 @@
     let db;
     let allRows = [];
     let currentPage = 1;
-    const pageSize = 3;
+    const pageSize = 10;
     const searchInput = section.querySelector('.bulk-order-search');
-    const statusInput = section.querySelector('.bulk-order-status');
-    const dateInput = section.querySelector('.bulk-order-date');
+    const dateRangeInput = section.querySelector('.bulk-order-date-range');
     const clearButton = section.querySelector('.bulk-order-clear');
     const countLabel = section.querySelector('.bulk-order-count');
     function filterRows(rows) {
       const query = String(searchInput?.value || '').trim().toLowerCase();
-      const status = String(statusInput?.value || '').toLowerCase();
-      const date = String(dateInput?.value || '');
+      const dateRange = String(dateRangeInput?.value || 'all');
+      const dateKey = value => {
+        if (!value) return '';
+        const parts = Object.fromEntries(partsFormat.formatToParts(new Date(value)).map(part => [part.type, part.value]));
+        return parts.year + '-' + parts.month + '-' + parts.day;
+      };
+      const today = dateKey(new Date());
+      const yesterdayDate = new Date();
+      yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+      const yesterday = dateKey(yesterdayDate);
+      const now = new Date();
+      const todayParts = Object.fromEntries(partsFormat.formatToParts(now).map(part => [part.type, part.value]));
+      const todayStart = new Date(Number(todayParts.year), Number(todayParts.month) - 1, Number(todayParts.day));
+      const weekStart = new Date(todayStart);
+      const day = weekStart.getDay();
+      weekStart.setDate(weekStart.getDate() - (day === 0 ? 6 : day - 1));
       return rows.filter(order => {
         const itemNames = (Array.isArray(order.items) ? order.items : []).map(item => itemText(item)).join(' ');
         const searchable = [order.request_number, order.queue_number, order.customer_name, order.customer_email, order.customer_phone, itemNames].join(' ').toLowerCase();
-        return (!query || searchable.includes(query)) &&
-          (!status || String(order.preparation_status || '').toLowerCase() === status) &&
-          (!date || String(order.pickup_date || '').slice(0, 10) === date);
+        const completedDate = dateKey(order.completed_at);
+        const completedDateValue = order.completed_at ? new Date(order.completed_at) : null;
+        const matchesDate = dateRange === 'all' ||
+          (dateRange === 'today' && completedDate === today) ||
+          (dateRange === 'yesterday' && completedDate === yesterday) ||
+          (dateRange === 'week' && completedDateValue && completedDateValue >= weekStart && completedDateValue <= now);
+        return (!query || searchable.includes(query)) && matchesDate;
       });
     }
     function renderFiltered(resetPage = false) { if (resetPage) currentPage = 1; render(filterRows(allRows)); }
-    [searchInput, statusInput, dateInput].forEach(input => {
+    [searchInput, dateRangeInput].forEach(input => {
       if (input) input.addEventListener(input === searchInput ? 'input' : 'change', () => renderFiltered(true));
     });
     if (clearButton) clearButton.addEventListener('click', () => {
       if (searchInput) searchInput.value = '';
-      if (statusInput) statusInput.value = '';
-      if (dateInput) dateInput.value = '';
+      if (dateRangeInput) dateRangeInput.value = 'all';
       renderFiltered(true);
     });
     function render(rows) {
@@ -83,13 +99,22 @@
       currentPage = Math.min(currentPage, pageCount);
       const startIndex = (currentPage - 1) * pageSize;
       const pageRows = rows.slice(startIndex, startIndex + pageSize);
-      if (countLabel) countLabel.textContent = rows.length + ' of ' + total + ' orders';
-      message.textContent = rows.length ? rows.length + (rows.length === 1 ? ' bulk order' : ' bulk orders') :
+      if (countLabel) countLabel.textContent = completed
+        ? total + ' completed bulk orders'
+        : rows.length + ' of ' + total + ' orders';
+      message.textContent = completed && rows.length ? '' : rows.length ? rows.length + (rows.length === 1 ? ' bulk order' : ' bulk orders') :
         (total ? 'No bulk orders match these filters.' : completed ? 'No completed bulk orders yet.' : 'No approved and paid bulk orders yet.');
 
       // Use the same semantic table structure as Scheduled Orders so the
       // browser keeps every heading and body cell on the exact same column grid.
       const table = node('table', null, 'staff-bulk-table');
+      const colgroup = node('colgroup');
+      ['18%','16%','28%','18%','10%','10%'].forEach(width => {
+        const col = node('col');
+        col.style.width = width;
+        colgroup.append(col);
+      });
+      table.append(colgroup);
       const thead = node('thead');
       const tableHeader = node('tr');
       ['Order ID', 'Customer', 'Items', 'Scheduled Time', 'Status', 'Action'].forEach(label => {
@@ -109,7 +134,7 @@
         if (!window.confirm(promptText)) return;
         busy = true;
         button.disabled = true;
-        refreshButton.disabled = true;
+        if (refreshButton) refreshButton.disabled = true;
         try {
           const { error } = await db.rpc('set_staff_bulk_order_status', {
             p_request_number: order.request_number,
@@ -152,7 +177,7 @@
           button.disabled = false;
         } finally {
           busy = false;
-          refreshButton.disabled = false;
+          if (refreshButton) refreshButton.disabled = false;
         }
       }
 
@@ -363,7 +388,7 @@
     async function refresh() {
       if (busy) return;
       busy = true;
-      refreshButton.disabled = true;
+      if (refreshButton) refreshButton.disabled = true;
       try {
         db = client();
         if (!db) throw new Error('Supabase connection unavailable.');
@@ -373,10 +398,10 @@
         message.textContent = 'Unable to load bulk orders: ' + (error.message || 'Please refresh and try again.');
       } finally {
         busy = false;
-        refreshButton.disabled = false;
+        if (refreshButton) refreshButton.disabled = false;
       }
     }
-    refreshButton.addEventListener('click', refresh);
+    if (refreshButton) refreshButton.addEventListener('click', refresh);
     // Do not let a stalled auth-ready promise leave the panel on "Loading" forever.
     // The secured RPC remains the authority for staff authorization.
     try {

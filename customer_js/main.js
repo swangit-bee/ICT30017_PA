@@ -338,216 +338,164 @@ document.addEventListener(
   }
 );
 
-function loadHomepageFeedback() {
+let homepageFeedbackClient = null;
+let feedbackAutoScroll = null;
+let feedbackRestartTimeout = null;
 
-  const feedbackScroll =
-    document.getElementById(
-      'feedbackScroll'
-    );
+function getHomepageSupabaseClient() {
+  if (homepageFeedbackClient) return homepageFeedbackClient;
+  if (
+    !window.supabase ||
+    typeof SUPABASE_URL === 'undefined' ||
+    typeof SUPABASE_ANON_KEY === 'undefined'
+  ) return null;
 
-  if (!feedbackScroll) return;
-
-  // GET FEEDBACKS
-  let feedbacks =
-    JSON.parse(
-      localStorage.getItem(
-        'mcafe_feedbacks'
-      )
-    ) || [];
-
-  // REMOVE DUPLICATES
-  const uniqueFeedbacks =
-    [];
-
-  const seen =
-    new Set();
-
-  feedbacks.forEach(feedback => {
-
-    const key =
-      feedback.comment +
-      feedback.user;
-
-    if (!seen.has(key)) {
-
-      seen.add(key);
-
-      uniqueFeedbacks.push(feedback);
-
-    }
-
-  });
-
-  // KEEP ONLY LATEST 5
-  const latestFeedbacks =
-    uniqueFeedbacks.slice(0, 5);
-
-  // UPDATE STORAGE CLEANLY
-  localStorage.setItem(
-    'mcafe_feedbacks',
-    JSON.stringify(latestFeedbacks)
-  );
-
-  // CLEAR OLD CONTENT
-  feedbackScroll.innerHTML = '';
-
-  // RENDER CARDS
-  latestFeedbacks.forEach(
-    feedback => {
-
-      const card =
-        document.createElement('div');
-
-      card.className =
-        'feedback-card';
-
-      card.innerHTML = `
-
-        <div class="feedback-stars">
-          ${'⭐'.repeat(feedback.rating)}
-        </div>
-
-        <div class="feedback-comment">
-          "${feedback.comment}"
-        </div>
-
-        <div class="feedback-user">
-          — ${feedback.user}
-        </div>
-
-      `;
-
-      feedbackScroll.appendChild(card);
-
-    }
-  );
-
+  homepageFeedbackClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  return homepageFeedbackClient;
 }
-document.addEventListener(
-  'DOMContentLoaded',
-  () => {
 
-    loadHomepageFeedback();
-
-    startFeedbackAutoScroll();
-
-    initializeFeedbackNavigation();
-
-  }
-);
-
-let feedbackAutoScroll;
-
-function startFeedbackAutoScroll() {
-
-  const container =
-    document.getElementById(
-      'feedbackScroll'
-    );
-
+async function loadHomepageFeedback() {
+  const container = document.getElementById('feedbackScroll');
   if (!container) return;
 
-  let scrollPosition = 0;
+  container.replaceChildren();
+  const client = getHomepageSupabaseClient();
 
-  feedbackAutoScroll =
-    setInterval(() => {
-
-      const maxScroll =
-        container.scrollWidth -
-        container.clientWidth;
-
-      if (
-        scrollPosition >= maxScroll
-      ) {
-
-        scrollPosition = 0;
-
-      } else {
-
-        scrollPosition += 360;
-
-      }
-
-      container.scrollTo({
-
-        left: scrollPosition,
-
-        behavior: 'smooth'
-
-      });
-
-    }, 3500);
-
-}
-function initializeFeedbackNavigation() {
-
-  const container =
-    document.getElementById(
-      'feedbackScroll'
-    );
-
-  const nextBtn =
-    document.getElementById(
-      'feedbackNext'
-    );
-
-  const prevBtn =
-    document.getElementById(
-      'feedbackPrev'
-    );
-
-  if (
-    !container ||
-    !nextBtn ||
-    !prevBtn
-  ) return;
-
-  function pauseAutoScroll() {
-
-    clearInterval(
-      feedbackAutoScroll
-    );
-
-    setTimeout(() => {
-
-      startFeedbackAutoScroll();
-
-    }, 5000);
-
+  if (!client) {
+    const message = document.createElement('p');
+    message.className = 'feedback-empty';
+    message.textContent = 'Feedback is temporarily unavailable.';
+    container.appendChild(message);
+    return;
   }
 
-  nextBtn.addEventListener(
-    'click',
-    () => {
+  try {
+    const { data, error } = await client.rpc('get_homepage_feedback');
+    if (error) throw error;
 
-      pauseAutoScroll();
-
-      container.scrollBy({
-
-        left: 360,
-
-        behavior: 'smooth'
-
-      });
-
+    const feedbacks = Array.isArray(data) ? data : [];
+    if (!feedbacks.length) {
+      const message = document.createElement('p');
+      message.className = 'feedback-empty';
+      message.textContent = 'Be the first to share your M Coffee experience.';
+      container.appendChild(message);
+      return;
     }
-  );
 
-  prevBtn.addEventListener(
-    'click',
-    () => {
+    feedbacks.slice(0, 5).forEach(feedback => {
+      const card = document.createElement('article');
+      card.className = 'feedback-card';
 
-      pauseAutoScroll();
+      const stars = document.createElement('div');
+      stars.className = 'feedback-stars';
+      stars.setAttribute('aria-label', `${feedback.rating} out of 5 stars`);
+      stars.textContent = '★'.repeat(Math.max(0, Math.min(5, Number(feedback.rating) || 0)));
 
-      container.scrollBy({
+      const items = document.createElement('div');
+      items.className = 'feedback-items';
+      const itemSummary = Array.isArray(feedback.ordered_items)
+        ? feedback.ordered_items
+            .map(item => {
+              const name = String(item?.name || '').trim();
+              const quantity = Math.max(1, Number(item?.quantity) || 1);
+              return name ? `${name} ×${quantity}` : '';
+            })
+            .filter(Boolean)
+            .join(', ')
+        : '';
+      items.textContent = itemSummary ? `Ordered: ${itemSummary}` : 'Ordered items unavailable';
 
-        left: -360,
+      const comment = document.createElement('div');
+      comment.className = 'feedback-comment';
+      comment.textContent = `“${String(feedback.comment || '')}”`;
 
-        behavior: 'smooth'
+      const customer = document.createElement('div');
+      customer.className = 'feedback-user';
+      customer.textContent = `— ${String(feedback.customer_name || 'M Coffee Customer')}`;
 
-      });
+      card.append(stars, items, comment, customer);
+      container.appendChild(card);
+    });
 
-    }
-  );
+    updateFeedbackCarouselAvailability();
+  } catch (error) {
+    console.error('Unable to load homepage feedback:', error);
+    const message = document.createElement('p');
+    message.className = 'feedback-empty';
+    message.textContent = 'Feedback is temporarily unavailable.';
+    container.appendChild(message);
+  }
+}
 
+function getFeedbackScrollStep() {
+  const container = document.getElementById('feedbackScroll');
+  const firstCard = container?.querySelector('.feedback-card');
+  if (!container || !firstCard) return 360;
+
+  const styles = window.getComputedStyle(container);
+  const gap = parseFloat(styles.columnGap || styles.gap) || 0;
+  return firstCard.getBoundingClientRect().width + gap;
+}
+
+function updateFeedbackCarouselAvailability() {
+  const container = document.getElementById('feedbackScroll');
+  const hasOverflow = !!container &&
+    container.scrollWidth > container.clientWidth + 4;
+
+  ['feedbackPrev', 'feedbackNext'].forEach(id => {
+    const button = document.getElementById(id);
+    if (button) button.style.visibility = hasOverflow ? 'visible' : 'hidden';
+  });
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadHomepageFeedback();
+  updateFeedbackCarouselAvailability();
+  startFeedbackAutoScroll();
+  initializeFeedbackNavigation();
+  window.addEventListener('resize', updateFeedbackCarouselAvailability);
+});
+
+function startFeedbackAutoScroll() {
+  clearInterval(feedbackAutoScroll);
+
+  const container = document.getElementById('feedbackScroll');
+  if (!container) return;
+
+  feedbackAutoScroll = setInterval(() => {
+    const maxScroll = container.scrollWidth - container.clientWidth;
+    if (maxScroll <= 4) return;
+
+    const step = getFeedbackScrollStep();
+    const atEnd = container.scrollLeft >= maxScroll - 8;
+
+    container.scrollTo({
+      left: atEnd ? 0 : Math.min(container.scrollLeft + step, maxScroll),
+      behavior: 'smooth'
+    });
+  }, 3500);
+}
+
+function initializeFeedbackNavigation() {
+  const container = document.getElementById('feedbackScroll');
+  const nextBtn = document.getElementById('feedbackNext');
+  const prevBtn = document.getElementById('feedbackPrev');
+
+  if (!container || !nextBtn || !prevBtn) return;
+
+  function pauseAutoScroll() {
+    clearInterval(feedbackAutoScroll);
+    clearTimeout(feedbackRestartTimeout);
+    feedbackRestartTimeout = setTimeout(startFeedbackAutoScroll, 5000);
+  }
+
+  nextBtn.addEventListener('click', () => {
+    pauseAutoScroll();
+    container.scrollBy({ left: getFeedbackScrollStep(), behavior: 'smooth' });
+  });
+
+  prevBtn.addEventListener('click', () => {
+    pauseAutoScroll();
+    container.scrollBy({ left: -getFeedbackScrollStep(), behavior: 'smooth' });
+  });
 }

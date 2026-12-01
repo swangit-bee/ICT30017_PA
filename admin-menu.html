@@ -96,14 +96,17 @@
       #menu-count { width: 100%; justify-self: stretch; }
       .price-grid { grid-template-columns: 1fr; }
     }
-    .pagination-container { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 32px; padding: 20px 0; }
-    .pagination-btn { padding: 8px 14px; border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); cursor: pointer; transition: var(--transition); }
-    .pagination-btn:hover:not(:disabled) { border-color: var(--border-bright); color: var(--text-secondary); background: var(--surface-2); }
-    .pagination-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .pagination-info { font-size: 0.85rem; color: var(--text-secondary); padding: 0 12px; white-space: nowrap; }
+    .pagination-row { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:24px; flex-wrap:wrap; }
+    .pagination-summary { color:var(--text-muted); font-size:.8rem; }
+    .pagination-controls { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    .pagination-btn { min-width:34px; height:34px; padding:0 10px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); color:var(--text-secondary); cursor:pointer; font-size:.78rem; }
+    .pagination-btn:hover:not(:disabled), .pagination-btn.active { border-color:var(--green-accent); background:var(--green-accent); color:#fff; }
+    .pagination-btn:disabled { cursor:not-allowed; opacity:.45; }
+    @media(max-width:640px){.pagination-row{align-items:flex-start}.pagination-controls{width:100%}.pagination-summary{width:100%}}
   
     .category-select-row{display:flex;gap:7px;align-items:center}.category-select-row .form-select{flex:1;min-width:0}.category-manage-inline{min-width:42px;padding-left:10px;padding-right:10px}.category-create-row{display:flex;gap:8px;align-items:center}.category-create-row .form-input{flex:1;min-width:0}.category-manager-message{min-height:20px;margin:8px 0;font-size:.8rem;color:var(--text-secondary)}.category-manager-list{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow-y:auto}.category-manager-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface-2)}.category-manager-name{font-size:.88rem;font-weight:650;color:var(--text-primary);overflow-wrap:anywhere}.category-manager-meta{margin-top:3px;font-size:.72rem;color:var(--text-muted)}.category-manager-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.category-manager-actions button{padding:6px 9px;font-size:.75rem}.category-status{font-size:.7rem;font-weight:650;padding:4px 7px;border-radius:999px;background:var(--green-pale);color:var(--green-accent);white-space:nowrap}.category-status.inactive{background:var(--surface-3);color:var(--text-muted)}.category-status.system{background:var(--surface-3);color:var(--text-secondary)}.category-manager-actions button:disabled{opacity:.55;cursor:not-allowed}
-  </style>
+  .icon-btn.permanent-delete:hover{background:var(--danger-pale);color:var(--danger);border-color:rgba(230,57,70,.3)}
+</style>
   <style>
 /* Page-specific responsive refinements */
 @media(max-width:768px){.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.menu-toolbar{align-items:stretch}.menu-toolbar .search-wrap{flex:1 1 100%;min-width:0}.menu-category-row{max-width:100%}.menu-category-row .category-filter{min-width:0}}@media(max-width:520px){.menu-grid{grid-template-columns:minmax(0,1fr)}.menu-status-pills{grid-template-columns:repeat(2,minmax(0,1fr))}.menu-card{min-width:0}.menu-toolbar .btn{max-width:100%}}
@@ -147,11 +150,7 @@
       <div class="menu-grid fade-in-2" id="menu-grid"></div>
 
       <!-- Pagination Controls -->
-      <div class="pagination-container fade-in-2" id="pagination-container" style="display: none;">
-        <button class="pagination-btn" onclick="prevPage()" id="pagination-prev"><i class="fas fa-chevron-left"></i> Previous</button>
-        <span class="pagination-info" id="pagination-info"></span>
-        <button class="pagination-btn" onclick="nextPage()" id="pagination-next">Next <i class="fas fa-chevron-right"></i></button>
-      </div>
+      <div class="pagination-row fade-in-2" id="pagination-container" aria-label="Menu pages"></div>
 
     </div>
   </main>
@@ -254,6 +253,24 @@
       <div id="category-manager-list" class="category-manager-list"><div class="empty-state">Loading categories…</div></div>
     </div>
     <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('category-modal')">Done</button></div>
+  </div>
+</div>
+
+<!-- Permanent Delete Confirm Modal -->
+<div class="modal-overlay" id="permanent-delete-modal">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-header">
+      <div class="modal-title">Permanently Delete Menu Item</div>
+      <button class="modal-close" type="button" onclick="closeModal('permanent-delete-modal')" aria-label="Close"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-secondary);">Permanently delete <strong id="permanent-delete-item-name" style="color:var(--text-primary);"></strong> from the menu catalogue?</p>
+      <p style="color:var(--text-secondary);margin-top:10px;">Historical order items and captured cost records will be retained. Their link to this menu item will be cleared. This action cannot be undone. Current menu cost settings for this item will be removed.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" type="button" onclick="closeModal('permanent-delete-modal')">Cancel</button>
+      <button class="btn btn-danger" id="permanent-delete-confirm" type="button" onclick="confirmPermanentDelete()"><i class="fas fa-trash"></i> Permanently Delete</button>
+    </div>
   </div>
 </div>
 

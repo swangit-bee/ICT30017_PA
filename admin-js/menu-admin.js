@@ -364,7 +364,7 @@ function renderMenu() {
 
   if (items.length === 0) {
     grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">🍃</div><div class="empty-title">No items found</div><div class="empty-desc">Try a different search or category filter.</div></div>`;
-    document.getElementById('pagination-container').style.display = 'none';
+    renderPaginationControls(0, 0);
     return;
   }
 
@@ -411,22 +411,54 @@ function renderMenu() {
       </div>
     </div>`).join('');
 
-  // Show/hide pagination controls
-  if (totalPages > 1) {
-    renderPaginationControls(totalPages);
-    document.getElementById('pagination-container').style.display = 'flex';
-  } else {
-    document.getElementById('pagination-container').style.display = 'none';
-  }
+  // Render the same numbered pagination pattern used by admin Order Management.
+  renderPaginationControls(totalPages, totalCount);
 
   // Setup lazy-loading for images
   setupLazyImageLoading();
 }
 
-function renderPaginationControls(totalPages) {
-  document.getElementById('pagination-info').textContent = `Page ${currentPage} of ${totalPages}`;
-  document.getElementById('pagination-prev').disabled = currentPage === 1;
-  document.getElementById('pagination-next').disabled = currentPage === totalPages;
+function renderPaginationControls(totalPages, totalCount) {
+  const container = document.getElementById('pagination-container');
+  if (!container) return;
+  if (!totalCount) {
+    container.innerHTML = '';
+    container.style.display = 'none';
+    return;
+  }
+
+  const start = ((currentPage - 1) * ITEMS_PER_PAGE) + 1;
+  const end = Math.min(currentPage * ITEMS_PER_PAGE, totalCount);
+  if (totalPages <= 1) {
+    container.innerHTML = `<span class="pagination-summary">Showing 1–${totalCount} of ${totalCount} menu items</span>`;
+    container.style.display = 'flex';
+    return;
+  }
+
+  const pageButtons = Array.from({ length: totalPages }, (_, index) => {
+    const page = index + 1;
+    return `<button type="button" class="pagination-btn ${page === currentPage ? 'active' : ''}" onclick="goToMenuPage(${page})" aria-label="Page ${page}" ${page === currentPage ? 'aria-current="page"' : ''}>${page}</button>`;
+  }).join('');
+
+  container.innerHTML = `
+    <span class="pagination-summary">Showing ${start}–${end} of ${totalCount} menu items</span>
+    <div class="pagination-controls">
+      <button type="button" class="pagination-btn" onclick="prevPage()" ${currentPage === 1 ? 'disabled' : ''}>← Previous</button>
+      ${pageButtons}
+      <button type="button" class="pagination-btn" onclick="nextPage()" ${currentPage === totalPages ? 'disabled' : ''}>Next →</button>
+    </div>
+  `;
+  container.style.display = 'flex';
+}
+
+function goToMenuPage(page) {
+  const next = Number(page);
+  const filtered = getFilteredMenuItems();
+  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+  if (!Number.isInteger(next) || next < 1 || next > totalPages || next === currentPage) return;
+  currentPage = next;
+  renderMenu();
+  window.scrollTo(0, 0);
 }
 
 // ── Lazy-Load Images with Intersection Observer ──
@@ -467,13 +499,7 @@ function prevPage() {
 }
 
 function nextPage() {
-  const search = document.getElementById('menu-search').value.toLowerCase();
-  let items = menuItems.filter(item => {
-    const matchCat = activeCategory === 'All' || item.category === activeCategory;
-    const matchSearch = item.name.toLowerCase().includes(search) || (item.description || '').toLowerCase().includes(search);
-    return matchCat && matchSearch;
-  });
-  const totalPages = Math.ceil(items.length / ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(getFilteredMenuItems().length / ITEMS_PER_PAGE);
   if (currentPage < totalPages) {
     currentPage++;
     renderMenu();
@@ -906,14 +932,10 @@ function renderPriceLabel(item) {
   return 'RM ' + Number(price).toFixed(2);
 }
 
-function renderMenu() {
-  const grid = document.getElementById('menu-grid');
-  if (!grid) return;
+function getFilteredMenuItems() {
   const search = (document.getElementById('menu-search')?.value || '').toLowerCase();
-  const items = menuItems.filter(item => {
+  return menuItems.filter(item => {
     const archived = Boolean(item.isArchived);
-    // Archived is a status view of its own. Do not let the default "All"
-    // category filter exclude archived records.
     const statusMatch = activeStatusFilter === 'archived' ? archived :
       !archived && (activeStatusFilter === 'sold-out' ? !item.available :
       activeStatusFilter === 'available' ? item.available : true);
@@ -924,6 +946,12 @@ function renderMenu() {
       String(item.description || '').toLowerCase().includes(search);
     return statusMatch && categoryMatch && textMatch;
   });
+}
+
+function renderMenu() {
+  const grid = document.getElementById('menu-grid');
+  if (!grid) return;
+  const items = getFilteredMenuItems();
   document.getElementById('menu-count').textContent = items.length + ' item' + (items.length === 1 ? '' : 's');
   if (!items.length) {
     grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">🍃</div><div class="empty-title">No items found</div><div class="empty-desc">Try another filter or search.</div></div>';
@@ -945,7 +973,7 @@ function renderMenu() {
         ' onchange="toggleVariantAvailability(\'' + item.id + '\',\'' + variant[0] + '\',this.checked)"><span>' + variant[1] + '</span></label>'
       ).join('') + '</div>' : '';
     const adminActions = menuCanAdmin && !archived
-      ? '<button class="icon-btn edit" onclick="openEditModal(\''+item.id+'\')" title="Edit"><i class="fas fa-pen"></i></button><button class="icon-btn delete" onclick="openDeleteModal(\''+item.id+'\')" title="Archive"><i class="fas fa-box-archive"></i></button>'
+      ? '<button class="icon-btn edit" data-id="'+escapeMenuHtml(item.id)+'" onclick="openEditModal(this.dataset.id)" title="Edit"><i class="fas fa-pen"></i></button><button class="icon-btn delete" data-id="'+escapeMenuHtml(item.id)+'" onclick="openDeleteModal(this.dataset.id)" title="Archive"><i class="fas fa-box-archive"></i></button><button class="icon-btn permanent-delete" data-id="'+escapeMenuHtml(item.id)+'" onclick="openPermanentDeleteModal(this.dataset.id)" title="Permanently delete"><i class="fas fa-trash"></i></button>'
       : '';
     const restore = menuCanAdmin && archived
       ? '<button class="btn btn-secondary btn-sm" onclick="restoreMenuItem(\''+item.id+'\')"><i class="fas fa-rotate-left"></i> Restore Item</button>' : '';
@@ -959,8 +987,7 @@ function renderMenu() {
       '<div class="menu-price">'+renderPriceLabel(item)+'</div>'+variantHtml +
       '<div class="menu-card-footer"><div class="menu-actions">'+adminActions+'</div><div style="display:flex;align-items:center;gap:8px;">'+globalToggle+restore+'</div></div></div>';
   }).join('');
-  if (totalPages > 1) { renderPaginationControls(totalPages); document.getElementById('pagination-container').style.display='flex'; }
-  else document.getElementById('pagination-container').style.display='none';
+  renderPaginationControls(totalPages, items.length);
   setupLazyImageLoading();
 }
 
@@ -1084,7 +1111,8 @@ async function saveItem() {
 
 function openDeleteModal(id) {
   if(!menuCanAdmin)return;
-  deletingId=id;const item=menuItems.find(row=>row.id===id);
+  deletingId=id;
+  const item=menuItems.find(row=>row.id===id);
   document.getElementById('delete-item-name').textContent=item?item.name:'this item';
   openModal('delete-modal');
 }
@@ -1095,9 +1123,41 @@ async function confirmDelete() {
   try{
     await setMenuArchived(deletingId,true);
     item.isArchived=true;item.available=false;
-    showToast(item.name+' archived. Existing order history is preserved.','success');
+    showToast(item.name+' archived. It can be restored later.','success');
   }catch(error){showToast('Unable to archive item: '+error.message,'error');}
   finally{deletingId=null;closeModal('delete-modal');renderStatusPills();renderCategoryFilters();renderMenu();}
+}
+
+function openPermanentDeleteModal(id) {
+  if(!menuCanAdmin)return;
+  deletingId=id;
+  const item=menuItems.find(row=>row.id===id);
+  document.getElementById('permanent-delete-item-name').textContent=item?item.name:'this item';
+  openModal('permanent-delete-modal');
+}
+
+async function confirmPermanentDelete() {
+  if(!menuCanAdmin||!deletingId)return;
+  const id=deletingId;
+  const item=menuItems.find(row=>row.id===id);
+  if(!item)return;
+  const button=document.getElementById('permanent-delete-confirm');
+  if(button){button.disabled=true;button.innerHTML='<i class="fas fa-spinner fa-spin"></i> Deleting…';}
+  try{
+    const {data,error}=await supabase.rpc('admin_delete_menu_item_preserving_history',{p_menu_item_id:id});
+    if(error)throw error;
+    if(!data||data.deleted!==true)throw new Error('The database did not confirm deletion.');
+    menuItems=menuItems.filter(row=>row.id!==id);
+    showToast(item.name+' permanently deleted. Historical orders and captured costs were preserved.','success');
+  }catch(error){
+    console.error('[Admin Menu] Permanent delete failed:',error);
+    showToast('Unable to permanently delete item: '+error.message,'error');
+  }finally{
+    deletingId=null;
+    if(button){button.disabled=false;button.innerHTML='<i class="fas fa-trash"></i> Permanently Delete';}
+    closeModal('permanent-delete-modal');
+    renderStatusPills();renderCategoryFilters();renderMenu();
+  }
 }
 
 async function restoreMenuItem(id) {

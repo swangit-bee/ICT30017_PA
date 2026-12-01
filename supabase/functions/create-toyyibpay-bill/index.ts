@@ -11,9 +11,10 @@ declare const Deno: {
   serve(handler: (req: Request) => Response | Promise<Response>): unknown;
 };
 
-// Sandbox only. Production requires a separately reviewed deployment.
-const base = "https://dev.toyyibpay.com";
-const environment = "sandbox";
+// Read gateway configuration from Supabase Edge Function Secrets.
+// Keep sandbox defaults so existing payment behaviour remains unchanged unless configured otherwise.
+const base = Deno.env.get("TOYYIBPAY_BASE_URL")?.trim() || "https://dev.toyyibpay.com";
+const environment = Deno.env.get("TOYYIBPAY_ENVIRONMENT")?.trim().toLowerCase() || "sandbox";
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -152,7 +153,7 @@ async function sendNormalOrderPlacedWhatsApp(db: ReturnType<typeof createClient>
   const body = [
     `Hi ${order.customer_name || "Customer"}!`,
     "",
-    "Your M Coffee payment has been received. Follow the tracking link for the latest order status and preparation progress.",
+    "Your M Coffee payment has been received.",
     "",
     "ORDER DETAILS",
     `Order Reference: ${order.order_number || order.id}`,
@@ -251,13 +252,15 @@ async function sendBulkOrderPaidWhatsApp(db: ReturnType<typeof createClient>, bu
   const body = [
     `Hi ${order.customer_name || "Customer"}!`,
     "",
-    "Your M Coffee bulk order is confirmed and payment has been received.",
+    "Your M Coffee bulk order has been successfully confirmed, and your payment has been received.",
     "",
     "ORDER DETAILS",
     `Bulk Order Reference: ${order.request_number}`,
     `Queue Number: ${order.queue_number || "Not assigned"}`,
     `Scheduled Pickup: ${pickup}`,
     "Payment Status: PAID",
+    "",
+    "Please arrive at your scheduled pickup time. We will notify you via WhatsApp once your order is ready for collection.",
     "",
     "Thank you for choosing M Coffee. We look forward to serving you!"
   ].join("\n");

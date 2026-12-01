@@ -10,8 +10,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link rel="stylesheet" href="staff_css/bulk-preparation.css">
+    <link rel="stylesheet" href="staff_css/responsive-staff-pages.css">
 </head>
-<body>
+<body class="staff-completed-orders-page">
     <div class="sidebar">
         <div class="sidebar-logo">
             <div class="logo-icon-wrap">
@@ -64,68 +65,89 @@
         <div class="content-area completed-orders-page">
             <div id="errorMessage" class="page-alert" style="display:none;"></div>
 
-            <div class="filter-panel card-shell">
-                <div class="search-row">
-                    <div class="search-input-wrapper completed-search-wrapper">
-                        <i class="material-icons search-icon">search</i>
-                        <input
-                            type="search"
-                            id="completedOrderSearchInput"
-                            class="completed-search-input"
-                            placeholder="Search by Order ID or Customer Name"
-                            aria-label="Search completed orders"
-                        >
-                        <button id="clearSearchBtn" class="clear-search-btn" style="display:none;" aria-label="Clear search">
-                            <i class="material-icons">close</i>
-                        </button>
-                    </div>
-
-                    <div class="date-filter" id="dateFilterGroup" aria-label="Completed order date filters">
-                        <button class="filter-chip active" data-filter="all">All</button>
-                        <button class="filter-chip" data-filter="today">Today</button>
-                        <button class="filter-chip" data-filter="yesterday">Yesterday</button>
-                        <button class="filter-chip" data-filter="week">This Week</button>
-                    </div>
-                </div>
+            <div class="completed-orders-tabs" role="tablist" aria-label="Completed order types">
+                <button type="button" class="completed-orders-tab is-active" id="normalOrdersTab" role="tab" aria-selected="true" aria-controls="normalOrdersPanel" data-orders-tab="normal">
+                    Normal Orders
+                </button>
+                <button type="button" class="completed-orders-tab" id="bulkOrdersTab" role="tab" aria-selected="false" aria-controls="bulkOrdersPanel" data-orders-tab="bulk">
+                    Bulk Orders
+                </button>
             </div>
 
-            <div class="table-card card-shell">
-                <div class="table-card-header">
-                    <div>
-                        <h2>Completed Orders Table</h2>
-                        <p>View history only. No order actions are available on this page.</p>
+            <section class="completed-orders-tab-panel is-active" id="normalOrdersPanel" role="tabpanel" aria-labelledby="normalOrdersTab" data-orders-panel="normal">
+                <section class="staff-bulk-section normal-completed-section" aria-labelledby="normal-completed-heading">
+                    <div class="staff-bulk-header">
+                        <div>
+                            <h2 id="normal-completed-heading">Completed Normal Orders</h2>
+                            <p>Completed customer orders and collection history.</p>
+                        </div>
+                        <span class="normal-completed-count" id="resultsCount" aria-live="polite"></span>
                     </div>
-                    <div class="results-count" id="resultsCount"></div>
-                </div>
-
-                <div class="table-responsive">
-                    <table class="completed-orders-table">
-                        <thead>
-                            <tr>
-                                <th>Queue Number</th>
-                                <th>Customer Name</th>
-                                <th>Items</th>
-                                <th>Total Price</th>
-                                <th>Completed Time</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-                        <tbody id="completedOrdersTableBody"></tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Separate bulk-only preparation workflow -->
-            <section class="staff-bulk-section" data-bulk-completed="true" aria-labelledby="staff-bulk-heading">
-                <div class="staff-bulk-header">
-                    <div>
-                        <h2 id="staff-bulk-heading">Completed Bulk Orders</h2>
-                        <p>Completed and collected bulk orders.</p>
+                    <div class="bulk-order-toolbar normal-order-toolbar">
+                        <input type="search" id="completedOrderSearchInput" placeholder="Search by order ID or customer" aria-label="Search completed normal orders">
+                        <select id="completedOrderDateFilter" aria-label="Filter by completion date">
+                            <option value="all">All completion dates</option>
+                            <option value="today">Today</option>
+                            <option value="yesterday">Yesterday</option>
+                            <option value="week">This week</option>
+                        </select>
+                        <select id="completedOrderTypeFilter" aria-label="Filter by order type">
+                            <option value="all">All order types</option>
+                            <option value="asap">ASAP</option>
+                            <option value="scheduled">Scheduled</option>
+                        </select>
+                        <button type="button" id="clearSearchBtn">Clear filters</button>
                     </div>
-                    <button type="button" class="staff-bulk-refresh">Refresh</button>
-                </div>
-                <p class="staff-bulk-message" role="status" aria-live="polite">Loading bulk orders...</p>
-                <div class="staff-bulk-list"></div>
+                    <p class="normal-completed-message" id="normalCompletedMessage" aria-live="polite">Completed order history.</p>
+                    <div class="table-responsive normal-completed-list">
+                        <table class="completed-orders-table">
+                            <colgroup>
+                                <col style="width:18%">
+                                <col style="width:17%">
+                                <col style="width:22%">
+                                <col style="width:12%">
+                                <col style="width:19%">
+                                <col style="width:12%">
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Customer</th>
+                                    <th>Items</th>
+                                    <th>Total Price</th>
+                                    <th>Completed Time</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="completedOrdersTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="completed-orders-pagination staff-bulk-pagination" id="completedOrdersPagination"></div>
+                </section>
+            </section>
+
+            <section class="completed-orders-tab-panel" id="bulkOrdersPanel" role="tabpanel" aria-labelledby="bulkOrdersTab" data-orders-panel="bulk" hidden>
+                <section class="staff-bulk-section" id="staffBulkOrders" data-bulk-completed="true" aria-labelledby="staff-bulk-heading">
+                    <div class="staff-bulk-header">
+                        <div>
+                            <h2 id="staff-bulk-heading">Completed Bulk Orders</h2>
+                            <p>Completed and collected bulk orders.</p>
+                        </div>
+                        <span class="bulk-order-count" aria-live="polite"></span>
+                    </div>
+                    <div class="bulk-order-toolbar">
+                        <input type="search" class="bulk-order-search" placeholder="Search by order ID, customer or item" aria-label="Search completed bulk orders">
+                        <select class="bulk-order-date-range" aria-label="Filter by completion date">
+                            <option value="all">All completion dates</option>
+                            <option value="today">Today</option>
+                            <option value="yesterday">Yesterday</option>
+                            <option value="week">This week</option>
+                        </select>
+                        <button type="button" class="bulk-order-clear">Clear filters</button>
+                    </div>
+                    <p class="staff-bulk-message" role="status" aria-live="polite">Loading bulk orders...</p>
+                    <div class="staff-bulk-list"></div>
+                </section>
             </section>
 
         </div>

@@ -1,0 +1,375 @@
+/* =========================================================
+   CUSTOMER PORTAL — TARGETED TABLET / MOBILE OVERRIDES
+   Loaded only on cart, confirmation, bulk status and login.
+   Desktop styles remain owned by each page's original stylesheet.
+========================================================= */
+
+@media (max-width: 900px) {
+  .ck-body {
+    width: 100%;
+    max-width: 900px;
+    box-sizing: border-box;
+  }
+
+  .ck-item,
+  .ck-modal-card,
+  .calorie-modal-content {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .ck-item-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ck-item-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .ck-item-right {
+    box-sizing: border-box;
+  }
+
+  .confirm-page,
+  .status-page {
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  .status-card,
+  .status-summary,
+  .status-reason-box {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 768px) {
+  .ck-body {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  .ck-item {
+    flex-wrap: wrap;
+  }
+
+  .ck-item-info {
+    flex: 1 1 calc(100% - 120px);
+  }
+
+  .ck-item-right {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+    align-items: stretch;
+  }
+
+  .ck-item-actions {
+    flex-direction: row;
+  }
+
+  .ck-item-actions .ck-action-btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .ck-qty-control {
+    align-self: flex-start;
+  }
+
+  .ck-modal {
+    box-sizing: border-box;
+    padding: 1rem;
+  }
+
+  .ck-modal-card {
+    width: 100%;
+    max-width: 460px;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    box-sizing: border-box;
+  }
+
+  .calorie-modal {
+    box-sizing: border-box;
+    padding: 0.75rem;
+  }
+
+  .calorie-modal-content {
+    width: 100%;
+    max-width: 500px;
+    max-height: calc(100dvh - 1.5rem);
+    box-sizing: border-box;
+  }
+
+  .confirm-page {
+    padding-top: 2.5rem;
+  }
+
+  .status-page {
+    padding-bottom: 5rem;
+  }
+
+  .status-card {
+    padding: 2rem 1.5rem;
+  }
+
+  .status-row {
+    gap: 0.75rem;
+  }
+
+  .status-row > :first-child {
+    min-width: 0;
+  }
+
+  .status-row > :last-child {
+    min-width: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .login-section {
+    min-height: calc(100vh - 64px);
+    min-height: calc(100dvh - 64px);
+    height: auto;
+    box-sizing: border-box;
+  }
+
+  .main-layout {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .login-card {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 520px) {
+  .ck-body {
+    padding: 1.25rem 0.9rem 2.25rem;
+  }
+
+  .ck-item {
+    gap: 0.8rem;
+    padding: 1rem;
+  }
+
+  .ck-item-img {
+    width: 64px;
+    height: 64px;
+  }
+
+  .ck-item-info {
+    flex: 1 1 calc(100% - 84px);
+  }
+
+  .ck-item-tags {
+    gap: 0.35rem;
+  }
+
+  .ck-item-tag {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .ck-item-actions {
+    gap: 0.4rem;
+  }
+
+  .ck-action-btn {
+    padding: 0.6rem 0.55rem;
+    font-size: 0.78rem;
+  }
+
+  .ck-pickup-row,
+  .ck-schedule {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ck-summary-row {
+    gap: 0.75rem;
+  }
+
+  .ck-summary-row span:last-child {
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .ck-modal {
+    align-items: flex-end;
+    padding: 0.5rem;
+  }
+
+  .ck-modal-card {
+    border-radius: 18px;
+    padding: 1.25rem;
+  }
+
+  .ck-modal-actions {
+    flex-wrap: wrap;
+  }
+
+  .ck-modal-actions .ck-btn {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+
+  .calorie-modal-content {
+    border-radius: 18px;
+  }
+
+  .calorie-modal-header,
+  .calorie-modal-body {
+    padding: 1rem;
+  }
+
+  .confirm-page {
+    padding: 1.75rem 0.9rem 2.5rem;
+  }
+
+  .confirm-title {
+    font-size: clamp(1.35rem, 6vw, 1.6rem);
+    overflow-wrap: anywhere;
+  }
+
+  .confirm-subtitle {
+    overflow-wrap: anywhere;
+  }
+
+  .confirm-card {
+    padding: 1rem;
+  }
+
+  .confirm-row {
+    gap: 0.75rem;
+  }
+
+  .confirm-value,
+  .confirm-status-pill,
+  .confirm-note {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .status-page {
+    padding: 1.5rem 0.9rem 4rem;
+  }
+
+  .status-header h1 {
+    font-size: clamp(1.4rem, 6vw, 1.7rem);
+  }
+
+  .status-header p {
+    overflow-wrap: anywhere;
+  }
+
+  .status-card {
+    padding: 1.5rem 1rem;
+    border-radius: 16px;
+  }
+
+  .status-card h2 {
+    font-size: 1.3rem;
+  }
+
+  .status-summary {
+    padding: 1rem 0.85rem;
+  }
+
+  .status-row {
+    align-items: flex-start;
+    font-size: 0.85rem;
+  }
+
+  .status-row span:last-child {
+    font-size: 0.95rem;
+  }
+
+  .status-btn {
+    box-sizing: border-box;
+    padding: 0.9rem 0.75rem;
+  }
+
+  .login-section {
+    padding: 16px 12px;
+  }
+
+  .main-layout {
+    gap: 18px;
+  }
+
+  .image-card {
+    height: clamp(190px, 55vw, 260px);
+    min-height: 0;
+  }
+
+  .image-overlay {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+  }
+
+  .image-overlay h2 {
+    font-size: clamp(1.45rem, 7vw, 1.8rem);
+  }
+
+  .login-card {
+    padding: 1.4rem 1rem;
+    border-radius: 16px;
+  }
+
+  .login-card h1 {
+    font-size: clamp(1.45rem, 7vw, 1.75rem);
+  }
+
+  .form-group input {
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .system-note {
+    padding: 0.85rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .ck-body,
+  .confirm-page,
+  .status-page {
+    padding-left: 0.7rem;
+    padding-right: 0.7rem;
+  }
+
+  .ck-item-actions {
+    flex-direction: column;
+  }
+
+  .ck-modal-card {
+    padding: 1rem;
+  }
+
+  .status-row {
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .status-row > :last-child {
+    text-align: left;
+  }
+
+  .login-card {
+    padding: 1.2rem 0.85rem;
+  }
+
+  .brand-group {
+    gap: 10px;
+  }
+}

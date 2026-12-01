@@ -1,5 +1,6 @@
 // ========== GLOBAL VARIABLES ==========
 let selectedRating = 0;
+let currentOrderData = null;
 let supabaseClient = null;
 let currentStep = 1;
 let currentOrderId = null;
@@ -824,7 +825,6 @@ document.addEventListener(
     initializeSupabaseClient();
 
     loadOrderData();
-    initializeFeedbackSystem();
 
   }
 );
@@ -871,250 +871,107 @@ function showFeedbackModal() {
 // ========================================
 
 function initializeFeedbackSystem() {
+  const stars = document.querySelectorAll('#feedbackStars .star');
+  const submitBtn = document.getElementById('submitFeedbackBtn');
+  const closeBtn = document.getElementById('feedbackCloseBtn');
+  const floatBtn = document.getElementById('feedbackFloatBtn');
+  const commentInput = document.getElementById('feedbackComment');
 
-  const stars =
-    document.querySelectorAll(
-      '#feedbackStars .star'
-    );
-
-  // RESET ACTIVE STARS
-  stars.forEach(star => {
-
-    star.classList.remove(
-      'active'
-    );
-
-  });
-
-  // STAR CLICK
-  stars.forEach(star => {
-
-    star.addEventListener(
-      'click',
-      () => {
-
-        selectedRating =
-          Number(
-            star.dataset.rating
-          );
-
-        // REMOVE ACTIVE
-        stars.forEach(s => {
-
-          s.classList.remove(
-            'active'
-          );
-
-        });
-
-        // ADD ACTIVE
-        stars.forEach(s => {
-
-          if (
-            Number(s.dataset.rating)
-            <= selectedRating
-          ) {
-
-            s.classList.add(
-              'active'
-            );
-
-          }
-
-        });
-
-      }
-    );
-
-  });
-
-  // SUBMIT BUTTON
-  const submitBtn =
-    document.getElementById(
-      'submitFeedbackBtn'
-    );
-
-  // CLOSE BUTTON
-  const closeBtn =
-    document.getElementById(
-      'feedbackCloseBtn'
-    );
-
-  // FLOAT BUTTON
-  const floatBtn =
-    document.getElementById(
-      'feedbackFloatBtn'
-    );
-
-  // STOP IF BUTTON NOT FOUND
   if (!submitBtn) return;
 
-  // CLOSE MODAL
+  selectedRating = 0;
+  stars.forEach(star => star.classList.remove('active'));
+
+  stars.forEach(star => {
+    star.addEventListener('click', () => {
+      selectedRating = Number(star.dataset.rating);
+      stars.forEach(item => {
+        item.classList.toggle('active', Number(item.dataset.rating) <= selectedRating);
+      });
+    });
+  });
+
   if (closeBtn) {
-
-    closeBtn.addEventListener(
-      'click',
-      () => {
-
-        const modal =
-          document.getElementById(
-            'feedbackModal'
-          );
-
-        if (modal) {
-
-          modal.classList.remove(
-            'show'
-          );
-
-        }
-
-        // SAVE CLOSED STATE
-        localStorage.setItem(
-          `feedback_closed_${currentOrderId}`,
-          'true'
-        );
-
-        // SHOW FLOAT BUTTON
-        if (floatBtn) {
-
-          floatBtn.style.display =
-            'flex';
-
-        }
-
+    closeBtn.addEventListener('click', () => {
+      document.getElementById('feedbackModal')?.classList.remove('show');
+      if (currentOrderId) {
+        localStorage.setItem(`feedback_closed_${currentOrderId}`, 'true');
       }
-    );
-
+      if (floatBtn) floatBtn.style.display = 'flex';
+    });
   }
 
-  // REOPEN MODAL
   if (floatBtn) {
-
-    floatBtn.addEventListener(
-      'click',
-      () => {
-
-        const modal =
-          document.getElementById(
-            'feedbackModal'
-          );
-
-        if (modal) {
-
-          modal.classList.add(
-            'show'
-          );
-
-        }
-
-        // REMOVE CLOSED STATE
-        localStorage.removeItem(
-          `feedback_closed_${currentOrderId}`
-        );
-
-        // HIDE FLOAT BUTTON
-        floatBtn.style.display =
-          'none';
-
+    floatBtn.addEventListener('click', () => {
+      document.getElementById('feedbackModal')?.classList.add('show');
+      if (currentOrderId) {
+        localStorage.removeItem(`feedback_closed_${currentOrderId}`);
       }
-    );
-
+      floatBtn.style.display = 'none';
+    });
   }
 
-  // SUBMIT FEEDBACK
-  submitBtn.addEventListener(
-    'click',
-    () => {
+  submitBtn.addEventListener('click', async () => {
+    const comment = commentInput?.value.trim() || '';
 
-      const comment =
-        document.getElementById(
-          'feedbackComment'
-        ).value.trim();
+    if (!currentOrderId || !currentTrackingToken || !currentOrderData) {
+      alert('Your order details are not available. Please refresh the tracking page.');
+      return;
+    }
 
-      const feedbacks =
-        JSON.parse(
-          localStorage.getItem(
-            'mcafe_feedbacks'
-          )
-        ) || [];
+    if (!Number.isInteger(selectedRating) || selectedRating < 1 || selectedRating > 5) {
+      alert('Please select a star rating before submitting.');
+      return;
+    }
 
-      // ADD FEEDBACK
-      feedbacks.unshift({
+    if (!comment) {
+      alert('Please enter your feedback before submitting.');
+      commentInput?.focus();
+      return;
+    }
 
-        rating: selectedRating,
+    if (comment.length > 1000) {
+      alert('Your comment must be 1000 characters or fewer.');
+      return;
+    }
 
-        comment:
-          comment || 'Amazing drinks!',
+    const client = initializeSupabaseClient();
+    if (!client) {
+      alert('The feedback service is unavailable. Please try again later.');
+      return;
+    }
 
-        user:
-          currentOrderData?.customer_email
-            ?.split('@')[0]
-            ?.charAt(0)
-            .toUpperCase()
-          +
-          currentOrderData?.customer_email
-            ?.split('@')[0]
-            ?.slice(1)
+    submitBtn.disabled = true;
+    const originalText = submitBtn.textContent;
+    submitBtn.textContent = 'Submitting...';
 
-          || 'M Coffee Customer',
-
-        createdAt: Date.now()
-
+    try {
+      const { data, error } = await client.rpc('submit_customer_feedback', {
+        p_order_id: Number(currentOrderId),
+        p_tracking_token: currentTrackingToken,
+        p_rating: selectedRating,
+        p_comment: comment
       });
 
-      // KEEP LATEST 5
-      const latestFive =
-        feedbacks.slice(0, 5);
+      if (error) throw error;
+      if (!data?.success) throw new Error('Feedback could not be submitted.');
 
-      // SAVE
-      localStorage.setItem(
-        'mcafe_feedbacks',
-        JSON.stringify(latestFive)
-      );
-
-      // MARK SUBMITTED
-      localStorage.setItem(
-        `feedback_${currentOrderId}`,
-        'submitted'
-      );
-
-      // CLOSE MODAL
-      const modal =
-        document.getElementById(
-          'feedbackModal'
-        );
-
-      if (modal) {
-
-        modal.classList.remove(
-          'show'
-        );
-
-      }
-
-      // HIDE FLOAT BUTTON
-      if (floatBtn) {
-
-        floatBtn.style.display =
-          'none';
-
-      }
-
+      localStorage.setItem(`feedback_${currentOrderId}`, 'submitted');
+      localStorage.removeItem(`feedback_closed_${currentOrderId}`);
+      document.getElementById('feedbackModal')?.classList.remove('show');
+      if (floatBtn) floatBtn.style.display = 'none';
+      if (commentInput) commentInput.value = '';
+      selectedRating = 0;
+      stars.forEach(star => star.classList.remove('active'));
+      alert('Thank you! Your feedback has been submitted.');
+    } catch (error) {
+      console.error('Feedback submission failed:', error);
+      alert(error.message || 'Unable to submit feedback. Please try again.');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = originalText || 'Submit Feedback';
     }
-  );
-
+  });
 }
 
-// ========================================
-// INITIALIZE FEEDBACK
-// ========================================
-
-document.addEventListener(
-  'DOMContentLoaded',
-  () => {
-
-    initializeFeedbackSystem();
-
-  }
-);
+document.addEventListener('DOMContentLoaded', initializeFeedbackSystem);

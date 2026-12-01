@@ -575,11 +575,26 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
     }
     const { data: order, error: orderError } = await svc
       .from('bulk_orders')
-      .select('request_number, customer_name, customer_phone, pickup_date, status, rejection_reason')
+      .select('request_number, tracking_token, customer_name, customer_phone, pickup_date, pickup_time, status, rejection_reason')
       .eq('request_number', reference)
       .maybeSingle();
     if (orderError) throw orderError;
     if (!order) return res.status(404).json({ error: 'Bulk order request not found.' });
+    if (!order.tracking_token) {
+      return res.status(500).json({ error: 'The secure bulk order tracking link is unavailable for this request.' });
+    }
+
+    const frontendUrl = String(process.env.FRONTEND_URL || '').trim();
+    if (!frontendUrl) {
+      return res.status(503).json({ error: 'FRONTEND_URL is not configured; unable to create the customer status link.' });
+    }
+    const statusPageUrl = new URL('/bulk-status.html', frontendUrl.endsWith('/') ? frontendUrl : `${frontendUrl}/`);
+    if (!['http:', 'https:'].includes(statusPageUrl.protocol)) {
+      return res.status(503).json({ error: 'FRONTEND_URL must use HTTP or HTTPS.' });
+    }
+    statusPageUrl.searchParams.set('ref', order.request_number);
+    statusPageUrl.searchParams.set('token', order.tracking_token);
+    const statusLink = statusPageUrl.toString();
 
     const expectedStatus = notificationType === 'bulk_approved' ? 'approved' : 'rejected';
     if (order.status !== expectedStatus) {
@@ -620,22 +635,41 @@ app.post('/admin-api/send-whatsapp', requireAdmin, async (req, res) => {
     }
 
     const customerName = String(order.customer_name || 'Customer').slice(0, 120);
-    const pickupDate = order.pickup_date ? new Date(order.pickup_date).toLocaleDateString('en-MY') : '';
+    const pickupDate = order.pickup_date ? new Date(`${order.pickup_date}T00:00:00`).toLocaleDateString('en-MY', {
+      day: 'numeric', month: 'short', year: 'numeric'
+    }) : '';
+    // pickup_time is a PostgreSQL local TIME value; format it without timezone conversion.
+    const pickupTimeMatch = /^(\d{2}):(\d{2})/.exec(String(order.pickup_time || ''));
+    const pickupTime = pickupTimeMatch
+      ? `${Number(pickupTimeMatch[1]) % 12 || 12}:${pickupTimeMatch[2]} ${Number(pickupTimeMatch[1]) < 12 ? 'AM' : 'PM'}`
+      : '';
+    const pickupSchedule = [pickupDate, pickupTime].filter(Boolean).join(' at ');
     const message = notificationType === 'bulk_approved'
       ? [
           `Good news, ${customerName}!`,
           '',
           `Your M Coffee bulk order ${reference} has been approved.`,
-          pickupDate ? `Requested pickup date: ${pickupDate}` : '',
-          'Payment is not yet collected. Please contact M Coffee for payment arrangements.',
+          pickupSchedule ? `Requested pickup: ${pickupSchedule}` : '',
+          '',
+          'View your Bulk Order Status:',
+          statusLink,
+          '',
+          'You can reopen this link anytime to check the latest approval and payment status.',
+          'Payment has not yet been collected. Please contact M Coffee for payment arrangements.',
           'Thank you for choosing M Coffee!'
         ].filter(Boolean).join('\n')
       : [
           `Hi ${customerName},`,
           '',
-          `Your M Coffee bulk order ${reference} has been rejected.`,
-          `Reason: ${String(req.body?.reason || order.rejection_reason || 'Please contact M Coffee').slice(0, 500)}`,
-          'Please contact M Coffee if you need more information.'
+          `Unfortunately, your Bulk Order ${reference} has been REJECTED by M Coffee.`,
+          pickupSchedule ? `Requested pickup: ${pickupSchedule}` : '',
+          '',
+          `Reason: ${String(req.body?.reason || order.rejection_reason || 'Please contact M Coffee for more information').slice(0, 500)}`,
+          '',
+          'We sincerely apologise for the inconvenience and appreciate your understanding.',
+          'We hope to serve you again next time!',
+          '',
+          'Thank you for considering M Coffee.'
         ].join('\n');
 
     const sent = await sendWhatsAppMessage(recipient, message);

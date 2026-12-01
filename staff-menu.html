@@ -61,12 +61,23 @@
         </div>
 
         <div class="content-area">
+            <section class="menu-status-grid" id="menu-status-grid" aria-label="Menu status summary">
+                <button class="menu-status-card active" type="button" data-status="active"><span>Active items</span><strong id="count-active">0</strong></button>
+                <button class="menu-status-card" type="button" data-status="available"><span>Available</span><strong id="count-available">0</strong></button>
+                <button class="menu-status-card" type="button" data-status="sold-out"><span>Out of stock</span><strong id="count-soldout">0</strong></button>
+                <button class="menu-status-card" type="button" data-status="archived"><span>Archived</span><strong id="count-archived">0</strong></button>
+            </section>
             <div id="menu-controls" class="menu-controls">
                 <input id="menu-search" class="menu-search" type="search" placeholder="Search menu items">
                 <div id="category-filter" class="category-filter"></div>
                 <div id="item-count" class="item-count"></div>
             </div>
             <div class="menu-grid" id="menuGrid"></div>
+            <div class="staff-menu-pagination" id="staff-menu-pagination">
+                <button type="button" id="staff-menu-prev">Previous</button>
+                <span id="staff-menu-page">Page 1 of 1</span>
+                <button type="button" id="staff-menu-next">Next</button>
+            </div>
         </div>
     </div>
 

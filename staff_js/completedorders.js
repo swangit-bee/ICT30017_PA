@@ -3,6 +3,8 @@ let completedOrders = [];
 let completedHistoryByOrderId = new Map();
 let currentCompletedSearch = '';
 let currentDateFilter = 'all';
+let currentOrderTypeFilter = 'all';
+let currentCompletedPage = 1;
 let searchTimer = null;
 let realtimeChannel = null;
 
@@ -219,13 +221,25 @@ function isWithinDateFilter(order, filterKey) {
     return true;
 }
 
+function getCompletedOrderType(order) {
+    const pickupMode = String(order.pickup_mode || '').trim().toLowerCase();
+    if (pickupMode === 'asap' || pickupMode === 'as soon as possible' || pickupMode === 'immediate') return 'asap';
+    if (pickupMode === 'scheduled' || pickupMode === 'schedule') return 'scheduled';
+
+    // Older completed orders may not have pickup_mode populated.
+    // Use pickup_time only as a fallback when it clearly represents a scheduled pickup.
+    if (order.pickup_time && String(order.pickup_time).trim()) return 'scheduled';
+    return 'asap';
+}
+
 function filterCompletedOrders() {
     const query = currentCompletedSearch.trim().toLowerCase();
 
     return completedOrders.filter(order => {
         const matchesSearch = !query || getCompletedOrderSearchText(order).includes(query);
         const matchesDate = isWithinDateFilter(order, currentDateFilter);
-        return matchesSearch && matchesDate;
+        const matchesOrderType = currentOrderTypeFilter === 'all' || getCompletedOrderType(order) === currentOrderTypeFilter;
+        return matchesSearch && matchesDate && matchesOrderType;
     });
 }
 
@@ -241,7 +255,7 @@ function updateResultsCount(filteredOrders) {
         return;
     }
 
-    if (currentCompletedSearch.trim() || currentDateFilter !== 'all') {
+    if (currentCompletedSearch.trim() || currentDateFilter !== 'all' || currentOrderTypeFilter !== 'all') {
         resultsCount.textContent = `${visible} of ${total} completed orders`;
         return;
     }
@@ -251,50 +265,73 @@ function updateResultsCount(filteredOrders) {
 
 function renderTable() {
     const tbody = document.getElementById('completedOrdersTableBody');
+    const pagination = document.getElementById('completedOrdersPagination');
     if (!tbody) return;
 
     const filteredOrders = filterCompletedOrders();
     updateResultsCount(filteredOrders);
 
+    const pageSize = 15;
+    const pageCount = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
+    currentCompletedPage = Math.min(currentCompletedPage, pageCount);
+    const startIndex = (currentCompletedPage - 1) * pageSize;
+    const pageOrders = filteredOrders.slice(startIndex, startIndex + pageSize);
+
     tbody.innerHTML = '';
-
     if (filteredOrders.length === 0) {
-        tbody.innerHTML = `
-            <tr class="empty-row">
-                <td colspan="7">No completed orders found.</td>
-            </tr>
-        `;
-        return;
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="6">No completed orders found. Try changing your search or date filter.</td></tr>';
+    } else {
+        pageOrders.forEach(order => {
+            const row = document.createElement('tr');
+            const completedTime = getOrderCompletedAt(order);
+            row.innerHTML = `
+                <td class="queue-number-cell"><strong>#${escapeHtml(order.order_number || order.queue_number || order.id || '-')}</strong></td>
+                <td class="customer-name-cell"><strong>${escapeHtml(order.customer_name || '-')}</strong></td>
+                <td class="items-cell"><span>${escapeHtml(getItemSummary(order))}</span></td>
+                <td class="price-cell"><strong>${escapeHtml(formatCurrency(order.total ?? (Number(order.subtotal || 0) + Number(order.tax || 0))))}</strong></td>
+                <td class="time-cell"><strong>${escapeHtml(formatDateTime(completedTime))}</strong></td>
+                <td><button class="view-details-btn" data-order-id="${escapeHtml(order.id)}">View Details</button></td>
+            `;
+            tbody.appendChild(row);
+        });
     }
-
-    filteredOrders.forEach(order => {
-        const row = document.createElement('tr');
-        const completedTime = getOrderCompletedAt(order);
-
-        row.innerHTML = `
-            <td class="queue-number-cell">#${escapeHtml(order.queue_number || '-')}</td>
-            <td class="customer-name-cell">${escapeHtml(order.customer_name || '-')}</td>
-            <td class="items-cell">${escapeHtml(getItemSummary(order))}</td>
-            <td class="price-cell">${escapeHtml(formatCurrency(order.total ?? (Number(order.subtotal || 0) + Number(order.tax || 0))))}</td>
-            <td class="time-cell">${escapeHtml(formatDateTime(completedTime))}</td>
-            <td>
-                <button class="view-details-btn" data-order-id="${escapeHtml(order.id)}">View Details</button>
-            </td>
-        `;
-
-        tbody.appendChild(row);
-    });
 
     tbody.querySelectorAll('.view-details-btn').forEach(button => {
         button.addEventListener('click', () => {
             const order = completedOrders.find(item => String(item.id) === String(button.dataset.orderId));
-            if (order) {
-                openOrderModal(order);
-            }
+            if (order) openOrderModal(order);
         });
     });
-}
 
+    if (pagination) {
+        if (filteredOrders.length <= pageSize) {
+            pagination.replaceChildren();
+            pagination.hidden = true;
+        } else {
+            pagination.hidden = false;
+            const summary = document.createElement('span');
+            summary.className = 'staff-order-pagination-summary';
+            summary.textContent = `Showing ${startIndex + 1}–${Math.min(startIndex + pageSize, filteredOrders.length)} of ${filteredOrders.length}`;
+
+            const controls = document.createElement('div');
+            controls.className = 'staff-order-pagination-controls';
+            const previous = document.createElement('button');
+            previous.type = 'button';
+            previous.textContent = 'Previous';
+            previous.disabled = currentCompletedPage <= 1;
+            previous.addEventListener('click', () => { currentCompletedPage--; renderTable(); });
+            const pageLabel = document.createElement('span');
+            pageLabel.textContent = `Page ${currentCompletedPage} of ${pageCount}`;
+            const next = document.createElement('button');
+            next.type = 'button';
+            next.textContent = 'Next';
+            next.disabled = currentCompletedPage >= pageCount;
+            next.addEventListener('click', () => { currentCompletedPage++; renderTable(); });
+            controls.append(previous, pageLabel, next);
+            pagination.replaceChildren(summary, controls);
+        }
+    }
+}
 function renderCustomizationsList(order) {
     const items = Array.isArray(order.items) ? order.items : [];
     if (items.length === 0) {
@@ -365,19 +402,34 @@ function closeOrderModal() {
 }
 
 function setupInteractions() {
+    document.querySelectorAll('[data-orders-tab]').forEach(tab => {
+        tab.addEventListener('click', () => {
+            const selected = tab.dataset.ordersTab;
+            document.querySelectorAll('[data-orders-tab]').forEach(button => {
+                const active = button === tab;
+                button.classList.toggle('is-active', active);
+                button.setAttribute('aria-selected', String(active));
+            });
+            document.querySelectorAll('[data-orders-panel]').forEach(panel => {
+                const active = panel.dataset.ordersPanel === selected;
+                panel.classList.toggle('is-active', active);
+                panel.hidden = !active;
+            });
+        });
+    });
+
     const searchInput = document.getElementById('completedOrderSearchInput');
     const clearBtn = document.getElementById('clearSearchBtn');
-    const filterGroup = document.getElementById('dateFilterGroup');
+    const dateFilter = document.getElementById('completedOrderDateFilter');
+    const orderTypeFilter = document.getElementById('completedOrderTypeFilter');
 
     if (searchInput) {
         searchInput.addEventListener('input', event => {
             clearTimeout(searchTimer);
             searchTimer = setTimeout(() => {
                 currentCompletedSearch = event.target.value || '';
+                currentCompletedPage = 1;
                 renderTable();
-                if (clearBtn) {
-                    clearBtn.style.display = currentCompletedSearch.trim() ? 'inline-flex' : 'none';
-                }
             }, 220);
         });
     }
@@ -385,21 +437,30 @@ function setupInteractions() {
     if (clearBtn) {
         clearBtn.addEventListener('click', () => {
             if (searchInput) searchInput.value = '';
+            if (dateFilter) dateFilter.value = 'all';
+            if (orderTypeFilter) orderTypeFilter.value = 'all';
             currentCompletedSearch = '';
-            clearBtn.style.display = 'none';
+            currentDateFilter = 'all';
+            currentOrderTypeFilter = 'all';
+            currentCompletedPage = 1;
             renderTable();
             searchInput?.focus();
         });
     }
 
-    if (filterGroup) {
-        filterGroup.querySelectorAll('.filter-chip').forEach(button => {
-            button.addEventListener('click', () => {
-                currentDateFilter = button.dataset.filter || 'all';
-                filterGroup.querySelectorAll('.filter-chip').forEach(chip => chip.classList.remove('active'));
-                button.classList.add('active');
-                renderTable();
-            });
+    if (dateFilter) {
+        dateFilter.addEventListener('change', event => {
+            currentDateFilter = event.target.value || 'all';
+            currentCompletedPage = 1;
+            renderTable();
+        });
+    }
+
+    if (orderTypeFilter) {
+        orderTypeFilter.addEventListener('change', event => {
+            currentOrderTypeFilter = event.target.value || 'all';
+            currentCompletedPage = 1;
+            renderTable();
         });
     }
 

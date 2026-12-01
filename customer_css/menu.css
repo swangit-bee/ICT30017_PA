@@ -2464,3 +2464,32 @@ body.bulk-order-mode.bulk-order-banner-first-slide .hero-dots:focus-within {
     background: #FFFFFF;
   }
 }
+
+
+/* Supabase-only menu loading and recovery states */
+.menu-data-state {
+  width: min(100% - 32px, 720px);
+  margin: 32px auto;
+  padding: 28px 20px;
+  text-align: center;
+  border-radius: 14px;
+  background: #f8f6f2;
+  color: #51463d;
+}
+.menu-data-state p { margin: 0; }
+.menu-data-state.error { border: 1px solid #e4c5bd; }
+.menu-data-state.empty { border: 1px solid #e5ded5; }
+.menu-retry-button {
+  margin-top: 16px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: #5b3928;
+  color: #fff;
+  cursor: pointer;
+}
+.option-empty-state {
+  margin: 8px 0;
+  color: #766b62;
+  font-size: 0.9rem;
+}

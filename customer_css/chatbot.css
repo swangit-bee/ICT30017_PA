@@ -474,29 +474,53 @@
 @media (max-width: 480px) {
 
   .chatbot-toggle {
-    bottom: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
     right: 16px;
     width: 56px;
     height: 56px;
     font-size: 1.5rem;
   }
 
-  .chatbot-popup {
-    bottom: 0;
-    right: 0;
-    left: 0;
+  /* Keep the launcher from overlapping the chat input while the chat is open. */
+  .chatbot-toggle.active {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: scale(0.7);
+  }
 
+  .chatbot-popup {
+    position: fixed;
+    inset: 0;
     width: 100%;
     max-width: 100%;
-
-    height: 100%;
-    max-height: 100%;
-
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom);
     border-radius: 0;
+    overflow: hidden;
   }
 
   .chatbot-popup.active {
-    transform: translateY(0) scale(1);
+    transform: none;
+  }
+
+  .chatbot-header,
+  .chatbot-input-area {
+    flex-shrink: 0;
+  }
+
+  .chatbot-messages {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .chatbot-input {
+    min-width: 0;
+    font-size: 16px;
   }
 }
 

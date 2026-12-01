@@ -12,31 +12,11 @@ let currentPaymentDetails = {};
 let realtimeChannel = null;
 
 function getStaffOrderManagementApiBaseUrl() {
-  const configuredBase =
-    window.ADMIN_API_BASE_URL ||
-    window.MCOFFEE_API_BASE_URL ||
-    document.querySelector('meta[name="admin-api-base-url"]')?.content?.trim();
-
-  if (configuredBase) {
-    return String(configuredBase).replace(/\/$/, '');
+  if (typeof window.getMcoffeeAdminApiBaseUrl !== 'function') {
+    throw new Error('Shared Admin API configuration is not loaded.');
   }
-
-  if (window.location && ['localhost', '127.0.0.1'].includes(window.location.hostname)) {
-    return 'http://127.0.0.1:8787';
-  }
-
-  if (
-    window.location &&
-    window.location.origin &&
-    !window.location.origin.startsWith('file:') &&
-    window.location.origin !== 'null'
-  ) {
-    return window.location.origin.replace(/\/$/, '');
-  }
-
-  throw new Error('Admin API URL is not configured. Set window.ADMIN_API_BASE_URL to the deployed API origin.');
+  return window.getMcoffeeAdminApiBaseUrl();
 }
-
 
 
 // Preparation warnings

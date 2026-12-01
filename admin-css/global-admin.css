@@ -355,3 +355,72 @@ body.sidebar-mobile-open {
   .pagination-row,
   .menu-costs-footer { align-items: flex-start; }
 }
+
+/* ── Admin mobile layout correction ──
+   The sidebar is fixed-positioned on mobile, so the content must not reserve
+   the desktop sidebar width or inherit the desktop left offset. */
+@media (max-width: 768px) {
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .app-layout {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .has-sidebar .main-content {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-left: 0;
+    flex: 1 1 100%;
+  }
+
+  #sidebar-container {
+    width: 0;
+    min-width: 0;
+    flex: 0 0 0;
+  }
+
+  .page-header,
+  .page-body {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-header {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .page-body {
+    padding: 12px;
+  }
+
+  .page-header-right {
+    flex: 0 0 auto;
+  }
+
+  .hamburger-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  input[type="date"],
+  input[type="search"],
+  input[type="text"],
+  input[type="number"],
+  select,
+  textarea {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
