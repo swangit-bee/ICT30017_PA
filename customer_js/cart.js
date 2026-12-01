@@ -389,8 +389,9 @@ window.showCalorieBreakdown = async function() {
 
 <p class="breakdown-note">
   <strong>Estimated values only.</strong>
-  Calculated from Spoonacular API data where available,
-  with curated estimates for café-specific drinks.
+  Nutritional values are primarily based on curated fallback
+  estimates, as Spoonacular API data may be incomplete or
+  unavailable for certain drinks and ingredients.
   Not intended as nutritional advice.
 </p>
     `;
