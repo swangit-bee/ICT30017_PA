@@ -2464,13 +2464,3 @@ body.bulk-order-mode.bulk-order-banner-first-slide .hero-dots:focus-within {
     background: #FFFFFF;
   }
 }
-
-
-/* Bulk hero uses the existing café photograph on desktop, so keep the live
-   carousel controls visible instead of relying on controls baked into artwork. */
-body.bulk-order-mode.bulk-order-banner-first-slide .hero-arrow,
-body.bulk-order-mode.bulk-order-banner-first-slide .hero-dots {
-  opacity: 1 !important;
-  visibility: visible !important;
-  pointer-events: auto !important;
-}

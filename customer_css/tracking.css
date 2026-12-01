@@ -1331,3 +1331,181 @@
     0 16px 28px rgba(31,52,40,0.24);
 
 }
+
+/* =========================================================
+   CONFIRMATION BANNER (combined tracking page)
+========================================================= */
+
+.confirm-banner {
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  text-align: center;
+
+  padding: 1rem 0 1.5rem;
+
+  margin-bottom: 1rem;
+}
+
+.confirm-banner-icon {
+
+  width: 84px;
+  height: 84px;
+
+  border-radius: 50%;
+
+  background: #EAF1DF;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  margin-bottom: 1.1rem;
+
+  box-shadow: 0 8px 24px rgba(85, 107, 79, 0.12);
+}
+
+.confirm-banner-icon i {
+
+  font-size: 2.2rem;
+  color: #556B4F;
+}
+
+.confirm-banner-title {
+
+  font-size: 1.75rem;
+  font-weight: 800;
+
+  color: #2F4A32;
+
+  letter-spacing: -0.01em;
+
+  margin-bottom: 0.35rem;
+}
+
+.confirm-banner-subtitle {
+
+  font-size: 0.9rem;
+
+  color: #7A8574;
+
+  margin-bottom: 1.5rem;
+}
+
+.confirm-banner-subtitle strong {
+
+  color: #2F4A32;
+  font-weight: 800;
+}
+
+/* CARD */
+
+.confirm-banner-card {
+
+  width: 100%;
+
+  padding: 1.25rem 1.35rem;
+
+  background: #FFFFFF;
+
+  border: 1.5px solid #E3E6DC;
+  border-radius: 16px;
+
+  text-align: left;
+
+  box-shadow: 0 4px 14px rgba(31, 52, 40, 0.05);
+}
+
+.confirm-banner-row {
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.confirm-banner-row-col {
+
+  flex-direction: column;
+  align-items: flex-start;
+
+  gap: 0.35rem;
+}
+
+.confirm-banner-label {
+
+  font-size: 0.78rem;
+  color: #7A8574;
+  font-weight: 500;
+}
+
+.confirm-banner-value {
+
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #2F4A32;
+}
+
+.confirm-banner-note {
+
+  font-size: 0.8rem;
+  color: #7A8574;
+}
+
+.confirm-status-pill {
+
+  display: inline-flex;
+  align-items: center;
+
+  gap: 0.35rem;
+
+  padding: 0.4rem 0.9rem;
+
+  background: #EAF1DF;
+  color: #2F4A32;
+
+  border-radius: 999px;
+
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+
+  text-transform: uppercase;
+}
+
+.confirm-status-pill::before {
+
+  content: "";
+  width: 6px;
+  height: 6px;
+
+  border-radius: 50%;
+  background: #556B4F;
+
+  display: inline-block;
+  margin-right: 0.15rem;
+}
+
+.confirm-banner-divider {
+
+  height: 1px;
+  background: #E3E6DC;
+  margin: 1rem 0;
+}
+
+@media (max-width: 420px) {
+
+  .confirm-banner-title {
+    font-size: 1.5rem;
+  }
+
+  .confirm-banner-icon {
+    width: 72px;
+    height: 72px;
+  }
+
+  .confirm-banner-icon i {
+    font-size: 1.9rem;
+  }
+}

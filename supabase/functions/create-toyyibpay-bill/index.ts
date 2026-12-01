@@ -76,9 +76,12 @@ function returnUrl(req: Request, value: unknown, kind: string, key: string, toke
   try { url = new URL(String(value)); } catch { throw new PaymentError(400, "Invalid return page"); }
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
   const allowedOrigins = getAllowedCustomerOrigins(req);
-  const page = kind === "normal" ? "tracking.html" : "bulk-status.html";
+  const allowedPages = kind === "normal"
+    ? ["tracking.html", "order-confirm.html"]
+    : ["bulk-status.html"];
   if ((url.protocol !== "https:" && !(local && url.protocol === "http:")) ||
-      !allowedOrigins.has(url.origin) || url.username || url.password || !url.pathname.endsWith("/" + page)) {
+      !allowedOrigins.has(url.origin) || url.username || url.password ||
+      !allowedPages.some((page) => url.pathname.endsWith("/" + page))) {
     throw new PaymentError(400, "Invalid return page");
   }
   url.search = "";

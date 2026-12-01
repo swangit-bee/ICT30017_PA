@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cart & Checkout - M Coffee</title>
+  <!-- Leave empty to use the deployed site origin; set an explicit URL only when the API is hosted separately. -->
+  <meta name="admin-api-base-url" content="" />
+  <title>Cart & Checkout - M Coffee</title>
 
   <link
     rel="icon"
@@ -54,7 +56,7 @@
         <button
           type="button"
           class="ck-pickup-btn active"
-          id="pickup-ready"
+          id="ck-pickup-ready"
           data-mode="asap"
         >
           <i class="ph ph-lightning"></i>
@@ -64,7 +66,7 @@
         <button
           type="button"
           class="ck-pickup-btn"
-          id="pickup-schedule"
+          id="ck-pickup-schedule"
           data-mode="schedule"
         >
           <i class="ph ph-calendar"></i>
@@ -77,40 +79,14 @@
       <div class="ck-schedule" id="ck-schedule" style="display:none;">
         <div class="ck-schedule-field">
           <label>Date</label>
-          <input type="date" id="pickup-date">
+          <input type="date" id="ck-pickup-date">
         </div>
         <div class="ck-schedule-field">
           <label>Time</label>
-          <select id="pickup-time"><option value="">Choose a time...</option></select>
+          <input type="time" id="ck-pickup-time">
         </div>
       </div>
-    </section>
 
-    <!-- PAYMENT METHOD -->
-    <section class="ck-section">
-      <div class="ck-label">Payment Method</div>
-
-      <div class="ck-payment-card">
-        <button type="button" id="payment-fpx" class="active" hidden aria-hidden="true"></button>
-
-        <div class="ck-payment-head">
-          <div class="ck-payment-icon">
-            <i class="ph ph-buildings"></i>
-          </div>
-          <div class="ck-payment-text">
-            <div class="ck-payment-name">ToyyibPay</div>
-            <div class="ck-payment-desc">Online Banking (FPX)</div>
-          </div>
-        </div>
-
-        <div class="ck-payment-body">
-          <p class="ck-payment-demo-note">
-            You will securely choose your FPX bank on ToyyibPay after placing your order.
-            Your order enters the kitchen only after the payment is verified.
-          </p>
-        </div>
-
-      </div>
     </section>
 
     <!-- ORDER SUMMARY -->
@@ -119,12 +95,12 @@
 
       <div class="ck-summary-row">
         <span>Subtotal</span>
-        <span id="subtotal-price">RM 0.00</span>
+        <span id="ck-subtotal">RM 0.00</span>
       </div>
 
       <div class="ck-summary-row ck-summary-total">
         <span>Total</span>
-        <span id="total-price">RM 0.00</span>
+        <span id="ck-total">RM 0.00</span>
       </div>
     </section>
 
@@ -136,6 +112,9 @@
     >
       Place Order
     </button>
+    <p style="margin:0.75rem 0; text-align:center; color:#52654b; font-size:0.78rem;">
+      <i class="ph ph-lock-simple" aria-hidden="true"></i> Secure payment via ToyyibPay
+    </p>
 
     <!-- ERROR -->
     <p id="ck-cart-error" class="ck-error" style="display:none;"></p>
@@ -152,6 +131,7 @@
       <div class="calorie-modal-body" id="calorie-modal-body"></div>
     </div>
   </div>
+
   <!-- FOOTER -->
   <div id="footer-placeholder"></div>
 
@@ -180,39 +160,36 @@
         <label>Full Name</label>
         <input
           type="text"
-          id="customer-name"
-          class="form-control"
+          id="ck-name"
           placeholder="Enter your full name"
           autocomplete="name"
         >
-        <span class="ck-field-error form-error" id="name-error"></span>
+        <span class="ck-field-error" id="ck-name-error"></span>
       </div>
 
       <div class="ck-field">
         <label>Email Address</label>
         <input
           type="email"
-          id="customer-email"
-          class="form-control"
+          id="ck-email"
           placeholder="Enter your email address"
           autocomplete="email"
         >
-        <span class="ck-field-error form-error" id="email-error"></span>
+        <span class="ck-field-error" id="ck-email-error"></span>
       </div>
 
       <div class="ck-field">
         <label>Phone Number</label>
         <input
           type="tel"
-          id="customer-phone"
-          class="form-control"
+          id="ck-phone"
           placeholder="e.g. 0123456789 (No dashes)"
           autocomplete="tel"
         >
         <small style="color: #7A8574; font-size: 0.75rem; margin-top: 4px; display: block;">
           Enter numbers only (e.g. 0123456789)
         </small>
-        <span class="ck-field-error form-error" id="phone-error"></span>
+        <span class="ck-field-error" id="ck-phone-error"></span>
       </div>
 
       <div class="ck-modal-actions">
@@ -239,40 +216,20 @@
   <!-- =========================================
        FLOATING BOTTOM NAV (ORDER NOW + CART ONLY)
   ========================================== -->
-  <nav class="bottom-nav">
-
-    <div class="bottom-nav-actions">
-
-      <a
-        href="menu.html"
-        class="bottom-nav-btn active"
-        id="nav-order-now"
-      >
-        <i class="ph ph-lightning"></i>
-        <span>ORDER<br>NOW</span>
-      </a>
-
+  <div role="group" aria-label="Cart summary" class="bottom-nav">
+    <div class="bottom-nav-cart" id="nav-cart" aria-label="Cart summary">
+      <i class="ph ph-shopping-cart" aria-hidden="true"></i>
+      <span class="bottom-nav-cart-quantity">
+        <span id="bottom-nav-cart-count">0</span>
+        <span id="bottom-nav-cart-unit">items</span>
+      </span>
     </div>
 
-    <div class="bottom-nav-divider"></div>
-
-    <a
-      href="cart.html"
-      class="bottom-nav-cart"
-      id="nav-cart"
-    >
-      <div class="bottom-nav-cart-icon-wrap">
-        <i class="ph ph-shopping-cart"></i>
-        <span class="bottom-nav-cart-badge" id="bottom-nav-cart-count">0</span>
-      </div>
-
-      <div class="bottom-nav-cart-info">
-        <span class="bottom-nav-cart-label">Cart</span>
-        <span class="bottom-nav-cart-total" id="bottom-nav-cart-total">RM 0.00</span>
-      </div>
-    </a>
-
-  </nav>
+    <div class="bottom-nav-price" aria-label="Cart total">
+      <span class="bottom-nav-price-label">Cart total</span>
+      <span class="bottom-nav-cart-total" id="bottom-nav-cart-total" aria-live="polite">RM 0.00</span>
+    </div>
+  </div>
 
   <!-- SUPABASE CLIENT -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

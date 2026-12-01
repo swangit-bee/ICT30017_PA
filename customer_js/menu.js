@@ -170,21 +170,6 @@ let menuRealtimeChannel = null;
 let menuRenderTimeout = null;
 let supabaseClient = null;
 let selectedMenuItemId = null;
-
-function getDatabaseAddonPrice(addon) {
-  const candidates = [
-    addon?.priceFixed,
-    addon?.priceCold,
-    addon?.priceHot,
-    addon?.priceBlended,
-    addon?.price
-  ];
-  const value = candidates.find(candidate => candidate !== null && candidate !== undefined && candidate !== '');
-  const price = Number(value);
-  return Number.isFinite(price) && price >= 0 ? price : 0;
-}
-
-
 let activeCategory = 'all';
 let searchQuery = '';
 
@@ -800,14 +785,7 @@ window.openDrinkModal = function(event) {
     return;
   }
 
-  const selectedMenuItem = menuItems.find(
-    item => String(item.id) === String(card.dataset.menuId)
-  );
-  if (!selectedMenuItem || selectedMenuItem.available === false) {
-    alert('This menu item is no longer available. Please refresh the menu.');
-    return;
-  }
-  selectedMenuItemId = selectedMenuItem.id;
+  selectedMenuItemId = card.dataset.menuId || null;
 
   const btn =
     card.querySelector('.btn-icon');
@@ -1168,7 +1146,12 @@ function populateAddOnsContainer() {
         return false;
       }
 
-      const price = getDatabaseAddonPrice(addon);
+      const price =
+        addon.priceFixed
+        || addon.priceHot
+        || addon.priceCold
+        || addon.priceBlended
+        || 0;
 
       return price > 0;
     });
@@ -1177,7 +1160,12 @@ function populateAddOnsContainer() {
 
   nonMilkAddons.forEach(addon => {
 
-    const price = getDatabaseAddonPrice(addon);
+    const price =
+      addon.priceFixed
+      || addon.priceHot
+      || addon.priceCold
+      || addon.priceBlended
+      || 0;
 
     const priceDisplay =
       `(+RM ${price.toFixed(2)})`;
@@ -1260,7 +1248,12 @@ function populateMilkOptions() {
         return false;
       }
 
-      const price = getDatabaseAddonPrice(addon);
+      const price =
+        addon.priceFixed
+        || addon.priceHot
+        || addon.priceCold
+        || addon.priceBlended
+        || 0;
 
       return price > 0;
     });
@@ -1271,7 +1264,12 @@ function populateMilkOptions() {
 
     milkAddons.forEach(milk => {
 
-      let price = getDatabaseAddonPrice(milk);
+      let price =
+      milk.priceFixed
+      || milk.priceHot
+      || milk.priceCold
+      || milk.priceBlended
+      || 0;
 
     /* FRESH MILK IS FREE */
 
@@ -1687,17 +1685,15 @@ window.confirmAddToCart = async function() {
       ? notesInput.value
       : '';
 
-  const selectedAddonRecords = [
+  const selectedAddonIds = [
     ...selectedAddons,
     ...(selectedMilk ? [selectedMilk] : [])
-  ].map(addonName => addOnItems.find(item =>
-    String(item.name || '').trim().toLowerCase() === String(addonName).trim().toLowerCase()
-  ));
-  if (selectedAddonRecords.some(addon => !addon || !addon.id || addon.available === false)) {
-    alert('One of the selected add-ons is no longer available. Please refresh the menu and try again.');
-    return;
-  }
-  const selectedAddonIds = selectedAddonRecords.map(addon => String(addon.id));
+  ].map(addonName => {
+    const addon = addOnItems.find(item =>
+      String(item.name || '').trim().toLowerCase() === String(addonName).trim().toLowerCase()
+    );
+    return addon?.id ? String(addon.id) : null;
+  });
 
   const cartItem = {
 
